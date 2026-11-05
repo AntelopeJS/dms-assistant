@@ -26,6 +26,8 @@ import {
 import { EDIT_PATHS_KEY } from "../../agent/edit-targets.js";
 import { reachesSecretFile } from "../../agent/project-secrets.js";
 import { resolveReadRoots } from "../../agent/read-access.js";
+import { ANALYST_ALLOWED_TOOL_NAMES } from "../../constants/mcp.js";
+import type { AssistantMode } from "../../state/assistant-mode.js";
 import type { TurnSettings } from "../../state/settings-types.js";
 import type { CodexFileChange, CodexMcpCall } from "./adapter.js";
 import type { CodexServerRequest } from "./client.js";
@@ -70,6 +72,8 @@ export interface CodexPermissionDeps {
   /** Awaited before a tool that reads the running app, after `beforeMutation`. */
   beforeLiveRead?: () => Promise<void>;
   isHeldCall?: (call: ToolCallSubject) => boolean;
+  /** Analyst refuses every request; absent, the session is Builder's. */
+  profile?: AssistantMode;
 }
 
 export interface CodexPermissionHandler {
@@ -207,6 +211,26 @@ async function answerElicitation(
 }
 
 /**
+ * The verdict on one elicitation: an Analyst session runs only its own tools,
+ * a Builder session every tool the chat auto-allows.
+ */
+function judgeElicitation(
+  deps: CodexPermissionDeps,
+  request: CodexServerRequest,
+  isCancelled: boolean,
+): ElicitationVerdict {
+  if (isCancelled) {
+    return { action: "decline", reason: INTERRUPTED_ELICITATION_REASON };
+  }
+  const params = mcpElicitationParamsSchema.safeParse(request.params);
+  return decideElicitation(
+    params.data,
+    deps.getPendingMcpCalls(),
+    deps.profile === "analyst" ? ANALYST_ALLOWED_TOOL_NAMES : undefined,
+  );
+}
+
+/**
  * Answers the app-server's approval requests. Any other server request that
  * expects a decision is refused rather than blindly accepted, and said out
  * loud: a decision method added by a later Codex release would otherwise turn
@@ -306,12 +330,9 @@ export function createCodexPermissionHandler(
   return {
     async handle(request) {
       if (request.method === CODEX_MCP_ELICITATION_METHOD) {
-        const params = mcpElicitationParamsSchema.safeParse(request.params);
         return answerElicitation(
           deps,
-          cancelled
-            ? { action: "decline", reason: INTERRUPTED_ELICITATION_REASON }
-            : decideElicitation(params.data, deps.getPendingMcpCalls()),
+          judgeElicitation(deps, request, cancelled),
         );
       }
       const describe = subjectDescriber(request);
@@ -324,7 +345,7 @@ export function createCodexPermissionHandler(
       if (cancelled) return decline();
       const subject = describe();
       if (
-        declinesEscalations(deps.getSettings()) ||
+        declinesEscalations(deps.getSettings(), deps.profile) ||
         (await writesSecretFile(subject.changes, deps.hostProjectRoot))
       ) {
         return block(subject);

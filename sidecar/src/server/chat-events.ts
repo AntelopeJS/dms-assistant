@@ -101,6 +101,7 @@ function enrichSummary(
     pendingApprovals: services.permissionBus.countPending(id),
     pendingQuestions: services.questionBus.countPending(id),
     generationMode: services.conversationModes.describe(id).generationMode,
+    assistant: services.conversationModes.describe(id).assistant,
   };
 }
 

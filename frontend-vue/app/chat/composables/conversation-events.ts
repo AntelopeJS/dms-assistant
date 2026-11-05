@@ -27,6 +27,7 @@ import {
 import {
 	ALLOWED_BY_SCHEMA,
 	APPROVAL_MODE_SCHEMA,
+	ASSISTANT_MODE_SCHEMA,
 	ATTACHMENT_META_LIST_SCHEMA,
 	CHANGE_SET_SCHEMA,
 	NOTICE_SCHEMA,
@@ -67,6 +68,7 @@ const RUN_PROGRESS_SCHEMA = z.object({
 });
 
 const MODE_SCHEMA = z.object({
+	assistant: ASSISTANT_MODE_SCHEMA.optional(),
 	mode: APPROVAL_MODE_SCHEMA.optional(),
 	generationMode: SCOPE_SCHEMA.optional(),
 });
@@ -273,6 +275,7 @@ function toModeState(wire: ModeWire | undefined) {
 	if (wire?.mode === undefined || wire.generationMode === undefined)
 		return null;
 	return {
+		assistant: wire.assistant ?? "builder",
 		mode: wire.mode,
 		generationMode: wire.generationMode,
 	};

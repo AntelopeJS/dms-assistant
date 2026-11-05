@@ -8,6 +8,7 @@ import {
   answerPermission,
   callApi,
   createCollector,
+  developmentOwner,
   isTerminal,
   openChat,
   requireValue,
@@ -48,7 +49,14 @@ async function open(withProject = true): Promise<Session> {
   });
   const client = await openChat(harness.port);
   const collector = createCollector(client, WAIT_TIMEOUT_MS);
-  sendWire(client, { type: "actor", userId: "u1", name: "Camille" });
+  sendWire(client, {
+    type: "actor",
+    userId: "u1",
+    name: "Camille",
+    tenantId: "default",
+    isOwner: true,
+    modes: ["builder", "analyst"],
+  });
   sendHello(client, CONVERSATION_ID);
   return { harness, client, collector };
 }
@@ -395,7 +403,10 @@ function registerRunningSnapshotCase(): void {
       await waitTurns(session, 1);
       const reloaded = await openChat(session.harness.port);
       const snapshots = createCollector(reloaded, WAIT_TIMEOUT_MS);
-      sendWire(reloaded, { type: "actor", userId: "u1", name: "Camille" });
+      sendWire(reloaded, {
+        type: "actor",
+        ...developmentOwner("u1", "Camille"),
+      });
       sendHello(reloaded, CONVERSATION_ID);
       const snapshot = await snapshots.next(
         (e) => e.type === "conversation_snapshot",
@@ -404,6 +415,7 @@ function registerRunningSnapshotCase(): void {
         conversationId: CONVERSATION_ID,
         mode: "normal",
         generationMode: "vibe",
+        assistant: "builder",
       });
       const roles = (snapshot.messages ?? []).map((m) => m.role);
       expect(roles).not.toContain("permission");

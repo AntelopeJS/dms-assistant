@@ -1,3 +1,4 @@
+import type { AssistantMode } from "./assistant-mode.js";
 import type {
   AllowedBy,
   ChangeFileStatus,
@@ -215,6 +216,8 @@ export interface StoredConversation {
    * `isVisibleTo` for who may use it then.
    */
   ownerId?: string;
+  /** Builder or Analyst, pinned like the approval mode. */
+  assistant?: AssistantMode;
 }
 
 export interface StoredState {
@@ -233,6 +236,7 @@ export interface StoredConversationSummary {
   provider?: ProviderName;
   totalTokens: number;
   cacheReadTokens: number;
+  assistant?: AssistantMode;
 }
 
 /** A conversation as the history drawer lists it: stored plus live state. */

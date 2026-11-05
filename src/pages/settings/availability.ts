@@ -154,7 +154,7 @@ export async function applySidecarSettings(
   _permissions: Set<string>,
   options: FormPropsSerialized,
 ): Promise<FormPropsSerialized> {
-  if (await isSidecarDisabled()) return withoutSettings(options);
+  if (isSidecarDisabled()) return withoutSettings(options);
   const capabilities = await readSidecar(
     SETTINGS_PATH,
     CAPABILITIES_ANSWER,

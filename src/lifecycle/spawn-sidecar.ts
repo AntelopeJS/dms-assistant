@@ -4,14 +4,14 @@ import http from "node:http";
 import path from "node:path";
 import { z } from "zod";
 import { Logging } from "@antelopejs/interface-core/logging";
-import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
-import { PRODUCTION_NODE_ENV } from "../constants/module";
+import { isDevelopment } from "../runtime-mode";
 import {
   SIDECAR_BACKEND_URL_FLAG,
   SIDECAR_BIN_NAME,
   SIDECAR_BUILD_ID_FLAG,
   SIDECAR_BUILDER_FLAG,
   SIDECAR_CACHE_DIR_SEGMENTS,
+  SIDECAR_DEVELOPMENT_FLAG,
   SIDECAR_DISABLED_FLAG,
   SIDECAR_DIST_REL,
   SIDECAR_ENV_DISABLE_KEY,
@@ -56,6 +56,11 @@ interface SpawnOptions {
    * mode.
    */
   builderEnabled?: boolean;
+  /**
+   * Core's development flag: Builder runs only in development, so a sidecar
+   * started without it refuses every Builder turn.
+   */
+  isDevelopment?: boolean;
 }
 
 /**
@@ -81,18 +86,6 @@ interface LauncherState {
 const state: LauncherState = {
   options: null,
 };
-
-let development: Promise<boolean> | undefined;
-
-/**
- * Whether the project runs in development, as the core reports it: true under
- * `ajs project run`, false under `ajs project start`, which sets no
- * `NODE_ENV`. Memoized, since it cannot change within a process.
- */
-function runsInDevelopment(): Promise<boolean> {
-  development ??= GetRuntimeInfo().then(({ dev }) => dev);
-  return development;
-}
 
 export function getSidecarPort(): number | null {
   return getSidecarOwner().getPort();
@@ -122,15 +115,11 @@ export function hasSidecarGivenUp(): boolean {
 }
 
 /**
- * True when spawning is turned off for this process: outside development,
- * under a production `NODE_ENV`, which the sidecar itself refuses, or with the
- * disable env flag. The sidecar runs agents on the host, so it starts in
- * development only. The client uses it to skip injecting the assistant
- * entirely rather than show a perpetually-reconnecting icon.
+ * True when spawning is turned off for this process (the disable env flag), in
+ * development and in production alike; the client uses it to skip injecting the
+ * assistant entirely rather than show a perpetually-reconnecting icon.
  */
-export async function isSidecarDisabled(): Promise<boolean> {
-  if (!(await runsInDevelopment())) return true;
-  if (process.env.NODE_ENV === PRODUCTION_NODE_ENV) return true;
+export function isSidecarDisabled(): boolean {
   return process.env[SIDECAR_ENV_DISABLE_KEY] === SIDECAR_DISABLED_FLAG;
 }
 
@@ -141,8 +130,12 @@ export async function isSidecarDisabled(): Promise<boolean> {
  */
 export async function spawnSidecar(opts: SpawnOptions): Promise<void> {
   state.options = opts;
-  if (await isSidecarDisabled()) return;
-  await getSidecarOwner().attach(createLaunch(opts));
+  if (isSidecarDisabled()) return;
+  const launch = createLaunch({
+    ...opts,
+    isDevelopment: await isDevelopment(),
+  });
+  await getSidecarOwner().attach(launch);
 }
 
 /**
@@ -154,7 +147,7 @@ export async function spawnSidecar(opts: SpawnOptions): Promise<void> {
  * given up — recovery then requires a restart/reload.
  */
 export async function ensureSidecarRunning(): Promise<void> {
-  if (await isSidecarDisabled()) return;
+  if (isSidecarDisabled()) return;
   await getSidecarOwner().revive();
 }
 
@@ -163,7 +156,7 @@ export async function ensureSidecarRunning(): Promise<void> {
  * from a crash loop or a wedged agent. A no-op where spawning is turned off.
  */
 export async function restartSidecar(): Promise<void> {
-  if (await isSidecarDisabled()) return;
+  if (isSidecarDisabled()) return;
   await getSidecarOwner().restart();
 }
 
@@ -267,6 +260,9 @@ function buildSpawnArgs(
   }
   if (opts.builderEnabled) {
     args.push(SIDECAR_BUILDER_FLAG, "1");
+  }
+  if (opts.isDevelopment) {
+    args.push(SIDECAR_DEVELOPMENT_FLAG, "1");
   }
   if (opts.backendUrl !== undefined) {
     args.push(SIDECAR_BACKEND_URL_FLAG, opts.backendUrl);

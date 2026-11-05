@@ -65,3 +65,5 @@ export const MOCKUP_WRITE_TOOL_NAMES = [
 export const MOCKUP_WRITE_GROUP_FIELD = "writeGroup";
 
 export const PAGE_VERIFY_TOOL_NAME = "page_verify";
+
+export const SIDECAR_DEVELOPMENT_FLAG = "--development";

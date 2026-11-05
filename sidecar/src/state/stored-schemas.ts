@@ -7,6 +7,7 @@ import {
   TOOL_OUTCOMES,
   TYPECHECK_OUTCOMES,
 } from "../constants/audit.js";
+import { ASSISTANT_MODES } from "./assistant-mode.js";
 import { CHAT_MODES, GENERATION_MODES } from "./settings-types.js";
 import {
   type ChangeSetRecord,
@@ -133,6 +134,7 @@ export const StoredConversationSchema: z.ZodType<StoredConversation> =
     mode: z.enum(CHAT_MODES).optional(),
     generationMode: z.enum(GENERATION_MODES).optional(),
     ownerId: z.string().optional(),
+    assistant: z.enum(ASSISTANT_MODES).optional(),
   });
 
 /** A change set as `change-sets.json` holds it; keys it does not name are kept. */

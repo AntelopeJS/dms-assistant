@@ -9,12 +9,13 @@ import {
   sendWire,
   startWsHarness,
   type WsHarness,
+  developmentOwner,
 } from "../helpers/ws-harness.js";
 
 const WAIT_MS = 5_000;
 const TEST_TIMEOUT_MS = WAIT_MS * 3;
 const SET_ASIDE_ID = "conv-full-auto";
-const DANA = { userId: "u-dana", name: "Dana" };
+const DANA = developmentOwner("u-dana", "Dana");
 const REFUSAL =
   "This conversation was saved by another version of the assistant and cannot be continued. Start a new conversation.";
 

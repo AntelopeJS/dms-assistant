@@ -2,7 +2,11 @@
 	"dms_assistant": {
 		"module": {
 			"title": "Assistant",
-			"description": "The AI assistant: its settings, what you can undo and what it did"
+			"description": "The AI assistant: its settings, what you can undo and what it did",
+			"permission": {
+				"title": "Use the AI assistant",
+				"description": "Chat with the assistant in Analyst mode, which reads data only through the tables this role can list"
+			}
 		},
 		"pages": {
 			"changes": {

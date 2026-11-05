@@ -32,3 +32,29 @@ export function buildToolDefinitions(
     }),
   ];
 }
+
+/**
+ * The tools Analyst reads the signed-in user's data with: none yet. This is
+ * the one place they plug in; until then an Analyst turn can only ask the user.
+ */
+export function buildAnalystDataToolDefinitions(
+  _deps: AiMcpServerDeps,
+): AnyMcpToolDefinition[] {
+  return [];
+}
+
+/**
+ * Analyst's whole tool list: its data tools, and asking the user. No file,
+ * shell, web, Builder, page or database-catalog tool is ever among them.
+ */
+export function buildAnalystToolDefinitions(
+  deps: AiMcpServerDeps,
+): AnyMcpToolDefinition[] {
+  return [
+    ...buildAnalystDataToolDefinitions(deps),
+    buildAskUserTool({
+      conversationId: deps.conversationId,
+      requestQuestion: deps.requestQuestion,
+    }),
+  ];
+}

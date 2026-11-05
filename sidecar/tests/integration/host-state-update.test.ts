@@ -67,6 +67,7 @@ async function startTestServer(): Promise<ServerHandle> {
     sendToHost: hostSocketRegistry.send,
   };
   const ws = attachWsServer(server, {
+    isDevelopment: true,
     providerRuntime: {
       stateDir: join(tmpdir(), "dms-assistant-ws-stub"),
       mcpHttpRegistry: createMcpHttpRegistry(),

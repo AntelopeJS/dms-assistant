@@ -3,6 +3,7 @@ import WebSocket from "ws";
 import { z } from "zod";
 import { BRIDGE_CLOSE_CODE, CHANNEL_EVENTS } from "../constants/channels";
 import { rawDataToText } from "../lifecycle/raw-data";
+import type { AssistantMode } from "../constants/assistant";
 import type { SseStream } from "./sse-stream";
 
 const EMPTY_PAYLOAD = "{}";
@@ -19,6 +20,10 @@ export interface ChannelActor {
   userId: string;
   /** Display name stamped on what the user asks for and undoes. */
   name: string;
+  tenantId: string;
+  isOwner: boolean;
+  /** The assistant modes this user may run. */
+  modes: AssistantMode[];
 }
 
 const TypedFrameSchema = z.object({ type: z.unknown() });
@@ -67,6 +72,9 @@ function actorFrame(actor: ChannelActor): string {
     type: ACTOR_FRAME_TYPE,
     userId: actor.userId,
     name: actor.name,
+    tenantId: actor.tenantId,
+    isOwner: actor.isOwner,
+    modes: actor.modes,
   });
 }
 

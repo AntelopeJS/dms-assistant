@@ -3,6 +3,7 @@ import type { PendingAttachment } from "../utils/attachments";
 import type { JsonValue } from "./json";
 import type {
 	AllowedBy,
+	AssistantMode,
 	Notice,
 	ProviderName,
 	QuestionAnswerRecord,
@@ -152,6 +153,7 @@ export interface ConversationSummary {
 	pendingApprovals?: number;
 	pendingQuestions?: number;
 	generationMode?: Scope;
+	assistant?: AssistantMode;
 }
 
 /** The page the dashboard shows, which the composer's chip names. */

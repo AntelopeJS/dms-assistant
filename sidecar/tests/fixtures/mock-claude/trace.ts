@@ -30,6 +30,9 @@ interface TraceEntry {
   resume?: string;
   allowedTools?: string[];
   settings?: Options["settings"];
+  tools?: Options["tools"];
+  strictMcpConfig?: boolean;
+  systemPrompt?: Options["systemPrompt"];
 }
 
 interface TracedMcpServer {
@@ -73,5 +76,8 @@ export function traceOptions(options: Options | undefined): void {
     resume: options.resume,
     allowedTools: options.allowedTools,
     settings: options.settings,
+    tools: options.tools,
+    strictMcpConfig: options.strictMcpConfig,
+    systemPrompt: options.systemPrompt,
   });
 }

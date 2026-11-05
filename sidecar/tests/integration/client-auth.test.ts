@@ -81,7 +81,7 @@ async function startServer() {
     port: 0,
     getSkillSources: () => [],
   });
-  const sockets = attachWsServer(server, context);
+  const sockets = attachWsServer(server, { ...context, isDevelopment: true });
   return {
     port,
     settingsStore: context.settingsStore,

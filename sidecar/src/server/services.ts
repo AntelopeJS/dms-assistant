@@ -22,13 +22,8 @@ import type { LiveTurnStore } from "./live-turns.js";
 import type { NavigationCompleter } from "./navigation-completer.js";
 import type { PendingQueueStore } from "./pending-queue.js";
 import type { ReloadHold } from "./reload-hold.js";
+import type { Actor } from "./access.js";
 import type { TurnRegistry } from "./turn-registry.js";
-
-/** Who drives a connection, as the backend bridge announced it. */
-interface Actor {
-  userId: string;
-  name: string;
-}
 
 /** Everything the sidecar shares across connections. */
 export interface SidecarServices {
@@ -38,6 +33,12 @@ export interface SidecarServices {
   permissionBus: PermissionBus;
   questionBus: QuestionBus;
   createMcpServer: (conversationId: string) => AiMcpServer;
+  /** Analyst's own server: its data tools and ask_user, nothing else. */
+  createAnalystMcpServer: (conversationId: string) => AiMcpServer;
+  /** Drops the conversation's MCP servers, and what their tools held. */
+  forgetMcpServers: (conversationId: string) => void;
+  /** Core's development flag, as the backend passed it: Builder runs only then. */
+  isDevelopment: boolean;
   editTracker: EditTracker;
   logsClient: LogsClient;
   moduleRoots: string[];
@@ -63,6 +64,8 @@ export interface SidecarServices {
    * send each socket the conversations it may see.
    */
   viewers: WeakMap<SocketSender, string>;
+  /** The actor behind each conversation's latest request: whom its turn runs as. */
+  turnActors: Map<string, Actor>;
 }
 
 export interface RoutingConfig extends SidecarServices {

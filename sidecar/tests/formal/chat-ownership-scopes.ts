@@ -1,3 +1,4 @@
+import { developmentOwner } from "../helpers/ws-harness.js";
 import { join } from "node:path";
 import type { JsonValue } from "../../src/protocol/json.js";
 import {
@@ -8,8 +9,8 @@ import {
 export const WAIT_MS = 5_000;
 export const SETTLE_MS = 250;
 export const TEST_TIMEOUT_MS = WAIT_MS * 4;
-export const CAMILLE = { userId: "u-camille", name: "Camille" };
-export const DANA = { userId: "u-dana", name: "Dana" };
+export const CAMILLE = developmentOwner("u-camille", "Camille");
+export const DANA = developmentOwner("u-dana", "Dana");
 export const CONVERSATION = "conv-camille";
 export const DANA_CONVERSATION = "conv-dana";
 export const CAMILLE_PAGE = "/camille-orders";

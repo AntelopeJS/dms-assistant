@@ -1,4 +1,3 @@
-import os from "node:os";
 import { z } from "zod";
 import type {
   AgentProvider,
@@ -9,7 +8,7 @@ import type {
 } from "../../agent/provider.js";
 import { ToolArgsSchema } from "../../agent/edit-targets.js";
 import type { RunnerEvent } from "../../agent/runner-events.js";
-import { createAgentSession } from "../../agent/session.js";
+import { type AgentSession, createAgentSession } from "../../agent/session.js";
 import { TURN_IDLE_TIMEOUT_MS } from "../../constants/agent.js";
 import {
   CODEX_CLIENT_CAPABILITIES,
@@ -20,13 +19,9 @@ import {
   CODEX_HANDSHAKE_TIMEOUT_MS,
   CODEX_INITIALIZE_METHOD,
   CODEX_INITIALIZED_METHOD,
-  CODEX_LOG_PREFIX,
   CODEX_MAX_LIVE_SESSIONS,
   CODEX_MCP_SERVER_RELOAD_METHOD,
   CODEX_MISSING_CLI_MESSAGE,
-  CODEX_SKILLS_CONFIG_WRITE_METHOD,
-  CODEX_SKILLS_EXTRA_ROOTS_METHOD,
-  CODEX_SKILLS_LIST_METHOD,
   CODEX_THREAD_START_METHOD,
   CODEX_TOKEN_USAGE_NOTIFICATION,
   CODEX_TURN_ABORTED_MESSAGE,
@@ -35,7 +30,6 @@ import {
   CODEX_TURN_STARTED_NOTIFICATION,
   CODEX_VERSION_MISMATCH_MESSAGE,
   SAFE_MODE_SKILL_MISSING_MESSAGE,
-  SAFE_MODE_SKILL_MISSING_WARNING,
 } from "../../constants/codex.js";
 import {
   CHATGPT_ACCESS_TOKEN_PATH,
@@ -45,9 +39,10 @@ import { MCP_TOOL_NAME_PREFIX } from "../../constants/mcp.js";
 import { type DmsMcpAccess, dmsMcpAccessFor } from "../../mcp/dms-server.js";
 import type { McpHttpRegistry } from "../../mcp/http-binding.js";
 import type { AiMcpServerDeps } from "../../mcp/types.js";
-import { resolveSkillSources } from "../../skills/resolve-sources.js";
-import type { AppSettings, TurnSettings } from "../../state/settings-types.js";
+import type { AssistantMode } from "../../state/assistant-mode.js";
+import type { TurnSettings } from "../../state/settings-types.js";
 import { createCodexAdapter } from "./adapter.js";
+import { analystGuardFor, prepareAnalystLaunch } from "./analyst.js";
 import { readAccountStatus } from "./chatgpt/credentials.js";
 import { buildCodexTurnInput } from "./attachments.js";
 import type {
@@ -57,8 +52,8 @@ import type {
 } from "./client.js";
 import {
   buildDenialReminder,
-  buildDeveloperInstructions,
   buildDmsAccessEdit,
+  buildThreadInstructions,
   buildTurnOverrides,
   isSafeMode,
 } from "./config.js";
@@ -71,15 +66,8 @@ import {
   isCodexInstallationUsable,
   resolveCodexInstallation,
 } from "./resolve-binary.js";
-import {
-  buildSkillExtraRoots,
-  type ListedSkillsEntry,
-  isSafeModeSkillIndexed,
-  type SkillNeutralizationInput,
-  selectSkillsToDisable,
-  skillsListResponseSchema,
-  threadStartResponseSchema,
-} from "./skills.js";
+import { configureSkills } from "./skill-setup.js";
+import { threadStartResponseSchema } from "./skills.js";
 
 /** What the module hands down from the neutral ProviderRuntime. */
 interface CodexRuntimeDeps {
@@ -122,8 +110,14 @@ interface CodexBackend {
   /** The access the app-server's DMS MCP runs with now. */
   dmsAccess: DmsMcpAccess;
   isSafeModeSkillIndexed: boolean;
+  profile: AssistantMode | undefined;
   denials: () => number;
   resumeApprovals: () => void;
+}
+
+/** The session a guard ends, set once the session exists. */
+interface SessionRef {
+  current: AgentSession | null;
 }
 
 interface BackendRef {
@@ -148,63 +142,6 @@ function clientInfo() {
   };
 }
 
-async function disableForeignSkills(
-  process: CodexProcess,
-  listed: readonly ListedSkillsEntry[],
-  input: SkillNeutralizationInput,
-): Promise<void> {
-  for (const params of selectSkillsToDisable(listed, input)) {
-    await process.client.request(
-      CODEX_SKILLS_CONFIG_WRITE_METHOD,
-      params,
-      HANDSHAKE,
-    );
-  }
-}
-
-function warnIfSafeModeSkillMissing(isIndexed: boolean): void {
-  if (isIndexed) return;
-  console.warn(`${CODEX_LOG_PREFIX} ${SAFE_MODE_SKILL_MISSING_WARNING}`);
-}
-
-/**
- * Two passes, as the protocol requires: extra roots go in, the resulting index
- * is read back, and everything that is not ours is switched off before the
- * first turn. Resolves with whether the safe-mode skill made the index.
- */
-async function configureSkills(
-  process: CodexProcess,
-  options: CodexProviderOptions,
-  settings: AppSettings,
-): Promise<boolean> {
-  const sources = resolveSkillSources(
-    options.skillDirs ?? [],
-    settings.allowLocalSkills,
-    os.homedir(),
-  );
-  const extraRoots = buildSkillExtraRoots(sources);
-  if (extraRoots.length > 0) {
-    await process.client.request(
-      CODEX_SKILLS_EXTRA_ROOTS_METHOD,
-      { extraRoots },
-      HANDSHAKE,
-    );
-  }
-  const listed = await process.client.requestDecoded(
-    skillsListResponseSchema,
-    CODEX_SKILLS_LIST_METHOD,
-    {},
-    HANDSHAKE,
-  );
-  await disableForeignSkills(process, listed.data, {
-    extraRoots,
-    allowLocalSkills: settings.allowLocalSkills,
-  });
-  const isIndexed = isSafeModeSkillIndexed(listed.data);
-  warnIfSafeModeSkillMissing(isIndexed);
-  return isIndexed;
-}
-
 /**
  * Starts the conversation's thread. It is ephemeral: nothing of this
  * conversation is meant to outlive it on disk.
@@ -212,6 +149,7 @@ async function configureSkills(
 async function startThread(
   process: CodexProcess,
   ctx: ProviderSessionContext,
+  profile: AssistantMode | undefined,
 ): Promise<string> {
   const { permissions, approvalPolicy } = buildTurnOverrides(ctx.settings);
   const started = await process.client.requestDecoded(
@@ -221,7 +159,7 @@ async function startThread(
       cwd: ctx.hostProjectRoot,
       permissions,
       approvalPolicy,
-      developerInstructions: buildDeveloperInstructions(ctx.settings),
+      ...buildThreadInstructions(ctx.settings, profile),
       ephemeral: true,
     },
     HANDSHAKE,
@@ -234,6 +172,7 @@ async function startThread(
  * the reminder is about what the agent just tried, so it reads last.
  */
 function withDenialReminder(backend: CodexBackend, text: string): string {
+  if (backend.profile === "analyst") return text;
   const reminder = buildDenialReminder(
     backend.live.settings,
     backend.denials(),
@@ -242,6 +181,7 @@ function withDenialReminder(backend: CodexBackend, text: string): string {
 }
 
 function assertSafeModeSkillAvailable(backend: CodexBackend): void {
+  if (backend.profile === "analyst") return;
   if (backend.isSafeModeSkillIndexed) return;
   if (!isSafeMode(backend.live.settings)) return;
   throw new Error(SAFE_MODE_SKILL_MISSING_MESSAGE);
@@ -252,9 +192,11 @@ function assertSafeModeSkillAvailable(backend: CodexBackend): void {
  * with another: the server is declared in the app-server's `config.toml`, so
  * the new arguments are written there and the thread's MCP servers reloaded,
  * which keeps the thread. A failure leaves the recorded access as it was and
- * fails the turn, so no turn runs on the wrong access.
+ * fails the turn, so no turn runs on the wrong access. An Analyst home has no
+ * DMS MCP.
  */
 async function syncDmsAccess(backend: CodexBackend): Promise<void> {
+  if (backend.profile === "analyst") return;
   const access = dmsMcpAccessFor(backend.live.settings);
   if (access === backend.dmsAccess) return;
   await backend.process.client.request(
@@ -402,7 +344,7 @@ async function handshake(
     options,
     ctx.settings,
   );
-  const threadId = await startThread(codexProcess, ctx);
+  const threadId = await startThread(codexProcess, ctx, options.profile);
   return { threadId, isSafeModeSkillIndexed };
 }
 
@@ -421,8 +363,14 @@ async function openCodexProcess(
   if (!readAccountStatus().isSignedIn) {
     throw new Error(CHATGPT_NOT_SIGNED_IN_MESSAGE);
   }
+  const analyst = await prepareAnalystLaunch(
+    options.profile,
+    options.stateDir,
+    installation,
+  );
   const mcpToken = await options.mcpHttpRegistry.register(
     options.createMcpDeps(ctx.conversationId),
+    analyst.definitions,
   );
   let codexProcess: CodexProcess | undefined;
   try {
@@ -441,6 +389,7 @@ async function openCodexProcess(
       ).toString(),
       handlers,
       stopGraces: options.stopGraces,
+      analystCatalogPath: analyst.analystCatalogPath,
     });
     const outcome = await handshake(codexProcess, options, ctx);
     return { codexProcess, ...outcome };
@@ -480,6 +429,12 @@ async function createProviderSession(
     beforeMutation: ctx.beforeMutation,
     beforeLiveRead: ctx.beforeLiveRead,
     isHeldCall: ctx.isHeldCall,
+    profile: options.profile,
+  });
+  const sessionRef: SessionRef = { current: null };
+  const guard = analystGuardFor(options.profile, (reason) => {
+    permissions.cancelPending();
+    void sessionRef.current?.dispose(reason);
   });
 
   const { codexProcess, threadId, isSafeModeSkillIndexed } =
@@ -487,6 +442,7 @@ async function createProviderSession(
       onNotification: (notification) => {
         trackTurnId(backendRef, notification);
         reportTokenUsage(ctx, notification);
+        if (guard?.intercepts(notification) === true) return;
         for (const event of adapter.handle(notification)) {
           announceToolCall(ctx, event);
           stream.push(event);
@@ -505,6 +461,7 @@ async function createProviderSession(
     hostProjectRoot: ctx.hostProjectRoot,
     dmsAccess: dmsMcpAccessFor(ctx.settings),
     isSafeModeSkillIndexed,
+    profile: options.profile,
     denials: () => permissions.consecutiveDenials(),
     resumeApprovals: () => permissions.resume(),
   };
@@ -534,6 +491,8 @@ async function createProviderSession(
       ctx.onDisposed(disposal);
     },
   });
+
+  sessionRef.current = session;
 
   const providerSession: ProviderSession = {
     runTurn: (input, settings) => {

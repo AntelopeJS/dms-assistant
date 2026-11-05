@@ -30,6 +30,14 @@ export interface AiMcpServerDeps extends AiMcpServerStaticDeps {
   /** Waits for the conversation owner's host to land on a page. */
   waitForLanding: LandingWait;
   requestQuestion: (req: QuestionRequest) => Promise<QuestionAnswers>;
+  /** Who asked for the conversation's running turn: whom Analyst's data tools read as. */
+  currentAsker?: () => TurnAsker | undefined;
+}
+
+/** The signed-in user a turn runs for, as the backend bridge named them. */
+export interface TurnAsker {
+  userId: string;
+  tenantId: string;
 }
 
 /**

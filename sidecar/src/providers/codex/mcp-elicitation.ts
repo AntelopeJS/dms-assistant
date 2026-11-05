@@ -59,11 +59,13 @@ function findCall(
  * the Claude path auto-allows them in every mode and scope: the DMS MCP holds
  * its own risky calls until the agent repeats them, and the permission handler
  * asks the person before that repeat. Declines any other tool, and any
- * elicitation that asks for user input.
+ * elicitation that asks for user input. `allowed`, when given, narrows the
+ * accepted tools to the ones the session may run: Analyst passes its own.
  */
 export function decideElicitation(
   params: McpElicitationParams | undefined,
   pending: readonly CodexMcpCall[],
+  allowed?: ReadonlySet<string>,
 ): ElicitationVerdict {
   if (params === undefined) {
     return { action: "decline", reason: "declined a malformed elicitation" };
@@ -83,7 +85,7 @@ export function decideElicitation(
     };
   }
   const toolName = mcpToolName(call.server, call.tool);
-  if (!isAutoAllowedMcpTool(toolName)) {
+  if (!(allowed?.has(toolName) ?? isAutoAllowedMcpTool(toolName))) {
     return {
       action: "decline",
       reason: `declined ${toolName}: not a tool the chat auto-allows`,

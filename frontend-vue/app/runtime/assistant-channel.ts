@@ -29,6 +29,8 @@ export interface ChannelDeps {
 	post: (path: string, body: OutgoingMessage) => Promise<void>;
 	controller: SidecarStatusController;
 	dispatchHostCommand: HostCommandDispatcher;
+	/** The tab drives the Builder's browser: it says hello as the host. */
+	isHost: boolean;
 }
 
 export interface AssistantChannel {
@@ -50,12 +52,14 @@ export function createAssistantChannel(deps: ChannelDeps): AssistantChannel {
 	const client = createChannelClient({
 		post: deps.post,
 		onReady: () => {
-			const hello: HostHelloMessage = {
-				type: HELLO_MESSAGE_TYPE,
-				role: HOST_ROLE,
-			};
-			client.send(hello);
-			client.send(buildCurrentPageUpdate(window.location.href));
+			if (deps.isHost) {
+				const hello: HostHelloMessage = {
+					type: HELLO_MESSAGE_TYPE,
+					role: HOST_ROLE,
+				};
+				client.send(hello);
+				client.send(buildCurrentPageUpdate(window.location.href));
+			}
 			chat.announceReady();
 		},
 		onFrame: createFrameRouter({
@@ -141,13 +145,18 @@ export function followSidecarStatus(
 	return { status: readonly(status), stop };
 }
 
-/** Reports the dashboard's page and its navigations to the sidecar while the stream is connected. */
+/**
+ * Follows the page the dashboard shows, for the composer's chip, and reports
+ * it and its navigations to the sidecar while the stream is connected, when
+ * the tab is the Builder's host.
+ */
 export function installHostState(
 	client: ChannelClient,
 	currentPage: Ref<CurrentPage | null>,
+	isHost: boolean,
 ): () => void {
 	const sendWhenConnected = (msg: OutgoingMessage): void => {
-		if (!client.isConnected()) return;
+		if (!isHost || !client.isConnected()) return;
 		client.send(msg);
 	};
 	const stopTracking = installCurrentPageTracker({
@@ -156,9 +165,9 @@ export function installHostState(
 			sendWhenConnected(msg);
 		},
 	});
-	const stopNavigation = installNavigationCompleteEmitter({
-		send: sendWhenConnected,
-	});
+	const stopNavigation = isHost
+		? installNavigationCompleteEmitter({ send: sendWhenConnected })
+		: () => undefined;
 	return () => {
 		stopTracking();
 		stopNavigation();

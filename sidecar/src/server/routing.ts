@@ -26,6 +26,7 @@ import {
   sendRulesState,
 } from "./chat-events.js";
 import type { ChatSocketRegistry } from "./chat-socket-registry.js";
+import { type AccessScope, mayHandle, mayRunBuilder } from "./access.js";
 import { handleChangeSetAction } from "./change-set-actions.js";
 import {
   type ClientMessageHandler,
@@ -170,17 +171,41 @@ const handleEcho = on(MESSAGE_TYPES.ECHO, (socket, msg) => {
 });
 
 const handleActor = on(MESSAGE_TYPES.ACTOR, (socket, msg, ctx) => {
-  ctx.actor = { userId: msg.userId, name: msg.name };
+  const { type: _type, ...actor } = msg;
+  ctx.actor = actor;
   ctx.viewers.set(socket, msg.userId);
 });
 
+function accessScope(ctx: ConnectionContext): AccessScope {
+  return { actor: ctx.actor, isDevelopment: ctx.isDevelopment };
+}
+
 /**
- * Records who asked, and makes them the conversation's owner when it has none:
- * the first request a conversation receives from a named actor.
+ * A conversation not started yet, about to start in Builder for an actor who
+ * may not run it, starts in Analyst instead.
+ */
+function startInAnalystUnlessBuilder(
+  ctx: ConnectionContext,
+  conversationId: string,
+): void {
+  if (ctx.conversationStore.get(conversationId) !== null) return;
+  if (mayRunBuilder(accessScope(ctx))) return;
+  if (ctx.conversationModes.state(conversationId).assistant === "analyst") {
+    return;
+  }
+  ctx.conversationModes.update(conversationId, { assistant: "analyst" });
+}
+
+/**
+ * Records who asked, whom the turn runs as, and makes them the conversation's
+ * owner when it has none: the first request a conversation receives from a
+ * named actor.
  */
 function noteAsker(ctx: ConnectionContext, conversationId: string): void {
   if (ctx.actor === null) return;
   ctx.askers.set(conversationId, ctx.actor.name);
+  ctx.turnActors.set(conversationId, ctx.actor);
+  startInAnalystUnlessBuilder(ctx, conversationId);
   ctx.conversationStore.claim(conversationId, ctx.actor.userId);
   const owner = ctx.conversationStore.get(conversationId)?.ownerId;
   if (owner === undefined) return;
@@ -330,6 +355,7 @@ const handleSetConversationMode = onConversation(
     ctx.conversationModes.update(msg.conversationId, {
       mode: msg.mode,
       generationMode: msg.generationMode,
+      assistant: msg.assistant,
     });
   },
 );
@@ -382,7 +408,9 @@ function forgetConversation(ctx: SidecarServices, conversationId: string) {
   ctx.callAudit.forget(conversationId);
   ctx.callLedger.forget(conversationId);
   ctx.askers.delete(conversationId);
+  ctx.turnActors.delete(conversationId);
   void ctx.runner.disposeSession(conversationId);
+  ctx.forgetMcpServers(conversationId);
   ctx.liveTurns.end(conversationId);
   ctx.pendingQueue.clear(conversationId);
 }
@@ -534,6 +562,10 @@ export function dispatchMessage(
   const msg = parseMessage(raw);
   if (msg === null) {
     console.warn(`${WS_LOG_PREFIX} invalid message`);
+    return;
+  }
+  if (!mayHandle(accessScope(ctx), msg)) {
+    console.warn(`${WS_LOG_PREFIX} refused ${msg.type}`);
     return;
   }
   const handler = MESSAGE_HANDLERS[msg.type];

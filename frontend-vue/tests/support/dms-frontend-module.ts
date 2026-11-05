@@ -70,9 +70,9 @@ export function useDmsApp() {
 	};
 }
 
-/** A router that goes nowhere. */
+/** A router that goes nowhere, on the dashboard's home. */
 export function useDmsRouter() {
-	return { push: async () => undefined };
+	return { push: async () => undefined, currentRoute: ref({ path: "/" }) };
 }
 
 /** The dashboard's current route, whose query a suite sets before it mounts what reads it. */

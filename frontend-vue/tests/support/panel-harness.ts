@@ -82,7 +82,12 @@ export function createSidePanel(): ChatPanelState {
 	};
 }
 
-export function createHarness(): Harness {
+/** The modes an owner in development may run. */
+const OWNER_MODES: AssistantSession["modes"] = ["builder", "analyst"];
+
+export function createHarness(
+	modes: AssistantSession["modes"] = OWNER_MODES,
+): Harness {
 	let channelStatus: ChannelStatus = "connected";
 	const sent: SentMessage[] = [];
 	const hub = createChatTransport({
@@ -110,6 +115,7 @@ export function createHarness(): Harness {
 	const intents = createPanelIntents();
 	const session: AssistantSession = {
 		status: sidecarStatus,
+		modes,
 		chat: hub.transport,
 		panel,
 		navigate,

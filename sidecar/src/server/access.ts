@@ -65,7 +65,12 @@ export function mayHandle(
   scope: AccessScope,
   msg: AnyClientMessageType,
 ): boolean {
-  if (msg.type === MESSAGE_TYPES.ACTOR) return true;
+  if (
+    msg.type === MESSAGE_TYPES.ACTOR ||
+    msg.type === MESSAGE_TYPES.MEMBER_TOKEN
+  ) {
+    return true;
+  }
   if (mayRunBuilder(scope)) return true;
   if (scope.actor === null) return false;
   if (isHostHello(msg)) return false;

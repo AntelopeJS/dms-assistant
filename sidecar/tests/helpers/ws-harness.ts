@@ -1,3 +1,5 @@
+import { INERT_DMS_DATA } from "./dms-data.js";
+import type { DmsDataClient } from "../../src/mcp/dms-data-client.js";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { rawDataToText } from "../../src/server/raw-data.js";
 import { tmpdir } from "node:os";
@@ -72,6 +74,8 @@ export interface HarnessOptions {
   idleController?: IdleShutdownController;
   /** Core's development flag; on unless a test runs as production. */
   isDevelopment?: boolean;
+  /** Where Analyst's data tools are relayed; refused everywhere otherwise. */
+  dmsData?: DmsDataClient;
 }
 
 /**
@@ -222,7 +226,10 @@ export async function startWsHarness(
     skillDirs: options.skillDirs,
     conversationStore,
     settingsStore,
-    mcpDeps: buildInertStaticMcpDeps(HOST_ROOT),
+    mcpDeps: {
+      ...buildInertStaticMcpDeps(HOST_ROOT),
+      dmsData: options.dmsData ?? INERT_DMS_DATA,
+    },
     logsClient: { getLogs: async () => [] },
     providerRuntime: buildProviderRuntime(
       join(tmpDir, ".state"),

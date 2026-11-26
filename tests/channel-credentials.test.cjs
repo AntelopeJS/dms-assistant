@@ -10,20 +10,25 @@ const {
   waitFor,
 } = require("./helpers/channels.cjs");
 
-const {
-  ANALYST_TOKEN_REFRESH_LEAD_MS,
-  ANALYST_TOKEN_TTL_MS,
-} = require("../dist/constants/assistant.js");
+const { ANALYST_TOKEN_TTL_MS } = require("../dist/constants/assistant.js");
 
 const SETTLE_MS = 50;
-const REFRESH_AFTER_MS = 30;
+const SHORT_TTL_MS = 60;
+const SHORT_LEAD_MS = 40;
+const SHORT_IDLE_MS = 150;
 
 /**
- * Credentials that issue numbered tokens living `ttlMs`, and record what is revoked.
+ * Credentials that issue numbered tokens living `ttlMs`, refreshed `leadMs`
+ * before they expire until `idleMs` pass without a turn, and record what is
+ * revoked.
  *
- * @param {number} [ttlMs]
+ * @param {{ ttlMs?: number, leadMs?: number, idleMs?: number }} [timing]
  */
-function fakeCredentials(ttlMs = ANALYST_TOKEN_TTL_MS) {
+function fakeCredentials({
+  ttlMs = ANALYST_TOKEN_TTL_MS,
+  leadMs = 0,
+  idleMs = ANALYST_TOKEN_TTL_MS,
+} = {}) {
   /** @type {string[]} */
   const issued = [];
   /** @type {string[]} */
@@ -40,6 +45,8 @@ function fakeCredentials(ttlMs = ANALYST_TOKEN_TTL_MS) {
     revoke: async (token) => {
       revoked.push(token);
     },
+    refreshLeadMs: leadMs,
+    idleMs,
   };
 }
 
@@ -95,29 +102,38 @@ void test("drops a member token frame posted by the browser, even escaped", asyn
   assert.deepEqual(sidecar.received, []);
 });
 
-void test("revokes every token the stream was given once the browser leaves", async () => {
+void test("keeps the current token and the one it replaced live, revoking older ones, and revokes the rest on close", async () => {
   const sidecar = await startSidecar();
   const credentials = fakeCredentials();
   const opened = await openOn(sidecar, undefined, credentials);
-  await post(opened.connectionId, '{"type":"user_message","content":"a"}');
-  await post(opened.connectionId, '{"type":"user_message","content":"b"}');
+  for (const content of ["a", "b", "c"]) {
+    await post(
+      opened.connectionId,
+      JSON.stringify({ type: "user_message", content }),
+    );
+  }
+  await waitFor(() => credentials.revoked.length === 1, "the oldest revoked");
+  assert.deepEqual(credentials.revoked, ["dmsm_1"]);
   opened.leave();
-  await waitFor(() => credentials.revoked.length === 2, "both revoked");
-  assert.deepEqual(credentials.revoked.sort(), ["dmsm_1", "dmsm_2"]);
+  await waitFor(() => credentials.revoked.length === 3, "all revoked");
+  assert.deepEqual(credentials.revoked.sort(), ["dmsm_1", "dmsm_2", "dmsm_3"]);
 });
 
-void test("sends a fresh token before the last expires while the stream stays open", async () => {
+void test("sends a fresh token before the last expires, and stops once no turn has started for the idle time", async () => {
   const sidecar = await startSidecar();
-  const credentials = fakeCredentials(
-    ANALYST_TOKEN_REFRESH_LEAD_MS + REFRESH_AFTER_MS,
-  );
+  const credentials = fakeCredentials({
+    ttlMs: SHORT_TTL_MS,
+    leadMs: SHORT_LEAD_MS,
+    idleMs: SHORT_IDLE_MS,
+  });
   const { connectionId } = await openOn(sidecar, undefined, credentials);
   await post(connectionId, '{"type":"user_message","content":"hi"}');
   await waitFor(() => credentials.issued.length >= 2, "a refresh");
-  const tokens = sidecar.received.filter(
-    (text) => typeOf(text) === "member_token",
-  );
-  assert.ok(tokens.length >= 2);
+  await delay(SHORT_IDLE_MS + SHORT_TTL_MS);
+  const settled = credentials.issued.length;
+  await delay(SHORT_IDLE_MS);
+  assert.equal(credentials.issued.length, settled);
+  assert.ok(settled < SHORT_IDLE_MS);
 });
 
 void test("sends no token to a stream without credentials", async () => {

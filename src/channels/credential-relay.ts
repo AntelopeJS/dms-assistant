@@ -2,7 +2,6 @@ import { Logging } from "@antelopejs/interface-core/logging";
 import type WebSocket from "ws";
 import { z } from "zod";
 import type { MemberCredentials } from "../assistant/member-token";
-import { ANALYST_TOKEN_REFRESH_LEAD_MS } from "../constants/assistant";
 import {
   MEMBER_TOKEN_FRAME_TYPE,
   TURN_START_FRAME_TYPES,
@@ -44,30 +43,50 @@ const NO_RELAY: CredentialRelay = {
   close: () => undefined,
 };
 
+/** The tokens kept live: the current one, and the one it replaced while calls made with it finish. */
+const LIVE_TOKENS = 2;
+
 /**
  * Issues a member token at the start of every turn and sends it to the
- * sidecar as a frame only the backend may send, then issues a fresh one
- * before the last expires for as long as the stream stays open. The tokens
- * never leave the backend and its sidecar; closing the stream revokes them.
+ * sidecar as a frame only the backend may send, then a fresh one before the
+ * last expires, until no turn has started for a token's lifetime: the next
+ * turn issues one again. Only the current token and the one it replaced stay
+ * live; older ones, and every one on close, are revoked. The tokens never
+ * leave the backend and its sidecar.
  */
 export function relayCredentials(
   socket: WebSocket,
   credentials: MemberCredentials | undefined,
 ): CredentialRelay {
   if (credentials === undefined) return NO_RELAY;
-  const issued = new Set<string>();
+  const live: string[] = [];
   let timer: NodeJS.Timeout | undefined;
+  let lastTurnAt = 0;
   let isOpen = true;
+
+  function revoke(token: string): void {
+    void credentials?.revoke(token).catch(() => undefined);
+  }
+
+  function schedule(credentials: MemberCredentials, expiresAt: Date): void {
+    clearTimeout(timer);
+    timer = setTimeout(
+      () => {
+        if (Date.now() - lastTurnAt < credentials.idleMs) void refresh();
+      },
+      Math.max(0, expiresAt.getTime() - Date.now() - credentials.refreshLeadMs),
+    );
+    timer.unref();
+  }
 
   async function refresh(): Promise<void> {
     if (!isOpen || credentials === undefined) return;
     try {
       const { token, expiresAt } = await credentials.issue();
       if (!isOpen) {
-        await credentials.revoke(token);
+        revoke(token);
         return;
       }
-      issued.add(token);
       socket.send(
         JSON.stringify({
           type: MEMBER_TOKEN_FRAME_TYPE,
@@ -75,15 +94,14 @@ export function relayCredentials(
           expiresAt: expiresAt.toISOString(),
         }),
       );
-      clearTimeout(timer);
-      timer = setTimeout(
-        () => void refresh(),
-        Math.max(
-          0,
-          expiresAt.getTime() - Date.now() - ANALYST_TOKEN_REFRESH_LEAD_MS,
-        ),
-      );
-      timer.unref();
+      live.push(token);
+      for (const old of live.splice(
+        0,
+        Math.max(0, live.length - LIVE_TOKENS),
+      )) {
+        revoke(old);
+      }
+      schedule(credentials, expiresAt);
     } catch (error) {
       Logging.Warn(
         `${SIDECAR_LOG_PREFIX} could not issue Analyst's member token:`,
@@ -93,14 +111,15 @@ export function relayCredentials(
   }
 
   return {
-    beforeForward: (message) =>
-      startsTurn(message) ? refresh() : Promise.resolve(),
+    beforeForward(message) {
+      if (!startsTurn(message)) return Promise.resolve();
+      lastTurnAt = Date.now();
+      return refresh();
+    },
     close() {
       isOpen = false;
       clearTimeout(timer);
-      for (const token of issued)
-        void credentials.revoke(token).catch(() => undefined);
-      issued.clear();
+      for (const token of live.splice(0)) revoke(token);
     },
   };
 }

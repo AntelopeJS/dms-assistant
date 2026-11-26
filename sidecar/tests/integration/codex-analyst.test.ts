@@ -246,10 +246,17 @@ describe("an Analyst conversation on Codex", () => {
   );
 
   it(
-    "serves only ask_user on its MCP endpoint until Analyst's data tools plug in, and declares no DMS MCP",
+    "serves only the data tools and ask_user on its MCP endpoint, and declares no DMS MCP",
     async () => {
       await openSession("analyst");
-      expect(await listMcpTools()).toEqual(["ask_user"]);
+      expect(await listMcpTools()).toEqual([
+        "ask_user",
+        "data_compute",
+        "data_describe_page",
+        "data_list_pages",
+        "data_load",
+        "data_read_rows",
+      ]);
     },
     TEST_TIMEOUT_MS,
   );

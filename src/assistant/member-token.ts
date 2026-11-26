@@ -6,6 +6,7 @@ import {
 } from "@antelopejs/interface-dms/auth";
 import { z } from "zod";
 import {
+  ANALYST_TOKEN_REFRESH_LEAD_MS,
   ANALYST_TOKEN_SCOPE,
   ANALYST_TOKEN_TTL_MS,
 } from "../constants/assistant";
@@ -38,6 +39,10 @@ export function requestSessionId(ctx: RequestContext): string | undefined {
 export interface MemberCredentials {
   issue(): Promise<IssuedMemberToken>;
   revoke(token: string): Promise<void>;
+  /** How long before a token expires a fresh one is sent. */
+  refreshLeadMs: number;
+  /** How long without a turn before tokens stop being refreshed. */
+  idleMs: number;
 }
 
 /**
@@ -63,5 +68,7 @@ export function analystCredentials(
         sessionId,
       }),
     revoke: (token) => revokeMemberToken(token),
+    refreshLeadMs: ANALYST_TOKEN_REFRESH_LEAD_MS,
+    idleMs: ANALYST_TOKEN_TTL_MS,
   };
 }

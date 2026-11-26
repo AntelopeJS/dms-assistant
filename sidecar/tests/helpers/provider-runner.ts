@@ -1,3 +1,4 @@
+import { INERT_DMS_DATA } from "./dms-data.js";
 import type { AgentProvider } from "../../src/agent/provider.js";
 import { type AgentRunner, createAgentRunner } from "../../src/agent/runner.js";
 import { DEFAULT_SETTINGS } from "../../src/constants/settings.js";
@@ -33,6 +34,7 @@ export function buildInertStaticMcpDeps(
       scan: async () => ({ importersByFile: new Map() }),
       invalidate: () => {},
     },
+    dmsData: INERT_DMS_DATA,
     hostProjectRoot,
   };
 }

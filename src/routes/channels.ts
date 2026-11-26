@@ -10,6 +10,10 @@ import {
 } from "@antelopejs/interface-api";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import {
+  analystCredentials,
+  requestSessionId,
+} from "../assistant/member-token";
 import { authorizeAssistantUser } from "../assistant/permission";
 import { openChannel, postChannelMessage } from "../channels/channel-service";
 import { MessageBudget } from "../channels/message-budget";
@@ -39,13 +43,19 @@ export class AIChannelController extends Controller(CHANNEL_ROUTE_PREFIX) {
   ): Promise<HTTPResult | undefined> {
     const { tenantId, modes } = await authorizeAssistantUser(ctx, user);
     if (modes.includes("builder")) void ensureReloadHost();
-    return openChannel(ctx, {
+    const actor = {
       userId: user._id,
       name: actorName(user),
       tenantId,
       isOwner: user.owner === true,
       modes,
-    });
+    };
+    return openChannel(
+      ctx,
+      actor,
+      undefined,
+      analystCredentials(actor, requestSessionId(ctx)),
+    );
   }
 
   @Post(CHANNEL_MESSAGES_ROUTE)

@@ -91,6 +91,10 @@ export const SCOPES: Record<
     kind: "none",
     why: "names the connection's actor: the DMS backend asserts identity over its own credential, not the browser",
   },
+  member_token: {
+    kind: "none",
+    why: "hands the connection the member token its user reads data with: only the DMS backend sends it, over its own credential",
+  },
   user_message: {
     kind: "send",
     world: "settled",

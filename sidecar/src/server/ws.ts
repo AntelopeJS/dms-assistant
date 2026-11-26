@@ -301,7 +301,11 @@ function askerOf(
 ): TurnAsker | undefined {
   const actor = current.turnActors.get(conversationId);
   if (actor === undefined) return undefined;
-  return { userId: actor.userId, tenantId: actor.tenantId };
+  return {
+    userId: actor.userId,
+    tenantId: actor.tenantId,
+    memberToken: current.turnCredentials.get(conversationId)?.token,
+  };
 }
 
 /** Paired with its ask_user call so the question ends with the call. */
@@ -489,6 +493,7 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     askers: new Map(),
     viewers,
     turnActors: new Map(),
+    turnCredentials: new Map(),
   };
 }
 

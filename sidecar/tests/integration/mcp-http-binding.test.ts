@@ -18,6 +18,7 @@ import type { AiMcpServerDeps } from "../../src/mcp/types.js";
 import type { ImportsScanner } from "../../src/pages/imports-scanner.js";
 import type { RegistryClient } from "../../src/pages/registry-client.js";
 import { createHttpServer } from "../../src/server/http.js";
+import { INERT_DMS_DATA } from "../helpers/dms-data.js";
 
 const CONVERSATION_A = "conv-mcp-a";
 const CONVERSATION_B = "conv-mcp-b";
@@ -51,6 +52,7 @@ function buildDeps(
     registry,
     scanner,
     hostProjectRoot: TEST_HOST_ROOT,
+    dmsData: INERT_DMS_DATA,
     sendToHost: () => {},
     waitForLanding: async () => null,
     conversationId,

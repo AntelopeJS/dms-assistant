@@ -66,6 +66,16 @@ export interface SidecarServices {
   viewers: WeakMap<SocketSender, string>;
   /** The actor behind each conversation's latest request: whom its turn runs as. */
   turnActors: Map<string, Actor>;
+  /** The credential of the socket behind each conversation's latest request. */
+  turnCredentials: Map<string, MemberCredential>;
+}
+
+/**
+ * The member token a socket's user reads data with, kept current by the
+ * backend: one holder per socket, which every conversation it asked for reads.
+ */
+export interface MemberCredential {
+  token?: string;
 }
 
 export interface RoutingConfig extends SidecarServices {
@@ -75,4 +85,5 @@ export interface RoutingConfig extends SidecarServices {
 /** One socket's view: the shared services plus who drives it. */
 export interface ConnectionContext extends SidecarServices {
   actor: Actor | null;
+  credential: MemberCredential;
 }

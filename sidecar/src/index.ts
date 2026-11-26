@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createDmsDataClient } from "./mcp/dms-data-client.js";
 import { randomBytes } from "node:crypto";
 import os from "node:os";
 import { z } from "zod";
@@ -382,6 +383,7 @@ function buildWsStack({
       registry,
       scanner,
       hostProjectRoot: args.root,
+      dmsData: createDmsDataClient({ backendBaseUrl: args.backendUrl }),
     },
     logsClient,
     isDevelopment: args.isDevelopment,

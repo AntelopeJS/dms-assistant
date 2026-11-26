@@ -1,5 +1,6 @@
 import type { AnyMcpToolDefinition } from "./define-tool.js";
 import { buildAskUserTool } from "./tools/ask-user.js";
+import { buildDataRelayTools } from "./tools/data-relay.js";
 import { buildFindPagesUsingTool } from "./tools/find-pages-using.js";
 import { buildGetCurrentPageTool } from "./tools/get-current-page.js";
 import { buildNavigateToPageTool } from "./tools/navigate-to-page.js";
@@ -34,13 +35,17 @@ export function buildToolDefinitions(
 }
 
 /**
- * The tools Analyst reads the signed-in user's data with: none yet. This is
- * the one place they plug in; until then an Analyst turn can only ask the user.
+ * The tools Analyst reads the signed-in user's data with, relayed to the
+ * DMS's `/dms/mcp` with the member token of whoever asked for the turn.
  */
 export function buildAnalystDataToolDefinitions(
-  _deps: AiMcpServerDeps,
+  deps: AiMcpServerDeps,
 ): AnyMcpToolDefinition[] {
-  return [];
+  return buildDataRelayTools({
+    client: deps.dmsData,
+    conversationId: deps.conversationId,
+    currentAsker: deps.currentAsker ?? (() => undefined),
+  });
 }
 
 /**

@@ -39,6 +39,7 @@ export const MESSAGE_TYPES = {
   QUEUE_MOVE: "queue_move",
   QUEUE_CLEAR: "queue_clear",
   ACTOR: "actor",
+  MEMBER_TOKEN: "member_token",
   REVOKE_RULE: "revoke_rule",
   SET_CONVERSATION_MODE: "set_conversation_mode",
   STOP_AUTOFIX: "stop_autofix",
@@ -249,6 +250,17 @@ export const ActorMsg = z.object({
   modes: z.array(z.enum(ASSISTANT_MODES)),
 });
 
+/**
+ * Backend -> server: the member token the socket's user reads data with on
+ * `/dms/mcp`, replaced by a fresh one at each turn and before it expires.
+ * Sent only by the backend bridge, which drops any browser frame of this type.
+ */
+export const MemberTokenMsg = z.object({
+  type: z.literal(MESSAGE_TYPES.MEMBER_TOKEN),
+  token: z.string().max(MAX_ACTOR_FIELD_CHARS),
+  expiresAt: z.string().max(MAX_ACTOR_FIELD_CHARS),
+});
+
 /** Chat -> server: the conversation's own approval mode and scope. */
 export const SetConversationModeMsg = z.object({
   type: z.literal(MESSAGE_TYPES.SET_CONVERSATION_MODE),
@@ -400,6 +412,7 @@ export const AnyClientMessage = z.discriminatedUnion("type", [
   QueueMoveMsg,
   QueueClearMsg,
   ActorMsg,
+  MemberTokenMsg,
   RevokeRuleMsg,
   SetConversationModeMsg,
   StopAutoFixMsg,

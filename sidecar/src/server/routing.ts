@@ -27,6 +27,7 @@ import {
 } from "./chat-events.js";
 import type { ChatSocketRegistry } from "./chat-socket-registry.js";
 import { type AccessScope, mayHandle, mayRunBuilder } from "./access.js";
+import { handleActor, handleMemberToken } from "./backend-frames.js";
 import { handleChangeSetAction } from "./change-set-actions.js";
 import {
   type ClientMessageHandler,
@@ -170,12 +171,6 @@ const handleEcho = on(MESSAGE_TYPES.ECHO, (socket, msg) => {
   socket.send(JSON.stringify(reply));
 });
 
-const handleActor = on(MESSAGE_TYPES.ACTOR, (socket, msg, ctx) => {
-  const { type: _type, ...actor } = msg;
-  ctx.actor = actor;
-  ctx.viewers.set(socket, msg.userId);
-});
-
 function accessScope(ctx: ConnectionContext): AccessScope {
   return { actor: ctx.actor, isDevelopment: ctx.isDevelopment };
 }
@@ -205,6 +200,7 @@ function noteAsker(ctx: ConnectionContext, conversationId: string): void {
   if (ctx.actor === null) return;
   ctx.askers.set(conversationId, ctx.actor.name);
   ctx.turnActors.set(conversationId, ctx.actor);
+  ctx.turnCredentials.set(conversationId, ctx.credential);
   startInAnalystUnlessBuilder(ctx, conversationId);
   ctx.conversationStore.claim(conversationId, ctx.actor.userId);
   const owner = ctx.conversationStore.get(conversationId)?.ownerId;
@@ -409,6 +405,7 @@ function forgetConversation(ctx: SidecarServices, conversationId: string) {
   ctx.callLedger.forget(conversationId);
   ctx.askers.delete(conversationId);
   ctx.turnActors.delete(conversationId);
+  ctx.turnCredentials.delete(conversationId);
   void ctx.runner.disposeSession(conversationId);
   ctx.forgetMcpServers(conversationId);
   ctx.liveTurns.end(conversationId);
@@ -520,6 +517,7 @@ const MESSAGE_HANDLERS = {
   [MESSAGE_TYPES.HELLO]: handleHello,
   [MESSAGE_TYPES.ECHO]: handleEcho,
   [MESSAGE_TYPES.ACTOR]: handleActor,
+  [MESSAGE_TYPES.MEMBER_TOKEN]: handleMemberToken,
   [MESSAGE_TYPES.USER_MESSAGE]: runUserMessage,
   [MESSAGE_TYPES.RETRY_TURN]: handleRetryTurn,
   [MESSAGE_TYPES.PERMISSION_RESPONSE]: handlePermissionResponse,
@@ -577,5 +575,5 @@ export function dispatchMessage(
 export function buildConnectionContext(
   config: RoutingConfig,
 ): ConnectionContext {
-  return { ...config, actor: null };
+  return { ...config, actor: null, credential: {} };
 }

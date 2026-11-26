@@ -7,6 +7,7 @@ import { buildMcpServer } from "../../src/mcp/http-binding.js";
 import { createAiMcpServer } from "../../src/mcp/sdk-binding.js";
 import { buildToolDefinitions } from "../../src/mcp/tool-definitions.js";
 import type { AiMcpServerDeps } from "../../src/mcp/types.js";
+import { INERT_DMS_DATA } from "./dms-data.js";
 
 /** Deps for the chat's own MCP server that answer nothing. */
 export function buildDeps(): AiMcpServerDeps {
@@ -22,6 +23,7 @@ export function buildDeps(): AiMcpServerDeps {
       invalidate: () => {},
     },
     hostProjectRoot: "/tmp/host",
+    dmsData: INERT_DMS_DATA,
     sendToHost: () => {},
     waitForLanding: async () => null,
     conversationId: "conv-tools",

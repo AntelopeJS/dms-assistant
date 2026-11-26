@@ -15,6 +15,7 @@ import type { AiMcpServerDeps } from "../../src/mcp/types.js";
 import { createCodexProvider } from "../../src/providers/codex/provider.js";
 import { createHttpServer } from "../../src/server/http.js";
 import { CODEX_FIXTURE, codexScript } from "../helpers/provider-fixtures.js";
+import { INERT_DMS_DATA } from "../helpers/dms-data.js";
 
 const CONVERSATION_A = "conv-iso-a";
 const CONVERSATION_B = "conv-iso-b";
@@ -37,6 +38,7 @@ function buildDeps(conversationId: string): AiMcpServerDeps {
       invalidate: () => {},
     },
     hostProjectRoot: "/tmp",
+    dmsData: INERT_DMS_DATA,
     sendToHost: () => {},
     waitForLanding: async () => null,
     conversationId,

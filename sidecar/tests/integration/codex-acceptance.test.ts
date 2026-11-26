@@ -29,6 +29,7 @@ import { resolveCodexInstallation } from "../../src/providers/codex/resolve-bina
 import { createHttpServer } from "../../src/server/http.js";
 import type { TurnSettings } from "../../src/state/settings-types.js";
 import { readRecordedPids } from "../helpers/codex-pids.js";
+import { INERT_DMS_DATA } from "../helpers/dms-data.js";
 
 /**
  * Real model turns spend the ChatGPT plan's usage, so this suite is opt-in and
@@ -65,6 +66,7 @@ function buildMcpDeps(conversationId: string): AiMcpServerDeps {
       invalidate: () => {},
     },
     hostProjectRoot: "/tmp",
+    dmsData: INERT_DMS_DATA,
     sendToHost: () => {},
     waitForLanding: async () => null,
     conversationId,

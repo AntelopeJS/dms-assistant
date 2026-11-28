@@ -131,7 +131,7 @@ function toggle(view: FileView): void {
 			data-diff-file
 		>
 			<header
-				class="text-toned bg-(--dms-bg-muted) flex h-[30px] items-center gap-[7px] pl-2.5 pr-2"
+				class="text-toned flex h-[30px] items-center gap-[7px] bg-(--dms-bg-muted) pr-2 pl-2.5"
 				:class="isExpanded(view) && 'border-default border-b'"
 			>
 				<UIcon
@@ -196,12 +196,12 @@ function toggle(view: FileView): void {
 						role="row"
 					>
 						<span
-							class="text-dimmed select-none pr-1.5 text-right"
+							class="text-dimmed pr-1.5 text-right select-none"
 							role="cell"
 							v-text="line.number"
 						/>
 						<span
-							class="select-none text-center"
+							class="text-center select-none"
 							:class="MARKER_CLASSES[line.kind]"
 							role="cell"
 							v-text="line.marker"

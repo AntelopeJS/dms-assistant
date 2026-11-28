@@ -1,11 +1,6 @@
 /** Any value `JSON.parse` can produce. */
 export type JsonValue =
-	| string
-	| number
-	| boolean
-	| null
-	| JsonArray
-	| JsonObject;
+	string | number | boolean | null | JsonArray | JsonObject;
 
 /** A JSON list. */
 export type JsonArray = JsonValue[];

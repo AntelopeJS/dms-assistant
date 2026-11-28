@@ -45,7 +45,7 @@ const paths = computed(() => [
 				:key="path.id"
 				type="button"
 				:data-path="path.id"
-				class="border-default hover:border-accented hover:bg-elevated/50 focus-visible:ring-primary group flex items-start gap-3.5 rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2"
+				class="border-default hover:border-accented hover:bg-elevated/50 focus-visible:ring-primary group flex items-start gap-3.5 rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
 				@click="onboarding.send({ type: 'pick', path: path.id })"
 			>
 				<span

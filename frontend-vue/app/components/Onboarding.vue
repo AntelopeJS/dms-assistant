@@ -57,7 +57,7 @@ function toggle(open: boolean): void {
 		@update:open="toggle"
 	>
 		<template #content>
-			<div class="flex items-center justify-between px-5 pb-3 pt-4">
+			<div class="flex items-center justify-between px-5 pt-4 pb-3">
 				<div
 					class="flex gap-1.5"
 					role="img"

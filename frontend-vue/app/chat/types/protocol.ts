@@ -13,12 +13,7 @@ export type ApprovalMode = "normal" | "auto" | "acceptEdits" | "plan";
 export type Scope = "safe" | "vibe";
 
 export type ToolOutcome =
-	| "done"
-	| "failed"
-	| "denied"
-	| "blocked"
-	| "stopped"
-	| "held";
+	"done" | "failed" | "denied" | "blocked" | "stopped" | "held";
 
 export type AllowedBy =
 	| "read_auto"
@@ -130,12 +125,7 @@ export type PermissionPreview =
 	| HeldToolPreview;
 
 export type PermissionKind =
-	| "edit"
-	| "command"
-	| "web"
-	| "destructive"
-	| "builder"
-	| "other";
+	"edit" | "command" | "web" | "destructive" | "builder" | "other";
 
 export type ChangeSetState = "applied" | "undone";
 export type TypecheckOutcome = "passed" | "failed" | "skipped";

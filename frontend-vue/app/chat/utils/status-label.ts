@@ -2,11 +2,7 @@ import type { Translate } from "../composables/useChatI18n";
 import { formatClock } from "./format";
 
 export type StatusKind =
-	| "ready"
-	| "working"
-	| "waiting"
-	| "connecting"
-	| "offline";
+	"ready" | "working" | "waiting" | "connecting" | "offline";
 
 export interface StatusFacts {
 	kind: StatusKind;

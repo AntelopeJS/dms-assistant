@@ -140,7 +140,7 @@ onMounted(load);
 		<div v-if="proposal" class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
 			<section class="border-default rounded-xl border p-4">
 				<h3
-					class="text-muted mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]"
+					class="text-muted mb-3 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase"
 				>
 					<UIcon name="i-ph-table" class="size-3.5" />
 					{{ t("dms_assistant.views.onboarding.analysis.tables") }}
@@ -163,7 +163,7 @@ onMounted(load);
 			</section>
 			<section class="border-default rounded-xl border p-4">
 				<h3
-					class="text-muted mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]"
+					class="text-muted mb-3 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase"
 				>
 					<UIcon name="i-ph-layout" class="size-3.5" />
 					{{ t("dms_assistant.views.onboarding.analysis.screens") }}

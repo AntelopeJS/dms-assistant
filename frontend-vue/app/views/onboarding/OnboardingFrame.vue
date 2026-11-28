@@ -23,13 +23,13 @@ const onboarding = useOnboarding();
 		<slot name="lead" />
 		<h2
 			v-if="title || $slots.title"
-			class="text-highlighted text-balance text-[19px]/7 font-semibold tracking-tight"
+			class="text-highlighted text-[19px]/7 font-semibold tracking-tight text-balance"
 		>
 			<slot name="title">{{ title }}</slot>
 		</h2>
 		<p
 			v-if="lede || $slots.lede"
-			class="text-toned mt-1.5 max-w-[29rem] text-pretty text-sm/6"
+			class="text-toned mt-1.5 max-w-[29rem] text-sm/6 text-pretty"
 		>
 			<slot name="lede">{{ lede }}</slot>
 		</p>
@@ -44,7 +44,7 @@ const onboarding = useOnboarding();
 	</div>
 	<div
 		v-if="$slots.footer"
-		class="min-h-15 border-default flex shrink-0 flex-wrap items-center gap-2 border-t px-5 py-3"
+		class="border-default flex min-h-15 shrink-0 flex-wrap items-center gap-2 border-t px-5 py-3"
 	>
 		<slot name="footer" />
 	</div>

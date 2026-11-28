@@ -374,7 +374,11 @@ interface WireMessageWaiter {
 
 export interface WireCollector {
   events: WireMessage[];
-  /** Resolves with the first matching event, past ones included. */
+  /**
+   * Resolves with the first matching event, past ones included, except an
+   * `echo_reply`: it matches only a reply that arrives after the call, so an
+   * echo barrier cannot pass on a reply to an earlier echo.
+   */
   next: (matches: (msg: WireMessage) => boolean) => Promise<WireMessage>;
 }
 
@@ -394,7 +398,9 @@ export function createCollector(
   });
   const next = (matches: (msg: WireMessage) => boolean): Promise<WireMessage> =>
     new Promise((done, fail) => {
-      const seen = events.find(matches);
+      const seen = events.find(
+        (msg) => msg.type !== "echo_reply" && matches(msg),
+      );
       if (seen !== undefined) {
         done(seen);
         return;

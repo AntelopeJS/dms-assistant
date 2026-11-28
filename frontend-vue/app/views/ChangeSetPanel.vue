@@ -131,7 +131,7 @@ function openPage(): void {
 		<header class="flex min-h-16 flex-wrap items-start gap-3 px-5 py-3.5">
 			<div class="min-w-0 flex-1">
 				<p
-					class="text-secondary font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em]"
+					class="text-secondary font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
 				>
 					✦
 					{{
@@ -212,7 +212,7 @@ function openPage(): void {
 		</div>
 		<DiffView :files="detail.data.value?.files ?? []" variant="flush" />
 		<footer
-			class="border-default text-muted bg-(--dms-bg-muted) flex items-center gap-2 border-t px-5 py-3 text-[12.5px]"
+			class="border-default text-muted flex items-center gap-2 border-t bg-(--dms-bg-muted) px-5 py-3 text-[12.5px]"
 		>
 			<UIcon name="i-ph-info" class="size-4 shrink-0" :aria-hidden="true" />
 			{{ footNote }}

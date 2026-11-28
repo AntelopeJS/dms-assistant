@@ -55,8 +55,8 @@ importers:
         specifier: '>=1.24.6 <1.25.0'
         version: 1.24.6
       '@antelopejs/dms-frontend':
-        specifier: '>=0.11.11 <0.12.0'
-        version: 0.11.12(@antelopejs/core@1.24.6)
+        specifier: 0.11.15-next.352.g6084bc5
+        version: 0.11.15-next.352.g6084bc5(@antelopejs/core@1.24.6)
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.5
@@ -77,8 +77,8 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
-  '@antelopejs/dms-frontend@0.11.12':
-    resolution: {integrity: sha512-iST/KaZLiwhGhyl+o9v/Iwns8vpUOfLCsCukgbF6L278elLr5AlMs2tsUJrbHiNiGtNsXkE87apYYA2iy27OJg==}
+  '@antelopejs/dms-frontend@0.11.15-next.352.g6084bc5':
+    resolution: {integrity: sha512-1HqgDcZKmyVkcUyjejmQbm1bPTzJFtVmgrvfoKnaXeYzyQC9KwQHFqpqStNE6ocSrHLX5C8+JQCgT9CgyXa5og==}
     engines: {node: '>=20.19.0'}
     hasBin: true
     peerDependencies:
@@ -1472,7 +1472,7 @@ snapshots:
       semver: 7.8.6
       typescript: 5.9.3
 
-  '@antelopejs/dms-frontend@0.11.12(@antelopejs/core@1.24.6)':
+  '@antelopejs/dms-frontend@0.11.15-next.352.g6084bc5(@antelopejs/core@1.24.6)':
     dependencies:
       '@antelopejs/core': 1.24.6
       '@intlify/message-compiler': 11.4.18

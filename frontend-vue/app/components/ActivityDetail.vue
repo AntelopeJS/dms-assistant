@@ -95,11 +95,11 @@ function openConversation(): void {
 			<DmsIconWell :icon="toolIcon(row.tool)" tone="neutral" size="lg" />
 			<div class="min-w-0 flex-1">
 				<p
-					class="text-dimmed font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em]"
+					class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
 				>
 					{{ eyebrow }}
 				</p>
-				<h3 class="text-highlighted mt-1 text-[17px] font-[650] leading-snug">
+				<h3 class="text-highlighted mt-1 text-[17px] leading-snug font-[650]">
 					{{ heading }}
 				</h3>
 			</div>
@@ -140,7 +140,7 @@ function openConversation(): void {
 		<template v-else>
 			<section v-if="args.length > 0" class="flex flex-col gap-2">
 				<DmsEyebrowLabel :label="t('dms_assistant.views.activity.arguments')" />
-				<div class="border-default bg-(--dms-bg-field) rounded-md border px-3">
+				<div class="border-default rounded-md border bg-(--dms-bg-field) px-3">
 					<DmsKeyValueList :items="args" dense />
 				</div>
 			</section>

@@ -91,17 +91,17 @@ async function proceed(): Promise<void> {
 				role="radio"
 				:aria-checked="view.choice === provider"
 				:data-provider="provider"
-				class="focus-visible:ring-primary relative flex flex-col gap-2.5 rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2"
+				class="focus-visible:ring-primary relative flex flex-col gap-2.5 rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
 				:class="
 					view.choice === provider
-						? 'border-primary bg-(--dms-accent-tint) ring-primary ring-1 ring-inset'
+						? 'border-primary ring-primary bg-(--dms-accent-tint) ring-1 ring-inset'
 						: 'border-default hover:border-accented'
 				"
 				@click="onboarding.send({ type: 'choose', provider })"
 			>
 				<UBadge
 					v-if="statusOf(provider) === 'signed-in'"
-					class="absolute right-3 top-3"
+					class="absolute top-3 right-3"
 					color="success"
 					variant="soft"
 					size="sm"
@@ -109,7 +109,7 @@ async function proceed(): Promise<void> {
 				/>
 				<UBadge
 					v-else-if="statusOf(provider) === 'expired'"
-					class="absolute right-3 top-3"
+					class="absolute top-3 right-3"
 					color="warning"
 					variant="soft"
 					size="sm"
@@ -117,7 +117,7 @@ async function proceed(): Promise<void> {
 				/>
 				<span
 					v-else
-					class="absolute right-3.5 top-3.5 size-4 rounded-full border"
+					class="absolute top-3.5 right-3.5 size-4 rounded-full border"
 					:class="
 						view.choice === provider
 							? 'border-primary border-[5px]'

@@ -143,7 +143,7 @@ onBeforeUnmount(() => {
 						{{ t("dms_assistant.views.onboarding.claude.run") }}
 					</p>
 					<div
-						class="border-default bg-elevated/60 text-highlighted flex h-10 items-center gap-2 rounded-lg border pe-1.5 ps-3 font-mono text-[13px]"
+						class="border-default bg-elevated/60 text-highlighted flex h-10 items-center gap-2 rounded-lg border ps-3 pe-1.5 font-mono text-[13px]"
 					>
 						<span class="text-dimmed" aria-hidden="true">$</span>
 						<code class="flex-1">{{ COMMAND }}</code>

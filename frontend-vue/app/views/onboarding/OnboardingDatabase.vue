@@ -333,7 +333,7 @@ watch(database.phase, async (phase) => {
 					>
 						<span class="flex items-center gap-1.5">
 							<code
-								class="bg-elevated select-all rounded px-1.5 py-0.5 font-mono text-xs"
+								class="bg-elevated rounded px-1.5 py-0.5 font-mono text-xs select-all"
 							>
 								{{ check.install }}
 							</code>
@@ -372,7 +372,7 @@ watch(database.phase, async (phase) => {
 					role="radio"
 					:aria-checked="access === option.value"
 					:data-access="option.value"
-					class="focus-visible:ring-primary flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2"
+					class="focus-visible:ring-primary flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
 					:class="
 						access === option.value
 							? 'border-primary bg-primary/10 ring-primary ring-1 ring-inset'

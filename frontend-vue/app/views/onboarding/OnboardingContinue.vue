@@ -64,7 +64,7 @@ function openMockup(mockup: Mockup): void {
 	<OnboardingFrame :title="t('dms_assistant.views.onboarding.continue.title')">
 		<section v-if="last" class="mt-5">
 			<h3
-				class="text-muted mb-2 text-[11px] font-semibold uppercase tracking-[0.08em]"
+				class="text-muted mb-2 text-[11px] font-semibold tracking-[0.08em] uppercase"
 			>
 				{{ t("dms_assistant.views.onboarding.continue.pick_up") }}
 			</h3>
@@ -72,7 +72,7 @@ function openMockup(mockup: Mockup): void {
 				class="border-default flex items-center gap-3 rounded-xl border px-3 py-2.5"
 			>
 				<span
-					class="bg-(--dms-assistant-tint) text-secondary grid size-8 shrink-0 place-items-center rounded-lg"
+					class="text-secondary grid size-8 shrink-0 place-items-center rounded-lg bg-(--dms-assistant-tint)"
 					aria-hidden="true"
 				>
 					<UIcon name="i-ph-chat-circle-dots" class="size-4" />
@@ -101,7 +101,7 @@ function openMockup(mockup: Mockup): void {
 
 		<section v-if="mockups.length > 0" class="mt-5">
 			<h3
-				class="text-muted mb-2 text-[11px] font-semibold uppercase tracking-[0.08em]"
+				class="text-muted mb-2 text-[11px] font-semibold tracking-[0.08em] uppercase"
 			>
 				{{ t("dms_assistant.views.onboarding.continue.mockups") }}
 			</h3>
@@ -109,7 +109,7 @@ function openMockup(mockup: Mockup): void {
 				<li v-for="mockup in mockups" :key="mockup.name">
 					<button
 						type="button"
-						class="border-default hover:bg-elevated/60 focus-visible:ring-primary flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2"
+						class="border-default hover:bg-elevated/60 focus-visible:ring-primary flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
 						:data-mockup="mockup.name"
 						@click="openMockup(mockup)"
 					>
@@ -153,7 +153,7 @@ function openMockup(mockup: Mockup): void {
 
 		<section v-if="content.databases.length > 0" class="mt-5">
 			<h3
-				class="text-muted mb-2 text-[11px] font-semibold uppercase tracking-[0.08em]"
+				class="text-muted mb-2 text-[11px] font-semibold tracking-[0.08em] uppercase"
 			>
 				{{ t("dms_assistant.views.onboarding.continue.databases") }}
 			</h3>

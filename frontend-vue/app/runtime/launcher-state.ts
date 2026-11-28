@@ -7,11 +7,7 @@ import { LAUNCHER_FINISHED_HOLD_MS } from "./constants";
  * `LAUNCHER_FINISHED_HOLD_MS` when the panel was open to see it.
  */
 export type LauncherState =
-	| "disconnected"
-	| "connected"
-	| "working"
-	| "finished"
-	| "question";
+	"disconnected" | "connected" | "working" | "finished" | "question";
 
 /** What the launcher's state follows at one moment. */
 export interface LauncherSnapshot {
@@ -32,8 +28,7 @@ export interface LauncherSnapshot {
 export type LauncherMemory = "idle" | "running" | "unseen" | "seen";
 
 export type LauncherEvent =
-	| { type: "observe"; snapshot: LauncherSnapshot }
-	| { type: "holdEnd" };
+	{ type: "observe"; snapshot: LauncherSnapshot } | { type: "holdEnd" };
 
 function isBusy(snapshot: LauncherSnapshot): boolean {
 	return snapshot.working > 0 || snapshot.waiting > 0;

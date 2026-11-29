@@ -61,7 +61,7 @@ importers:
         version: 0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.2))(@antelopejs/interface-core@0.5.2)(@antelopejs/interface-database@0.4.4(@antelopejs/interface-core@0.5.2))
       '@antelopejs/tooling-configs':
         specifier: ^0.10.15
-        version: 0.10.15(knip@6.48.0)(mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(socks@2.8.10))(oxfmt@0.80.0)(oxlint@1.95.0(oxlint-tsgolint@7.0.2008))(pixelmatch@8.0.0)(playwright-core@1.65.1)(sharp@0.35.5(@types/node@24.19.2))
+        version: 0.10.16(knip@6.48.0)(mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(socks@2.8.10))(oxfmt@0.80.0)(oxlint@1.95.0(oxlint-tsgolint@7.0.2008))(pixelmatch@8.0.0)(playwright-core@1.65.1)(sharp@0.35.5(@types/node@24.19.2))
       '@playwright/test':
         specifier: ~1.65.0
         version: 1.65.1
@@ -219,8 +219,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': '>=0.5.2 <0.6.0'
 
-  '@antelopejs/tooling-configs@0.10.15':
-    resolution: {integrity: sha512-eOUy9JJG5kMiy5g9kT/6lmRUaNEvY83KDn/BtlIKM0V1qr1iYJEi04JhoEYeGdl3aAeG4x08CTZ9ghkVy+DQ6w==}
+  '@antelopejs/tooling-configs@0.10.16':
+    resolution: {integrity: sha512-jvircwfwoKbRCOn4UwOiYJIFoYYsk5XfmoGjwKghYaVl+eeHfJx9G+CfQQX8w5/EDXPXrcjzpt3P+g1yidNmtA==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -378,8 +378,8 @@ packages:
   '@asamuzakjp/nwsapi@2.3.9':
     resolution: {integrity: sha512-n8GuYSrI9bF7FFZ/SjhwevlHc8xaVlb/7HmHelnc/PZXBD2ZR49NnN9sMMuDdEGPeeRQ5d0hqlSlEpgCX3Wl0Q==}
 
-  '@babel/runtime@7.29.15':
-    resolution: {integrity: sha512-304gsbbGVmQc+cNGHzwHBlqepYdWLKj3VXCQBGt/EGcV7PUPfKI7kAUNW1FZEOCwlQiLvQjg1JEaAlRQ616h+Q==}
+  '@babel/runtime@7.29.16':
+    resolution: {integrity: sha512-LKBjGopxrQE0aFucNL69OyyyF143MOWUULEOftU3oCgyD35Sy84UUpVnt/sNvTb7ZmCyALSt7om+fojlW35zYQ==}
     engines: {node: '>=6.9.0'}
 
   '@bramus/specificity@2.4.3':
@@ -3903,7 +3903,7 @@ snapshots:
       - supports-color
     optional: true
 
-  '@antelopejs/tooling-configs@0.10.15(knip@6.48.0)(mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(socks@2.8.10))(oxfmt@0.80.0)(oxlint@1.95.0(oxlint-tsgolint@7.0.2008))(pixelmatch@8.0.0)(playwright-core@1.65.1)(sharp@0.35.5(@types/node@24.19.2))':
+  '@antelopejs/tooling-configs@0.10.16(knip@6.48.0)(mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(socks@2.8.10))(oxfmt@0.80.0)(oxlint@1.95.0(oxlint-tsgolint@7.0.2008))(pixelmatch@8.0.0)(playwright-core@1.65.1)(sharp@0.35.5(@types/node@24.19.2))':
     dependencies:
       '@oxlint/plugins': 1.95.0
       dts-bundle-generator: 9.5.1
@@ -4040,7 +4040,7 @@ snapshots:
 
   '@asamuzakjp/nwsapi@2.3.9': {}
 
-  '@babel/runtime@7.29.15': {}
+  '@babel/runtime@7.29.16': {}
 
   '@bramus/specificity@2.4.3':
     dependencies:
@@ -5868,7 +5868,7 @@ snapshots:
 
   json-schema-to-ts@3.1.1:
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       ts-algebra: 2.0.0
 
   json-schema-traverse@1.0.0: {}

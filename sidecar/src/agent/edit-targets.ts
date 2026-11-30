@@ -22,7 +22,7 @@ function readString(args: ToolArgs, key: string): string | undefined {
 }
 
 function readStringList(args: ToolArgs, key: string): string[] {
-  const value = args[key];
+  const value = Object.hasOwn(args, key) ? args[key] : undefined;
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string");
 }

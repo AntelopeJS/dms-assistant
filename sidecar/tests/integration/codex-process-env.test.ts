@@ -34,7 +34,11 @@ describe.skipIf(process.platform === "win32")(
     const saved = new Map<string, string | undefined>();
 
     function setProcessEnv(name: string, value: string): void {
-      if (!saved.has(name)) saved.set(name, process.env[name]);
+      if (!saved.has(name))
+        saved.set(
+          name,
+          Object.hasOwn(process.env, name) ? process.env[name] : undefined,
+        );
       process.env[name] = value;
     }
 

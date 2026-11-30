@@ -73,6 +73,11 @@ export function useChangeSetActions(
 		busyIds.value = next;
 	};
 
+	const changeSetOf = (id: string): ChangeSetSummary | undefined =>
+		Object.hasOwn(options.changeSets.value, id)
+			? options.changeSets.value[id]
+			: undefined;
+
 	const act = (
 		changeSetId: string,
 		action: "undo" | "redo",
@@ -87,10 +92,7 @@ export function useChangeSetActions(
 		if (includeLater) message.includeLater = true;
 		const isSent = options.send(message);
 		if (!isSent) return;
-		stateAtAction.set(
-			changeSetId,
-			options.changeSets.value[changeSetId]?.state,
-		);
+		stateAtAction.set(changeSetId, changeSetOf(changeSetId)?.state);
 		setBusy(changeSetId, true);
 		setTimeout(() => setBusy(changeSetId, false), BUSY_TIMEOUT_MS);
 	};
@@ -120,7 +122,7 @@ export function useChangeSetActions(
 			act(changeSetId, "undo");
 			return;
 		}
-		const number = options.changeSets.value[changeSetId]?.number ?? 0;
+		const number = changeSetOf(changeSetId)?.number ?? 0;
 		pendingUndo.value = { changeSetId, number, conflicts };
 	};
 

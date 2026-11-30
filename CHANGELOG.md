@@ -2,6 +2,37 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.4.1
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.4.0...v0.4.1)
+
+### 🩹 Fixes
+
+- **deps:** Update non-major dependencies ([#176](https://github.com/AntelopeJS/dms-assistant/pull/176))
+- **deps:** Update dependency @antelopejs/agent-skills to >=0.8.2 <0.10.0 ([#175](https://github.com/AntelopeJS/dms-assistant/pull/175))
+
+### 📦 Build
+
+- **deps:** Move to @antelopejs/tooling-configs 0.10.15 ([#188](https://github.com/AntelopeJS/dms-assistant/pull/188))
+- **ci:** Run codex-latest on the runner expression ([#189](https://github.com/AntelopeJS/dms-assistant/pull/189))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.16 ([#192](https://github.com/AntelopeJS/dms-assistant/pull/192))
+
+### ✅ Tests
+
+- **sidecar:** Match only a fresh echo_reply in the wire collector's next ([#190](https://github.com/AntelopeJS/dms-assistant/pull/190))
+- **e2e:** Drop the logout 401 known failures ([#191](https://github.com/AntelopeJS/dms-assistant/pull/191))
+
+### 🤖 CI
+
+- Use 2vcpu blacksmith runner in codex-latest ([#193](https://github.com/AntelopeJS/dms-assistant/pull/193))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.4.0
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.3.5...v0.4.0)

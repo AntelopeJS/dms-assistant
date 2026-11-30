@@ -92,7 +92,7 @@
   },
   "dependencies": {
     "@antelopejs/agent-skills": ">=0.9.7 <0.10.0",
-    "@antelopejs/dms": ">=0.25.2 <0.26.0",
+    "@antelopejs/dms": ">=0.25.7 <0.26.0",
     "@antelopejs/interface-api": ">=0.3.4 <0.4.0",
     "@antelopejs/interface-core": ">=0.5.2 <0.6.0",
     "@antelopejs/interface-dms": ">=0.17.3 <0.18.0",
@@ -104,10 +104,10 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@antelopejs/core": ">=1.24.6 <1.25.0",
+    "@antelopejs/core": ">=1.24.6 <1.26.0",
     "@antelopejs/interface-data-api": ">=0.8.2 <0.9.0",
     "@antelopejs/interface-database-decorators": ">=0.5.4 <0.6.0",
-    "@antelopejs/tooling-configs": "^0.10.15",
+    "@antelopejs/tooling-configs": "^0.10.18",
     "@playwright/test": "~1.65.0",
     "@types/node": "^24.19.4",
     "@types/ws": "^8.5.12",

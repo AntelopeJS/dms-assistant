@@ -357,7 +357,7 @@ export async function freshSidecar(ctx) {
  * A check on whether a radio button or a switch is selected, read from the page.
  *
  * @param {Tab} tab The tab
- * @param {{ role: string, name: string, exact?: boolean }} target The control
+ * @param {{ role: string, name: string | RegExp, exact?: boolean, nth?: number }} target The control
  * @param {boolean} expected Whether it must be selected
  * @returns {Promise<Check>} The check
  */

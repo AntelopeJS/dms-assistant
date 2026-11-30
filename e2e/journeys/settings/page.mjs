@@ -8,6 +8,23 @@ import { DEFAULTS, settings, picked } from "./helpers.mjs";
 const CLAUDE_NTH = 0;
 const CODEX_NTH = 1;
 
+/**
+ * The accessible name of a radio button whose label is `label`: a card radio's name runs on into its description.
+ *
+ * @param {string} label The radio button's label
+ * @returns {RegExp} Its accessible name
+ */
+const radioName = (label) => new RegExp(`^${label}(?: |$)`);
+
+/**
+ * The radio button labelled `label`, the `nth` one when several share the label.
+ *
+ * @param {string} label The radio button's label
+ * @param {number} [nth] Which of the radio buttons with this label
+ * @returns {{ role: string, name: RegExp, nth?: number }} The radio button
+ */
+const radio = (label, nth) => (nth === undefined ? { role: "radio", name: radioName(label) } : { role: "radio", name: radioName(label), nth });
+
 export const pageJourneys = [
   {
     id: "the-page-saves-each-change-as-you-make-it",
@@ -19,9 +36,9 @@ export const pageJourneys = [
       await tab.signIn("admin");
       await tab.goto("/modules/ai/settings");
       await ctx.verify("the page", [pageHas(tab, "says it saves instantly", /Saved instantly/), pageHas(tab, "has the usage section", /Tokens · last 14 days/i)]);
-      await tab.click({ role: "radio", name: "Plan only", nth: CLAUDE_NTH });
-      await tab.click({ role: "radio", name: "Accept edits", nth: CODEX_NTH });
-      await tab.click({ role: "radio", name: "Low" });
+      await tab.click(radio("Plan only", CLAUDE_NTH));
+      await tab.click(radio("Accept edits", CODEX_NTH));
+      await tab.click(radio("Low"));
       await tab.click({ role: "switch", name: "Adding or removing dependencies" });
       await tab.click({ role: "switch", name: "Notify me in the DMS" });
       await tab.click({ role: "switch", name: "Machine-local skills" });
@@ -49,12 +66,12 @@ export const pageJourneys = [
       ]);
       await tab.reload();
       await ctx.verify("a reload shows them", [
-        selected(tab, { role: "radio", name: "Plan only", nth: CLAUDE_NTH }, true),
-        selected(tab, { role: "radio", name: "Auto review" }, false),
-        selected(tab, { role: "radio", name: "Accept edits", nth: CODEX_NTH }, true),
-        selected(tab, { role: "radio", name: "Ask first", nth: CODEX_NTH }, false),
-        selected(tab, { role: "radio", name: "Plan only", nth: CODEX_NTH }, false),
-        selected(tab, { role: "radio", name: "Low" }, true),
+        selected(tab, radio("Plan only", CLAUDE_NTH), true),
+        selected(tab, radio("Auto review"), false),
+        selected(tab, radio("Accept edits", CODEX_NTH), true),
+        selected(tab, radio("Ask first", CODEX_NTH), false),
+        selected(tab, radio("Plan only", CODEX_NTH), false),
+        selected(tab, radio("Low"), true),
         selected(tab, { role: "switch", name: "Adding or removing dependencies" }, false),
         selected(tab, { role: "switch", name: "Removing or moving Builder blocks" }, true),
         selected(tab, { role: "switch", name: "Notify me in the DMS" }, false),
@@ -74,21 +91,21 @@ export const pageJourneys = [
       await tab.signIn("admin");
       await tab.goto("/modules/ai/settings");
       await ctx.verify("what is disabled and what is not", [
-        tab.enabled({ role: "radio", name: "Codex" }, { disabled: true }),
-        tab.enabled({ role: "radio", name: "Claude Code" }),
+        tab.enabled(radio("Codex"), { disabled: true }),
+        tab.enabled(radio("Claude Code")),
         tab.enabled({ role: "switch", name: "Safe mode" }),
         pageHas(tab, "Codex says why", /Sign in with ChatGPT below to run Codex on your ChatGPT plan\./),
         pageHas(tab, "Safe mode has no missing-Builder reason", /Needs the builder, which isn't running\./, false),
-        tab.count({ role: "radio", name: "Full auto" }, 0),
-        tab.count({ role: "radio", name: "Auto review" }, 1),
-        tab.count({ role: "radio", name: "Ask first" }, 2),
+        tab.count(radio("Full auto"), 0),
+        tab.count(radio("Auto review"), 1),
+        tab.count(radio("Ask first"), 2),
         pageHas(tab, "deletions are locked", /Locked\. The chat asks for your approval on a card before each one runs\./),
         tab.enabled({ role: "switch", name: "Deleting pages, tables, fields or queries" }, { disabled: true }),
         selected(tab, { role: "switch", name: "Deleting pages, tables, fields or queries" }, true),
-        selected(tab, { role: "radio", name: "Claude Code" }, true),
-        selected(tab, { role: "radio", name: "Medium" }, true),
-        selected(tab, { role: "radio", name: "Auto review" }, true),
-        selected(tab, { role: "radio", name: "Ask first", nth: CODEX_NTH }, true),
+        selected(tab, radio("Claude Code"), true),
+        selected(tab, radio("Medium"), true),
+        selected(tab, radio("Auto review"), true),
+        selected(tab, radio("Ask first", CODEX_NTH), true),
         selected(tab, { role: "switch", name: "Safe mode" }, true),
       ]);
       const chosen = list((await ai(ctx, "read", "GET", "/settings")).body, "x").length;
@@ -116,7 +133,7 @@ export const pageJourneys = [
       ]);
       const radiosOf = async (/** @type {number} */ group, /** @type {string[]} */ expected) => {
         const scope = tab.page.getByRole("radiogroup").nth(group);
-        const found = await Promise.all(expected.map(async (name) => ((await scope.getByRole("radio", { name, exact: true }).count()) === 1 ? name : "")));
+        const found = await Promise.all(expected.map(async (name) => ((await scope.getByRole("radio", { name: radioName(name) }).count()) === 1 ? name : "")));
         const total = await scope.getByRole("radio").count();
         return total === expected.length ? found : [...found, `${total} radios`];
       };

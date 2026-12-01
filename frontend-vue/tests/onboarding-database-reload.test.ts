@@ -9,6 +9,7 @@ import {
 	CONNECT_MEMORY_LIMIT_MS,
 	type ConnectMemory,
 	connectMemory,
+	type RememberedConnection,
 } from "../app/onboarding/connect-memory";
 import type { ProjectConfigResult } from "../builder/app/runtime/database-types";
 import type { OpResult } from "../builder/app/runtime/types";
@@ -124,6 +125,34 @@ describe("a reload of the page while the connection loads", () => {
 			connection: "shop",
 			module: "builder-db-shop-tables",
 		});
+	});
+
+	it("keeps the connection the owner started when a remembered connection arrives after it (fails when the late memory resumes over a started connect)", async () => {
+		vi.useFakeTimers();
+		const arrived = ref<RememberedConnection | null>(null);
+		const memory: ConnectMemory = {
+			read: () => arrived.value,
+			begin: () => "attempt",
+			write: () => undefined,
+			clear: () => undefined,
+		};
+		const fake = fakeBuilder();
+		const popup = mountConnect(fake.api, memory);
+		void popup.connect("postgres", "postgres://app:secret@db.example.com/crm");
+		await vi.advanceTimersByTimeAsync(10);
+		const started = popup.phase.value;
+
+		arrived.value = {
+			engine: "postgres",
+			connection: "shop",
+			module: "builder-db-shop-tables",
+			access: READER,
+			until: Date.now() + CONNECT_MEMORY_LIMIT_MS,
+		};
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(popup.phase.value).toEqual(started);
+		expect(popup.phase.value).toMatchObject({ connection: "crm" });
 	});
 
 	it("opens on the form once the analysis it followed is ready", async () => {

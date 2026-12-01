@@ -8,6 +8,7 @@ const CONNECT_STEP = "/home?assistant=connect";
 const URL_FIELD = { role: "textbox", name: "Connection URL" };
 const CONNECT = { role: "button", name: "Connect and analyse" };
 const STEP_HEADING = { role: "heading", name: "Connect your database" };
+const ANALYSIS_HEADING = /^Here’s what’s in/;
 const RESTART = /Restart the project to load the connection/;
 const CONNECT_MEMORY = "dms-assistant:onboarding-connect";
 const READER = "reader";
@@ -147,6 +148,38 @@ async function followedWithoutTheUrl(tab, when, status, timeoutMs) {
 }
 
 /**
+ * What the popup shows once it opens again on a connection it follows: the schema check still running, or the analysis
+ * when that finished before the popup opened.
+ *
+ * @param {Tab} tab The tab
+ * @param {string} when The moment, such as `opened again`
+ * @returns {Promise<import("../../ai.mjs").Check[]>} The checks
+ */
+async function followedOrAnalysed(tab, when) {
+  const deadline = Date.now() + 90_000;
+  let seen = "neither the schema check nor the analysis";
+  while (Date.now() < deadline) {
+    if ((await tab.page.getByRole("heading", { name: ANALYSIS_HEADING }).count()) > 0) {
+      return [check(`${when}: the analysis finished before the popup opened and shows`, true, "the analysis heading is shown")];
+    }
+    const item = tab.page.locator('[data-check="schema"]').first();
+    if ((await item.count()) > 0) {
+      seen = `${await item.getAttribute("data-status")}: ${(await item.innerText()).trim()}`;
+      if (seen.startsWith("running:")) {
+        const field = tab.page.getByRole("textbox", { name: "Connection URL" });
+        const value = (await field.count()) > 0 ? await field.inputValue() : null;
+        return [
+          check(`${when}: the schema check is running`, true, seen),
+          check(`${when}: the URL is not asked again`, value === "", value === null ? "no URL field" : `the field holds ${JSON.stringify(value)}`),
+        ];
+      }
+    }
+    await tab.page.waitForTimeout(250);
+  }
+  return [check(`${when}: the schema check is running or the analysis shows`, false, seen)];
+}
+
+/**
  * Closes the popup when it is open, then opens it again on its connect step.
  *
  * @param {Tab} tab The tab
@@ -175,8 +208,8 @@ export const connectJourneys = [
       await tab.reload();
       await ctx.verify("a reload while the schema is read: the popup follows the connection", await followedWithoutTheUrl(tab, "after the reload", "running", 30_000));
       await closeAndReopen(tab);
-      await ctx.verify("closed and opened again: the popup still follows it", await followedWithoutTheUrl(tab, "opened again", "running", 30_000));
-      await ctx.verify("the analysis", [await tab.visible({ role: "heading", name: /^Here’s what’s in/ }, { timeoutMs: 120_000 })]);
+      await ctx.verify("closed and opened again: the popup still follows it", await followedOrAnalysed(tab, "opened again"));
+      await ctx.verify("the analysis", [await tab.visible({ role: "heading", name: ANALYSIS_HEADING }, { timeoutMs: 120_000 })]);
     }),
   },
   {

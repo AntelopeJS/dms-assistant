@@ -8,6 +8,7 @@ const PNPM_WORKSPACES = [
   "sidecar/pnpm-workspace.yaml",
   "frontend-vue/pnpm-workspace.yaml",
 ];
+/** @type {Record<string, number>} */
 const MINUTES_PER_UNIT = { minute: 1, hour: 60, day: 1440, week: 10_080 };
 
 const RuleSchema = z.looseObject({

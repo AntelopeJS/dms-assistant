@@ -3,6 +3,7 @@
  * @packageDocumentation
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
 import type { DatabaseConnect } from "../app/onboarding/connect-database";
 import {
 	CONNECT_MEMORY_LIMIT_MS,
@@ -99,6 +100,30 @@ describe("a reload of the page while the connection loads", () => {
 		});
 		expect(fake.api.checkConnection).toHaveBeenCalledTimes(1);
 		expect(fake.configureProject).toHaveBeenCalledTimes(1);
+	});
+
+	it("follows the connection once the signed-in user loads after the popup opened (fails when the memory is read once at mount)", async () => {
+		vi.useFakeTimers();
+		const fake = fakeBuilder();
+		const owner = ref<string | null>("owner-1");
+		const memory = connectMemory(
+			() => window.sessionStorage,
+			() => owner.value,
+		);
+		void mountConnect(fake.api, memory).connect("postgres", URL);
+		await vi.advanceTimersByTimeAsync(10);
+
+		owner.value = null;
+		const resumed = reload(fake.api, memory);
+		expect(resumed.phase.value).toEqual({ kind: "form" });
+
+		owner.value = "owner-1";
+		await vi.advanceTimersByTimeAsync(0);
+		expect(resumed.phase.value).toEqual({
+			kind: "analysing",
+			connection: "shop",
+			module: "builder-db-shop-tables",
+		});
 	});
 
 	it("opens on the form once the analysis it followed is ready", async () => {

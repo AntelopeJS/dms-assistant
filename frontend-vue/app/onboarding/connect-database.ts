@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref, type Ref } from "vue";
+import { computed, onBeforeUnmount, ref, type Ref, watch } from "vue";
 import type { useBuilderApi } from "../../builder/app/runtime/api";
 import {
 	type BuildView,
@@ -509,6 +509,15 @@ function createConnector(
 	};
 }
 
+/** Follows a connection the memory only answered once the signed-in user loaded. */
+function resume(c: Connector, late: RememberedConnection): void {
+	c.resumeUntil = late.until;
+	c.access.value = late.access;
+	const { connection, module } = late;
+	c.phase.value = { kind: "analysing", connection, module };
+	void poll(c, connection, module, RESUMED_LOOP);
+}
+
 /**
  * "Connect and analyse" over the builder's live check and connect engine: the check of the URL
  * before anything is written, the `ConfigureProject` batch the builder's form writes with the
@@ -529,6 +538,18 @@ export function useDatabaseConnect(
 	});
 	if (remembered !== null) {
 		void poll(c, remembered.connection, remembered.module, RESUMED_LOOP);
+	} else {
+		const stopWaiting = watch(
+			() => memory.read(),
+			(late) => {
+				if (late === null || c.isDisposed) return;
+				stopWaiting();
+				if (c.generation === RESUMED_LOOP && c.phase.value.kind === "form") {
+					resume(c, late);
+				}
+			},
+		);
+		onBeforeUnmount(stopWaiting);
 	}
 	return {
 		phase: c.phase,

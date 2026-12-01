@@ -41,4 +41,6 @@ export interface PermissionAnswer {
 	decision: "allow_once" | "allow_rule" | "deny";
 	rule?: PermissionRule;
 	feedback?: string;
+	/** What the user typed on a card that asks them to type a confirmation. */
+	confirmText?: string;
 }

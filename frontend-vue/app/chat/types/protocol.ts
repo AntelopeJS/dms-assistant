@@ -120,7 +120,41 @@ export interface HeldToolPreview {
 	args: JsonObject;
 }
 
+/** One field an edit changes on one row. */
+export interface ActionChange {
+	field: string;
+	label?: string;
+	before: JsonValue;
+	after: JsonValue;
+}
+
+/**
+ * A dashboard action the DMS asks the user to confirm before it runs it as
+ * them, as the DMS previewed it.
+ */
+export interface ActionPreview {
+	type: "action";
+	proposalId: string;
+	expiresAt: string;
+	action: { id: string; label: string; kind: string; destructive: boolean };
+	page: { path: string; title?: string };
+	table: { id: string; location: string };
+	rows: { count: number; named: Array<{ id: string; label: string }> };
+	diff?: Array<{ rowId: string; label: string; changes: ActionChange[] }>;
+	values?: JsonObject;
+	dialog?: {
+		title?: string;
+		description?: string;
+		impact?: Array<{ label: string; count?: number }>;
+		confirmText?: string;
+		confirmTextCaseInsensitive?: boolean;
+		tone?: string;
+	};
+	undoOf?: string;
+}
+
 export type PermissionPreview =
+	| ActionPreview
 	| DiffPreview
 	| CommandPreview
 	| DestructivePreview
@@ -322,6 +356,7 @@ export interface PermissionResponseMessage extends ConversationRequest<
 	decision: "allow_once" | "allow_rule" | "deny" | "deny_all";
 	rule?: PermissionRule;
 	feedback?: string;
+	confirmText?: string;
 }
 
 export interface QuestionResponseMessage extends ConversationRequest<

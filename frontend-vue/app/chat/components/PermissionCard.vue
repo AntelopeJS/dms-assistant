@@ -9,6 +9,12 @@ import type {
 } from "../types/permission";
 import type { PermissionRule } from "../types/protocol";
 import {
+	actionPreviewRows,
+	dmsLabel,
+	isDestructiveAction,
+	matchesConfirmText,
+} from "../utils/action-preview";
+import {
 	heldPreviewRows,
 	isStackedRow,
 	permissionCardText,
@@ -44,8 +50,17 @@ const typedName = ref("");
 const text = computed(() => permissionCardText(props.request, t));
 const icon = computed(() => permissionIcon(props.request));
 const preview = computed(() => props.request.preview);
-const isDestructive = computed(() => preview.value.type === "destructive");
+const isDestructive = computed(
+	() =>
+		preview.value.type === "destructive" ||
+		(preview.value.type === "action" && isDestructiveAction(preview.value)),
+);
+const actionDialog = computed(() =>
+	preview.value.type === "action" ? preview.value.dialog : undefined,
+);
 function namedRows(): NamedArgument[] {
+	if (preview.value.type === "action")
+		return actionPreviewRows(preview.value, t);
 	if (preview.value.type === "held")
 		return heldPreviewRows(preview.value.details);
 	if (preview.value.type === "generic" || preview.value.type === "held_tool")
@@ -65,14 +80,21 @@ const scopes = computed(() =>
 	})),
 );
 
-const confirmText = computed<string>(() =>
-	preview.value.type === "destructive" ? (preview.value.confirmText ?? "") : "",
-);
+const confirmText = computed<string>(() => {
+	if (preview.value.type === "destructive")
+		return preview.value.confirmText ?? "";
+	if (preview.value.type === "action")
+		return preview.value.dialog?.confirmText ?? "";
+	return "";
+});
 
-const canAllow = computed<boolean>(
-	() =>
-		confirmText.value === "" || typedName.value.trim() === confirmText.value,
-);
+const canAllow = computed<boolean>(() => {
+	if (preview.value.type === "action")
+		return matchesConfirmText(preview.value, typedName.value);
+	return (
+		confirmText.value === "" || typedName.value.trim() === confirmText.value
+	);
+});
 
 function chosenRule(): PermissionRule | undefined {
 	return scopes.value.find((option) => option.id === scope.value)?.rule;
@@ -80,6 +102,15 @@ function chosenRule(): PermissionRule | undefined {
 
 function allow(): void {
 	if (!canAllow.value) return;
+	if (preview.value.type === "action") {
+		emit(
+			"answer",
+			confirmText.value === ""
+				? { decision: "allow_once" }
+				: { decision: "allow_once", confirmText: typedName.value.trim() },
+		);
+		return;
+	}
 	const rule = chosenRule();
 	emit(
 		"answer",
@@ -148,6 +179,17 @@ onBeforeUnmount(() => emit("handle", null));
 
 		<template v-if="isFocused">
 			<p v-if="text.why" class="perm__why">{{ text.why }}</p>
+			<div
+				v-if="actionDialog?.title || actionDialog?.description"
+				class="perm__dialog"
+			>
+				<strong v-if="actionDialog.title">
+					{{ dmsLabel(actionDialog.title, t) }}
+				</strong>
+				<p v-if="actionDialog.description">
+					{{ dmsLabel(actionDialog.description, t) }}
+				</p>
+			</div>
 			<div class="perm__body">
 				<DiffView v-if="preview.type === 'diff'" :hunks="preview.hunks" />
 				<div v-else-if="preview.type === 'command'" class="perm__cmd">
@@ -161,7 +203,9 @@ onBeforeUnmount(() => emit("handle", null));
 				<dl
 					v-else-if="argumentRows.length > 0"
 					class="perm__kv"
-					:class="{ 'is-full': preview.type === 'held' }"
+					:class="{
+						'is-full': preview.type === 'held' || preview.type === 'action',
+					}"
 				>
 					<template v-for="arg in argumentRows" :key="arg.name">
 						<dt :class="{ 'is-stacked': arg.isStacked }">{{ arg.name }}</dt>
@@ -231,7 +275,7 @@ onBeforeUnmount(() => emit("handle", null));
 
 			<div class="perm__foot">
 				<UButton
-					v-if="!isSuggesting && !isDestructive"
+					v-if="!isSuggesting && !isDestructive && preview.type !== 'action'"
 					size="sm"
 					color="neutral"
 					variant="ghost"
@@ -277,6 +321,16 @@ onBeforeUnmount(() => emit("handle", null));
 .perm.is-focused {
 	border-color: var(--dms-warning-line);
 	box-shadow: 0 0 0 3px var(--dms-warning-tint);
+}
+
+.perm__dialog {
+	margin: 0 12px 8px;
+	font-size: 12px;
+	color: var(--ui-text-muted);
+}
+
+.perm__dialog p {
+	margin: 2px 0 0;
 }
 
 .perm.is-danger {

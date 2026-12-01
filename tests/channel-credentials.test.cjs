@@ -10,6 +10,8 @@ const {
   waitFor,
 } = require("./helpers/channels.cjs");
 
+const auth = require("@antelopejs/interface-dms/auth");
+const { analystCredentials } = require("../dist/assistant/member-token.js");
 const { ANALYST_TOKEN_TTL_MS } = require("../dist/constants/assistant.js");
 
 const SETTLE_MS = 50;
@@ -142,4 +144,38 @@ void test("sends no token to a stream without credentials", async () => {
   await post(connectionId, '{"type":"user_message","content":"hi"}');
   await waitFor(() => sidecar.received.length === 1, "the message");
   assert.deepEqual(sidecar.received.map(typeOf), ["user_message"]);
+});
+
+void test("issues Analyst's member tokens to the dashboard-chat client, for reading, bound to the session", async (t) => {
+  /** @type {unknown[]} */
+  const grants = [];
+  t.mock.method(
+    auth,
+    "issueMemberToken",
+    async (/** @type {unknown} */ grant) => {
+      grants.push(grant);
+      return { token: "dmsm_1", expiresAt: new Date() };
+    },
+  );
+  const credentials = analystCredentials(
+    {
+      userId: "user-1",
+      name: "Ada",
+      tenantId: "tenant-1",
+      isOwner: false,
+      modes: ["analyst"],
+    },
+    "session-1",
+  );
+  await credentials?.issue();
+  assert.deepEqual(grants, [
+    {
+      userId: "user-1",
+      tenantId: "tenant-1",
+      scope: "read",
+      ttlMs: ANALYST_TOKEN_TTL_MS,
+      sessionId: "session-1",
+      client: "dashboard-chat",
+    },
+  ]);
 });

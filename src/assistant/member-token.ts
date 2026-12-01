@@ -6,6 +6,7 @@ import {
 } from "@antelopejs/interface-dms/auth";
 import { z } from "zod";
 import {
+  ANALYST_TOKEN_CLIENT,
   ANALYST_TOKEN_REFRESH_LEAD_MS,
   ANALYST_TOKEN_SCOPE,
   ANALYST_TOKEN_TTL_MS,
@@ -66,6 +67,7 @@ export function analystCredentials(
         scope: ANALYST_TOKEN_SCOPE,
         ttlMs: ANALYST_TOKEN_TTL_MS,
         sessionId,
+        client: ANALYST_TOKEN_CLIENT,
       }),
     revoke: (token) => revokeMemberToken(token),
     refreshLeadMs: ANALYST_TOKEN_REFRESH_LEAD_MS,

@@ -57,6 +57,8 @@ export interface DmsDataClient {
     args: Record<string, JsonValue | undefined>,
     caller: DmsCaller,
   ): Promise<McpToolResult>;
+  /** Drops what the client keeps for a session, once its conversation is gone. */
+  forget(sessionId: string): void;
 }
 
 export interface DmsDataClientOptions {
@@ -357,9 +359,10 @@ function listedToolsOf(result: JsonValue): DmsListedTool[] | undefined {
 /**
  * Relays calls to the DMS's own `/dms/mcp`, with the member token the backend
  * issued for the user who asked. The DMS runs each tool as that user, in
- * their tenant, with their roles: the sidecar asserts nothing. Each (session,
- * token) is initialized once, declaring that it answers elicitations, so the
- * DMS can ask the user to confirm an action while its call runs.
+ * their tenant, with their roles: the sidecar asserts nothing. A session is
+ * initialized once per token, declaring that it answers elicitations, so the
+ * DMS can ask the user to confirm an action while its call runs; only its
+ * current token is remembered, until the session is forgotten.
  */
 export function createDmsDataClient(opts: DmsDataClientOptions): DmsDataClient {
   const logger = opts.logger ?? console;
@@ -368,20 +371,19 @@ export function createDmsDataClient(opts: DmsDataClientOptions): DmsDataClient {
     url: `${opts.backendBaseUrl.replace(/\/$/, "")}${DMS_MCP_ROUTE_PATH}`,
     fetchImpl: opts.fetchImpl ?? fetch,
   };
-  const initialized = new Set<string>();
+  const initializedToken = new Map<string, string>();
   let nextId = 1;
   const request = (caller: DmsCaller, method: string, params: JsonObject) =>
     rpc(endpoint, timeoutMs, caller, { id: nextId++, method, params });
 
   async function ensureInitialized(caller: DmsCaller): Promise<void> {
-    const key = JSON.stringify([caller.sessionId, caller.token]);
-    if (initialized.has(key)) return;
+    if (initializedToken.get(caller.sessionId) === caller.token) return;
     await request(caller, "initialize", {
       protocolVersion: DMS_MCP_PROTOCOL_VERSION,
       capabilities: { elicitation: {} },
       clientInfo: { name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION },
     });
-    initialized.add(key);
+    initializedToken.set(caller.sessionId, caller.token);
   }
 
   return {
@@ -408,6 +410,9 @@ export function createDmsDataClient(opts: DmsDataClientOptions): DmsDataClient {
         logger.warn(`${DATA_RELAY_LOG_PREFIX} ${name} failed (${reason})`);
         return failure("request_failed", reason);
       }
+    },
+    forget(sessionId) {
+      initializedToken.delete(sessionId);
     },
   };
 }

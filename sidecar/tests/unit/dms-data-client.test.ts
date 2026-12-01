@@ -208,3 +208,29 @@ describe("the /dms/mcp client", () => {
     ).toBeUndefined();
   });
 });
+
+describe("the /dms/mcp client's sessions", () => {
+  it("keeps only a session's current token and nothing once the session is forgotten: a client that kept every (session, token) pair would grow with each token rotation and skip these initializes", async () => {
+    const { sent, fetchImpl } = fakeDms((one) =>
+      Response.json(textResult(one.body.id, "{}")),
+    );
+    const dms = client(fetchImpl);
+    const first = { token: "dmsm_1", sessionId: "conv-1" };
+    const rotated = { ...first, token: "dmsm_2" };
+    await dms.callTool("data_list_pages", {}, first);
+    await dms.callTool("data_list_pages", {}, rotated);
+    await dms.callTool("data_list_pages", {}, first);
+    dms.forget("conv-1");
+    await dms.callTool("data_list_pages", {}, first);
+    expect(
+      sent
+        .filter(({ body }) => body.method === "initialize")
+        .map(({ headers }) => headers.get("authorization")),
+    ).toEqual([
+      "Bearer dmsm_1",
+      "Bearer dmsm_2",
+      "Bearer dmsm_1",
+      "Bearer dmsm_1",
+    ]);
+  });
+});

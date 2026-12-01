@@ -41,6 +41,7 @@ afterEach(async () => {
 
 function recordingDmsData(calls: RelayedCall[]): DmsDataClient {
   return {
+    forget: () => undefined,
     listTools: async () => [
       {
         name: ANALYST_LIST_PAGES_TOOL_NAME,

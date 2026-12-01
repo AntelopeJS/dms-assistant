@@ -73,6 +73,7 @@ function actingDms(
   preview: JsonValue,
 ): DmsDataClient {
   return {
+    forget: () => undefined,
     listTools: async () => [
       {
         name: ANALYST_EXECUTE_ACTION_TOOL_NAME,

@@ -89,6 +89,7 @@ async function startHarness(): Promise<Harness> {
 
 const DMS_LISTED_TOOLS = createDataToolMirror({
   client: {
+    forget: () => undefined,
     listTools: async () => [
       {
         name: "data_list_pages",

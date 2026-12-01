@@ -54,6 +54,7 @@ function fakeDms(tools: DmsListedTool[]): FakeDms {
     calls,
     listing,
     client: {
+      forget: () => undefined,
       listTools: async () => listing.tools,
       callTool: async (name, args, caller) => {
         calls.push({ name, args, caller });

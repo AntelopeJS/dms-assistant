@@ -42,6 +42,7 @@ export function createDataToolMirrors(
     },
     forget(conversationId) {
       byConversation.delete(conversationId);
+      deps.client.forget(conversationId);
     },
   };
 }

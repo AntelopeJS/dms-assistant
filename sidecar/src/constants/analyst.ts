@@ -14,6 +14,10 @@ export const BUILDER_REFUSED_MESSAGE =
 export const DMS_MCP_ROUTE_PATH = "/dms/mcp";
 /** The header naming the MCP session a call belongs to: the conversation. */
 export const MCP_SESSION_HEADER = "mcp-session-id";
+/** The header the sidecar declares its MCP client capabilities on with every call, so any DMS instance knows it answers elicitations. */
+export const MCP_CLIENT_CAPABILITIES_HEADER = "mcp-client-capabilities";
+/** What the sidecar declares in {@link MCP_CLIENT_CAPABILITIES_HEADER}. */
+export const DECLARED_CLIENT_CAPABILITIES = "elicitation";
 /** How long a call to `/dms/mcp` may go without an answer before it is abandoned, a question to the user aside. */
 export const DATA_RELAY_TIMEOUT_MS = 60_000;
 /** The MCP revision the sidecar speaks to `/dms/mcp`: the first with elicitation. */

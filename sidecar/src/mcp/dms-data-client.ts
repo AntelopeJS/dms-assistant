@@ -1,9 +1,11 @@
 import { z } from "zod";
 import {
   DATA_RELAY_LOG_PREFIX,
+  DECLARED_CLIENT_CAPABILITIES,
   DATA_RELAY_TIMEOUT_MS,
   DMS_MCP_PROTOCOL_VERSION,
   DMS_MCP_ROUTE_PATH,
+  MCP_CLIENT_CAPABILITIES_HEADER,
   MCP_SESSION_HEADER,
 } from "../constants/analyst.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "../constants/mcp.js";
@@ -199,6 +201,7 @@ function post(
       accept: ACCEPT,
       "content-type": "application/json",
       [MCP_SESSION_HEADER]: caller.sessionId,
+      [MCP_CLIENT_CAPABILITIES_HEADER]: DECLARED_CLIENT_CAPABILITIES,
     },
     body: JSON.stringify(message),
     signal,
@@ -362,7 +365,9 @@ function listedToolsOf(result: JsonValue): DmsListedTool[] | undefined {
  * their tenant, with their roles: the sidecar asserts nothing. A session is
  * initialized once per token, declaring that it answers elicitations, so the
  * DMS can ask the user to confirm an action while its call runs; only its
- * current token is remembered, until the session is forgotten.
+ * current token is remembered, until the session is forgotten. Every request
+ * also declares elicitation in its `mcp-client-capabilities` header, so a DMS
+ * instance that never saw the session's `initialize` asks the user too.
  */
 export function createDmsDataClient(opts: DmsDataClientOptions): DmsDataClient {
   const logger = opts.logger ?? console;

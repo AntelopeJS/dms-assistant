@@ -4,9 +4,11 @@ import {
   ANALYST_EXECUTE_ACTION_TOOL_NAME,
   DMS_ACTION_PREVIEW_META_KEY,
 } from "../../src/constants/analyst.js";
-import type {
-  DmsDataClient,
-  DmsElicitationAnswer,
+import { z } from "zod";
+import {
+  createDmsDataClient,
+  type DmsDataClient,
+  type DmsElicitationAnswer,
 } from "../../src/mcp/dms-data-client.js";
 import type { JsonValue } from "../../src/protocol/json.js";
 import { CODEX_FIXTURE, codexScript } from "../helpers/provider-fixtures.js";
@@ -101,19 +103,121 @@ function actingDms(
   };
 }
 
-async function start(
-  answers: DmsElicitationAnswer[],
-  preview: JsonValue,
+const RpcSchema = z.looseObject({
+  id: z.union([z.string(), z.number()]).optional(),
+  method: z.string().optional(),
+  result: z.looseObject({ action: z.string() }).optional(),
+});
+const ELICITATION_ID = "dms-elicit:1";
+
+/** What a DMS that keeps no `initialize` record saw: the answers it got, the calls it ran unasked, the capabilities each request declared. */
+interface ForgetfulDms {
+  answers: string[];
+  ranUnasked: number;
+  declared: (string | null)[];
+  fetchImpl: typeof fetch;
+}
+
+function sse(message: JsonValue): string {
+  return `event: message\ndata: ${JSON.stringify(message)}\n\n`;
+}
+
+/**
+ * A `/dms/mcp` that forgets every `initialize`, as one restarted or another
+ * instance does: it asks the user only when the request itself declares
+ * elicitation, and otherwise runs the action on the call.
+ */
+function forgetfulDms(preview: JsonValue): ForgetfulDms {
+  const seen: ForgetfulDms = {
+    answers: [],
+    ranUnasked: 0,
+    declared: [],
+    fetchImpl: async () => new Response(null),
+  };
+  let answered: () => void = () => {};
+  seen.fetchImpl = async (_input, init) => {
+    const headers = new Headers(init?.headers);
+    seen.declared.push(headers.get("mcp-client-capabilities"));
+    const body = RpcSchema.parse(JSON.parse(z.string().parse(init?.body)));
+    if (body.result !== undefined) {
+      seen.answers.push(body.result.action);
+      answered();
+      return new Response(null, { status: 202 });
+    }
+    const reply = (result: JsonValue) =>
+      Response.json({ jsonrpc: "2.0", id: body.id ?? null, result });
+    if (body.method === "tools/list") {
+      return reply({
+        tools: [
+          {
+            name: ANALYST_EXECUTE_ACTION_TOOL_NAME,
+            description: "Runs a proposal once the user confirms it.",
+            inputSchema: {
+              type: "object",
+              properties: { proposalId: { type: "string" } },
+            },
+          },
+        ],
+      });
+    }
+    if (body.method !== "tools/call") return reply({});
+    const result = { content: [{ type: "text", text: '{"ok":true}' }] };
+    if (
+      headers.get("mcp-client-capabilities")?.includes("elicitation") !== true
+    ) {
+      seen.ranUnasked += 1;
+      return reply(result);
+    }
+    const answer = new Promise<void>((resolve) => {
+      answered = resolve;
+    });
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            sse({
+              jsonrpc: "2.0",
+              id: ELICITATION_ID,
+              method: "elicitation/create",
+              params: {
+                message: "Archive 2 rows?",
+                requestedSchema: { type: "object", properties: {} },
+                _meta: { [DMS_ACTION_PREVIEW_META_KEY]: preview },
+              },
+            }),
+          ),
+        );
+        await answer;
+        controller.enqueue(
+          encoder.encode(sse({ jsonrpc: "2.0", id: body.id ?? null, result })),
+        );
+        controller.close();
+      },
+    });
+    return new Response(stream, {
+      headers: { "content-type": "text/event-stream" },
+    });
+  };
+  return seen;
+}
+
+async function startWith(
+  dmsData: DmsDataClient,
   isDevelopment = false,
 ): Promise<WsHarness> {
   CODEX_FIXTURE.use("simple");
   process.env.MOCK_CODEX_SCRIPT = codexScript("mcp-execute-action.jsonl");
-  harness = await startWsHarness({
-    provider: "codex",
-    isDevelopment,
-    dmsData: actingDms(answers, preview),
-  });
+  harness = await startWsHarness({ provider: "codex", isDevelopment, dmsData });
   return harness;
+}
+
+function start(
+  answers: DmsElicitationAnswer[],
+  preview: JsonValue,
+  isDevelopment = false,
+): Promise<WsHarness> {
+  return startWith(actingDms(answers, preview), isDevelopment);
 }
 
 async function connectAnalyst(port: number, userId: string): Promise<Chat> {
@@ -260,6 +364,36 @@ describe("a dashboard action the DMS asks an Analyst user to confirm", () => {
       expect(
         ada.collector.events.some((e) => e.type === "permission_request"),
       ).toBe(false);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("a dashboard action through a DMS instance that never saw the conversation's initialize", () => {
+  it(
+    "still asks the user on a card, because every request declares elicitation: a relay that declared it only at initialize would have the action run on the call",
+    async () => {
+      const dms = forgetfulDms(previewOf());
+      const { port } = await startWith(
+        createDmsDataClient({
+          backendBaseUrl: "http://127.0.0.1:5999",
+          fetchImpl: dms.fetchImpl,
+          logger: { warn: () => {} },
+        }),
+      );
+      const ada = await connectAnalyst(port, "ada");
+      const card = await askToArchive(ada, "c-forgotten");
+      expect(card).toMatchObject({
+        preview: { type: "action", proposalId: "p-1" },
+      });
+      await waitForHandled(ada.client, ada.collector);
+      expect(dms.answers).toEqual([]);
+      answer(ada.client, card, "allow_once");
+      expect((await turnEnd(ada, "c-forgotten")).type).toBe("run_done");
+      expect(dms.answers).toEqual(["accept"]);
+      expect(dms.ranUnasked).toBe(0);
+      expect(dms.declared.length).toBeGreaterThan(0);
+      expect(new Set(dms.declared)).toEqual(new Set(["elicitation"]));
     },
     TEST_TIMEOUT_MS,
   );

@@ -13,8 +13,13 @@ export const HTTP_FORBIDDEN = 403;
 
 const MS_PER_MINUTE = 60_000;
 
-/** What the tokens Analyst reads data with may do: read, never write. */
-export const ANALYST_TOKEN_SCOPE = "read";
+/**
+ * What the tokens Analyst calls `/dms/mcp` with may do: read, and write. The
+ * DMS decides per call what the member may do with it: it serves the action
+ * tools only while the owner has turned agent actions on and the member holds
+ * its act permission, and asks the member before each action runs.
+ */
+export const ANALYST_TOKEN_SCOPE = "read-write";
 /** The client an Analyst member token is issued to, which the audit trail records for it. */
 export const ANALYST_TOKEN_CLIENT = "dashboard-chat";
 /** How long one Analyst member token lives. */

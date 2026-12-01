@@ -146,7 +146,7 @@ void test("sends no token to a stream without credentials", async () => {
   assert.deepEqual(sidecar.received.map(typeOf), ["user_message"]);
 });
 
-void test("issues Analyst's member tokens to the dashboard-chat client, for reading, bound to the session", async (t) => {
+void test("issues Analyst's member tokens to the dashboard-chat client, read-write, bound to the session", async (t) => {
   /** @type {unknown[]} */
   const grants = [];
   t.mock.method(
@@ -172,7 +172,7 @@ void test("issues Analyst's member tokens to the dashboard-chat client, for read
     {
       userId: "user-1",
       tenantId: "tenant-1",
-      scope: "read",
+      scope: "read-write",
       ttlMs: ANALYST_TOKEN_TTL_MS,
       sessionId: "session-1",
       client: "dashboard-chat",

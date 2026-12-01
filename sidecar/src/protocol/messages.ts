@@ -63,6 +63,8 @@ export const PERMISSION_DECISION_VALUES = [
 
 /** "Suggest a change": the user's words become the reason the agent reads. */
 export const MAX_DENIAL_FEEDBACK_CHARS = 2000;
+/** The longest confirmation text a permission answer carries. */
+export const MAX_CONFIRM_TEXT_CHARS = 500;
 const MAX_ACTOR_FIELD_CHARS = 200;
 
 export const CHANGE_SET_ACTIONS = ["undo", "redo"] as const;
@@ -213,6 +215,8 @@ export const PermissionResponseMsg = z.object({
   decision: z.enum(PERMISSION_DECISION_VALUES),
   rule: PermissionRuleSchema.optional(),
   feedback: z.string().max(MAX_DENIAL_FEEDBACK_CHARS).optional(),
+  /** What the user typed on a card that asks them to type a confirmation. */
+  confirmText: z.string().max(MAX_CONFIRM_TEXT_CHARS).optional(),
 });
 
 export const RevokeRuleMsg = z.object({

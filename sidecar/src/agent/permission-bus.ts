@@ -7,10 +7,12 @@ import {
   PERMISSION_EXPIRED_MESSAGE,
   PERMISSION_FEEDBACK_PREFIX,
   PERMISSION_LOG_PREFIX,
+  PERMISSION_NOT_ANSWERABLE_REASON,
   PERMISSION_SETTLEMENTS,
   PERMISSION_TIMEOUT_REASON,
   PERMISSION_UNKNOWN_REQUEST_REASON,
 } from "../constants/permissions.js";
+import type { ActionPreviewType } from "../protocol/action-preview.js";
 import type {
   ActiveRuleType,
   PermissionRequestEventType,
@@ -36,6 +38,13 @@ export interface PermissionRequest {
   args: unknown;
   /** The provider's id for the call, when it gives one. */
   callId?: string;
+  /**
+   * A dashboard action the DMS asks the user to confirm while its call runs:
+   * the card shows its preview, always asks and offers no rule.
+   */
+  action?: Omit<ActionPreviewType, "type">;
+  /** The only user whose answer settles the request; anyone who may see it, when left out. */
+  answerableBy?: string;
 }
 
 /** What the agent is told, and what the audit records, for one request. */
@@ -45,6 +54,8 @@ export interface PermissionOutcome {
   feedback?: string;
   /** deny_all: the turn is to be stopped as well. */
   shouldInterrupt?: boolean;
+  /** What the user typed on a card that asks them to type a confirmation. */
+  confirmText?: string;
 }
 
 /** A request waiting for the user, exactly as the chat is shown it. */
@@ -85,6 +96,15 @@ export interface PermissionAnswer {
   rule?: PermissionRuleType;
   feedback?: string;
   actor?: string;
+  /** The user id of who answered, checked against the request's `answerableBy`. */
+  answeredBy?: string;
+  /** What they typed on a card that asks for a confirmation text. */
+  confirmText?: string;
+  /**
+   * Whether they may answer a request raised for no one in particular, which
+   * only Builder raises; false for a user who may not run Builder.
+   */
+  mayAnswerAny?: boolean;
 }
 
 export interface BusOptions {
@@ -104,6 +124,8 @@ export interface PermissionBus {
   resolvePermission(answer: PermissionAnswer): void;
   /** The conversation a pending request belongs to; undefined once it is answered or gone. */
   conversationOf(requestId: string): string | undefined;
+  /** Whose answer alone settles a pending request; undefined when anyone who sees it may. */
+  answerableBy(requestId: string): string | undefined;
   getPendingForConversation(conversationId: string): PendingRequest[];
   countPending(conversationId?: string): number;
   /** Denies everything pending for the conversation (turn interrupted). */
@@ -203,7 +225,13 @@ const ANSWER_HANDLERS: Record<PermissionDecisionValue, AnswerHandler> = {
     settle(
       state,
       pending,
-      { isAllowed: true, allowedBy: "approved" },
+      answer.confirmText === undefined
+        ? { isAllowed: true, allowedBy: "approved" }
+        : {
+            isAllowed: true,
+            allowedBy: "approved",
+            confirmText: answer.confirmText,
+          },
       { settledAs: answer.decision, decidedBy: answer.actor },
     ),
   allow_rule: (state, pending, answer) => {
@@ -257,12 +285,38 @@ function heldCallOf(
   });
 }
 
+function actionSummary(action: Omit<ActionPreviewType, "type">): string {
+  const where = action.page.title ?? action.page.path;
+  return `${action.action.label} on ${where}`;
+}
+
 async function buildPending(
   state: BusState,
   req: PermissionRequest,
   policy: PermissionPolicy,
   timeoutMs: number,
 ): Promise<PendingRequest> {
+  const createdAtMs = Date.now();
+  if (req.action !== undefined) {
+    const pending: PendingRequest = {
+      conversationId: req.conversationId,
+      requestId: randomUUID(),
+      callId: req.callId,
+      toolName: req.toolName,
+      args: req.args,
+      summary: actionSummary(req.action),
+      kind: "other",
+      alwaysAsk: true,
+      preview: { type: "action", ...req.action },
+      ruleOptions: [],
+      createdAtMs,
+      expiresAtMs: createdAtMs + timeoutMs,
+    };
+    if (req.answerableBy !== undefined) {
+      pending.answerableBy = req.answerableBy;
+    }
+    return pending;
+  }
   const description = await describeRequest({
     toolName: req.toolName,
     args: req.args,
@@ -271,7 +325,6 @@ async function buildPending(
     alwaysAskBlockRemoval: policy.alwaysAskBlockRemoval,
     held: heldCallOf(state, req),
   });
-  const createdAtMs = Date.now();
   return {
     conversationId: req.conversationId,
     requestId: randomUUID(),
@@ -326,6 +379,17 @@ function handleAnswer(state: BusState, answer: PermissionAnswer): void {
     );
     return;
   }
+  const { answerableBy } = pending.request;
+  const isTheirs =
+    answerableBy === undefined
+      ? answer.mayAnswerAny !== false
+      : answer.answeredBy === answerableBy;
+  if (!isTheirs) {
+    console.warn(
+      `${PERMISSION_LOG_PREFIX} ${PERMISSION_NOT_ANSWERABLE_REASON} (requestId=${answer.requestId})`,
+    );
+    return;
+  }
   ANSWER_HANDLERS[answer.decision](state, pending, answer);
 }
 
@@ -361,6 +425,8 @@ export function createPermissionBus(opts: BusOptions): PermissionBus {
     resolvePermission: (answer) => handleAnswer(state, answer),
     conversationOf: (requestId) =>
       state.pending.get(requestId)?.request.conversationId,
+    answerableBy: (requestId) =>
+      state.pending.get(requestId)?.request.answerableBy,
     getPendingForConversation: (conversationId) =>
       pendingOf(state, conversationId).map((p) => p.request),
     countPending: (conversationId) =>

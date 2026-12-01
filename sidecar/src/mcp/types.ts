@@ -10,6 +10,7 @@ import type { AnyServerEventType } from "../protocol/events.js";
 import type { LandingWait } from "../server/navigation-completer.js";
 import type { CurrentPage } from "../state/host-state.js";
 import type { DmsDataClient } from "./dms-data-client.js";
+import type { DataToolMirror } from "./tools/data-mirror.js";
 
 /** Deps shared by every conversation's MCP server. Assembled once at startup. */
 export interface AiMcpServerStaticDeps {
@@ -35,6 +36,8 @@ export interface AiMcpServerDeps extends AiMcpServerStaticDeps {
   requestQuestion: (req: QuestionRequest) => Promise<QuestionAnswers>;
   /** Who asked for the conversation's running turn: whom Analyst's data tools read as. */
   currentAsker?: () => TurnAsker | undefined;
+  /** The DMS's member tools an Analyst server serves, as `/dms/mcp` lists them. */
+  dataTools?: DataToolMirror;
 }
 
 /** The signed-in user a turn runs for, as the backend bridge named them. */

@@ -14,6 +14,8 @@ export const PERMISSION_SETTLEMENTS = {
 export const PERMISSION_LOG_PREFIX = "[permission]";
 export const PERMISSION_TIMEOUT_REASON = "permission request timed out";
 export const PERMISSION_UNKNOWN_REQUEST_REASON = "unknown request id";
+export const PERMISSION_NOT_ANSWERABLE_REASON =
+  "ignored an answer from a user the request is not theirs to answer";
 
 export const PERMISSION_DENIED_MESSAGE = "Permission denied by user.";
 export const PERMISSION_FEEDBACK_PREFIX = "The user denied this and said: ";

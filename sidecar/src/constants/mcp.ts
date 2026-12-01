@@ -1,4 +1,3 @@
-import { ANALYST_TOOL_NAMES } from "./analyst.js";
 import { FIND_PAGES_TOOL_NAME, LIST_PAGES_TOOL_NAME } from "./pages.js";
 import { REQUEST_TIMEOUT_MINUTES } from "../state/settings-types.js";
 import { QUESTION_TIMEOUT_MS } from "./questions.js";
@@ -117,12 +116,21 @@ export const FIRST_PARTY_AUTO_ALLOW_TOOL_NAMES: ReadonlySet<string> = new Set(
   CHAT_TOOL_NAMES.map((name) => `${MCP_TOOL_NAME_PREFIX}${name}`),
 );
 
-/** The only tools an Analyst session may call: its data tools and ask_user. */
-export const ANALYST_ALLOWED_TOOL_NAMES: ReadonlySet<string> = new Set(
-  [...ANALYST_TOOL_NAMES, ASK_USER_TOOL_NAME].map(
-    (name) => `${MCP_TOOL_NAME_PREFIX}${name}`,
-  ),
+const BUILDER_CHAT_TOOL_NAMES: ReadonlySet<string> = new Set(
+  CHAT_TOOL_NAMES.filter((name) => name !== ASK_USER_TOOL_NAME),
 );
+
+/**
+ * Whether an Analyst session may call a tool, by its fully qualified name:
+ * only the tools of its own server, which holds ask_user and the tools the
+ * DMS's `/dms/mcp` lists for the user who asks, never one of the chat tools
+ * only a Builder session serves.
+ */
+export function isAnalystToolName(toolName: string): boolean {
+  if (!toolName.startsWith(MCP_TOOL_NAME_PREFIX)) return false;
+  const name = toolName.slice(MCP_TOOL_NAME_PREFIX.length);
+  return name !== "" && !BUILDER_CHAT_TOOL_NAMES.has(name);
+}
 
 /**
  * Whether a tool belongs to the DMS MCP, by its fully qualified name. Every

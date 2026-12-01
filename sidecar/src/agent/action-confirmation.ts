@@ -1,0 +1,51 @@
+import {
+  ANALYST_EXECUTE_ACTION_TOOL_NAME,
+  DMS_ACTION_PREVIEW_META_KEY,
+} from "../constants/analyst.js";
+import { MCP_TOOL_NAME_PREFIX } from "../constants/mcp.js";
+import type {
+  DmsElicitation,
+  DmsElicitationAnswer,
+} from "../mcp/dms-data-client.js";
+import type { TurnAsker } from "../mcp/types.js";
+import { ActionPreviewSchema } from "../protocol/action-preview.js";
+import type { PermissionBus } from "./permission-bus.js";
+
+const ActionPreviewMetaSchema = ActionPreviewSchema.omit({ type: true });
+
+const DECLINED: DmsElicitationAnswer = { action: "decline" };
+
+/**
+ * Answers the DMS's question about an action, asked while `execute_action`
+ * runs, with the user's answer on the chat's approval card. The card always
+ * asks, offers no rule, and only the user the action runs as can answer it.
+ * A question that carries no preview this sidecar can read is declined
+ * without a card: the user would be confirming something they cannot see.
+ */
+export function createActionConfirmation(
+  permissionBus: Pick<PermissionBus, "requestPermission">,
+  conversationId: string,
+): (
+  request: DmsElicitation,
+  asker: TurnAsker,
+) => Promise<DmsElicitationAnswer> {
+  return async (request, asker) => {
+    const preview = ActionPreviewMetaSchema.safeParse(
+      request.meta?.[DMS_ACTION_PREVIEW_META_KEY],
+    );
+    if (!preview.success) return DECLINED;
+    const outcome = await permissionBus.requestPermission({
+      conversationId,
+      toolName: `${MCP_TOOL_NAME_PREFIX}${ANALYST_EXECUTE_ACTION_TOOL_NAME}`,
+      args: { proposalId: preview.data.proposalId },
+      action: preview.data,
+      answerableBy: asker.userId,
+    });
+    if (outcome.isAllowed) {
+      return outcome.confirmText === undefined
+        ? { action: "accept" }
+        : { action: "accept", content: { confirmText: outcome.confirmText } };
+    }
+    return outcome.allowedBy === "expired" ? { action: "cancel" } : DECLINED;
+  };
+}

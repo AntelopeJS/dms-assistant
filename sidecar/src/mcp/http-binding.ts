@@ -40,10 +40,13 @@ export interface McpHttpRegistry {
   /**
    * Serves the conversation's tools, Builder's full list unless `definitions`
    * names another, and resolves with the bearer token that reaches them.
+   * `servesDataTools` adds the DMS's member tools of `deps.dataTools`, which
+   * Analyst serves.
    */
   register(
     deps: AiMcpServerDeps,
     definitions?: ToolDefinitionsBuilder,
+    servesDataTools?: boolean,
   ): Promise<string>;
   release(conversationId: string): Promise<void>;
   handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void>;
@@ -141,9 +144,10 @@ export function createMcpHttpRegistry(): McpHttpRegistry {
   }
 
   return {
-    async register(deps, definitions = buildToolDefinitions) {
+    async register(deps, definitions = buildToolDefinitions, servesDataTools) {
       await this.release(deps.conversationId);
       const server = buildMcpServer(definitions(deps));
+      if (servesDataTools === true) deps.dataTools?.attach(server);
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: () => randomUUID(),
         enableJsonResponse: true,

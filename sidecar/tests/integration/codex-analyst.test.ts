@@ -28,6 +28,7 @@ import {
   traceCodexInto,
 } from "../helpers/provider-fixtures.js";
 import { CODEX_READ_ONLY_PROFILE } from "../../src/providers/codex/permission-profiles.js";
+import { createDataToolMirror } from "../../src/mcp/tools/data-mirror.js";
 import { buildInertMcpDeps } from "../helpers/provider-runner.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
@@ -57,8 +58,8 @@ function recordTokens(
 ): McpHttpRegistry {
   return {
     ...registry,
-    register: async (deps, definitions) => {
-      const token = await registry.register(deps, definitions);
+    register: async (deps, definitions, servesDataTools) => {
+      const token = await registry.register(deps, definitions, servesDataTools);
       tokens.set(deps.conversationId, token);
       return token;
     },
@@ -86,6 +87,29 @@ async function startHarness(): Promise<Harness> {
   };
 }
 
+const DMS_LISTED_TOOLS = createDataToolMirror({
+  client: {
+    listTools: async () => [
+      {
+        name: "data_list_pages",
+        description: "Lists the pages.",
+        inputSchema: { type: "object", properties: {} },
+        readOnly: true,
+      },
+      {
+        name: "execute_action",
+        description: "Runs a proposal.",
+        inputSchema: { type: "object", properties: {} },
+        readOnly: false,
+      },
+    ],
+    callTool: async () => ({ content: [], isError: true }),
+  },
+  conversationId: CONVERSATION,
+  currentAsker: () => ({ userId: "ada", tenantId: "t", memberToken: "dmsm" }),
+  answerElicitation: async () => ({ action: "decline" }),
+});
+
 const disposals: Array<Promise<void>> = [];
 
 async function openSession(
@@ -100,7 +124,10 @@ async function openSession(
     skillDirs: [{ module: "dms-builder", dir: join(harness.dir, "skills") }],
     stateDir: harness.stateDir,
     mcpHttpRegistry: recordTokens(harness.registry, harness.tokens),
-    createMcpDeps: buildInertMcpDeps,
+    createMcpDeps: (conversationId) => ({
+      ...buildInertMcpDeps(conversationId),
+      dataTools: DMS_LISTED_TOOLS,
+    }),
     getMcpUrl: () => mcpUrl,
   });
   const session = await provider.createSession({
@@ -246,16 +273,14 @@ describe("an Analyst conversation on Codex", () => {
   );
 
   it(
-    "serves only the data tools and ask_user on its MCP endpoint, and declares no DMS MCP",
+    "serves only ask_user and the tools the DMS lists on its MCP endpoint, and declares no DMS MCP",
     async () => {
+      await DMS_LISTED_TOOLS.refresh();
       await openSession("analyst");
       expect(await listMcpTools()).toEqual([
         "ask_user",
-        "data_compute",
-        "data_describe_page",
         "data_list_pages",
-        "data_load",
-        "data_read_rows",
+        "execute_action",
       ]);
     },
     TEST_TIMEOUT_MS,

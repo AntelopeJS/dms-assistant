@@ -425,6 +425,9 @@ async function streamTurn(
   });
   try {
     assertOpen(services, conversationId);
+    if (isAnalystTurn(services, conversationId)) {
+      await services.dataToolMirrors.of(conversationId).refresh();
+    }
     const stream = services.runner.start(
       request.content,
       buildRunnerContext(services, request),

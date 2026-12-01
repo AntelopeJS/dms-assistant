@@ -21,6 +21,7 @@ import {
 } from "../state/settings-types.js";
 import { ASSISTANT_MODES } from "../state/assistant-mode.js";
 import { PROVIDER_NAMES } from "../state/types.js";
+import { ActionPreviewSchema } from "./action-preview.js";
 import { JsonValueSchema } from "./json.js";
 import { ReloadHoldEvent } from "./reload-hold.js";
 import {
@@ -420,6 +421,7 @@ export const PermissionPreviewSchema = z.discriminatedUnion("type", [
   GenericPreviewSchema,
   HeldPreviewSchema,
   HeldToolPreviewSchema,
+  ActionPreviewSchema,
 ]);
 
 /**
@@ -440,6 +442,8 @@ export const PermissionRequestEvent = z.object({
   alwaysAsk: z.boolean(),
   preview: PermissionPreviewSchema,
   ruleOptions: z.array(PermissionRuleSchema),
+  /** The only user whose answer settles the request: the one an action would run as. */
+  answerableBy: z.string().optional(),
   createdAtMs: z.number(),
   expiresAtMs: z.number(),
 });

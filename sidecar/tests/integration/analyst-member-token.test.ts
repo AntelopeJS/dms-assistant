@@ -41,8 +41,16 @@ afterEach(async () => {
 
 function recordingDmsData(calls: RelayedCall[]): DmsDataClient {
   return {
+    listTools: async () => [
+      {
+        name: ANALYST_LIST_PAGES_TOOL_NAME,
+        description: "Lists the pages.",
+        inputSchema: { type: "object", properties: {} },
+        readOnly: true,
+      },
+    ],
     callTool: async (name, _args, caller) => {
-      calls.push({ name, ...caller });
+      calls.push({ name, token: caller.token, sessionId: caller.sessionId });
       return { content: [{ type: "text", text: '{"pages":[]}' }] };
     },
   };

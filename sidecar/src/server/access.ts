@@ -39,6 +39,7 @@ const ANALYST_MESSAGE_TYPES: ReadonlySet<AnyClientMessageType["type"]> =
     MESSAGE_TYPES.USER_MESSAGE,
     MESSAGE_TYPES.RETRY_TURN,
     MESSAGE_TYPES.QUESTION_RESPONSE,
+    MESSAGE_TYPES.PERMISSION_RESPONSE,
     MESSAGE_TYPES.INTERRUPT_TURN,
     MESSAGE_TYPES.SET_CONVERSATION_MODE,
     MESSAGE_TYPES.LIST_CONVERSATIONS,
@@ -57,8 +58,9 @@ function isHostHello(msg: AnyClientMessageType): msg is ClientHelloMsgType {
 /**
  * Whether the actor may send this kind of message at all. The actor frame
  * itself always passes: only the backend can send one, the bridge dropping any
- * a browser sends. Settings, change sets, approvals, reload holds and the host
- * role (the browser the agent drives) are Builder's. Whether the conversation
+ * a browser sends. Settings, change sets, reload holds and the host role (the
+ * browser the agent drives) are Builder's; an approval reaches the permission
+ * bus, which settles one only on an answer it may take. Whether the conversation
  * a message names is theirs is the message gate's check.
  */
 export function mayHandle(

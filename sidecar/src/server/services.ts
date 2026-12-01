@@ -1,3 +1,4 @@
+import type { DataToolMirrors } from "./data-tool-mirrors.js";
 import type { CallAudit } from "../audit/call-audit.js";
 import type { CallLedger } from "../agent/call-ledger.js";
 import type { ConversationModes } from "../agent/conversation-modes.js";
@@ -37,6 +38,8 @@ export interface SidecarServices {
   createAnalystMcpServer: (conversationId: string) => AiMcpServer;
   /** Drops the conversation's MCP servers, and what their tools held. */
   forgetMcpServers: (conversationId: string) => void;
+  /** Each conversation's mirror of the tools the DMS lists for the user who asks. */
+  dataToolMirrors: DataToolMirrors;
   /** Core's development flag, as the backend passed it: Builder runs only then. */
   isDevelopment: boolean;
   editTracker: EditTracker;

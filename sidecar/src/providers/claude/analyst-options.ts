@@ -4,10 +4,7 @@ import {
   SDK_INCLUDE_PARTIAL_MESSAGES,
   SDK_SETTING_SOURCES_ISOLATED,
 } from "../../constants/claude.js";
-import {
-  ANALYST_ALLOWED_TOOL_NAMES,
-  MCP_SERVER_KEY,
-} from "../../constants/mcp.js";
+import { isAnalystToolName, MCP_SERVER_KEY } from "../../constants/mcp.js";
 import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
 import { ANALYST_SYSTEM_PROMPT } from "../../prompts/analyst.js";
 import { buildClaudeEnv, resolveModelOptions } from "./config.js";
@@ -22,7 +19,7 @@ const ANALYST_DENIAL = "Analyst can only read data through its own tools.";
 
 function analystCanUseTool(ctx: ProviderSessionContext): CanUseTool {
   return (toolName, input, options) => {
-    if (!ANALYST_ALLOWED_TOOL_NAMES.has(toolName)) {
+    if (!isAnalystToolName(toolName)) {
       ctx.onToolDecision?.({
         callId: options.toolUseID,
         toolName,

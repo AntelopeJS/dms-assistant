@@ -26,7 +26,7 @@ import {
 import { EDIT_PATHS_KEY } from "../../agent/edit-targets.js";
 import { reachesSecretFile } from "../../agent/project-secrets.js";
 import { resolveReadRoots } from "../../agent/read-access.js";
-import { ANALYST_ALLOWED_TOOL_NAMES } from "../../constants/mcp.js";
+import { isAnalystToolName } from "../../constants/mcp.js";
 import type { AssistantMode } from "../../state/assistant-mode.js";
 import type { TurnSettings } from "../../state/settings-types.js";
 import type { CodexFileChange, CodexMcpCall } from "./adapter.js";
@@ -226,7 +226,7 @@ function judgeElicitation(
   return decideElicitation(
     params.data,
     deps.getPendingMcpCalls(),
-    deps.profile === "analyst" ? ANALYST_ALLOWED_TOOL_NAMES : undefined,
+    deps.profile === "analyst" ? isAnalystToolName : undefined,
   );
 }
 

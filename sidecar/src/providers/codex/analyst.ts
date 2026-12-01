@@ -204,6 +204,8 @@ export interface AnalystLaunch {
   analystCatalogPath?: string;
   /** Its MCP endpoint's tools in place of the chat's. */
   definitions?: ToolDefinitionsBuilder;
+  /** Whether its endpoint also serves the DMS's member tools. */
+  servesDataTools?: boolean;
 }
 
 /** Prepares an Analyst session's launch: its model catalog and its own tools. */
@@ -216,6 +218,7 @@ export async function prepareAnalystLaunch(
   return {
     analystCatalogPath: await ensureAnalystCatalog(stateDir, installation),
     definitions: buildAnalystToolDefinitions,
+    servesDataTools: true,
   };
 }
 

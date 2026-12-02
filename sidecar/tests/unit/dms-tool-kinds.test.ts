@@ -24,12 +24,14 @@ describe("the kind of a DMS MCP tool", () => {
     expect(permissionKindOf(dms(name))).toBe("builder");
   });
 
-  it.each(["mockup_read_spec", "database_project", "design_get"])(
-    "counts %s as a read",
-    (name) => {
-      expect(isMutatingBuilderTool(dms(name))).toBe(false);
-    },
-  );
+  it.each([
+    "mockup_read_spec",
+    "database_project",
+    "design_get",
+    "mockup_module_catalog",
+  ])("counts %s as a read", (name) => {
+    expect(isMutatingBuilderTool(dms(name))).toBe(false);
+  });
 
   it("counts a DMS tool the lists do not name as a change, so it is tracked and checkpointed (fails a classifier that leaves it a read)", () => {
     const name = dms("drop_everything");

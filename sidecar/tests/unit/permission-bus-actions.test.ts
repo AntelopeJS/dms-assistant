@@ -4,7 +4,7 @@ import { createTestBus } from "../helpers/permission-bus.js";
 
 const ACTION = {
   proposalId: "p-1",
-  expiresAt: "2026-12-01T12:10:00.000Z",
+  expiresAt: new Date(Date.now() + 600_000).toISOString(),
   action: {
     id: "/sales#content#edit",
     label: "Edit",
@@ -16,12 +16,12 @@ const ACTION = {
   rows: { count: 1, named: [{ id: "r1", label: "Order 1" }] },
 };
 
-function actionRequest() {
+function actionRequest(action: typeof ACTION = ACTION) {
   return {
     conversationId: "conv-1",
     toolName: "mcp__dms-assistant__execute_action",
     args: { proposalId: "p-1" },
-    action: ACTION,
+    action,
     answerableBy: "ada",
   };
 }
@@ -89,6 +89,22 @@ describe("a dashboard action's approval request", () => {
     });
     expect(t.bus.countPending("conv-1")).toBe(1);
     t.bus.cancelConversation("conv-1");
+    warn.mockRestore();
+  });
+
+  it("expires with the DMS's proposal when that ends first: a bus that kept the card for its own timeout would let the user confirm a proposal the DMS already dropped", async () => {
+    const t = createTestBus({ timeoutMs: 5_000 });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const expiresAt = new Date(Date.now() + 40).toISOString();
+    const outcome = t.bus.requestPermission(
+      actionRequest({ ...ACTION, expiresAt }),
+    );
+    const [prompt] = await t.waitForPrompts(1);
+    expect(prompt?.expiresAtMs).toBe(Date.parse(expiresAt));
+    expect(await outcome).toMatchObject({
+      isAllowed: false,
+      allowedBy: "expired",
+    });
     warn.mockRestore();
   });
 });

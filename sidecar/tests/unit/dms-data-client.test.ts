@@ -44,11 +44,11 @@ function fakeDms(
   return { sent, fetchImpl };
 }
 
-function client(fetchImpl: typeof fetch) {
+function client(fetchImpl: typeof fetch, warnings: string[] = []) {
   return createDmsDataClient({
     backendBaseUrl: BACKEND,
     fetchImpl,
-    logger: { warn: () => {} },
+    logger: { warn: (message: string) => warnings.push(message) },
   });
 }
 
@@ -57,15 +57,15 @@ function textResult(id: Sent["body"]["id"], text: string) {
 }
 
 /** An execute that asks the user, then answers once the answer arrived. */
-function askingDms() {
+function askingDms(answerStatus = 202) {
   let answered: () => void = () => {};
   const answer = new Promise<void>((resolve) => {
     answered = resolve;
   });
   return fakeDms((one) => {
     if (one.body.method !== "tools/call") {
-      answered();
-      return new Response(null, { status: 202 });
+      if (answerStatus < 300) answered();
+      return new Response(null, { status: answerStatus });
     }
     const encoder = new TextEncoder();
     const body = new ReadableStream<Uint8Array>({
@@ -232,5 +232,27 @@ describe("the /dms/mcp client's sessions", () => {
       "Bearer dmsm_1",
       "Bearer dmsm_1",
     ]);
+  });
+});
+
+describe("the /dms/mcp client's answers to the DMS", () => {
+  it("reports and logs an answer the DMS refused: a client that ignored the status would wait on a call the DMS no longer answers, or report its result as if the user's answer counted", async () => {
+    const { fetchImpl } = askingDms(409);
+    const warnings: string[] = [];
+    const result = await client(fetchImpl, warnings).callTool(
+      "execute_action",
+      { proposalId: "p-1" },
+      {
+        token: "dmsm_1",
+        sessionId: "conv-1",
+        onElicitation: async () => ({ action: "accept" }),
+      },
+    );
+    expect(result.isError).toBe(true);
+    expect(JSON.parse(result.content[0]?.text ?? "{}")).toMatchObject({
+      ok: false,
+      error: { code: "answer_not_accepted" },
+    });
+    expect(warnings.join("\n")).toContain("409");
   });
 });

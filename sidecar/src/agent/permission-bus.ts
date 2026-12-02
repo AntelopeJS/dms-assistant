@@ -290,6 +290,16 @@ function actionSummary(action: Omit<ActionPreviewType, "type">): string {
   return `${action.action.label} on ${where}`;
 }
 
+function actionExpiresAtMs(
+  action: Omit<ActionPreviewType, "type">,
+  deadlineMs: number,
+): number {
+  const proposalEndMs = Date.parse(action.expiresAt);
+  return Number.isFinite(proposalEndMs)
+    ? Math.min(deadlineMs, proposalEndMs)
+    : deadlineMs;
+}
+
 async function buildPending(
   state: BusState,
   req: PermissionRequest,
@@ -310,7 +320,7 @@ async function buildPending(
       preview: { type: "action", ...req.action },
       ruleOptions: [],
       createdAtMs,
-      expiresAtMs: createdAtMs + timeoutMs,
+      expiresAtMs: actionExpiresAtMs(req.action, createdAtMs + timeoutMs),
     };
     if (req.answerableBy !== undefined) {
       pending.answerableBy = req.answerableBy;
@@ -365,7 +375,11 @@ async function startRequest(
     return automatic;
   }
   return new Promise<PermissionOutcome>((resolve) => {
-    const timer = scheduleTimeout(state, request.requestId, timeoutMs);
+    const timer = scheduleTimeout(
+      state,
+      request.requestId,
+      Math.max(0, request.expiresAtMs - Date.now()),
+    );
     state.pending.set(request.requestId, { request, resolve, timer });
     state.onPromptChat(request);
   });

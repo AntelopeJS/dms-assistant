@@ -77,6 +77,7 @@ const EVENT_SEPARATOR = /\r?\n\r?\n/;
 const DATA_PREFIX = "data:";
 const DECLINED: DmsElicitationAnswer = { action: "decline" };
 const BAD_ANSWER = "The DMS answered something unreadable.";
+const ANSWER_REFUSED = "answer_not_accepted";
 
 const ToolResultSchema = z.object({
   content: z.array(z.object({ type: z.literal("text"), text: z.string() })),
@@ -239,12 +240,18 @@ async function answerElicitation(
     answer.content === undefined
       ? { action: answer.action }
       : { action: answer.action, content: answer.content };
-  await post(
+  const posted = await post(
     endpoint,
     caller,
     { jsonrpc: "2.0", id: request.id, result },
     deadline.signal,
   );
+  if (!posted.ok) {
+    throw new RelayFailure(
+      ANSWER_REFUSED,
+      `The DMS did not accept the user's answer (${posted.status}), so whether the action ran is unknown: check before proposing it again.`,
+    );
+  }
 }
 
 /**
@@ -274,7 +281,12 @@ async function readStream(
       const message = parseJson(dataOf(event));
       const elicitation = ElicitationRequestSchema.safeParse(message);
       if (elicitation.success) {
-        await answerElicitation(endpoint, caller, elicitation.data, deadline);
+        try {
+          await answerElicitation(endpoint, caller, elicitation.data, deadline);
+        } catch (error) {
+          await reader.cancel();
+          throw error;
+        }
         continue;
       }
       const answer = RpcAnswerSchema.safeParse(message);
@@ -410,7 +422,12 @@ export function createDmsDataClient(opts: DmsDataClientOptions): DmsDataClient {
         );
         return result.success ? result.data : failure("bad_answer", BAD_ANSWER);
       } catch (err) {
-        if (err instanceof RelayFailure) return failure(err.code, err.message);
+        if (err instanceof RelayFailure) {
+          if (err.code === ANSWER_REFUSED) {
+            logger.warn(`${DATA_RELAY_LOG_PREFIX} ${name}: ${err.message}`);
+          }
+          return failure(err.code, err.message);
+        }
         const reason = ThrownReasonSchema.parse(err);
         logger.warn(`${DATA_RELAY_LOG_PREFIX} ${name} failed (${reason})`);
         return failure("request_failed", reason);

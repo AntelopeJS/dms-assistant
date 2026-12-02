@@ -139,8 +139,57 @@ const HELD_TOOL_PREVIEW_SCHEMA = z.object({
 	args: z.record(z.string(), JSON_VALUE_SCHEMA),
 });
 
+const ACTION_CHANGE_SCHEMA = z.object({
+	field: z.string(),
+	label: z.string().optional(),
+	before: JSON_VALUE_SCHEMA,
+	after: JSON_VALUE_SCHEMA,
+});
+
+const ACTION_PREVIEW_SCHEMA = z.object({
+	type: z.literal("action"),
+	proposalId: z.string(),
+	expiresAt: z.string(),
+	action: z.object({
+		id: z.string(),
+		label: z.string(),
+		kind: z.string(),
+		destructive: z.boolean(),
+	}),
+	page: z.object({ path: z.string(), title: z.string().optional() }),
+	table: z.object({ id: z.string(), location: z.string() }),
+	rows: z.object({
+		count: z.number(),
+		named: z.array(z.object({ id: z.string(), label: z.string() })),
+	}),
+	diff: z
+		.array(
+			z.object({
+				rowId: z.string(),
+				label: z.string(),
+				changes: z.array(ACTION_CHANGE_SCHEMA),
+			}),
+		)
+		.optional(),
+	values: z.record(z.string(), JSON_VALUE_SCHEMA).optional(),
+	dialog: z
+		.object({
+			title: z.string().optional(),
+			description: z.string().optional(),
+			impact: z
+				.array(z.object({ label: z.string(), count: z.number().optional() }))
+				.optional(),
+			confirmText: z.string().optional(),
+			confirmTextCaseInsensitive: z.boolean().optional(),
+			tone: z.string().optional(),
+		})
+		.optional(),
+	undoOf: z.string().optional(),
+});
+
 export const PERMISSION_PREVIEW_SCHEMA: z.ZodType<PermissionPreview> =
 	z.discriminatedUnion("type", [
+		ACTION_PREVIEW_SCHEMA,
 		DIFF_PREVIEW_SCHEMA,
 		COMMAND_PREVIEW_SCHEMA,
 		DESTRUCTIVE_PREVIEW_SCHEMA,

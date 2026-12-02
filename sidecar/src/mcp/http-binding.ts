@@ -24,6 +24,7 @@ interface ConversationBinding {
   token: string;
   server: McpServer;
   transport: StreamableHTTPServerTransport;
+  detachDataTools: () => void;
 }
 
 /** The tools one conversation's endpoint serves. */
@@ -40,10 +41,13 @@ export interface McpHttpRegistry {
   /**
    * Serves the conversation's tools, Builder's full list unless `definitions`
    * names another, and resolves with the bearer token that reaches them.
+   * `servesDataTools` adds the DMS's member tools of `deps.dataTools`, which
+   * Analyst serves.
    */
   register(
     deps: AiMcpServerDeps,
     definitions?: ToolDefinitionsBuilder,
+    servesDataTools?: boolean,
   ): Promise<string>;
   release(conversationId: string): Promise<void>;
   handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void>;
@@ -136,14 +140,19 @@ export function createMcpHttpRegistry(): McpHttpRegistry {
   }
 
   async function closeBinding(binding: ConversationBinding): Promise<void> {
+    binding.detachDataTools();
     await binding.transport.close();
     await binding.server.close();
   }
 
   return {
-    async register(deps, definitions = buildToolDefinitions) {
+    async register(deps, definitions = buildToolDefinitions, servesDataTools) {
       await this.release(deps.conversationId);
       const server = buildMcpServer(definitions(deps));
+      const detachDataTools =
+        servesDataTools === true
+          ? (deps.dataTools?.attach(server) ?? (() => undefined))
+          : () => undefined;
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: () => randomUUID(),
         enableJsonResponse: true,
@@ -155,6 +164,7 @@ export function createMcpHttpRegistry(): McpHttpRegistry {
         token,
         server,
         transport,
+        detachDataTools,
       });
       return token;
     },

@@ -47,7 +47,7 @@ export interface MemberCredentials {
 }
 
 /**
- * The credentials of one stream's user: short-lived `read` member tokens for
+ * The credentials of one stream's user: short-lived `read-write` member tokens for
  * their tenant, bound to the sign-in session the stream was opened with, so
  * signing out stops them. Only a user who may run Analyst, on a request that
  * names a session, gets any.

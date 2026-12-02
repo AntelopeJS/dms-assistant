@@ -30,11 +30,13 @@ export function createAiMcpServer(deps: AiMcpServerDeps): AiMcpServer {
   });
 }
 
-/** Analyst's in-process server: its data tools and ask_user, nothing else. */
+/** Analyst's in-process server: ask_user and the DMS's member tools, nothing else. */
 export function createAnalystMcpServer(deps: AiMcpServerDeps): AiMcpServer {
-  return createSdkMcpServer({
+  const server = createSdkMcpServer({
     name: MCP_SERVER_NAME,
     version: MCP_SERVER_VERSION,
     tools: buildAnalystToolDefinitions(deps).map(toSdkTool),
   });
+  deps.dataTools?.attach(server.instance);
+  return server;
 }

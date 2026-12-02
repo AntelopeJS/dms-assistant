@@ -11,6 +11,7 @@ import type {
 	RuleKind,
 	WebPreview,
 } from "../types/protocol";
+import { actionCardText } from "./action-preview";
 import { ownMember, toJsonObject, toText } from "./json";
 import {
 	bareToolName,
@@ -247,6 +248,8 @@ export function permissionCardText(
 ): PermissionCardText {
 	const preview = req.preview;
 	switch (preview.type) {
+		case "action":
+			return actionCardText(preview, t);
 		case "diff":
 			return diffText(preview, t);
 		case "command":
@@ -287,6 +290,8 @@ export function ruleIcon(kind: RuleKind): string {
 	return RULE_ICONS.get(kind) ?? "i-ph-key";
 }
 
+const ACTION_ICON = "i-ph-lightning";
+
 const KIND_ICONS: Record<PermissionKind, string> = {
 	edit: "i-ph-pencil-simple-line",
 	command: "i-ph-terminal-window",
@@ -298,6 +303,7 @@ const KIND_ICONS: Record<PermissionKind, string> = {
 
 /** The card's icon: by kind, else the tool's own. */
 export function permissionIcon(req: PermissionRequestData): string {
+	if (req.preview.type === "action") return ACTION_ICON;
 	if (req.kind === "other") return describeTool(req.toolName, req.args).icon;
 	return KIND_ICONS[req.kind];
 }

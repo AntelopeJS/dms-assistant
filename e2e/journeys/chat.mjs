@@ -329,6 +329,7 @@ export const covers = [
   "sidecar/src/server/chat-events.ts",
   "sidecar/src/server/chat-socket-registry.ts",
   "sidecar/src/server/conversation-runs.ts",
+  "sidecar/src/server/data-tool-mirrors.ts",
   "sidecar/src/server/host-command-router.ts",
   "sidecar/src/server/host-page.ts",
   "sidecar/src/server/host-socket-registry.ts",

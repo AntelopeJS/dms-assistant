@@ -163,6 +163,7 @@ function createSession(
     beforeMutation: ctx.beforeMutation,
     beforeLiveRead: ctx.beforeLiveRead,
     isHeldCall: ctx.isHeldCall,
+    isMemberConfirmed: ctx.isMemberConfirmed,
     onTokenUsage: ctx.onTokenUsage,
     onModelUsed: ctx.onModelUsed,
     onModelFallback: ctx.onModelFallback,

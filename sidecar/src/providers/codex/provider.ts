@@ -371,6 +371,7 @@ async function openCodexProcess(
   const mcpToken = await options.mcpHttpRegistry.register(
     options.createMcpDeps(ctx.conversationId),
     analyst.definitions,
+    analyst.servesDataTools,
   );
   let codexProcess: CodexProcess | undefined;
   try {
@@ -429,6 +430,7 @@ async function createProviderSession(
     beforeMutation: ctx.beforeMutation,
     beforeLiveRead: ctx.beforeLiveRead,
     isHeldCall: ctx.isHeldCall,
+    isMemberConfirmed: ctx.isMemberConfirmed,
     profile: options.profile,
   });
   const sessionRef: SessionRef = { current: null };

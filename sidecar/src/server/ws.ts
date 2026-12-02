@@ -104,6 +104,7 @@ import {
   dispatchMessage,
 } from "./routing.js";
 import type { RoutingConfig, SidecarServices } from "./services.js";
+import { createDataToolMirrors } from "./data-tool-mirrors.js";
 import { createMcpServerCache } from "./mcp-server-cache.js";
 import { createTurnRegistry } from "./turn-registry.js";
 
@@ -292,6 +293,7 @@ function buildMcpDepsFactory(
       ),
     requestQuestion: (req) => askUser(services(holder), req),
     currentAsker: () => askerOf(services(holder), conversationId),
+    dataTools: services(holder).dataToolMirrors.of(conversationId),
   });
 }
 
@@ -448,6 +450,13 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     hostCommandsOf,
   );
   const idleController = options.idleController ?? NOOP_IDLE_CONTROLLER;
+  const dataToolMirrors = createDataToolMirrors({
+    client: options.mcpDeps.dmsData,
+    permissionBus: () => services(holder).permissionBus,
+    askerOf: (conversationId) => askerOf(services(holder), conversationId),
+    claimCallId: (conversationId, toolName, args) =>
+      services(holder).callLedger.claim(conversationId, toolName, args),
+  });
   const builderServers = createMcpServerCache(createMcpDeps);
   const analystServers = createMcpServerCache(
     createMcpDeps,
@@ -463,7 +472,9 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     forgetMcpServers: (conversationId) => {
       builderServers.forget(conversationId);
       analystServers.forget(conversationId);
+      dataToolMirrors.forget(conversationId);
     },
+    dataToolMirrors,
     isDevelopment: options.isDevelopment,
     questionBus: buildQuestionBus(holder),
     editTracker: parts.editTracker,

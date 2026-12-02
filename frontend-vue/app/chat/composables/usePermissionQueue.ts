@@ -191,6 +191,8 @@ function answerMessage(
 	if (answer.rule !== undefined) message.rule = answer.rule;
 	const feedback = answer.feedback?.trim().slice(0, FEEDBACK_MAX_CHARS);
 	if (feedback) message.feedback = feedback;
+	if (answer.confirmText !== undefined)
+		message.confirmText = answer.confirmText;
 	return message;
 }
 

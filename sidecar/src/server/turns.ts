@@ -235,6 +235,8 @@ function buildRunnerContext(
     },
     beforeLiveRead: () => services.reloadHold.releaseAll(),
     isHeldCall: (call) => services.heldCalls.isHeld(conversationId, call),
+    isMemberConfirmed: (toolName) =>
+      services.dataToolMirrors.of(conversationId).isMemberConfirmed(toolName),
     onTokenUsage: (usage) => addTurnUsage(services, conversationId, usage),
     onModelUsed: (model) =>
       services.conversationStore.markModel(conversationId, model),
@@ -425,6 +427,9 @@ async function streamTurn(
   });
   try {
     assertOpen(services, conversationId);
+    if (isAnalystTurn(services, conversationId)) {
+      await services.dataToolMirrors.of(conversationId).refresh();
+    }
     const stream = services.runner.start(
       request.content,
       buildRunnerContext(services, request),

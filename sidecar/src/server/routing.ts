@@ -301,6 +301,9 @@ const handlePermissionResponse = onConversation(
       rule: msg.rule,
       feedback: msg.feedback,
       actor: ctx.actor?.name,
+      answeredBy: ctx.actor?.userId,
+      mayAnswerAny: mayRunBuilder(accessScope(ctx)),
+      confirmText: msg.confirmText,
     });
   },
 );

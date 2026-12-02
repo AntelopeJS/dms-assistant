@@ -5,9 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@antelopejs/interface-core': '>=0.5.2 <0.6.0'
-  '@antelopejs/dms>@antelopejs/interface-dms': '>=0.17.3 <0.18.0'
-  '@antelopejs/dms>@antelopejs/interface-dms-builder': '>=0.6.4 <0.7.0'
+  '@antelopejs/interface-core': ~0.5.2
+  '@antelopejs/dms>@antelopejs/interface-dms': ~0.17.3
+  '@antelopejs/dms>@antelopejs/interface-dms-builder': ~0.6.4
 
 importers:
 
@@ -30,11 +30,11 @@ importers:
         version: 4.6.7
     devDependencies:
       '@antelopejs/interface-dms-builder':
-        specifier: '>=0.6.4 <0.7.0'
+        specifier: ~0.6.4
         version: 0.6.4(@antelopejs/interface-core@0.5.4)
       '@antelopejs/tooling-configs':
-        specifier: ^0.10.18
-        version: 0.10.18(knip@6.48.0)
+        specifier: ~0.10.18
+        version: 0.10.19(knip@6.48.0)
       '@openai/codex':
         specifier: 0.172.0
         version: 0.172.0
@@ -68,10 +68,10 @@ packages:
   '@antelopejs/interface-dms-builder@0.6.4':
     resolution: {integrity: sha512-0NltQd7+DSqegrOVjkBLfcOjCIG54T/PNVnLN+/sg6CLqSrBZ6cB1isl3LWpHSMNvvdAI0oXzRiUKtfkmTTCGQ==}
     peerDependencies:
-      '@antelopejs/interface-core': '>=0.5.2 <0.6.0'
+      '@antelopejs/interface-core': ~0.5.2
 
-  '@antelopejs/tooling-configs@0.10.18':
-    resolution: {integrity: sha512-kTdSQ+L2VWZ0Q3AglpZcKGAbQcgGLdJdQukUXmAhZF1DsmKoLs0MWZK/62koVNm3obP9whR2DnSQkalcpRe6qw==}
+  '@antelopejs/tooling-configs@0.10.19':
+    resolution: {integrity: sha512-ORneFLvOwds36MnYKq9A0e1YIEhnbF4ZxD1/6tYjRgJWutmZy4X88CJyutUT2HOWo1dT2Nyo6cJv6agoU3CA1w==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -1716,7 +1716,7 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/tooling-configs@0.10.18(knip@6.48.0)':
+  '@antelopejs/tooling-configs@0.10.19(knip@6.48.0)':
     dependencies:
       '@oxlint/plugins': 1.95.0
       dts-bundle-generator: 10.0.0
@@ -1935,7 +1935,7 @@ snapshots:
     dependencies:
       '@hono/node-server': 1.19.17(hono@4.13.13)
       ajv: 8.20.0
-      ajv-formats: 3.0.1
+      ajv-formats: 3.0.1(ajv@8.20.0)
       content-type: 1.0.5
       cors: 2.8.6
       cross-spawn: 7.0.6
@@ -2316,8 +2316,8 @@ snapshots:
       mime-types: 3.0.2
       negotiator: 1.1.0
 
-  ajv-formats@3.0.1:
-    dependencies:
+  ajv-formats@3.0.1(ajv@8.20.0):
+    optionalDependencies:
       ajv: 8.20.0
 
   ajv@8.20.0:

@@ -34,9 +34,9 @@ export const BUILDER_TOOL_NAMES = [
   "builder_map_resources",
   "builder_analyse_database",
   "builder_mapping",
-  "builder_get_theme",
-  "builder_set_theme",
-  "builder_create_theme_layer",
+  "design_get",
+  "design_update",
+  "builder_create_frontend_layer",
   "builder_configure_column_groups",
   "builder_set_connection_access",
 ] as const;

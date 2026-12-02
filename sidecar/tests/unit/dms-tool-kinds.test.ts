@@ -17,12 +17,14 @@ describe("the kind of a DMS MCP tool", () => {
     "builder_configure_column_groups",
     "builder_set_connection_access",
     "mockup_apply_to_page",
+    "design_update",
+    "builder_create_frontend_layer",
   ])("counts %s, a listed tool, as a change", (name) => {
     expect(isMutatingBuilderTool(dms(name))).toBe(true);
     expect(permissionKindOf(dms(name))).toBe("builder");
   });
 
-  it.each(["mockup_read_spec", "database_project"])(
+  it.each(["mockup_read_spec", "database_project", "design_get"])(
     "counts %s as a read",
     (name) => {
       expect(isMutatingBuilderTool(dms(name))).toBe(false);

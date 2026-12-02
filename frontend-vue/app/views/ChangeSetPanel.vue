@@ -131,7 +131,7 @@ function openPage(): void {
 		<header class="flex min-h-16 flex-wrap items-start gap-3 px-5 py-3.5">
 			<div class="min-w-0 flex-1">
 				<p
-					class="text-secondary font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+					class="text-secondary text-2xs font-mono font-semibold tracking-[0.12em] uppercase"
 				>
 					✦
 					{{

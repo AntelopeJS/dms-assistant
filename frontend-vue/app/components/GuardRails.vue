@@ -123,7 +123,7 @@ function pickSwitch(row: SwitchRow, value: boolean): void {
 			</DmsFieldRow>
 			<template v-for="row in SWITCH_ROWS" :key="row.field">
 				<div v-if="row.startsAlwaysAsk" class="px-5 pt-4">
-					<b class="text-highlighted block text-[13px] font-semibold">
+					<b class="text-highlighted text-md block font-semibold">
 						{{ settingsText("always_ask", "label") }}
 					</b>
 					<span class="text-muted block text-xs/normal">

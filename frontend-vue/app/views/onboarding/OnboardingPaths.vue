@@ -59,7 +59,7 @@ const paths = computed(() => [
 					<span class="text-highlighted block text-sm font-semibold">
 						{{ path.title }}
 					</span>
-					<span class="text-muted mt-0.5 block text-[13px]/5">
+					<span class="text-muted text-md/5 mt-0.5 block">
 						{{ path.text }}
 					</span>
 				</span>

@@ -102,7 +102,9 @@ const views = computed(() => props.files.map(toFileView));
 const collapsed = ref<Record<string, boolean>>({});
 
 function isExpanded(view: FileView): boolean {
-	const override = collapsed.value[view.key];
+	const override = Object.hasOwn(collapsed.value, view.key)
+		? collapsed.value[view.key]
+		: undefined;
 	if (override !== undefined) return !override;
 	return view.lines.length <= EXPANDED_LINE_LIMIT;
 }

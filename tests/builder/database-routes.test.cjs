@@ -179,7 +179,9 @@ function fakeCore(answers) {
   for (const row of ROUTES) {
     core[row.operation] = async (...args) => {
       calls.push([row.operation, args]);
-      return answers[row.operation];
+      return Object.hasOwn(answers, row.operation)
+        ? answers[row.operation]
+        : undefined;
     };
   }
   return { core, calls };

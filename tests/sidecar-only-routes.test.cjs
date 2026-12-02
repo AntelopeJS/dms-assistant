@@ -101,7 +101,9 @@ async function call(route, headers) {
     first !== undefined && first.source === "header",
     `${route.path} reads its first argument from a header`,
   );
-  return route.invoke(headers[first.name]);
+  return route.invoke(
+    Object.hasOwn(headers, first.name) ? headers[first.name] : undefined,
+  );
 }
 
 const REFUSED = [

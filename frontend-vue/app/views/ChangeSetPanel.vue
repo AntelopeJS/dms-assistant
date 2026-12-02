@@ -142,7 +142,7 @@ function openPage(): void {
 					}}
 				</p>
 				<h2
-					class="text-highlighted mt-1 text-[15px] font-[650]"
+					class="text-highlighted mt-1 text-sm font-semibold"
 					:class="isUndone && 'text-muted line-through'"
 				>
 					{{ changeSet.title }}
@@ -212,7 +212,7 @@ function openPage(): void {
 		</div>
 		<DiffView :files="detail.data.value?.files ?? []" variant="flush" />
 		<footer
-			class="border-default text-muted flex items-center gap-2 border-t bg-(--dms-bg-muted) px-5 py-3 text-[12.5px]"
+			class="border-default text-muted flex items-center gap-2 border-t bg-(--dms-bg-muted) px-5 py-3 text-xs"
 		>
 			<UIcon name="i-ph-info" class="size-4 shrink-0" :aria-hidden="true" />
 			{{ footNote }}

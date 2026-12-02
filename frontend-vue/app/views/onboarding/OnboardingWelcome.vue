@@ -52,7 +52,7 @@ const steps = computed(() => [
 					<p class="text-highlighted text-[13px]/5 font-semibold">
 						{{ step.title }}
 					</p>
-					<p class="text-muted text-[12.5px]/5">{{ step.text }}</p>
+					<p class="text-muted text-xs/5">{{ step.text }}</p>
 				</div>
 			</li>
 		</ol>

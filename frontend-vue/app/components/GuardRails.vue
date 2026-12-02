@@ -98,7 +98,7 @@ function pickSwitch(row: SwitchRow, value: boolean): void {
 			<USkeleton v-for="index in 4" :key="index" class="h-10 w-full" />
 		</div>
 		<div v-else class="flex flex-col">
-			<p class="text-muted px-5 pt-4 text-[12.5px]/normal">
+			<p class="text-muted px-5 pt-4 text-xs/normal">
 				{{ t("dms_assistant.views.guard_rails.description") }}
 			</p>
 			<DmsFieldRow
@@ -118,7 +118,7 @@ function pickSwitch(row: SwitchRow, value: boolean): void {
 						:ui="MODE_CARDS_UI"
 						@update:model-value="pickMode(row, $event)"
 					/>
-					<p class="text-dimmed text-[12px]/normal">{{ hint }}</p>
+					<p class="text-dimmed text-xs/normal">{{ hint }}</p>
 				</div>
 			</DmsFieldRow>
 			<template v-for="row in SWITCH_ROWS" :key="row.field">
@@ -126,7 +126,7 @@ function pickSwitch(row: SwitchRow, value: boolean): void {
 					<b class="text-highlighted block text-[13px] font-semibold">
 						{{ settingsText("always_ask", "label") }}
 					</b>
-					<span class="text-muted block text-[12.5px]/normal">
+					<span class="text-muted block text-xs/normal">
 						{{ settingsText("always_ask", "description") }}
 					</span>
 				</div>
@@ -141,7 +141,7 @@ function pickSwitch(row: SwitchRow, value: boolean): void {
 						@update:model-value="pickSwitch(row, $event)"
 					/>
 					<template v-if="row.hasHint" #details>
-						<span class="text-dimmed text-[12px]/normal">{{ hint }}</span>
+						<span class="text-dimmed text-xs/normal">{{ hint }}</span>
 					</template>
 				</DmsFieldRow>
 			</template>

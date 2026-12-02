@@ -56,15 +56,15 @@
   },
   "app/components/ActivityDetail.vue": {
     "dms/no-off-scale-text": {
-      "count": 4
+      "count": 2
     },
     "dms/no-off-scale-typography": {
-      "count": 2
+      "count": 1
     }
   },
   "app/components/GuardRails.vue": {
     "dms/no-off-scale-text": {
-      "count": 5
+      "count": 1
     }
   },
   "app/components/OnboardingWidget.vue": {
@@ -74,31 +74,20 @@
   },
   "app/views/ChangeSetPanel.vue": {
     "dms/no-off-scale-text": {
-      "count": 3
+      "count": 1
     },
-    "dms/no-off-scale-typography": {
-      "count": 2
-    }
-  },
-  "app/views/DecisionLabel.vue": {
     "dms/no-off-scale-typography": {
       "count": 1
     }
   },
   "app/views/DiffView.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    },
-    "dms/no-off-scale-typography": {
-      "count": 1
-    },
     "dms/no-raw-shadow": {
       "count": 2
     }
   },
   "app/views/onboarding/OnboardingAi.vue": {
     "dms/no-off-scale-text": {
-      "count": 3
+      "count": 2
     },
     "dms/no-raw-control": {
       "count": 1
@@ -146,15 +135,7 @@
       "count": 1
     }
   },
-  "app/views/onboarding/OnboardingFrame.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    }
-  },
   "app/views/onboarding/OnboardingPaths.vue": {
-    "dms/no-off-scale-radius": {
-      "count": 1
-    },
     "dms/no-off-scale-text": {
       "count": 1
     },
@@ -164,7 +145,7 @@
   },
   "app/views/onboarding/OnboardingWelcome.vue": {
     "dms/no-off-scale-text": {
-      "count": 3
+      "count": 2
     }
   },
   "app/views/onboarding/ProviderMark.vue": {

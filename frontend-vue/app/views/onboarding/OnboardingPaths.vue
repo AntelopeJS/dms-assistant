@@ -49,7 +49,7 @@ const paths = computed(() => [
 				@click="onboarding.send({ type: 'pick', path: path.id })"
 			>
 				<span
-					class="grid size-10 shrink-0 place-items-center rounded-[10px]"
+					class="grid size-10 shrink-0 place-items-center rounded-lg"
 					:class="path.tone"
 					aria-hidden="true"
 				>

@@ -99,7 +99,7 @@ function openConversation(): void {
 				>
 					{{ eyebrow }}
 				</p>
-				<h3 class="text-highlighted mt-1 text-[17px] leading-snug font-[650]">
+				<h3 class="text-highlighted mt-1 text-lg leading-snug font-semibold">
 					{{ heading }}
 				</h3>
 			</div>
@@ -155,7 +155,7 @@ function openConversation(): void {
 						:key="index"
 						class="border-muted flex items-baseline gap-3 border-s-2 py-1 ps-3 text-[13px]"
 					>
-						<span class="text-dimmed font-mono text-[11.5px] tabular-nums">
+						<span class="text-dimmed font-mono text-xs tabular-nums">
 							{{ clock(step.atMs) }}
 						</span>
 						<span class="text-toned">{{ step.label }}</span>

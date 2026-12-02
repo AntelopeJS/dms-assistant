@@ -127,7 +127,7 @@ async function proceed(): Promise<void> {
 				/>
 				<span class="flex items-center gap-2.5">
 					<ProviderMark :provider="provider" />
-					<span class="text-highlighted text-[15px] font-semibold">
+					<span class="text-highlighted text-sm font-semibold">
 						{{ providerName(provider) }}
 					</span>
 				</span>

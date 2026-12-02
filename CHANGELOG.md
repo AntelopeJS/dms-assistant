@@ -2,6 +2,32 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.5.1
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.5.0...v0.5.1)
+
+### 🩹 Fixes
+
+- **onboarding:** Follow a remembered connection once the signed-in user loads ([#201](https://github.com/AntelopeJS/dms-assistant/pull/201))
+- **deps:** Update claude code and agent sdk, and wait out pnpm's release age ([#203](https://github.com/AntelopeJS/dms-assistant/pull/203))
+- **lint:** Satisfy antelopejs(no-inherited-key-lookup) ([#206](https://github.com/AntelopeJS/dms-assistant/pull/206))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#198](https://github.com/AntelopeJS/dms-assistant/pull/198))
+
+### ✅ Tests
+
+- **onboarding:** Accept a finished analysis on reopen and cover the late-memory resume guard ([#205](https://github.com/AntelopeJS/dms-assistant/pull/205))
+
+### 🤖 CI
+
+- Drop the repo-local playground lockfile check ([#202](https://github.com/AntelopeJS/dms-assistant/pull/202))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.5.0
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.4.1...v0.5.0)

@@ -34,7 +34,7 @@ importers:
         version: 0.6.4(@antelopejs/interface-core@0.5.4)
       '@antelopejs/tooling-configs':
         specifier: ^0.10.18
-        version: 0.10.18(knip@6.48.0)
+        version: 0.10.19(knip@6.48.0)
       '@openai/codex':
         specifier: 0.172.0
         version: 0.172.0
@@ -70,8 +70,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': '>=0.5.2 <0.6.0'
 
-  '@antelopejs/tooling-configs@0.10.18':
-    resolution: {integrity: sha512-kTdSQ+L2VWZ0Q3AglpZcKGAbQcgGLdJdQukUXmAhZF1DsmKoLs0MWZK/62koVNm3obP9whR2DnSQkalcpRe6qw==}
+  '@antelopejs/tooling-configs@0.10.19':
+    resolution: {integrity: sha512-ORneFLvOwds36MnYKq9A0e1YIEhnbF4ZxD1/6tYjRgJWutmZy4X88CJyutUT2HOWo1dT2Nyo6cJv6agoU3CA1w==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -1716,7 +1716,7 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/tooling-configs@0.10.18(knip@6.48.0)':
+  '@antelopejs/tooling-configs@0.10.19(knip@6.48.0)':
     dependencies:
       '@oxlint/plugins': 1.95.0
       dts-bundle-generator: 10.0.0

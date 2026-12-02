@@ -209,4 +209,39 @@ describe("the mirror of the DMS's member tools", () => {
     );
     expect(isAnalystToolName("Bash")).toBe(false);
   });
+
+  it("keeps updating a server that was disconnected while another attached, as Claude's cached server after a switch to Codex and back: a mirror that dropped disconnected servers would leave it serving the old list", async () => {
+    const dms = fakeDms([LIST_PAGES]);
+    const mirror = mirrorOf(dms);
+    await mirror.refresh();
+    const claude = bareServer();
+    mirror.attach(claude);
+    const firstTurn = await connected(claude);
+    await firstTurn.close();
+    const codex = bareServer();
+    const detachCodex = mirror.attach(codex);
+    detachCodex();
+    dms.listing.tools = [LIST_PAGES, EXECUTE];
+    await mirror.refresh();
+    const backOnClaude = await connected(claude);
+    expect(await namesOn(backOnClaude)).toEqual([
+      "data_list_pages",
+      "execute_action",
+    ]);
+    await backOnClaude.close();
+  });
+
+  it("stops updating a server once it is detached, as a released Codex endpoint", async () => {
+    const dms = fakeDms([LIST_PAGES]);
+    const mirror = mirrorOf(dms);
+    await mirror.refresh();
+    const codex = bareServer();
+    const detach = mirror.attach(codex);
+    const client = await connected(codex);
+    detach();
+    dms.listing.tools = [LIST_PAGES, EXECUTE];
+    await mirror.refresh();
+    expect(await namesOn(client)).toEqual(["data_list_pages"]);
+    await client.close();
+  });
 });

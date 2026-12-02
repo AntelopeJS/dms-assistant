@@ -29,8 +29,11 @@ export interface DataToolMirrorDeps {
  * user's member token. A tool the DMS stops listing leaves the servers.
  */
 export interface DataToolMirror {
-  /** Serves the listed tools on a server, now and on each refresh. */
-  attach(server: McpServer): void;
+  /**
+   * Serves the listed tools on a server, now and on each refresh, whether or
+   * not it is connected at the time, until the returned function detaches it.
+   */
+  attach(server: McpServer): () => void;
   /** Lists the DMS's tools again with the current asker's token; keeps the list when the DMS cannot be asked. */
   refresh(): Promise<void>;
   /** The names of the tools served now. */
@@ -129,13 +132,15 @@ export function createDataToolMirror(deps: DataToolMirrorDeps): DataToolMirror {
 
   return {
     attach(server) {
-      if (servers.includes(server)) return;
-      for (const closed of servers.filter((one) => !one.isConnected())) {
-        servers.splice(servers.indexOf(closed), 1);
-        registered.delete(closed);
+      if (!servers.includes(server)) {
+        servers.push(server);
+        serve(server, listed);
       }
-      servers.push(server);
-      serve(server, listed);
+      return () => {
+        const index = servers.indexOf(server);
+        if (index !== -1) servers.splice(index, 1);
+        registered.delete(server);
+      };
     },
     async refresh() {
       const token = deps.currentAsker()?.memberToken;

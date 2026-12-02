@@ -24,6 +24,7 @@ interface ConversationBinding {
   token: string;
   server: McpServer;
   transport: StreamableHTTPServerTransport;
+  detachDataTools: () => void;
 }
 
 /** The tools one conversation's endpoint serves. */
@@ -139,6 +140,7 @@ export function createMcpHttpRegistry(): McpHttpRegistry {
   }
 
   async function closeBinding(binding: ConversationBinding): Promise<void> {
+    binding.detachDataTools();
     await binding.transport.close();
     await binding.server.close();
   }
@@ -147,7 +149,10 @@ export function createMcpHttpRegistry(): McpHttpRegistry {
     async register(deps, definitions = buildToolDefinitions, servesDataTools) {
       await this.release(deps.conversationId);
       const server = buildMcpServer(definitions(deps));
-      if (servesDataTools === true) deps.dataTools?.attach(server);
+      const detachDataTools =
+        servesDataTools === true
+          ? (deps.dataTools?.attach(server) ?? (() => undefined))
+          : () => undefined;
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: () => randomUUID(),
         enableJsonResponse: true,
@@ -159,6 +164,7 @@ export function createMcpHttpRegistry(): McpHttpRegistry {
         token,
         server,
         transport,
+        detachDataTools,
       });
       return token;
     },

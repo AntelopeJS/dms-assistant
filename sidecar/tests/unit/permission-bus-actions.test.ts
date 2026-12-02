@@ -107,4 +107,18 @@ describe("a dashboard action's approval request", () => {
     });
     warn.mockRestore();
   });
+
+  it("keeps translation keys out of the summary an expired card and Ask again show: a bus that copied the labels would show raw `$` keys", async () => {
+    const t = createTestBus({ timeoutMs: 5_000 });
+    void t.bus.requestPermission(
+      actionRequest({
+        ...ACTION,
+        action: { ...ACTION.action, label: "$page.sales.actions.edit" },
+        page: { path: "/sales", title: "$page.sales.title" },
+      }),
+    );
+    const [prompt] = await t.waitForPrompts(1);
+    expect(prompt?.summary).toBe("edit on /sales");
+    t.bus.cancelConversation("conv-1");
+  });
 });

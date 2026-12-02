@@ -285,9 +285,17 @@ function heldCallOf(
   });
 }
 
+const TRANSLATION_KEY_MARK = "$";
+
+function plainOr(label: string | undefined, fallback: string): string {
+  return label === undefined || label.startsWith(TRANSLATION_KEY_MARK)
+    ? fallback
+    : label;
+}
+
 function actionSummary(action: Omit<ActionPreviewType, "type">): string {
-  const where = action.page.title ?? action.page.path;
-  return `${action.action.label} on ${where}`;
+  const what = plainOr(action.action.label, action.action.kind);
+  return `${what} on ${plainOr(action.page.title, action.page.path)}`;
 }
 
 function actionExpiresAtMs(

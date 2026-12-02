@@ -294,22 +294,23 @@ describe("loading then writing the stored state (formal target: stored state loa
             const written = ConversationsFile.parse(
               JSON.parse(await readFile(filePath, "utf8")),
             );
-            const loaded = Object.fromEntries(
+            const writtenById = new Map(Object.entries(written.conversations));
+            const loaded = new Map(
               store.entries().map((entry) => [entry.id, entry.conversation]),
             );
             for (const entry of entries.filter((e) => e.isValid)) {
-              expect(loaded[entry.id]).toEqual(entry.value);
-              expect(written.conversations[entry.id]).toEqual(entry.value);
+              expect(loaded.get(entry.id)).toEqual(entry.value);
+              expect(writtenById.get(entry.id)).toEqual(entry.value);
               expect(closureOf(store, entry.id)).toBeNull();
             }
-            expect(Object.keys(loaded).sort()).toEqual(
+            expect([...loaded.keys()].sort()).toEqual(
               [
                 ...entries.filter((entry) => entry.isValid).map((e) => e.id),
                 NEW_ID,
               ].sort(),
             );
             for (const entry of entries.filter((e) => !e.isValid)) {
-              expect(written.conversations[entry.id]).toEqual(entry.value);
+              expect(writtenById.get(entry.id)).toEqual(entry.value);
               expect(closureOf(store, entry.id)).toBe("set_aside");
             }
           });

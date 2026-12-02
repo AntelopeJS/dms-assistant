@@ -72,6 +72,7 @@ export interface CodexPermissionDeps {
   /** Awaited before a tool that reads the running app, after `beforeMutation`. */
   beforeLiveRead?: () => Promise<void>;
   isHeldCall?: (call: ToolCallSubject) => boolean;
+  isMemberConfirmed?: (toolName: string) => boolean;
   /** Analyst refuses every request; absent, the session is Builder's. */
   profile?: AssistantMode;
 }
@@ -204,7 +205,9 @@ async function answerElicitation(
   }
   const { decision } = verdict;
   if (asksPerson(deps, decision)) return askBeforeMcpCall(deps, decision);
-  deps.onToolDecision?.(decision);
+  if (deps.isMemberConfirmed?.(decision.toolName) !== true) {
+    deps.onToolDecision?.(decision);
+  }
   if (isMutatingTool(decision.toolName)) await deps.beforeMutation?.();
   await beforeLiveReadOf(deps, decision.toolName);
   return ACCEPTED_ELICITATION;

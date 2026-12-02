@@ -6,6 +6,7 @@ import {
   type DataToolMirror,
 } from "../mcp/tools/data-mirror.js";
 import type { TurnAsker } from "../mcp/types.js";
+import type { JsonValue } from "../protocol/json.js";
 
 /** Each conversation's mirror of the DMS's member tools, kept as long as its MCP servers. */
 export interface DataToolMirrors {
@@ -17,6 +18,11 @@ export interface DataToolMirrorsDeps {
   client: DmsDataClient;
   permissionBus: () => Pick<PermissionBus, "requestPermission">;
   askerOf: (conversationId: string) => TurnAsker | undefined;
+  claimCallId?: (
+    conversationId: string,
+    toolName: string,
+    args: Record<string, JsonValue | undefined>,
+  ) => string | undefined;
 }
 
 export function createDataToolMirrors(
@@ -36,6 +42,8 @@ export function createDataToolMirrors(
         conversationId,
         currentAsker: () => deps.askerOf(conversationId),
         answerElicitation: confirm,
+        claimCallId: (toolName, args) =>
+          deps.claimCallId?.(conversationId, toolName, args),
       });
       byConversation.set(conversationId, mirror);
       return mirror;

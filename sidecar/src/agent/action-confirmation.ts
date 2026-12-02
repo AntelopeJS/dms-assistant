@@ -9,7 +9,7 @@ import type {
 } from "../mcp/dms-data-client.js";
 import type { TurnAsker } from "../mcp/types.js";
 import { ActionPreviewSchema } from "../protocol/action-preview.js";
-import type { PermissionBus } from "./permission-bus.js";
+import type { PermissionBus, PermissionRequest } from "./permission-bus.js";
 
 const ActionPreviewMetaSchema = ActionPreviewSchema.omit({ type: true });
 
@@ -21,6 +21,8 @@ const DECLINED: DmsElicitationAnswer = { action: "decline" };
  * asks, offers no rule, and only the user the action runs as can answer it.
  * A question that carries no preview this sidecar can read is declined
  * without a card: the user would be confirming something they cannot see.
+ * With the call's `callId`, the user's answer is recorded as that call's
+ * decision.
  */
 export function createActionConfirmation(
   permissionBus: Pick<PermissionBus, "requestPermission">,
@@ -28,19 +30,22 @@ export function createActionConfirmation(
 ): (
   request: DmsElicitation,
   asker: TurnAsker,
+  callId?: string,
 ) => Promise<DmsElicitationAnswer> {
-  return async (request, asker) => {
+  return async (request, asker, callId) => {
     const preview = ActionPreviewMetaSchema.safeParse(
       request.meta?.[DMS_ACTION_PREVIEW_META_KEY],
     );
     if (!preview.success) return DECLINED;
-    const outcome = await permissionBus.requestPermission({
+    const asked: PermissionRequest = {
       conversationId,
       toolName: `${MCP_TOOL_NAME_PREFIX}${ANALYST_EXECUTE_ACTION_TOOL_NAME}`,
       args: { proposalId: preview.data.proposalId },
       action: preview.data,
       answerableBy: asker.userId,
-    });
+    };
+    if (callId !== undefined) asked.callId = callId;
+    const outcome = await permissionBus.requestPermission(asked);
     if (outcome.isAllowed) {
       return outcome.confirmText === undefined
         ? { action: "accept" }

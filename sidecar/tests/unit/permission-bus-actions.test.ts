@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { createActionConfirmation } from "../../src/agent/action-confirmation.js";
+import { DMS_ACTION_PREVIEW_META_KEY } from "../../src/constants/analyst.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
 import { createTestBus } from "../helpers/permission-bus.js";
 
@@ -120,5 +122,29 @@ describe("a dashboard action's approval request", () => {
     const [prompt] = await t.waitForPrompts(1);
     expect(prompt?.summary).toBe("edit on /sales");
     t.bus.cancelConversation("conv-1");
+  });
+
+  it("records the member's answer on the call it was asked for: a confirmation that dropped the call id would leave the call audited without the member's decision", async () => {
+    const t = createTestBus({ timeoutMs: 5_000 });
+    const confirm = createActionConfirmation(t.bus, "conv-1");
+    const answer = confirm(
+      {
+        message: "Edit?",
+        requestedSchema: { type: "object", properties: {} },
+        meta: { [DMS_ACTION_PREVIEW_META_KEY]: ACTION },
+      },
+      { userId: "ada", tenantId: "t1", memberToken: "dmsm_ada" },
+      "call-7",
+    );
+    const [prompt] = await t.waitForPrompts(1);
+    t.bus.resolvePermission({
+      requestId: prompt?.requestId ?? "",
+      decision: PERMISSION_DECISIONS.DENY,
+      answeredBy: "ada",
+    });
+    expect(await answer).toEqual({ action: "decline" });
+    expect(t.decisions).toMatchObject([
+      { callId: "call-7", outcome: { isAllowed: false } },
+    ]);
   });
 });

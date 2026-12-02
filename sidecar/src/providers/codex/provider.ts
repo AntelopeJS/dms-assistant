@@ -430,6 +430,7 @@ async function createProviderSession(
     beforeMutation: ctx.beforeMutation,
     beforeLiveRead: ctx.beforeLiveRead,
     isHeldCall: ctx.isHeldCall,
+    isMemberConfirmed: ctx.isMemberConfirmed,
     profile: options.profile,
   });
   const sessionRef: SessionRef = { current: null };

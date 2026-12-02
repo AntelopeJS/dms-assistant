@@ -50,6 +50,12 @@ export interface ToolCallHooks {
    * asked first.
    */
   isHeldCall?: (call: ToolCallSubject) => boolean;
+  /**
+   * Whether the DMS asks the member to confirm a call to this tool while it
+   * runs (a mirrored member tool the DMS does not list as read-only): the
+   * member's answer decides it, so the provider records no decision of its own.
+   */
+  isMemberConfirmed?: (toolName: string) => boolean;
 }
 
 /** Everything a provider needs to open a session for one conversation. */

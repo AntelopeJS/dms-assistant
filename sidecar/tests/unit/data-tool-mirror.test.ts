@@ -209,7 +209,9 @@ describe("the mirror of the DMS's member tools", () => {
     );
     expect(isAnalystToolName("Bash")).toBe(false);
   });
+});
 
+describe("the mirror across servers and calls", () => {
   it("keeps updating a server that was disconnected while another attached, as Claude's cached server after a switch to Codex and back: a mirror that dropped disconnected servers would leave it serving the old list", async () => {
     const dms = fakeDms([LIST_PAGES]);
     const mirror = mirrorOf(dms);
@@ -242,6 +244,47 @@ describe("the mirror of the DMS's member tools", () => {
     dms.listing.tools = [LIST_PAGES, EXECUTE];
     await mirror.refresh();
     expect(await namesOn(client)).toEqual(["data_list_pages"]);
+    await client.close();
+  });
+
+  it("asks with the provider's id for the call and tells which tools the member confirms: a mirror without them would leave the member's answer off the call, and audit execute_action as a read", async () => {
+    const dms = fakeDms([LIST_PAGES, EXECUTE]);
+    dms.client.callTool = async (_name, _args, caller) => {
+      await caller.onElicitation?.({
+        message: "Archive?",
+        requestedSchema: { type: "object", properties: {} },
+      });
+      return { content: [{ type: "text", text: "{}" }] };
+    };
+    const asked: Array<string | undefined> = [];
+    const claimed: string[] = [];
+    const mirror = createDataToolMirror({
+      client: dms.client,
+      conversationId: "conv-1",
+      currentAsker: () => ADA,
+      answerElicitation: async (_request, _asker, callId) => {
+        asked.push(callId);
+        return { action: "decline" };
+      },
+      claimCallId: (toolName) => {
+        claimed.push(toolName);
+        return "call-7";
+      },
+    });
+    await mirror.refresh();
+    const server = bareServer();
+    mirror.attach(server);
+    const client = await connected(server);
+    await client.callTool({
+      name: "execute_action",
+      arguments: { proposalId: "p-1" },
+    });
+    expect(claimed).toEqual(["execute_action"]);
+    expect(asked).toEqual(["call-7"]);
+    expect(mirror.isMemberConfirmed("mcp__dms-assistant__execute_action")).toBe(
+      true,
+    );
+    expect(mirror.isMemberConfirmed("data_list_pages")).toBe(false);
     await client.close();
   });
 });

@@ -454,6 +454,8 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     client: options.mcpDeps.dmsData,
     permissionBus: () => services(holder).permissionBus,
     askerOf: (conversationId) => askerOf(services(holder), conversationId),
+    claimCallId: (conversationId, toolName, args) =>
+      services(holder).callLedger.claim(conversationId, toolName, args),
   });
   const builderServers = createMcpServerCache(createMcpDeps);
   const analystServers = createMcpServerCache(

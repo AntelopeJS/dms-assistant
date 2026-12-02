@@ -31,11 +31,13 @@ function analystCanUseTool(ctx: ProviderSessionContext): CanUseTool {
       });
     }
     ctx.onToolAnnounced?.(options.toolUseID, toolName, input);
-    ctx.onToolDecision?.({
-      callId: options.toolUseID,
-      toolName,
-      allowedBy: "read_auto",
-    });
+    if (ctx.isMemberConfirmed?.(toolName) !== true) {
+      ctx.onToolDecision?.({
+        callId: options.toolUseID,
+        toolName,
+        allowedBy: "read_auto",
+      });
+    }
     return Promise.resolve({
       behavior: SDK_PERMISSION_BEHAVIOR.ALLOW,
       updatedInput: input,

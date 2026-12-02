@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { bareToolName } from "../../agent/tool-kinds.js";
 import { type JsonValue, JsonValueSchema } from "../../protocol/json.js";
 import type {
   DmsDataClient,
@@ -15,11 +16,17 @@ export interface DataToolMirrorDeps {
   conversationId: string;
   /** Who asked for the running turn, with the member token they act with. */
   currentAsker: () => TurnAsker | undefined;
-  /** Asks the user who made a call what the DMS asks them while it runs. */
+  /** Asks the user who made a call what the DMS asks them while it runs; `callId` is the provider's id for the call, when announced. */
   answerElicitation: (
     request: DmsElicitation,
     asker: TurnAsker,
+    callId: string | undefined,
   ) => Promise<DmsElicitationAnswer>;
+  /** The provider's id for a call the handler is about to relay, claimed by tool name and arguments. */
+  claimCallId?: (
+    toolName: string,
+    args: Record<string, JsonValue | undefined>,
+  ) => string | undefined;
 }
 
 /**
@@ -38,6 +45,8 @@ export interface DataToolMirror {
   refresh(): Promise<void>;
   /** The names of the tools served now. */
   names(): string[];
+  /** Whether a served tool, by its bare or prefixed name, is one the DMS does not list as read-only. */
+  isMemberConfirmed(toolName: string): boolean;
 }
 
 const NO_TOKEN_ANSWER: McpToolResult = {
@@ -86,10 +95,12 @@ export function createDataToolMirror(deps: DataToolMirrorDeps): DataToolMirror {
     const asker = deps.currentAsker();
     const token = asker?.memberToken;
     if (asker === undefined || token === undefined) return NO_TOKEN_ANSWER;
+    const callId = deps.claimCallId?.(name, args);
     return deps.client.callTool(name, args, {
       token,
       sessionId: deps.conversationId,
-      onElicitation: (request) => deps.answerElicitation(request, asker),
+      onElicitation: (request) =>
+        deps.answerElicitation(request, asker, callId),
     });
   };
 
@@ -156,5 +167,9 @@ export function createDataToolMirror(deps: DataToolMirrorDeps): DataToolMirror {
       listed = next;
     },
     names: () => listed.map((tool) => tool.name),
+    isMemberConfirmed: (toolName) =>
+      listed.some(
+        (tool) => !tool.readOnly && bareToolName(toolName) === tool.name,
+      ),
   };
 }

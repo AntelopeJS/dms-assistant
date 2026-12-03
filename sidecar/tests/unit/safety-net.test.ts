@@ -135,7 +135,7 @@ describe("the design lint in the safety net", () => {
   };
   const finding =
     "frontend-vue/components/A.vue:3:5 error Use <UButton> instead of a raw <button> dms/no-raw-control";
-  const linted = async () => ({ ran: true, ok: false, summary: finding });
+  const linted = async () => finding;
 
   it("asks for a fix of the design findings when the build is healthy", async () => {
     const report = await inspectBuild({
@@ -171,7 +171,7 @@ describe("the design lint in the safety net", () => {
       runTypecheckFn: async () => clean,
       runDesignLintFn: async (root) => {
         linting.push(root);
-        return { ran: false, ok: true, summary: "" };
+        return null;
       },
     });
     expect(linting.sort()).toEqual([PROJECT, DMS_ASSISTANT]);
@@ -181,7 +181,7 @@ describe("the design lint in the safety net", () => {
     const report = await inspectBuild({
       ...base,
       runTypecheckFn: async () => clean,
-      runDesignLintFn: async () => ({ ran: false, ok: true, summary: "" }),
+      runDesignLintFn: async () => null,
     });
     expect(report.healPrompt).toBeNull();
   });

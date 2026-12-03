@@ -49,7 +49,7 @@ describe("runDesignLint", () => {
     const exec = vi.fn();
     const logger = { warn: vi.fn() };
     const result = await runDesignLint({ targetRoot: dir, exec, logger });
-    expect(result.ran).toBe(false);
+    expect(result).toBeNull();
     expect(exec).not.toHaveBeenCalled();
     expect(logger.warn).not.toHaveBeenCalled();
   });
@@ -58,7 +58,7 @@ describe("runDesignLint", () => {
     const exec = vi.fn();
     const logger = { warn: vi.fn() };
     const result = await runDesignLint({ targetRoot: dir, exec, logger });
-    expect(result.ran).toBe(false);
+    expect(result).toBeNull();
     expect(logger.warn).not.toHaveBeenCalled();
   });
 
@@ -66,7 +66,7 @@ describe("runDesignLint", () => {
     await withScript("eslint frontend-vue");
     const exec = vi.fn(async () => ({ stdout: "", stderr: "" }));
     const result = await runDesignLint({ targetRoot: dir, exec });
-    expect(result).toEqual({ ran: true, ok: true, summary: "" });
+    expect(result).toBeNull();
     expect(exec).toHaveBeenCalledWith(
       "pnpm",
       ["run", "--silent", "lint:design"],
@@ -80,9 +80,7 @@ describe("runDesignLint", () => {
       targetRoot: dir,
       exec: failingExec(stylish(dir)),
     });
-    expect(result.ran).toBe(true);
-    expect(result.ok).toBe(false);
-    expect(result.summary.split("\n")).toEqual([
+    expect(result?.split("\n")).toEqual([
       "frontend-vue/components/LoyaltyBanner.vue:92:11 error Use <UButton> instead of a raw <button> dms/no-raw-control",
       "frontend-vue/pages/home.vue:4:20 error Use text-md (13 px) dms/no-off-scale-text",
     ]);
@@ -99,9 +97,9 @@ describe("runDesignLint", () => {
       targetRoot: dir,
       exec: failingExec([file, ...findings].join("\n")),
     });
-    const lines = result.summary.split("\n");
+    const lines = result?.split("\n");
     expect(lines).toHaveLength(31);
-    expect(lines.at(-1)).toBe("…and 5 more findings.");
+    expect(lines?.at(-1)).toBe("…and 5 more findings.");
   });
 
   it("skips with a warning when the script fails without a finding (missing plugin, crash, timeout)", async () => {
@@ -112,7 +110,7 @@ describe("runDesignLint", () => {
       exec: failingExec("Error [ERR_PACKAGE_PATH_NOT_EXPORTED]", 2),
       logger,
     });
-    expect(result.ran).toBe(false);
+    expect(result).toBeNull();
     expect(logger.warn).toHaveBeenCalledOnce();
   });
 
@@ -124,8 +122,7 @@ describe("runDesignLint", () => {
     );
     await withScript("node lint.mjs");
     const result = await runDesignLint({ targetRoot: dir });
-    expect(result.ok).toBe(false);
-    expect(result.summary).toContain(
+    expect(result).toContain(
       "frontend-vue/components/LoyaltyBanner.vue:92:11 error Use <UButton> instead of a raw <button> dms/no-raw-control",
     );
   });

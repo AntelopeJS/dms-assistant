@@ -5,7 +5,7 @@ import {
   runTypecheck,
   type TypecheckResult,
 } from "../agent/typecheck.js";
-import { type DesignLintResult, runDesignLint } from "../agent/design-lint.js";
+import { runDesignLint } from "../agent/design-lint.js";
 import {
   HOST_LOG_SETTLE_MS,
   LOG_LEVEL_ERROR,
@@ -105,7 +105,7 @@ export interface CollectIssuesDeps {
   logsClient: LogsClient;
   sinceMs: number;
   runTypecheckFn?: (targetRoot: string) => Promise<TypecheckResult>;
-  runDesignLintFn?: (targetRoot: string) => Promise<DesignLintResult>;
+  runDesignLintFn?: (targetRoot: string) => Promise<string | null>;
   delay?: (ms: number) => Promise<void>;
   settleMs?: number;
   logger?: Pick<Console, "warn">;
@@ -154,16 +154,14 @@ async function typecheckRoots(deps: CollectIssuesDeps): Promise<TypecheckPass> {
   return { summaries, typecheck };
 }
 
-/** Each edited root's `lint:design` findings; a root without the script has none. */
 async function designLintRoots(deps: CollectIssuesDeps): Promise<string[]> {
   const lint =
     deps.runDesignLintFn ?? ((root) => runDesignLint({ targetRoot: root }));
   const summaries: string[] = [];
   for (const root of uniqueEditedRoots(deps.editedFiles, deps.knownRoots)) {
-    const result = await lint(root);
-    if (result.ran && !result.ok) {
-      summaries.push(`${path.basename(root)}:\n${result.summary}`);
-    }
+    const findings = await lint(root);
+    if (findings !== null)
+      summaries.push(`${path.basename(root)}:\n${findings}`);
   }
   return summaries;
 }

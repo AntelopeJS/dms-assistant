@@ -94,7 +94,7 @@
     "suppressions:update": "antelopejs-suppressions --update"
   },
   "dependencies": {
-    "@antelopejs/agent-skills": "~0.9.7",
+    "@antelopejs/agent-skills": "~0.11.0",
     "@antelopejs/dms": "~0.25.7",
     "@antelopejs/interface-api": "~0.3.4",
     "@antelopejs/interface-core": "~0.5.2",

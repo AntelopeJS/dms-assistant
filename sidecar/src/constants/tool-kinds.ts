@@ -187,6 +187,7 @@ const BUILDER_TOOL_KINDS = {
   builder_set_connection_access: "change",
   mockup_annotations: "read",
   mockup_apply_to_page: "change",
+  mockup_convert_to_component: "change",
   mockup_export_pdf: "change",
   mockup_from_page: "change",
   mockup_install_modules: "change",

@@ -47,6 +47,32 @@ describe("the write group of a mockup write", () => {
   );
 
   it(
+    "is the same on a section converted to a component and a patch of one turn (fails while the conversion is not a mockup write)",
+    async () => {
+      const [convert, patch] = (
+        await runTurn(
+          [
+            {
+              id: "convert",
+              name: `${DMS}mockup_convert_to_component`,
+              input: { mockup: "bikes", path: "/pages/0/tree/0", name: "hero" },
+            },
+            {
+              id: "patch",
+              name: `${DMS}mockup_patch_spec`,
+              input: { name: "bikes", ops: [] },
+            },
+          ],
+          { turns: 1 },
+        )
+      ).toolInputs;
+      expect(convert?.input?.writeGroup).toMatch(WRITE_GROUP_PATTERN);
+      expect(patch?.input?.writeGroup).toBe(convert?.input?.writeGroup);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
     "is another one on the next turn of the same session",
     async () => {
       const writes = (await writesOf(2)).filter(

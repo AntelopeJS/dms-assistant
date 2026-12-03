@@ -17,6 +17,7 @@ describe("the kind of a DMS MCP tool", () => {
     "builder_configure_column_groups",
     "builder_set_connection_access",
     "mockup_apply_to_page",
+    "mockup_convert_to_component",
     "design_update",
     "builder_create_frontend_layer",
   ])("counts %s, a listed tool, as a change", (name) => {

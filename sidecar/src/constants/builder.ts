@@ -45,6 +45,7 @@ export const BUILDER_TOOL_NAMES = [
 export const MOCKUP_TOOL_NAMES = [
   "mockup_annotations",
   "mockup_apply_to_page",
+  "mockup_convert_to_component",
   "mockup_export_pdf",
   "mockup_from_page",
   "mockup_install_modules",
@@ -60,6 +61,7 @@ export const MOCKUP_TOOL_NAMES = [
  * that share a `writeGroup` into one version.
  */
 export const MOCKUP_WRITE_TOOL_NAMES = [
+  "mockup_convert_to_component",
   "mockup_patch_spec",
   "mockup_write_spec",
 ] as const satisfies readonly (typeof MOCKUP_TOOL_NAMES)[number][];

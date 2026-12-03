@@ -46,17 +46,22 @@ describe("the write group of a mockup write", () => {
     TEST_TIMEOUT_MS,
   );
 
-  it(
-    "is the same on a section converted to a component and a patch of one turn (fails while the conversion is not a mockup write)",
-    async () => {
-      const [convert, patch] = (
+  it.each([
+    [
+      "mockup_convert_to_component",
+      { mockup: "bikes", path: "/pages/0/tree/0", name: "hero" },
+    ],
+    [
+      "mockup_link_component",
+      { mockup: "bikes", path: "/pages/0/tree/0", component: "Hero" },
+    ],
+  ])(
+    "is the same on %s and a patch of one turn (fails while that tool is not a mockup write)",
+    async (tool, input) => {
+      const [write, patch] = (
         await runTurn(
           [
-            {
-              id: "convert",
-              name: `${DMS}mockup_convert_to_component`,
-              input: { mockup: "bikes", path: "/pages/0/tree/0", name: "hero" },
-            },
+            { id: "write", name: `${DMS}${tool}`, input },
             {
               id: "patch",
               name: `${DMS}mockup_patch_spec`,
@@ -66,8 +71,8 @@ describe("the write group of a mockup write", () => {
           { turns: 1 },
         )
       ).toolInputs;
-      expect(convert?.input?.writeGroup).toMatch(WRITE_GROUP_PATTERN);
-      expect(patch?.input?.writeGroup).toBe(convert?.input?.writeGroup);
+      expect(write?.input?.writeGroup).toMatch(WRITE_GROUP_PATTERN);
+      expect(patch?.input?.writeGroup).toBe(write?.input?.writeGroup);
     },
     TEST_TIMEOUT_MS,
   );

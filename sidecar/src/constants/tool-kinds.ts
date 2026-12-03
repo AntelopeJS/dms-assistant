@@ -191,6 +191,7 @@ const BUILDER_TOOL_KINDS = {
   mockup_export_pdf: "change",
   mockup_from_page: "change",
   mockup_install_modules: "change",
+  mockup_link_component: "change",
   mockup_module_catalog: "read",
   mockup_patch_spec: "change",
   mockup_read_spec: "read",

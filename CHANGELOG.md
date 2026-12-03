@@ -2,6 +2,27 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.5.2
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.5.1...v0.5.2)
+
+### 🩹 Fixes
+
+- **deps:** Update claude code and agent sdk ([#204](https://github.com/AntelopeJS/dms-assistant/pull/204))
+- **deps:** Update antelopejs packages ([#213](https://github.com/AntelopeJS/dms-assistant/pull/213))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.19 ([#194](https://github.com/AntelopeJS/dms-assistant/pull/194))
+
+### 🤖 CI
+
+- Name matrix jobs by OS and compute the runners once in select ([#211](https://github.com/AntelopeJS/dms-assistant/pull/211))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.5.1
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.5.0...v0.5.1)

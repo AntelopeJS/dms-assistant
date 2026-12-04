@@ -16,7 +16,7 @@ const style = computed(() => DECISION_STYLES[props.allowedBy]);
 
 <template>
 	<span
-		class="text-muted inline-flex items-center gap-[5px] text-xs font-[550] whitespace-nowrap"
+		class="text-muted inline-flex items-center gap-[5px] text-xs font-semibold whitespace-nowrap"
 	>
 		<UIcon
 			v-if="style"

@@ -118,10 +118,7 @@ function toggle(view: FileView): void {
 </script>
 
 <template>
-	<div
-		class="flex flex-col font-mono text-[11.5px] leading-[1.65]"
-		data-diff-view
-	>
+	<div class="flex flex-col font-mono text-xs leading-relaxed" data-diff-view>
 		<section
 			v-for="(view, index) in views"
 			:key="view.key"

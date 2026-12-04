@@ -34,7 +34,7 @@ const mockups = computed(
 				{{ t("dms_assistant.views.onboarding.widget.label") }}
 			</span>
 		</div>
-		<dl class="grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1.5 text-[13px]">
+		<dl class="text-md grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1.5">
 			<dt class="text-muted">
 				{{ t("dms_assistant.views.onboarding.widget.ai") }}
 			</dt>

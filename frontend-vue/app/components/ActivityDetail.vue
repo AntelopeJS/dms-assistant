@@ -95,11 +95,11 @@ function openConversation(): void {
 			<DmsIconWell :icon="toolIcon(row.tool)" tone="neutral" size="lg" />
 			<div class="min-w-0 flex-1">
 				<p
-					class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+					class="text-dimmed text-2xs font-mono font-semibold tracking-[0.12em] uppercase"
 				>
 					{{ eyebrow }}
 				</p>
-				<h3 class="text-highlighted mt-1 text-[17px] leading-snug font-[650]">
+				<h3 class="text-highlighted mt-1 text-lg leading-snug font-semibold">
 					{{ heading }}
 				</h3>
 			</div>
@@ -153,9 +153,9 @@ function openConversation(): void {
 					<li
 						v-for="(step, index) in trail"
 						:key="index"
-						class="border-muted flex items-baseline gap-3 border-s-2 py-1 ps-3 text-[13px]"
+						class="border-muted text-md flex items-baseline gap-3 border-s-2 py-1 ps-3"
 					>
-						<span class="text-dimmed font-mono text-[11.5px] tabular-nums">
+						<span class="text-dimmed font-mono text-xs tabular-nums">
 							{{ clock(step.atMs) }}
 						</span>
 						<span class="text-toned">{{ step.label }}</span>

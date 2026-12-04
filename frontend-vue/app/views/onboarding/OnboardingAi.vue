@@ -127,18 +127,18 @@ async function proceed(): Promise<void> {
 				/>
 				<span class="flex items-center gap-2.5">
 					<ProviderMark :provider="provider" />
-					<span class="text-highlighted text-[15px] font-semibold">
+					<span class="text-highlighted text-sm font-semibold">
 						{{ providerName(provider) }}
 					</span>
 				</span>
-				<span class="text-toned text-[13px]">
+				<span class="text-toned text-md">
 					{{ t(SUBSCRIPTIONS[provider]) }}
 				</span>
 			</button>
 		</div>
 		<p
 			v-if="hint"
-			class="mt-3 flex items-start gap-1.5 text-[13px]/5"
+			class="text-md/5 mt-3 flex items-start gap-1.5"
 			:class="hint.tone"
 		>
 			<UIcon name="i-ph-info" class="mt-0.5 size-4 shrink-0" />

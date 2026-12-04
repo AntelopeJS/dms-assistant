@@ -64,7 +64,7 @@ function openMockup(mockup: Mockup): void {
 	<OnboardingFrame :title="t('dms_assistant.views.onboarding.continue.title')">
 		<section v-if="last" class="mt-5">
 			<h3
-				class="text-muted mb-2 text-[11px] font-semibold tracking-[0.08em] uppercase"
+				class="text-muted text-2xs mb-2 font-semibold tracking-[0.08em] uppercase"
 			>
 				{{ t("dms_assistant.views.onboarding.continue.pick_up") }}
 			</h3>
@@ -78,7 +78,7 @@ function openMockup(mockup: Mockup): void {
 					<UIcon name="i-ph-chat-circle-dots" class="size-4" />
 				</span>
 				<div class="min-w-0 flex-1">
-					<p class="text-highlighted truncate text-[13px] font-semibold">
+					<p class="text-highlighted text-md truncate font-semibold">
 						“{{ last.title }}”
 					</p>
 					<p class="text-muted text-xs">
@@ -101,7 +101,7 @@ function openMockup(mockup: Mockup): void {
 
 		<section v-if="mockups.length > 0" class="mt-5">
 			<h3
-				class="text-muted mb-2 text-[11px] font-semibold tracking-[0.08em] uppercase"
+				class="text-muted text-2xs mb-2 font-semibold tracking-[0.08em] uppercase"
 			>
 				{{ t("dms_assistant.views.onboarding.continue.mockups") }}
 			</h3>
@@ -120,7 +120,7 @@ function openMockup(mockup: Mockup): void {
 							<UIcon name="i-ph-frame-corners" class="size-4" />
 						</span>
 						<div class="min-w-0 flex-1">
-							<p class="text-highlighted truncate text-[13px] font-semibold">
+							<p class="text-highlighted text-md truncate font-semibold">
 								{{ mockup.title }}
 							</p>
 							<p class="text-muted truncate text-xs">
@@ -153,7 +153,7 @@ function openMockup(mockup: Mockup): void {
 
 		<section v-if="content.databases.length > 0" class="mt-5">
 			<h3
-				class="text-muted mb-2 text-[11px] font-semibold tracking-[0.08em] uppercase"
+				class="text-muted text-2xs mb-2 font-semibold tracking-[0.08em] uppercase"
 			>
 				{{ t("dms_assistant.views.onboarding.continue.databases") }}
 			</h3>

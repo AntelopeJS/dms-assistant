@@ -43,16 +43,16 @@ const steps = computed(() => [
 		<ol class="mt-6 flex flex-col gap-4">
 			<li v-for="(step, index) in steps" :key="index" class="flex gap-3.5">
 				<span
-					class="border-default bg-elevated text-muted mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border text-[11px] font-semibold"
+					class="border-default bg-elevated text-muted text-2xs mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border font-semibold"
 					aria-hidden="true"
 				>
 					{{ index + 1 }}
 				</span>
 				<div>
-					<p class="text-highlighted text-[13px]/5 font-semibold">
+					<p class="text-highlighted text-md/5 font-semibold">
 						{{ step.title }}
 					</p>
-					<p class="text-muted text-[12.5px]/5">{{ step.text }}</p>
+					<p class="text-muted text-xs/5">{{ step.text }}</p>
 				</div>
 			</li>
 		</ol>

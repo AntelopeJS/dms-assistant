@@ -4,7 +4,7 @@
   "private": true,
   "main": "dist/index.js",
   "dependencies": {
-    "@antelopejs/dms": "~0.25.10",
+    "@antelopejs/dms": "~0.25.7",
     "@antelopejs/interface-api": "~0.3.4",
     "@antelopejs/interface-api-util": "~0.3.3",
     "@antelopejs/interface-core": "~0.5.2",

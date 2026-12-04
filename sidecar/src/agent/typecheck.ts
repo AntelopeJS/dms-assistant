@@ -1,7 +1,5 @@
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import {
   TYPECHECK_ARGS,
   TYPECHECK_CLEAN_MESSAGE,
@@ -16,20 +14,11 @@ import {
   TYPECHECK_TSCONFIG_FILENAME,
   TYPECHECK_UNAVAILABLE_MESSAGE,
 } from "../constants/typecheck.js";
-
-const execFileAsync = promisify(execFile);
-
-interface ExecFailure {
-  stdout?: string | Buffer;
-  stderr?: string | Buffer;
-  code?: number | string | null;
-}
-
-type ExecFn = (
-  command: string,
-  args: readonly string[],
-  options: { cwd: string; timeout: number; maxBuffer: number },
-) => Promise<{ stdout: string | Buffer; stderr: string | Buffer }>;
+import {
+  defaultExec,
+  type ExecFn,
+  readFailedCommand,
+} from "./project-command.js";
 
 export interface TypecheckResult {
   ran: boolean;
@@ -43,11 +32,6 @@ export interface RunTypecheckOptions {
   timeoutMs?: number;
   exec?: ExecFn;
   logger?: Pick<Console, "warn">;
-}
-
-function toText(value: string | Buffer | undefined): string {
-  if (value === undefined) return "";
-  return value.toString();
 }
 
 export function parseTscOutput(
@@ -70,33 +54,6 @@ export function parseTscOutput(
   };
 }
 
-function isText(value: unknown): value is string | Buffer | undefined {
-  return (
-    value === undefined || typeof value === "string" || Buffer.isBuffer(value)
-  );
-}
-
-function isExitCode(
-  value: unknown,
-): value is number | string | null | undefined {
-  return (
-    value === undefined ||
-    value === null ||
-    typeof value === "number" ||
-    typeof value === "string"
-  );
-}
-
-function isExecFailure(err: unknown): err is ExecFailure {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    (!("stdout" in err) || isText(err.stdout)) &&
-    (!("stderr" in err) || isText(err.stderr)) &&
-    (!("code" in err) || isExitCode(err.code))
-  );
-}
-
 function skipped(summary: string): TypecheckResult {
   return { ran: false, ok: true, errorCount: 0, summary };
 }
@@ -112,9 +69,7 @@ export async function runTypecheck(
     );
     return skipped(TYPECHECK_NO_TSCONFIG_MESSAGE);
   }
-  const exec: ExecFn =
-    opts.exec ??
-    ((command, args, options) => execFileAsync(command, args, options));
+  const exec = opts.exec ?? defaultExec;
   try {
     await exec(TYPECHECK_COMMAND, TYPECHECK_ARGS, {
       cwd: opts.targetRoot,
@@ -128,12 +83,12 @@ export async function runTypecheck(
       summary: TYPECHECK_CLEAN_MESSAGE,
     };
   } catch (err) {
-    const failure: ExecFailure = isExecFailure(err) ? err : {};
-    const output = `${toText(failure.stdout)}\n${toText(failure.stderr)}`;
+    const failure = readFailedCommand(err);
+    const output = `${failure.stdout}\n${failure.stderr}`;
     const { errorCount, summary } = parseTscOutput(output);
     if (errorCount === 0) {
       logger.warn(
-        `${TYPECHECK_LOG_PREFIX} tsc did not run cleanly in ${opts.targetRoot}: ${toText(failure.stderr) || failure.code}`,
+        `${TYPECHECK_LOG_PREFIX} tsc did not run cleanly in ${opts.targetRoot}: ${failure.stderr || failure.code}`,
       );
       return skipped(TYPECHECK_UNAVAILABLE_MESSAGE);
     }

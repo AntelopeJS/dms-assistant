@@ -49,7 +49,7 @@ function toolAnswer(result) {
  * answers its `tools/call` requests. It imports the sidecar's build when it starts, so loading this module needs none.
  *
  * @param {string} projectRoot The project the DMS wrote its launcher in
- * @param {"safe" | "full"} access The access a chat in Safe or Code mode gives it
+ * @param {"safe" | "full"} access The access a chat in MCP or Code mode gives it
  * @returns {Promise<DmsMcp>} The started server
  */
 export async function startDmsMcp(projectRoot, access) {

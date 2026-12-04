@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { useChatI18n } from "../composables/useChatI18n";
 import type { ConversationSummary } from "../types/conversation";
+import type { Scope } from "../types/protocol";
 import {
 	conversationTime,
 	groupConversations,
@@ -47,6 +48,11 @@ watch(
 		void nextTick(() => searchEl.value?.focus());
 	},
 );
+
+/** A conversation saved before it recorded its mode is a Code mode one, the default. */
+function scopeOf(item: ConversationSummary): Scope {
+	return item.generationMode ?? "vibe";
+}
 
 function groupLabel(key: string, count: number): string {
 	return t(`dms_assistant.panel.drawer.group_${key}`, { count });
@@ -178,11 +184,9 @@ function onKeydown(event: KeyboardEvent): void {
 								@click="emit('select', item.id)"
 							>
 								<UIcon
-									:name="
-										item.generationMode === 'vibe' ? 'i-ph-code' : 'i-ph-hammer'
-									"
+									:name="scopeOf(item) === 'vibe' ? 'i-ph-code' : 'i-ph-hammer'"
 									class="convo__mode"
-									:data-mode="item.generationMode ?? 'vibe'"
+									:data-mode="scopeOf(item)"
 								/>
 								<span class="convo__title">
 									{{ item.title || t("dms_assistant.panel.new_conversation") }}

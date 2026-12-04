@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, type Ref } from "vue";
 import { launcherLabel } from "../../runtime/assistant-commands";
+import { SIDE_PANEL_DOM_ID } from "../../runtime/constants";
 import type { LauncherState } from "../../runtime/launcher-state";
 import { useChatI18n } from "../composables/useChatI18n";
+import { STRIP_WIDTH_PX } from "../constants/strip";
 
 interface Props {
 	isOpen: Readonly<Ref<boolean>>;
@@ -13,6 +15,8 @@ interface Props {
 const props = defineProps<Props>();
 const { t } = useChatI18n();
 
+const STRIP_WIDTH = `${STRIP_WIDTH_PX}px`;
+
 const label = computed(() => launcherLabel(t, props.state.value));
 </script>
 
@@ -20,6 +24,7 @@ const label = computed(() => launcherLabel(t, props.state.value));
 	<aside
 		class="dms-assistant-chat-tokens dms-assistant-fold"
 		data-dms-side-rail
+		:aria-label="t('dms_assistant.panel.assistant')"
 		:data-state="props.state.value"
 	>
 		<button
@@ -27,6 +32,7 @@ const label = computed(() => launcherLabel(t, props.state.value));
 			class="dms-assistant-fold__button"
 			:aria-label="label"
 			:aria-expanded="props.isOpen.value"
+			:aria-controls="props.isOpen.value ? SIDE_PANEL_DOM_ID : undefined"
 			:title="label"
 			@click="props.onToggle"
 		>
@@ -56,7 +62,7 @@ const label = computed(() => launcherLabel(t, props.state.value));
 	right: 0;
 	bottom: 0;
 	z-index: 40;
-	width: 40px;
+	width: v-bind("STRIP_WIDTH");
 	border-left: 1px solid var(--ui-border);
 	background: var(--dms-bg-sidebar, var(--ui-bg));
 }

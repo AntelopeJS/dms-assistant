@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { useChatI18n } from "../composables/useChatI18n";
+import { clearOfStrip } from "../constants/strip";
 import type {
 	CardHandle,
 	ExpiredRequest,
@@ -197,7 +198,7 @@ defineExpose({ focusRequest });
 				<span v-else />
 				<UPopover
 					v-if="rules.length > 0"
-					:content="{ side: 'top', align: 'end' }"
+					:content="clearOfStrip({ side: 'top', align: 'end' })"
 				>
 					<UButton
 						size="xs"

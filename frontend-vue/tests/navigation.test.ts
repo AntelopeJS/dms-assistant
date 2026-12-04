@@ -169,3 +169,25 @@ describe("the page tracker on a mockup", () => {
 		document.title = "";
 	});
 });
+
+describe("the page tracker while a mockup is renamed", () => {
+	it("keeps naming the page after the title being typed, not the document's \"Mockup\" (fails when the heading's input is not read)", () => {
+		window.history.replaceState({}, "", "/mockup?name=demo");
+		document.title = "Mockup · DMS";
+		const heading = document.createElement("h1");
+		heading.setAttribute("data-dms-mockup-title", "");
+		const input = document.createElement("input");
+		input.value = "Order desk";
+		heading.append(input);
+		document.body.append(heading);
+		const send = vi.fn();
+		const stop = installCurrentPageTracker({ send });
+		expect(send).toHaveBeenLastCalledWith({
+			type: "host_state_update",
+			currentPage: { path: "/mockup", title: "Order desk" },
+		});
+		stop();
+		heading.remove();
+		document.title = "";
+	});
+});

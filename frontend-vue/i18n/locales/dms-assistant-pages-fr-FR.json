@@ -399,7 +399,7 @@
 				},
 				"waiting": {
 					"title": "{count} demande vous attend | {count} demandes vous attendent",
-					"description": "Ouvrez l'assistant pour répondre : le bouton de l'en-tête, ou ⌘⇧K."
+					"description": "Ouvrez l'assistant pour répondre : la bande au bord droit de la page, ou ⌘⇧K."
 				}
 			}
 		},

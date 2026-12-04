@@ -399,7 +399,7 @@
 				},
 				"waiting": {
 					"title": "{count} request is waiting for you | {count} requests are waiting for you",
-					"description": "Open the assistant to answer: the button in the header, or ⌘⇧K."
+					"description": "Open the assistant to answer: the strip on the right edge of the page, or ⌘⇧K."
 				}
 			}
 		},

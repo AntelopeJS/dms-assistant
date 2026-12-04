@@ -69,3 +69,17 @@ describe("the assistant's strip", () => {
 		);
 	});
 });
+
+describe("the assistant's strip, for assistive technology", () => {
+	it("names its landmark and points its button at the open panel (fails when the aside has no name or the button no aria-controls)", () => {
+		const open = mountStrip(true);
+		expect(open.get("aside").attributes("aria-label")).toBeTruthy();
+		expect(open.get("button").attributes("aria-controls")).toBe(
+			"dms-side-panel-dms-assistant:assistant",
+		);
+		open.unmount();
+		expect(
+			mountStrip(false).get("button").attributes("aria-controls"),
+		).toBeUndefined();
+	});
+});

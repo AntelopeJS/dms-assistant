@@ -34,7 +34,7 @@ export const { journeys, integrationJourneys } = byRunner(
         pageHas(tab, "the empty state", /No changes yet/),
         pageHas(tab, "what it will hold", /When the assistant edits a page or a file, the change set lands here with its diff and an undo\./),
         tab.visible({ role: "textbox", name: "Search files or changes" }),
-        pageHas(tab, "the scope filter", /All\s*Safe\s*Code/),
+        pageHas(tab, "the scope filter", /All\s*MCP\s*Code/),
       ]);
       await tab.goto("/modules/ai/changes?set=nope");
       await ctx.verify("a link to a set that does not exist", [pageHas(tab, "opens the list, not an error", /No changes yet/), pageHas(tab, "no server error", /Internal Server Error|500/, false)]);

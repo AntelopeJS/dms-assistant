@@ -5,6 +5,7 @@ import {
 	SEND_HOTKEY,
 } from "../constants/conversation";
 import { modesFor } from "../constants/modes";
+import { clearOfStrip } from "../constants/strip";
 import { useChatI18n } from "../composables/useChatI18n";
 import { useComposerAttachments } from "../composables/useComposerAttachments";
 import type { CurrentPage } from "../types/conversation";
@@ -323,7 +324,7 @@ defineExpose({
 				/>
 				<UDropdownMenu
 					:items="scopeItems"
-					:content="{ side: 'top', align: 'start' }"
+					:content="clearOfStrip({ side: 'top', align: 'start' })"
 				>
 					<button
 						type="button"
@@ -342,7 +343,7 @@ defineExpose({
 				</UDropdownMenu>
 				<UDropdownMenu
 					:items="modeItems"
-					:content="{ side: 'top', align: 'start' }"
+					:content="clearOfStrip({ side: 'top', align: 'start' })"
 				>
 					<button type="button" class="cb-mode-btn">
 						<UIcon :name="modeLook.icon" />

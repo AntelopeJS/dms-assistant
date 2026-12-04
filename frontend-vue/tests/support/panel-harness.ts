@@ -55,7 +55,7 @@ export interface Harness {
 	navigate: Mock<(path: string) => void>;
 	restart: Mock<() => Promise<void>>;
 	lastError: Ref<string | null>;
-	/** The state the session reports for the header launcher. */
+	/** The state the session reports for the strip. */
 	launcherState: Ref<LauncherState>;
 	api: AssistantSession["api"];
 	/** How many holds keep the tab's stream open. */

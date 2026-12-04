@@ -59,6 +59,9 @@ export const MOCKUP_PATH = "/mockup";
 export const CHAT_PANEL_COMPONENT_NAME = "DmsAssistantChatPanel";
 /** The panel's id among the dashboard's docked side panels. */
 export const SIDE_PANEL_ID = "dms-assistant:assistant";
+
+/** The DOM id the DMS gives the element of the side panel `SIDE_PANEL_ID`. */
+export const SIDE_PANEL_DOM_ID = `dms-side-panel-${SIDE_PANEL_ID}`;
 export const PANEL_DEFAULT_WIDTH_PX = 460;
 export const PANEL_MIN_WIDTH_PX = 360;
 /** Wide enough for a diff side by side; the DMS caps it at 60% of the window too. */

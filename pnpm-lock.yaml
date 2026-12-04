@@ -32,7 +32,7 @@ importers:
         specifier: ~0.6.4
         version: 0.6.6(@antelopejs/interface-core@0.5.4)
       '@anthropic-ai/claude-agent-sdk':
-        specifier: ^0.3.335
+        specifier: ^0.3.336
         version: 0.3.336(@anthropic-ai/sdk@0.93.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
       '@anthropic-ai/claude-code':
         specifier: ^2.1.336

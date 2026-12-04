@@ -425,6 +425,8 @@ jobs:
     uses: AntelopeJS/.github/.github/workflows/ci-verdict.yml@v2
     with:
       needs: ${{ toJSON(needs) }}
+      required: ${{ format('["ci"{0}{1}{2}{3}{4}]', (needs.select.outputs.tests == 'true') && ',"vitest"' || '', (needs.select.outputs.tests == 'true') && ',"frontend-verify"' || '', (needs.select.outputs.tests == 'true') && ',"installed-module"' || '', (needs.select.outputs.e2e != 'none') && ',"e2e"' || '', (needs.select.outputs.e2e == 'all') && ',"integration"' || '') }}
+      draft: ${{ needs.select.outputs.tier == 'draft' }}
   renovate-sync:
     if: >-
       github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository

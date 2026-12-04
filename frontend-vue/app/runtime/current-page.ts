@@ -24,8 +24,14 @@ const TITLE_OBSERVER_OPTIONS: NonNullable<
 	characterData: true,
 };
 
+/** The mockup viewer's title in its top bar, which names the mockup on screen where the document's title says "Mockup". */
+const MOCKUP_TITLE_SELECTOR = "[data-dms-mockup-title]";
+
 function readTitle(): string | undefined {
-	const title = document.title.trim();
+	const mockupTitle = document
+		.querySelector(MOCKUP_TITLE_SELECTOR)
+		?.textContent.trim();
+	const title = mockupTitle || document.title.trim();
 	return title === "" ? undefined : title;
 }
 
@@ -61,6 +67,7 @@ export function installCurrentPageTracker(
 		if (readTitle() !== sentTitle) push();
 	});
 	titleObserver.observe(document.head, TITLE_OBSERVER_OPTIONS);
+	titleObserver.observe(document.body, TITLE_OBSERVER_OPTIONS);
 	push();
 	return () => {
 		stopNavigation();

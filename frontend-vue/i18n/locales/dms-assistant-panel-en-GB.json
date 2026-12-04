@@ -370,9 +370,6 @@
 					"not_running": "The assistant isn't running in this tab."
 				}
 			},
-			"fold": {
-				"open": "Open the assistant"
-			},
 			"mockup_label": {
 				"name": "“{name}”",
 				"titled": "“{title}” ({name})"

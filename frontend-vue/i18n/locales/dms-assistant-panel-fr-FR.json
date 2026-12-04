@@ -370,9 +370,6 @@
 					"not_running": "L'assistant ne tourne pas dans cet onglet."
 				}
 			},
-			"fold": {
-				"open": "Ouvrir l’assistant"
-			},
 			"mockup_label": {
 				"name": "« {name} »",
 				"titled": "« {title} » ({name})"

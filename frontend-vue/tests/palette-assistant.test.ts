@@ -9,7 +9,7 @@ import PaletteAnswer from "../app/components/PaletteAnswer.vue";
 import type { CurrentPage } from "../app/chat/types/conversation";
 import {
 	assistantSidePanel,
-	launcherAction,
+	launcherLabel,
 	paletteAssistant,
 } from "../app/runtime/assistant-commands";
 import {
@@ -53,8 +53,7 @@ function deliverToPalette(harness: Harness, event: SidecarEvent): void {
 }
 
 describe("the assistant's registrations in the dashboard", () => {
-	it("docks the panel by id, and lets the DMS toggle it from the launcher", () => {
-		const { t } = createTestI18n();
+	it("docks the panel by id with widths that nest", () => {
 		const panel = assistantSidePanel();
 		expect(panel).toMatchObject({
 			id: "dms-assistant:assistant",
@@ -63,23 +62,14 @@ describe("the assistant's registrations in the dashboard", () => {
 		});
 		expect(panel.minWidth).toBeLessThan(panel.defaultWidth);
 		expect(panel.defaultWidth).toBeLessThan(panel.maxWidth);
-		const launcher = launcherAction(t, "connected");
-		expect(launcher.sidePanelId).toBe(panel.id);
-		expect(launcher).not.toHaveProperty("onSelect");
-		expect(launcher).not.toHaveProperty("isActive");
 	});
 
-	it("draws the launcher with its icon component, keeping the sparkle for a DMS without one, and names the state in its label", () => {
+	it("names the assistant's state in the strip's label", () => {
 		const { t } = createTestI18n();
-		const connected = launcherAction(t, "connected");
-		expect(connected).toMatchObject({
-			icon: "i-ph-sparkle",
-			iconComponent: "DmsAssistantLauncherIcon",
-		});
-		expect(connected.label).toMatch(/^Assistant \(.+K\)$/);
+		expect(launcherLabel(t, "connected")).toMatch(/^Assistant \(.+K\)$/);
 		const labels = (
 			["disconnected", "working", "finished", "question"] as const
-		).map((state) => launcherAction(t, state).label);
+		).map((state) => launcherLabel(t, state));
 		expect(labels).toEqual([
 			expect.stringMatching(/^Assistant · Disconnected \(.+K\)$/),
 			expect.stringMatching(/^Assistant · Working \(.+K\)$/),

@@ -39,10 +39,10 @@ importers:
         specifier: ~1.25.0
         version: 1.25.3(mocha@12.0.3)
       '@antelopejs/dms':
-        specifier: ~0.25.7
-        version: 0.25.9(@antelopejs/core@1.25.3(mocha@12.0.3))(bare-buffer@3.7.4)(typescript@5.9.3)
+        specifier: ~0.25.10
+        version: 0.25.10(@antelopejs/core@1.25.3(mocha@12.0.3))(bare-buffer@3.7.4)(typescript@5.9.3)
       '@antelopejs/dms-frontend':
-        specifier: ~0.11.16
+        specifier: ~0.11.18
         version: 0.11.18(@antelopejs/core@1.25.3(mocha@12.0.3))
       '@antelopejs/interface-api':
         specifier: ~0.3.4
@@ -130,8 +130,8 @@ packages:
     peerDependencies:
       '@antelopejs/core': ~1.25.0
 
-  '@antelopejs/dms@0.25.9':
-    resolution: {integrity: sha512-l2O1SVuTm1iaSq9i4529TaMyk89ZWqSIYVkn/DA/qwy9SWWRXls6n+GXnYzh0sa1S1Mrpgsfa9A6FyIejTtjYQ==}
+  '@antelopejs/dms@0.25.10':
+    resolution: {integrity: sha512-1JIui/akKOxMaeXlbjfNeICHlVN91dHDwMwfYUh0fu4QD/4gHTaHtx54MHa6TEJz4flvKh4lGluQPkbWFcg+9A==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       '@antelopejs/core': ~1.25.0
@@ -3116,7 +3116,7 @@ snapshots:
       '@oxc-parser/binding-linux-x64-gnu': 0.160.0
       '@oxc-parser/binding-win32-x64-msvc': 0.160.0
 
-  '@antelopejs/dms@0.25.9(@antelopejs/core@1.25.3(mocha@12.0.3))(bare-buffer@3.7.4)(typescript@5.9.3)':
+  '@antelopejs/dms@0.25.10(@antelopejs/core@1.25.3(mocha@12.0.3))(bare-buffer@3.7.4)(typescript@5.9.3)':
     dependencies:
       2fa: 0.1.2
       '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.4)

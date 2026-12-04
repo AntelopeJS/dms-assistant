@@ -1,0 +1,175 @@
+{
+  "app/chat/components/ChatEmpty.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/chat/components/Composer.vue": {
+    "dms/no-raw-control": {
+      "count": 7
+    }
+  },
+  "app/chat/components/ConversationDrawer.vue": {
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "app/chat/components/DiffView.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/chat/components/FoldBar.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/chat/components/PermissionCard.vue": {
+    "dms/no-raw-control": {
+      "count": 5
+    }
+  },
+  "app/chat/components/QuestionDock.vue": {
+    "dms/no-raw-control": {
+      "count": 4
+    }
+  },
+  "app/chat/components/QueueDock.vue": {
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "app/chat/components/StepsDock.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/chat/components/ToolCluster.vue": {
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "app/chat/components/ToolRow.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/components/ActivityDetail.vue": {
+    "dms/no-off-scale-text": {
+      "count": 4
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "app/components/GuardRails.vue": {
+    "dms/no-off-scale-text": {
+      "count": 5
+    }
+  },
+  "app/components/OnboardingWidget.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "app/views/ChangeSetPanel.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "app/views/DecisionLabel.vue": {
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "app/views/DiffView.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    },
+    "dms/no-raw-shadow": {
+      "count": 2
+    }
+  },
+  "app/views/onboarding/OnboardingAi.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/views/onboarding/OnboardingAnalysis.vue": {
+    "dms/no-off-scale-text": {
+      "count": 4
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "app/views/onboarding/OnboardingClaude.vue": {
+    "dms/no-off-scale-text": {
+      "count": 6
+    }
+  },
+  "app/views/onboarding/OnboardingCodex.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "app/views/onboarding/OnboardingContinue.vue": {
+    "dms/no-off-scale-text": {
+      "count": 5
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/views/onboarding/OnboardingDatabase.vue": {
+    "dms/no-off-scale-text": {
+      "count": 4
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/views/onboarding/OnboardingDontShow.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "app/views/onboarding/OnboardingFrame.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "app/views/onboarding/OnboardingPaths.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/views/onboarding/OnboardingWelcome.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    }
+  },
+  "app/views/onboarding/ProviderMark.vue": {
+    "dms/no-hard-colour": {
+      "count": 4
+    }
+  }
+}

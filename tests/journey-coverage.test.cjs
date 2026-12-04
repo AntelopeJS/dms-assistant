@@ -26,6 +26,7 @@ const SUITES = {
     notUserFacing: [
       "frontend-vue/tests/**",
       "frontend-vue/eslint.config.mjs",
+      "frontend-vue/eslint-suppressions.json",
       "frontend-vue/vitest.config.ts",
       "frontend-vue/pnpm-lock.yaml",
       "frontend-vue/pnpm-workspace.yaml",

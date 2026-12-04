@@ -25,4 +25,10 @@ describe("the DMS workflow skills the module installs", () => {
       [...BUILDER_TOOL_NAMES, ...MOCKUP_TOOL_NAMES].sort(),
     );
   });
+
+  it("list a tone used in place of a named colour with the data palette (fails on skills without the compose-then-list rule, where the chat leaves the tier colours off its list of what is missing)", () => {
+    expect(shippedSkillTexts().join("\n")).toMatch(
+      /tone you chose in place of a colour the request names[^\n]*--dms-data-1/,
+    );
+  });
 });

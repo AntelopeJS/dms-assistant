@@ -37,7 +37,7 @@
 		"@antelopejs/interface-data-api": "~0.8.2",
 		"@antelopejs/interface-database": "~0.4.3",
 		"@antelopejs/interface-database-decorators": "~0.5.4",
-		"@antelopejs/tooling-configs": "~0.10.20",
+		"@antelopejs/tooling-configs": "~0.10.21",
 		"@nuxt/eslint-config": "^1.2.0",
 		"@vitejs/plugin-vue": "^6.0.0",
 		"@vitest/runner": "^4.1.5",

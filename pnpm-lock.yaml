@@ -17,8 +17,8 @@ importers:
         specifier: ~0.11.0
         version: 0.11.2
       '@antelopejs/dms':
-        specifier: ~0.25.7
-        version: 0.25.9(@antelopejs/core@1.25.3(mocha@12.0.3))(@playwright/test@1.65.1)(bare-buffer@3.7.4)(typescript@6.0.3)
+        specifier: ~0.25.10
+        version: 0.25.10(@antelopejs/core@1.25.3(mocha@12.0.3))(@playwright/test@1.65.1)(bare-buffer@3.7.4)(typescript@6.0.3)
       '@antelopejs/interface-api':
         specifier: ~0.3.4
         version: 0.3.5(@antelopejs/interface-core@0.5.4)
@@ -133,8 +133,8 @@ packages:
       mocha:
         optional: true
 
-  '@antelopejs/dms@0.25.9':
-    resolution: {integrity: sha512-l2O1SVuTm1iaSq9i4529TaMyk89ZWqSIYVkn/DA/qwy9SWWRXls6n+GXnYzh0sa1S1Mrpgsfa9A6FyIejTtjYQ==}
+  '@antelopejs/dms@0.25.10':
+    resolution: {integrity: sha512-1JIui/akKOxMaeXlbjfNeICHlVN91dHDwMwfYUh0fu4QD/4gHTaHtx54MHa6TEJz4flvKh4lGluQPkbWFcg+9A==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       '@antelopejs/core': ~1.25.0
@@ -383,8 +383,8 @@ packages:
   '@asamuzakjp/nwsapi@2.3.9':
     resolution: {integrity: sha512-n8GuYSrI9bF7FFZ/SjhwevlHc8xaVlb/7HmHelnc/PZXBD2ZR49NnN9sMMuDdEGPeeRQ5d0hqlSlEpgCX3Wl0Q==}
 
-  '@babel/runtime@7.29.16':
-    resolution: {integrity: sha512-LKBjGopxrQE0aFucNL69OyyyF143MOWUULEOftU3oCgyD35Sy84UUpVnt/sNvTb7ZmCyALSt7om+fojlW35zYQ==}
+  '@babel/runtime@7.29.17':
+    resolution: {integrity: sha512-CvlZdpED5dsu21yK0DfpXksJWt1zeW09lY49hp7P9cA5Qedx/QkwEs1PfluSJjijH9i94oT9LmtgGWlPY8ISzw==}
     engines: {node: '>=6.9.0'}
 
   '@bramus/specificity@2.4.5':
@@ -3601,7 +3601,7 @@ snapshots:
     optionalDependencies:
       mocha: 12.0.3
 
-  '@antelopejs/dms@0.25.9(@antelopejs/core@1.25.3(mocha@12.0.3))(@playwright/test@1.65.1)(bare-buffer@3.7.4)(typescript@6.0.3)':
+  '@antelopejs/dms@0.25.10(@antelopejs/core@1.25.3(mocha@12.0.3))(@playwright/test@1.65.1)(bare-buffer@3.7.4)(typescript@6.0.3)':
     dependencies:
       2fa: 0.1.2
       '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.4)
@@ -3862,7 +3862,7 @@ snapshots:
 
   '@asamuzakjp/nwsapi@2.3.9': {}
 
-  '@babel/runtime@7.29.16': {}
+  '@babel/runtime@7.29.17': {}
 
   '@bramus/specificity@2.4.5':
     dependencies:
@@ -5561,7 +5561,7 @@ snapshots:
 
   json-schema-to-ts@3.1.1:
     dependencies:
-      '@babel/runtime': 7.29.16
+      '@babel/runtime': 7.29.17
       ts-algebra: 2.0.0
 
   json-schema-traverse@1.0.0: {}

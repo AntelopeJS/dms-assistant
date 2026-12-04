@@ -23,7 +23,7 @@ The module is for development. With `NODE_ENV=production`, the backend starts no
 The first time an owner opens the dashboard, the assistant's window opens on its own. It finds a Claude or Codex login on the machine, or signs you in, then asks where you start from:
 
 - **Start from scratch**: describe the product in a few sentences, and the assistant drafts a mockup.
-- **Start from an existing database**: paste a Postgres, MySQL/MariaDB or MongoDB connection string and press **Connect and analyse**. The assistant lists the tables and the screens it proposes, then you **Build directly** or **Generate a first mockup**. It sees your schema and counts, never the values in your rows.
+- **Start from an existing database**: paste a PostgreSQL, MySQL, MariaDB or MongoDB connection string and press **Connect and analyse**. The assistant lists the tables and the screens it proposes, then you **Build directly** or **Generate a first mockup**. It sees your schema and counts, never the values in your rows.
 
 <img data-illustration alt="The assistant finds the Claude login on the machine. Start from an existing database is chosen, a PostgreSQL connection string is typed, and Connect and analyse lists 12 tables and the screens it proposes, with Build directly and Generate a first mockup." src="./docs/images/onboarding.gif">
 
@@ -43,6 +43,7 @@ A mockup is `mockups/<name>/spec.json` in your repo, drawn by the real DMS rende
 - Docks a chat panel next to any page, with the page as context. `Ctrl` `Shift` `K` opens it.
 - Runs a coding agent in a local sidecar. The agent is Claude Code by default, or OpenAI's Codex, and it reads the project, its loaded modules and their skills.
 - Edits pages through the builder tools of the DMS MCP server in Safe mode, or writes code in Code mode. It then typechecks and shows the result live.
+- Starts an auto-fix turn when its edit fails the typecheck or the project's `lint:design` script, the design-system lint.
 - Saves every turn that touches the project as a change set you can review, undo and redo.
 - Adds an **Assistant** module for owners, with the **Settings**, **Changes** and **Activity** pages.
 
@@ -69,7 +70,6 @@ codex plugin add antelopejs@antelopejs
 - Serves the routes behind **Start from an existing database** under `/api/builder/database`. By default they run only in development (`ajs project dev`), and every route requires a tenant owner.
 
 The builder itself, its interface [`@antelopejs/interface-dms-builder`](https://www.npmjs.com/package/@antelopejs/interface-dms-builder) and its MCP server ship in `@antelopejs/dms`.
-
 
 ## Install
 
@@ -113,7 +113,7 @@ Start the backend with `ajs project dev -w`, then the frontend with `ajs dms dev
 
 | Package                             | Supported  | Tested with |
 | ----------------------------------- | ---------- | ----------- |
-| `@antelopejs/agent-skills`          | `~0.16.0`  | `0.16.0`    |
+| `@antelopejs/agent-skills`          | `~0.12.0`  | `0.12.0`    |
 | `@antelopejs/dms`                   | `~0.25.10` | `0.25.10`   |
 | `@antelopejs/interface-api`         | `~0.3.4`   | `0.3.5`     |
 | `@antelopejs/interface-core`        | `~0.5.2`   | `0.5.4`     |
@@ -126,7 +126,7 @@ The module needs a DMS backend in a release that implements the `@antelopejs/int
 
 ## Compatibility
 
-The dashboard runs on `@antelopejs/dms-frontend` 0.11.11 or later, below 0.12.0. A project that locks `@antelopejs/dms-frontend` below 0.11.11 must raise it before it takes this release.
+The dashboard runs on `@antelopejs/dms-frontend` 0.11.16 or later, below 0.12.0. A project that locks `@antelopejs/dms-frontend` below 0.11.16 must raise it before it takes this release.
 
 ## Documentation
 
@@ -165,7 +165,7 @@ pnpm --dir sidecar test # the sidecar suites
 <summary>Repository notes</summary>
 
 - The backend lives in `src/`, the database connect routes in `src/builder/`. They call the operations of `@antelopejs/dms` through `@antelopejs/interface-dms-builder`. `construct()` parses the config and constructs the builder part, which mounts `/api/builder/database` when it is on.
-- The module registers one frontend, `frontend-vue`, through `AddFrontendModule` with the Vue renderer. The registration also carries the builder's `dmsBuilder.enabled` option, `true` only when the builder is on. The chat panel, `DmsAssistantChatPanel`, is a docked side panel (`registerSidePanel`); its code is under `frontend-vue/app/chat`. `frontend-vue/builder` holds no components: only the client and types of the builder's database routes, which the database connect flow uses. The renderer bundles the icons it finds in `.vue` files, so an icon name belongs in the component that shows it.
+- The module registers one frontend, `frontend-vue`, through `AddFrontendModule` with the Vue renderer. The registration also carries the builder's `dmsBuilder.enabled` option, `true` only when the builder is on. The chat panel, `DmsAssistantChatPanel`, is a docked side panel (`registerSidePanel`). Its code is under `frontend-vue/app/chat`. `frontend-vue/builder` holds no components, only the client and types of the builder's database routes, which the database connect flow uses. The renderer bundles the icons it finds in `.vue` files, so an icon name belongs in the component that shows it.
 - To build and typecheck the Vue source, run `pnpm --dir frontend-vue verify-source`, or set `DMS_FRONTEND_WORKSPACE` to a generated Inertia workspace that includes this module and run `pnpm --dir frontend-vue build` and `pnpm --dir frontend-vue typecheck`.
 - `pnpm test:node` builds once, then runs every suite in `tests/` and `tests/builder/` except the sidecar build smoke test (`pnpm test:sidecar-smoke`). `DMS_PREBUILT=1` skips the build when `dist/` is fresh, as in CI. The opt-in Codex acceptance suite runs with `CODEX_ACCEPTANCE=1 pnpm --dir sidecar test:acceptance`.
 

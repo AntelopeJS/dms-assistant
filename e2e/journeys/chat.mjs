@@ -28,7 +28,7 @@ const PROBE_WRITES = 5;
 const PROBE_SPACING_MS = 1500;
 const RELOAD_SETTLE_MS = 5000;
 /**
- * Signs the owner in on the development dashboard's home page and opens the chat panel from the header launcher.
+ * Signs the owner in on the development dashboard's home page and opens the chat panel from the assistant strip.
  *
  * @param {Ctx} ctx The journey
  * @returns {Promise<Tab>} The tab, with the panel open
@@ -40,7 +40,7 @@ async function openChat(ctx) {
   await warmUp(ctx, tab, "/home");
   await tab.goto("/home");
   await tab.click({ role: "button", name: LAUNCHER, exact: true });
-  await ctx.verify("the launcher opens the chat panel", [tab.visible(COMPOSER, { timeoutMs: 30_000 })], { critical: true });
+  await ctx.verify("the strip opens the chat panel", [tab.visible(COMPOSER, { timeoutMs: 30_000 })], { critical: true });
   return tab;
 }
 
@@ -123,7 +123,7 @@ async function approvedNoteTurn(ctx, file, after) {
 export const journeys = guarded([
   {
     id: "a-production-dashboard-shows-no-assistant",
-    title: "the production dashboard of the run shows no Assistant launcher, no side panel and no palette assistant, whatever the shortcut, while the backend's sidecar runs and the pages work",
+    title: "the production dashboard of the run shows no Assistant strip, no side panel and no palette assistant, whatever the shortcut, while the backend's sidecar runs and the pages work",
     entryPoint: "the dashboard header, Ctrl+Shift+K, Ctrl+K, /ai/sidecar-info",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
@@ -138,7 +138,7 @@ export const journeys = guarded([
         const launcher = await tab.page.getByRole("button", { name: /^(Open |Close )?(the )?Assistant$/ }).count();
         const panel = await tab.page.getByPlaceholder(/Ask|message/i).count();
         const starters = await tab.page.getByText("Explain how this project is organised").count();
-        await ctx.verify(`${path}`, [check("no Assistant button in the header", launcher === 0, launcher), check("no composer after the shortcut", panel === 0, panel), check("no starter prompt", starters === 0, starters)]);
+        await ctx.verify(`${path}`, [check("no Assistant button", launcher === 0, launcher), check("no composer after the shortcut", panel === 0, panel), check("no starter prompt", starters === 0, starters)]);
       }
       await tab.page.keyboard.press("Control+K");
       await tab.page.waitForTimeout(1500);
@@ -147,9 +147,9 @@ export const journeys = guarded([
     },
   },
   {
-    id: "a-cold-development-load-names-the-launcher-in-english-and-in-french",
-    title: "on a cold load of the development dashboard the header launcher is named Assistant (Ctrl+Shift+K) without any interaction, in English and, once the owner chose Français, in another browser in French",
-    entryPoint: "the header launcher of `ajs dms dev`, Settings > Language & region",
+    id: "a-cold-development-load-names-the-strip-in-english-and-in-french",
+    title: "on a cold load of the development dashboard the assistant strip is named Assistant (Ctrl+Shift+K) without any interaction, in English and, once the owner chose Français, in another browser in French",
+    entryPoint: "the assistant strip of `ajs dms dev`, Settings > Language & region",
     frontend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
@@ -159,7 +159,7 @@ export const journeys = guarded([
       await tab.signIn("admin");
       await warmUp(ctx, tab, "/settings");
       await tab.goto("/settings");
-      await ctx.verify("English: the launcher is named", [
+      await ctx.verify("English: the strip is named", [
         tab.visible({ role: "heading", name: "Settings", exact: true }, { timeoutMs: 60_000 }),
         tab.visible({ role: "button", name: LAUNCHER, exact: true }, { timeoutMs: 30_000 }),
       ]);
@@ -172,7 +172,7 @@ export const journeys = guarded([
       await withoutPopup(french);
       await french.signIn("admin-fr");
       await french.goto("/settings");
-      await ctx.verify("French, in another browser: the launcher is named", [
+      await ctx.verify("French, in another browser: the strip is named", [
         french.visible({ role: "heading", name: "Paramètres", exact: true }, { timeoutMs: 60_000 }),
         french.visible({ role: "button", name: LAUNCHER, exact: true }, { timeoutMs: 30_000 }),
       ]);
@@ -180,8 +180,8 @@ export const journeys = guarded([
   },
   {
     id: "a-message-sent-from-the-panel-gets-the-reply-claude-streams-and-its-token-count",
-    title: "on the development dashboard the owner opens the chat panel from the header launcher and sends a message; the panel shows the message, then the reply Claude (the fake provider) streams for the turn, once and whole, and the tokens the turn reported",
-    entryPoint: "the header launcher of `ajs dms dev`, the chat panel's composer",
+    title: "on the development dashboard the owner opens the chat panel from the assistant strip and sends a message; the panel shows the message, then the reply Claude (the fake provider) streams for the turn, once and whole, and the tokens the turn reported",
+    entryPoint: "the assistant strip of `ajs dms dev`, the chat panel's composer",
     frontend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       await withMockClaude(ctx, scriptedTurn({ reply: REPLY, usage: { input: 120, output: 34 } }), async () => {

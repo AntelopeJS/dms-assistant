@@ -54,7 +54,7 @@ export const HOST_COMMAND_TYPES: ReadonlySet<string> = new Set([
 export const TOGGLE_SHORTCUT_KEY = "k";
 export const MODAL_OPEN_SELECTOR = '[role="dialog"][aria-modal="true"]';
 
-/** The dashboard route of the mockups, drawn full width with the panel folded. */
+/** The dashboard route of the mockups. */
 export const MOCKUP_PATH = "/mockup";
 export const CHAT_PANEL_COMPONENT_NAME = "DmsAssistantChatPanel";
 /** The panel's id among the dashboard's docked side panels. */
@@ -68,18 +68,11 @@ export const PALETTE_ANSWER_COMPONENT_NAME = "DmsAssistantPaletteAnswer";
 export const PALETTE_ASSISTANT_LABEL = "$dms_assistant.panel.palette.assistant";
 export const PALETTE_ASSISTANT_PLACEHOLDER =
 	"$dms_assistant.panel.palette.placeholder";
-export const LAUNCHER_ACTION_ID = "dms-assistant-launcher";
 /**
  * The chat panel's header shows the same icon, which is what gets it into the
  * renderer's icon bundle.
  */
 export const LAUNCHER_ICON = "i-ph-sparkle";
-/**
- * The component the header button draws in place of `icon` on a DMS that
- * knows `iconComponent`: the sparkle with the assistant's state.
- */
-export const LAUNCHER_ICON_COMPONENT_NAME = "DmsAssistantLauncherIcon";
-export const LAUNCHER_ORDER = 50;
 /**
  * How long a finished turn stays marked when the panel was already open to
  * see it end; with the panel closed the mark waits for it to open.

@@ -19,12 +19,7 @@ import {
 	type AssistantStatusPayload,
 	createAssistantActivity,
 } from "../runtime/assistant-activity";
-import {
-	launcherAction,
-	paletteAssistant,
-	paletteSource,
-	registerLauncher,
-} from "../runtime/assistant-commands";
+import { paletteAssistant, paletteSource } from "../runtime/assistant-commands";
 import {
 	ASSISTANT_ACTIONS_KEY,
 	publicAssistantActions,
@@ -59,7 +54,6 @@ import {
 	createNavigator,
 } from "../runtime/host-commands";
 import { createLauncherState } from "../runtime/launcher-state";
-import { createMockupFold } from "../runtime/mockup-fold";
 import { mountFoldBar } from "../runtime/fold-bar";
 import {
 	createMockupRuns,
@@ -108,21 +102,15 @@ interface DashboardDeps {
 	router: ReturnType<typeof useDmsRouter>;
 }
 
-function installFold(app: App, session: AssistantSession): () => void {
-	const router = useDmsRouter();
-	const fold = createMockupFold({
-		path: computed(() => router.currentRoute.value.path),
-		panel: session.panel,
-	});
-	const unmountBar = mountFoldBar(app, fold, session.launcherState);
+function installStrip(app: App, session: AssistantSession): () => void {
+	const unmountBar = mountFoldBar(app, session.panel, session.launcherState);
 	const stopPrompts = installAssistantPromptListener((prompt) => {
 		session.intents.push(routePrompt(prompt, session.runs));
-		fold.unfold();
+		session.panel.open();
 	});
 	return () => {
 		stopPrompts();
 		unmountBar();
-		fold.stop();
 	};
 }
 
@@ -130,11 +118,6 @@ function registerDashboardEntries(
 	session: AssistantSession,
 	i18n: ChatI18n,
 ): () => void {
-	const stopWatchingLauncher = registerLauncher(
-		i18n.t,
-		session.launcherState,
-		registerHeaderAction,
-	);
 	registerCommandPaletteSource(
 		paletteSource(i18n.t, session.pendingApprovals, {
 			ask: () => {
@@ -153,11 +136,6 @@ function registerDashboardEntries(
 		paletteAssistant(i18n.t, session.currentPage),
 	);
 	return () => {
-		stopWatchingLauncher();
-		registerHeaderAction({
-			...launcherAction(i18n.t, session.launcherState.value),
-			isVisible: () => false,
-		});
 		unregisterCommandPaletteSource(COMMAND_PALETTE_SOURCE_ID);
 		unregisterCommandPaletteAssistant(COMMAND_PALETTE_ASSISTANT_ID);
 	};
@@ -220,10 +198,10 @@ function registerOnceMounted(
 		if (!isActive) return;
 		context.runWithContext(() => {
 			const stopEntries = registerDashboardEntries(session, i18n);
-			const stopFold = installFold(context.vueApp, session);
+			const stopStrip = installStrip(context.vueApp, session);
 			stop = () => {
 				stopEntries();
-				stopFold();
+				stopStrip();
 			};
 		});
 	});

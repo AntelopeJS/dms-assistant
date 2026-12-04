@@ -8,7 +8,7 @@ export const DEFAULTS = {
   defaultModeCodex: "normal",
   thinking: "medium",
   claudeModel: "claude-opus-5-5",
-  generationMode: "safe",
+  generationMode: "vibe",
   allowLocalSkills: false,
   alwaysAskDependencies: true,
   alwaysAskBlockRemoval: true,

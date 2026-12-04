@@ -111,7 +111,7 @@ describe("mode mapping", () => {
     });
   });
 
-  it("degrades safe mode to vibe when the Builder is absent", () => {
+  it("degrades MCP mode to vibe when the Builder is absent", () => {
     expect(
       declinesEscalations(
         settings({ mode: "acceptEdits", generationMode: "safe" }),

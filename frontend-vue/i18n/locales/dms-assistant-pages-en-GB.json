@@ -54,7 +54,7 @@
 				},
 				"guard_rails": {
 					"name": "Guard rails",
-					"description": "Default approval modes, Safe mode, what always asks and machine-local skills"
+					"description": "Default approval modes, MCP mode, what always asks and machine-local skills"
 				},
 				"usage": {
 					"name": "Usage",
@@ -145,7 +145,7 @@
 				"rule": "Allowed by a rule",
 				"auto_approved": "Allowed by Auto review",
 				"auto_denied": "Blocked by Auto review",
-				"blocked": "Blocked · safe mode",
+				"blocked": "Blocked · MCP mode",
 				"denied": "Denied by you",
 				"expired": "Expired"
 			},
@@ -378,9 +378,9 @@
 				"top_tokens": "{count} token | {count} tokens"
 			},
 			"safe_mode": {
-				"label": "Safe mode",
+				"label": "MCP mode",
 				"description": "Only page and data edits through the DMS tools",
-				"builder_missing": "Needs the builder, which isn't running."
+				"builder_missing": "Needs the Builder, which isn't running."
 			}
 		},
 		"status": {

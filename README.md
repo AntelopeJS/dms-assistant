@@ -42,7 +42,7 @@ A mockup is `mockups/<name>/spec.json` in your repo, drawn by the real DMS rende
 
 - Docks a chat panel next to any page, with the page as context. `Ctrl` `Shift` `K` opens it.
 - Runs a coding agent in a local sidecar. The agent is Claude Code by default, or OpenAI's Codex, and it reads the project, its loaded modules and their skills.
-- Edits pages through the builder tools of the DMS MCP server in Safe mode, or writes code in Code mode. It then typechecks and shows the result live.
+- Edits pages through the builder tools of the DMS MCP server in MCP mode, or writes code in Code mode. It then typechecks and shows the result live.
 - Saves every turn that touches the project as a change set you can review, undo and redo.
 - Adds an **Assistant** module for owners, with the **Settings**, **Changes** and **Activity** pages.
 
@@ -111,14 +111,14 @@ Start the backend with `ajs project dev -w`, then the frontend with `ajs dms dev
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                             | Supported | Tested with |
-| ----------------------------------- | --------- | ----------- |
-| `@antelopejs/agent-skills`          | `~0.11.0` | `0.11.2`    |
-| `@antelopejs/dms`                   | `~0.25.7` | `0.25.9`    |
-| `@antelopejs/interface-api`         | `~0.3.4`  | `0.3.5`     |
-| `@antelopejs/interface-core`        | `~0.5.2`  | `0.5.4`     |
-| `@antelopejs/interface-dms`         | `~0.17.3` | `0.17.6`    |
-| `@antelopejs/interface-dms-builder` | `~0.6.4`  | `0.6.6`     |
+| Package                             | Supported  | Tested with |
+| ----------------------------------- | ---------- | ----------- |
+| `@antelopejs/agent-skills`          | `~0.11.0`  | `0.11.2`    |
+| `@antelopejs/dms`                   | `~0.25.10` | `0.25.10`   |
+| `@antelopejs/interface-api`         | `~0.3.4`   | `0.3.5`     |
+| `@antelopejs/interface-core`        | `~0.5.2`   | `0.5.4`     |
+| `@antelopejs/interface-dms`         | `~0.17.3`  | `0.17.6`    |
+| `@antelopejs/interface-dms-builder` | `~0.6.4`   | `0.6.6`     |
 
 <!-- antelopejs-docs-compat:end -->
 
@@ -134,7 +134,7 @@ The dashboard runs on `@antelopejs/dms-frontend` 0.11.11 or later, below 0.12.0.
 - [Installation](https://dms.antelopejs.com/docs/modules/assistant/installation)
 - [Onboarding](https://dms.antelopejs.com/docs/modules/assistant/onboarding): connect Claude or Codex, then start from scratch or from a database
 - [Mockups](https://dms.antelopejs.com/docs/modules/assistant/mockups): draft the pages, comment on them, and build them
-- [Configuration](https://dms.antelopejs.com/docs/modules/assistant/configuration), with the agent providers, Codex, Safe mode, the chat's MCP servers and remote access
+- [Configuration](https://dms.antelopejs.com/docs/modules/assistant/configuration), with the agent providers, Codex, MCP mode, the chat's MCP servers and remote access
 - [Usage](https://dms.antelopejs.com/docs/modules/assistant/usage/chat)
 - [Extending](https://dms.antelopejs.com/docs/modules/assistant/extending)
 - [FAQ](https://dms.antelopejs.com/docs/modules/assistant/faq)

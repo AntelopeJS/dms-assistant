@@ -26,7 +26,7 @@ export interface UsePaletteTurnOptions {
 
 /**
  * One question asked from the command palette: a read-only turn (Plan only,
- * Safe mode) in a conversation of its own, followed over the tab's stream
+ * MCP mode) in a conversation of its own, followed over the tab's stream
  * next to the panel's chat, and folded by the panel's own conversation logic.
  */
 export interface PaletteTurn {

@@ -94,7 +94,7 @@ const ALLOWED_LABELS: Partial<Record<AllowedBy, string>> = {
   approved: "Allowed by you",
   rule: "Allowed by a rule",
   auto_approved: "Allowed by Auto review",
-  blocked: "Blocked by safe mode",
+  blocked: "Blocked by MCP mode",
   denied: "Denied",
   auto_denied: "Blocked by Auto review",
   expired: "Request expired",

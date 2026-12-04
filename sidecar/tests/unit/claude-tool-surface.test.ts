@@ -18,17 +18,17 @@ function settingsOf(patch: Partial<TurnSettings>): TurnSettings {
   return { ...TURN_SETTINGS, ...patch };
 }
 
-describe("the built-in tools Safe mode hides from the model", () => {
+describe("the built-in tools MCP mode hides from the model", () => {
   beforeAll(() => setBuilderAvailable(true));
   afterAll(() => setBuilderAvailable(false));
 
-  it("hides commands, notebook edits and file edits in Safe mode (fails a Safe session that still shows Bash, Write, Edit or NotebookEdit)", () => {
+  it("hides commands, notebook edits and file edits in MCP mode (fails a Safe session that still shows Bash, Write, Edit or NotebookEdit)", () => {
     expect(
       [...hiddenToolsFor(settingsOf({ generationMode: "safe" }))].sort(),
     ).toEqual(["Bash", "Edit", "NotebookEdit", "Write"]);
   });
 
-  it("keeps Write and Edit for the plan file in Safe mode's Plan only (fails a Safe plan chat that cannot write its plan)", () => {
+  it("keeps Write and Edit for the plan file in MCP mode's Plan only (fails a Safe plan chat that cannot write its plan)", () => {
     const hidden = hiddenToolsFor(
       settingsOf({ generationMode: "safe", mode: "plan" }),
     );
@@ -44,7 +44,7 @@ describe("the built-in tools Safe mode hides from the model", () => {
   });
 });
 
-describe("Safe mode without the Builder", () => {
+describe("MCP mode without the Builder", () => {
   it("hides nothing, as the session runs in Code mode (fails a session that hides tools the guard would let through)", () => {
     setBuilderAvailable(false);
 

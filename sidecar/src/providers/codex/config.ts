@@ -65,7 +65,7 @@ export interface CodexTurnOverrides {
 
 /**
  * Plan mode declines every escalation instead of prompting: Codex has no
- * non-experimental plan mode of its own. Safe mode does too, whatever the chat
+ * non-experimental plan mode of its own. MCP mode does too, whatever the chat
  * mode says: the Builder MCP tools write through the host over HTTP, so they
  * are outside the sandbox and keep working.
  */
@@ -212,8 +212,8 @@ export function buildDmsAccessEdit(
 }
 
 /**
- * Whether a turn runs in safe mode: requested, and the Builder is present.
- * Safe mode without the Builder has no write route at all, so it degrades to
+ * Whether a turn runs in MCP mode: requested, and the Builder is present.
+ * MCP mode without the Builder has no write route at all, so it degrades to
  * vibe rather than declining everything, as on the Claude path.
  */
 export function isSafeMode(settings: AppSettings): boolean {

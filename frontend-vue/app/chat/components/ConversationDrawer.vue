@@ -182,7 +182,7 @@ function onKeydown(event: KeyboardEvent): void {
 										item.generationMode === 'vibe' ? 'i-ph-code' : 'i-ph-hammer'
 									"
 									class="convo__mode"
-									:data-mode="item.generationMode ?? 'safe'"
+									:data-mode="item.generationMode ?? 'vibe'"
 								/>
 								<span class="convo__title">
 									{{ item.title || t("dms_assistant.panel.new_conversation") }}

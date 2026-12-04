@@ -28,7 +28,7 @@
 				"codex": "Codex"
 			},
 			"scope": {
-				"safe": "Safe mode",
+				"safe": "MCP mode",
 				"vibe": "Code mode"
 			},
 			"typecheck": {
@@ -50,7 +50,7 @@
 				"rule": "Allowed by a rule",
 				"auto_approved": "Allowed by Auto review",
 				"auto_denied": "Blocked by Auto review",
-				"blocked": "Blocked · safe mode",
+				"blocked": "Blocked · MCP mode",
 				"denied": "Denied by you",
 				"expired": "Expired, not answered"
 			},
@@ -69,7 +69,7 @@
 				"search": "Search files or changes",
 				"filter_label": "Scope",
 				"filter_all": "All",
-				"filter_safe": "Safe",
+				"filter_safe": "MCP",
 				"filter_code": "Code",
 				"list_label": "Change sets · {count}",
 				"eyebrow": "Change set #{number} · checkpoint before {time}",

@@ -100,7 +100,7 @@ describe("the tools a Claude session shows by generation mode", () => {
   );
 
   it(
-    "gives a conversation that leaves Safe mode its tools back on the next turn, on a query that resumes it (fails a Code conversation that started in Safe and stays without Bash, or one that forgets what was said)",
+    "gives a conversation that leaves MCP mode its tools back on the next turn, on a query that resumes it (fails a Code conversation that started in Safe and stays without Bash, or one that forgets what was said)",
     async () => {
       await sendTurn();
       flipTo("vibe");

@@ -62,7 +62,7 @@ export const pageJourneys = [
         same("deny after", pick(body, "requestTimeoutMinutes"), "15"),
         same("checkpoints", pick(body, "checkpointRetentionDays"), "90"),
         same("the untouched switch", pick(body, "alwaysAskBlockRemoval"), true),
-        same("the untouched scope", pick(body, "generationMode"), "safe"),
+        same("the untouched scope", pick(body, "generationMode"), "vibe"),
       ]);
       await tab.reload();
       await ctx.verify("a reload shows them", [
@@ -83,7 +83,7 @@ export const pageJourneys = [
   },
   {
     id: "the-page-disables-what-this-machine-cannot-do",
-    title: "Codex is disabled with its reason while signed out, Codex's default mode has no Auto review and no Full auto is offered as a default, the Safe mode switch is enabled because the DMS carries the Builder, and the deletions switch is locked on",
+    title: "Codex is disabled with its reason while signed out, Codex's default mode has no Auto review and no Full auto is offered as a default, the MCP mode switch is enabled because the DMS carries the Builder, and the deletions switch is locked on",
     entryPoint: "/modules/ai/settings",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
@@ -93,9 +93,9 @@ export const pageJourneys = [
       await ctx.verify("what is disabled and what is not", [
         tab.enabled(radio("Codex"), { disabled: true }),
         tab.enabled(radio("Claude Code")),
-        tab.enabled({ role: "switch", name: "Safe mode" }),
+        tab.enabled({ role: "switch", name: "MCP mode" }),
         pageHas(tab, "Codex says why", /Sign in with ChatGPT below to run Codex on your ChatGPT plan\./),
-        pageHas(tab, "Safe mode has no missing-Builder reason", /Needs the builder, which isn't running\./, false),
+        pageHas(tab, "MCP mode has no missing-Builder reason", /Needs the Builder, which isn't running\./, false),
         tab.count(radio("Full auto"), 0),
         tab.count(radio("Auto review"), 1),
         tab.count(radio("Ask first"), 2),
@@ -106,7 +106,7 @@ export const pageJourneys = [
         selected(tab, radio("Medium"), true),
         selected(tab, radio("Auto review"), true),
         selected(tab, radio("Ask first", CODEX_NTH), true),
-        selected(tab, { role: "switch", name: "Safe mode" }, true),
+        selected(tab, { role: "switch", name: "MCP mode" }, false),
       ]);
       const chosen = list((await ai(ctx, "read", "GET", "/settings")).body, "x").length;
       await ctx.verify("nothing was changed by looking", [same("defaults", picked(await settings(ctx, "read")), DEFAULTS), same("no rows", chosen, 0)]);
@@ -165,14 +165,14 @@ export const pageJourneys = [
         pageHas(tab, "the AI section", inOrder(["Coding agent", "Claude Code", "Codex", "Claude model", "Thinking", "Off", "Low", "Medium", "High", "Unanswered requests", "Deny after", "Notify me in the DMS"])),
         pageHas(tab, "the Guard rails card says what it holds", inOrder(["Guard rails", "What the agent may do without asking you."])),
         pageHas(tab, "the default mode on Claude Code", inOrder(["Default mode on Claude Code", "Ask first", "Auto review", "Accept edits", "Plan only", "Default mode on Codex"])),
-        pageHas(tab, "the default mode on Codex, then Safe mode", inOrder(["Default mode on Codex", "Ask first", "Accept edits", "Plan only", "Safe mode"])),
+        pageHas(tab, "the default mode on Codex, then MCP mode", inOrder(["Default mode on Codex", "Ask first", "Accept edits", "Plan only", "MCP mode"])),
         pageHas(tab, "Claude Code's mode hint", /What Claude Code may do without asking you first\. Auto review is the recommended default\./),
         pageHas(tab, "Codex's mode hint", /What Codex may do without asking you first\. Codex has no Auto review\./),
         pageHas(tab, "what Auto review does", /A safety check approves routine file edits and web access\./),
         pageHas(tab, "what Accept edits does with Codex", /With Codex, works as Ask first: asks before every file edit/),
         pageHas(tab, "Full auto is not offered", /Full auto/, false),
         pageHas(tab, "the Builder section", inOrder(["Builder", "Applies in development only.", "Undo history", "Keep 30 days"])),
-        pageHas(tab, "Safe mode, the asks and local skills, in the Guard rails card", inOrder(["Safe mode", "Only page and data edits through the DMS tools", "Always ask for", "Deleting pages, tables, fields or queries", "Adding or removing dependencies", "Removing or moving Builder blocks", "Machine-local skills"])),
+        pageHas(tab, "MCP mode, the asks and local skills, in the Guard rails card", inOrder(["MCP mode", "Only page and data edits through the DMS tools", "Always ask for", "Deleting pages, tables, fields or queries", "Adding or removing dependencies", "Removing or moving Builder blocks", "Machine-local skills"])),
         pageHas(tab, "the usage section", inOrder(["Usage", "Tokens · last 14 days", "Last 14 days", "Tokens", "Conversations"])),
         pageHas(tab, "the hints", /Applies to new turns\. Open chats lose the agent's memory; transcripts stay\./),
         pageHas(tab, "the thinking hint", /Applies from the next message/),

@@ -34,9 +34,9 @@ export const BUILDER_TOOL_NAMES = [
   "builder_map_resources",
   "builder_analyse_database",
   "builder_mapping",
-  "builder_get_theme",
-  "builder_set_theme",
-  "builder_create_theme_layer",
+  "design_get",
+  "design_update",
+  "builder_create_frontend_layer",
   "builder_configure_column_groups",
   "builder_set_connection_access",
 ] as const;
@@ -45,7 +45,12 @@ export const BUILDER_TOOL_NAMES = [
 export const MOCKUP_TOOL_NAMES = [
   "mockup_annotations",
   "mockup_apply_to_page",
+  "mockup_convert_to_component",
+  "mockup_export_pdf",
   "mockup_from_page",
+  "mockup_install_modules",
+  "mockup_link_component",
+  "mockup_module_catalog",
   "mockup_patch_spec",
   "mockup_read_spec",
   "mockup_resolve_annotation",
@@ -57,6 +62,8 @@ export const MOCKUP_TOOL_NAMES = [
  * that share a `writeGroup` into one version.
  */
 export const MOCKUP_WRITE_TOOL_NAMES = [
+  "mockup_convert_to_component",
+  "mockup_link_component",
   "mockup_patch_spec",
   "mockup_write_spec",
 ] as const satisfies readonly (typeof MOCKUP_TOOL_NAMES)[number][];

@@ -60,7 +60,7 @@ export const { journeys, integrationJourneys } = byRunner(
     id: "a-safe-mode-build-makes-a-percentage-kpi",
     integration: true,
     title: "through the DMS MCP started with MCP mode's access, a build creates a table with its rows, a page, a ratio query and a KpiCard in percent, and the card's route answers the share of rented bikes, not a count",
-    entryPoint: "the dms MCP server as a MCP mode chat starts it: builder_create_resource, builder_add_query (template ratio), builder_add_block (KpiCard)",
+    entryPoint: "the dms MCP server as an MCP mode chat starts it: builder_create_resource, builder_add_query (template ratio), builder_add_block (KpiCard)",
     backend: "dev",
     last: true,
     async run(/** @type {Ctx} */ ctx) {

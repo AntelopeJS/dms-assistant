@@ -4,8 +4,8 @@ import type { ApprovalMode } from "./types";
 
 /**
  * What `GET /ai/settings` answers for the guard rails: the default approval
- * modes, the Safe mode switch, the asks and local skills, with the Builder
- * capability Safe mode needs.
+ * modes, the MCP mode switch, the asks and local skills, with the Builder
+ * capability MCP mode needs.
  */
 export interface GuardRailValues {
 	defaultModeClaude: ApprovalMode;

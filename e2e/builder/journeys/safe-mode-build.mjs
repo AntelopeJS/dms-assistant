@@ -59,8 +59,8 @@ export const { journeys, integrationJourneys } = byRunner(
   {
     id: "a-safe-mode-build-makes-a-percentage-kpi",
     integration: true,
-    title: "through the DMS MCP started with Safe mode's access, a build creates a table with its rows, a page, a ratio query and a KpiCard in percent, and the card's route answers the share of rented bikes, not a count",
-    entryPoint: "the dms MCP server as a Safe mode chat starts it: builder_create_resource, builder_add_query (template ratio), builder_add_block (KpiCard)",
+    title: "through the DMS MCP started with MCP mode's access, a build creates a table with its rows, a page, a ratio query and a KpiCard in percent, and the card's route answers the share of rented bikes, not a count",
+    entryPoint: "the dms MCP server as a MCP mode chat starts it: builder_create_resource, builder_add_query (template ratio), builder_add_block (KpiCard)",
     backend: "dev",
     last: true,
     async run(/** @type {Ctx} */ ctx) {
@@ -69,7 +69,7 @@ export const { journeys, integrationJourneys } = byRunner(
       try {
         const templates = await mcp.call("builder_query_templates", {});
         const ratio = list(templates.body).find((template) => template.id === "ratio");
-        await ctx.verify("Safe mode offers a ratio query", [check("builder_query_templates lists ratio", ratio !== undefined, templates.body)], { critical: true });
+        await ctx.verify("MCP mode offers a ratio query", [check("builder_query_templates lists ratio", ratio !== undefined, templates.body)], { critical: true });
 
         const resource = await mcp.call("builder_create_resource", {
           name: "bikes",
@@ -101,7 +101,7 @@ export const { journeys, integrationJourneys } = byRunner(
           type: "KpiCard",
           config: { title: "Utilisation rate", fetchUrl: route, valueFormat: "percent" },
         });
-        await ctx.verify("the builder writes the page in Safe mode", [
+        await ctx.verify("the builder writes the page in MCP mode", [
           check("the table and its rows", pick(resource.body, "ok") === true, resource.body),
           check("the category", pick(category.body, "ok") === true, category.body),
           check("the page", pick(page.body, "ok") === true, page.body),

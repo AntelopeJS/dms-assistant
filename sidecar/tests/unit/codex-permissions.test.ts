@@ -220,7 +220,7 @@ describe("approval routing", () => {
 });
 
 describe("auto-decline modes", () => {
-  it("declines in safe mode without ever prompting the user", async () => {
+  it("declines in MCP mode without ever prompting the user", async () => {
     const { handler, requestPermission } = buildHandler(
       settings({ generationMode: "safe" }),
     );
@@ -298,7 +298,7 @@ describe("developer instructions", () => {
     expect(buildDeveloperInstructions(settings({}))).toBeUndefined();
   });
 
-  it("carries the refusal reason up front in safe mode", () => {
+  it("carries the refusal reason up front in MCP mode", () => {
     expect(
       buildDeveloperInstructions(settings({ generationMode: "safe" })),
     ).toBe(SAFE_MODE_DENIED_MESSAGE);

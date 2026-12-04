@@ -28,7 +28,7 @@
 				"codex": "Codex"
 			},
 			"scope": {
-				"safe": "Mode sûr",
+				"safe": "Mode MCP",
 				"vibe": "Mode code"
 			},
 			"typecheck": {
@@ -50,7 +50,7 @@
 				"rule": "Autorisé par une règle",
 				"auto_approved": "Autorisé par la revue automatique",
 				"auto_denied": "Bloqué par la revue automatique",
-				"blocked": "Bloqué · mode sûr",
+				"blocked": "Bloqué · mode MCP",
 				"denied": "Refusé par vous",
 				"expired": "Expiré, sans réponse"
 			},
@@ -69,7 +69,7 @@
 				"search": "Rechercher des fichiers ou des modifications",
 				"filter_label": "Portée",
 				"filter_all": "Tout",
-				"filter_safe": "Sûr",
+				"filter_safe": "MCP",
 				"filter_code": "Code",
 				"list_label": "Lots de modifications · {count}",
 				"eyebrow": "Lot #{number} · point de restauration avant {time}",

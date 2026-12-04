@@ -54,7 +54,7 @@
 				},
 				"guard_rails": {
 					"name": "Garde-fous",
-					"description": "Modes d'approbation par défaut, mode sûr, demandes systématiques et skills de la machine"
+					"description": "Modes d'approbation par défaut, mode MCP, demandes systématiques et skills de la machine"
 				},
 				"usage": {
 					"name": "Consommation",
@@ -145,7 +145,7 @@
 				"rule": "Autorisée par une règle",
 				"auto_approved": "Autorisé par la revue automatique",
 				"auto_denied": "Bloqué par la revue automatique",
-				"blocked": "Bloquée · mode sûr",
+				"blocked": "Bloquée · mode MCP",
 				"denied": "Refusée par vous",
 				"expired": "Expirée"
 			},
@@ -378,9 +378,9 @@
 				"top_tokens": "{count} token | {count} tokens"
 			},
 			"safe_mode": {
-				"label": "Mode sûr",
+				"label": "Mode MCP",
 				"description": "Uniquement des modifications de pages et de données, via les outils du DMS",
-				"builder_missing": "Nécessite le builder, qui n'est pas lancé."
+				"builder_missing": "Nécessite le Builder, qui n'est pas lancé."
 			}
 		},
 		"status": {

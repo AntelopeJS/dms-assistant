@@ -87,6 +87,6 @@ export const HOST_CONTEXT_UNKNOWN_VALUE = "unknown";
  * the product's vocabulary: the `vibe` wire value is called Code mode.
  */
 export const GENERATION_MODE_AGENT_NAMES: Record<GenerationMode, string> = {
-  safe: "safe",
+  safe: "mcp",
   vibe: "code",
 };

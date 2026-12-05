@@ -2,7 +2,11 @@ import type { AgentProvider, AgentProviderOptions } from "../agent/provider.js";
 import type { McpHttpRegistry } from "../mcp/http-binding.js";
 import type { AiMcpServerDeps } from "../mcp/types.js";
 import type { ProviderUnavailableCode } from "../constants/providers.js";
-import type { ProviderName, SavedSession } from "../state/types.js";
+import type {
+  ProviderName,
+  ProviderTier,
+  SavedSession,
+} from "../state/types.js";
 
 /**
  * What the sidecar's own runtime offers a provider — whichever one it is.
@@ -45,10 +49,28 @@ export interface ProviderAvailability {
   code?: ProviderUnavailableCode;
 }
 
-export type ProviderAvailabilityMap = Record<
-  ProviderName,
-  ProviderAvailability
->;
+/**
+ * What an availability check needs to know of the install: where the project
+ * is, which is where an agent CLI installed as one of its dependencies lives.
+ */
+export interface AvailabilityContext {
+  hostProjectRoot: string;
+}
+
+/**
+ * A provider as the dashboards list it: its availability and what to show or
+ * say about it, sent to them as it is.
+ */
+export interface ProviderStatus extends ProviderAvailability {
+  label: string;
+  tier: ProviderTier;
+  /** What the owner runs in a terminal to sign in. Providers of the ACP tier only. */
+  signInCommand?: string;
+  /** What the owner installs when the CLI is missing. Providers of the ACP tier only. */
+  npmPackage?: string;
+}
+
+export type ProviderStatusMap = Record<ProviderName, ProviderStatus>;
 
 export const AVAILABLE: ProviderAvailability = { available: true };
 
@@ -73,7 +95,7 @@ export interface ProviderModule {
     runtime: ProviderRuntime,
   ): AgentProvider;
   /** Whether this install can actually drive the backend, and why not. */
-  checkAvailability(): ProviderAvailability;
+  checkAvailability(context: AvailabilityContext): ProviderAvailability;
   /**
    * Clears what a previous sidecar left running, before anything new starts.
    * Omitted by a backend that leaves nothing behind. `resumable` holds the ids

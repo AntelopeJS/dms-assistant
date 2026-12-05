@@ -1,3 +1,6 @@
+import type { NativeProviderName, ProviderName } from "../state/types.js";
+import { ACP_AGENTS, isAcpAgentName } from "./acp-agents.js";
+
 /**
  * Reasons a provider is offered greyed out rather than selectable. Short enough
  * to sit under a select in both frontends, specific enough to act on.
@@ -19,14 +22,35 @@ export const PROVIDER_UNAVAILABLE_REASONS = {
 } as const;
 
 /** The unavailability reasons a dashboard words itself, in its own language. */
-export const PROVIDER_UNAVAILABLE_CODES = ["codex_not_signed_in"] as const;
+export const PROVIDER_UNAVAILABLE_CODES = [
+  "codex_not_signed_in",
+  "acp_not_signed_in",
+  "acp_cli_missing",
+] as const;
 export type ProviderUnavailableCode =
   (typeof PROVIDER_UNAVAILABLE_CODES)[number];
 
-export const PROVIDER_LABELS = {
+/** The reasons an ACP agent is greyed out, worded from its table entry. */
+export const ACP_UNAVAILABLE_REASONS = {
+  CLI_MISSING: "Install %package% to enable %label%.",
+  NOT_SIGNED_IN:
+    "Run `%command%` in a terminal to sign in to %label%, then check again.",
+} as const;
+export const ACP_PACKAGE_TOKEN = "%package%";
+export const ACP_COMMAND_TOKEN = "%command%";
+export const ACP_LABEL_TOKEN = "%label%";
+
+export const NATIVE_PROVIDER_LABELS = {
   claude: "Anthropic (Claude)",
   codex: "OpenAI (Codex)",
-} as const;
+} as const satisfies Record<NativeProviderName, string>;
+
+/** The name a provider is shown under, as the person picks it in the settings. */
+export function providerLabel(name: ProviderName): string {
+  return isAcpAgentName(name)
+    ? ACP_AGENTS[name].label
+    : NATIVE_PROVIDER_LABELS[name];
+}
 
 /**
  * Raised when a turn asks for a provider this install cannot drive. The chosen

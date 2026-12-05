@@ -28,9 +28,9 @@ import {
 } from "../providers/codex/chatgpt/login.js";
 import type { CodexModelOption } from "../providers/codex/model-catalog.js";
 import { readCodexModels } from "../providers/codex/module.js";
-import { getProviderAvailability } from "../providers/registry.js";
+import { getProviderStatuses } from "../providers/registry.js";
 import type {
-  ProviderAvailabilityMap,
+  ProviderStatusMap,
   ProviderCatalogHost,
 } from "../providers/types.js";
 import { isClientAuthorized } from "./client-auth.js";
@@ -60,7 +60,7 @@ export interface SidecarBridge {
  */
 interface SettingsPayload extends AppSettings {
   builderAvailable: boolean;
-  providers: ProviderAvailabilityMap;
+  providers: ProviderStatusMap;
   /** The models Codex offers, which `codexModel` picks from. */
   codexModels: CodexModelOption[];
   defaults: AppSettings;
@@ -69,6 +69,8 @@ interface SettingsPayload extends AppSettings {
 interface CreateHttpServerOptions {
   clientToken: string;
   port: number;
+  /** The project's root, where an agent's CLI is looked for and its sessions start. */
+  hostProjectRoot: string;
   buildId?: string;
   onHealthCheck?: () => void;
   conversationStore?: ConversationStore;
@@ -115,7 +117,9 @@ async function buildSettingsPayload(
   return {
     ...settings,
     builderAvailable: getBuilderAvailable(),
-    providers: getProviderAvailability(),
+    providers: getProviderStatuses({
+      hostProjectRoot: deps.hostProjectRoot,
+    }),
     codexModels: await deps.readCodexModels(),
     defaults: DEFAULT_SETTINGS,
   };
@@ -222,6 +226,7 @@ function buildDeps(ctx: RouteContext): ApiDeps | null {
     readCodexModels: () => readCodexModelsFor(ctx),
     services: () => ctx.bridge?.services,
     port: ctx.listeningPort,
+    hostProjectRoot: ctx.hostProjectRoot,
   };
 }
 

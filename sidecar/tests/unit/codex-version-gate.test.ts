@@ -12,7 +12,7 @@ import {
   PROVIDER_PINNED_VERSION_TOKEN,
   PROVIDER_UNAVAILABLE_REASONS,
 } from "../../src/constants/providers.js";
-import { getProviderAvailability } from "../../src/providers/registry.js";
+import { getProviderStatuses } from "../../src/providers/registry.js";
 import {
   isCodexInstallationUsable,
   readCodexBinaryVersion,
@@ -27,6 +27,8 @@ function installation() {
   if (resolved === undefined) throw new Error("mock codex did not resolve");
   return resolved;
 }
+
+const HOST = { hostProjectRoot: process.cwd() };
 
 describe("codex binary version gate", () => {
   afterEach(() => {
@@ -66,7 +68,7 @@ describe("codex binary version gate", () => {
   it("names both versions in the reason the provider is unavailable", () => {
     CODEX_FIXTURE.use("plain");
     process.env[MOCK_CODEX_VERSION_ENV] = DRIFTED_VERSION;
-    const verdict = getProviderAvailability().codex;
+    const verdict = getProviderStatuses(HOST).codex;
     expect(verdict.available).toBe(false);
     expect(verdict.reason).toContain(DRIFTED_VERSION);
     expect(verdict.reason).toContain(MOCK_CODEX_VERSION);
@@ -85,10 +87,12 @@ describe("codex binary version gate", () => {
     CODEX_FIXTURE.use("plain");
     await writeAuthRecord({ hostId: signedInRecord().hostId });
     try {
-      expect(getProviderAvailability().codex).toEqual({
+      expect(getProviderStatuses(HOST).codex).toEqual({
         available: false,
         reason: PROVIDER_UNAVAILABLE_REASONS.CODEX_NOT_SIGNED_IN,
         code: "codex_not_signed_in",
+        label: "OpenAI (Codex)",
+        tier: "native",
       });
     } finally {
       await signInForTests();

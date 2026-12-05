@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import type {
-  CodexNotification,
-  CodexServerRequest,
-} from "../../src/providers/codex/client.js";
+  JsonRpcNotification,
+  JsonRpcServerRequest,
+} from "../../src/providers/json-rpc.js";
 
 const DUMPS = resolve(__dirname, "../fixtures/codex-dumps");
 
@@ -22,11 +22,11 @@ const DumpFrame = z.object({
  * both an id and a method is an approval request, which the permission layer
  * owns, so it never reaches the adapter.
  */
-export function readNotifications(name: string): CodexNotification[] {
+export function readNotifications(name: string): JsonRpcNotification[] {
   return readFileSync(resolve(DUMPS, name), "utf8")
     .split("\n")
     .filter((line) => line.trim() !== "")
-    .flatMap((line): CodexNotification[] => {
+    .flatMap((line): JsonRpcNotification[] => {
       const { dir, msg } = DumpFrame.parse(JSON.parse(line));
       if (dir !== "in" || msg.method === undefined || msg.id !== undefined) {
         return [];
@@ -39,7 +39,7 @@ export function readNotifications(name: string): CodexNotification[] {
 export function readServerRequest(
   name: string,
   method: string,
-): CodexServerRequest {
+): JsonRpcServerRequest {
   for (const line of readFileSync(resolve(DUMPS, name), "utf8").split("\n")) {
     if (line.trim() === "") continue;
     const { dir, msg } = DumpFrame.parse(JSON.parse(line));

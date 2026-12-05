@@ -55,6 +55,7 @@ async function startSettingsServer(
   directory: string,
 ): Promise<{ port: number; stop: () => Promise<void> }> {
   const started = await createHttpServer({
+    hostProjectRoot: process.cwd(),
     clientToken: CLIENT_TOKEN,
     port: 0,
     conversationStore: createConversationStore({

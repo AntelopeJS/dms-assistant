@@ -2,13 +2,10 @@ import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
-  CODEX_REQUEST_TIMEOUT_MESSAGE,
-  CODEX_TRANSPORT_CLOSED_MESSAGE,
-} from "../../src/constants/codex.js";
-import {
-  type CodexClient,
-  createCodexClient,
-} from "../../src/providers/codex/client.js";
+  createJsonRpcClient,
+  JsonRpcError,
+  type JsonRpcClient,
+} from "../../src/providers/json-rpc.js";
 
 const FrameSchema = z.looseObject({
   id: z.number().optional(),
@@ -17,11 +14,13 @@ const FrameSchema = z.looseObject({
 type Frame = z.infer<typeof FrameSchema>;
 
 const ABORT_REASON = "gone";
+const TRANSPORT_CLOSED_MESSAGE = "peer closed its output stream";
+const REQUEST_TIMEOUT_MESSAGE = "peer did not answer";
 const SHORT_TIMEOUT_MS = 20;
 const SETTLE_BUDGET_MS = 500;
 
 interface Harness {
-  client: CodexClient;
+  client: JsonRpcClient;
   stdout: PassThrough;
   /** Frames the client wrote, as parsed objects. */
   sent: () => Frame[];
@@ -40,11 +39,19 @@ function harness(): Harness {
     }
   });
   const aborts: string[] = [];
-  const client = createCodexClient(stdin, stdout, {
-    onNotification: () => {},
-    onServerRequest: async () => ({}),
-    onAbort: (reason) => aborts.push(reason.message),
-  });
+  const client = createJsonRpcClient(
+    stdin,
+    stdout,
+    {
+      onNotification: () => {},
+      onServerRequest: async () => ({}),
+      onAbort: (reason) => aborts.push(reason.message),
+    },
+    {
+      transportClosed: TRANSPORT_CLOSED_MESSAGE,
+      requestTimeout: REQUEST_TIMEOUT_MESSAGE,
+    },
+  );
   return { client, stdout, sent: () => written, aborts: () => aborts };
 }
 
@@ -61,14 +68,12 @@ function settles<T>(promise: Promise<T>): Promise<string> {
   ]);
 }
 
-describe("codex client end-of-life", () => {
+describe("json-rpc client end-of-life", () => {
   it("fails an in-flight request when the transport closes", async () => {
     const { client, stdout } = harness();
     const inFlight = client.request("initialize", {});
     stdout.end();
-    await expect(settles(inFlight)).resolves.toBe(
-      CODEX_TRANSPORT_CLOSED_MESSAGE,
-    );
+    await expect(settles(inFlight)).resolves.toBe(TRANSPORT_CLOSED_MESSAGE);
   });
 
   it("fails every request made after an abort, without writing it out", async () => {
@@ -97,7 +102,7 @@ describe("codex client end-of-life", () => {
   });
 });
 
-describe("codex client request timeout", () => {
+describe("json-rpc client request timeout", () => {
   it("fails a bounded request the server never answers", async () => {
     const { client } = harness();
     const inFlight = client.request(
@@ -107,9 +112,7 @@ describe("codex client request timeout", () => {
         timeoutMs: SHORT_TIMEOUT_MS,
       },
     );
-    await expect(settles(inFlight)).resolves.toBe(
-      CODEX_REQUEST_TIMEOUT_MESSAGE,
-    );
+    await expect(settles(inFlight)).resolves.toBe(REQUEST_TIMEOUT_MESSAGE);
   });
 
   it("leaves an unbounded request pending, so a long turn is never cut here", async () => {
@@ -133,7 +136,7 @@ describe("codex client request timeout", () => {
   });
 });
 
-describe("codex client decoded requests", () => {
+describe("json-rpc client decoded requests", () => {
   const startSchema = z.object({ thread: z.object({ id: z.string() }) });
 
   it("resolves with the decoded reply", async () => {
@@ -150,5 +153,21 @@ describe("codex client decoded requests", () => {
     const inFlight = client.requestDecoded(startSchema, "thread/start", {});
     stdout.write(`${JSON.stringify({ id: 1, result: { thread: {} } })}\n`);
     await expect(inFlight).rejects.toBeInstanceOf(z.ZodError);
+  });
+});
+
+describe("json-rpc client error replies", () => {
+  it("rejects with the peer's error code, so a caller can tell one failure from another (fails a client that keeps only the message, which the sign-in error of an ACP agent cannot be told apart by)", async () => {
+    const { client, stdout } = harness();
+    const inFlight = client.request("session/new", {});
+    stdout.write(
+      `${JSON.stringify({ id: 1, error: { code: -32000, message: "Authentication required" } })}\n`,
+    );
+    const failure = await inFlight.catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(JsonRpcError);
+    expect(failure).toMatchObject({
+      code: -32000,
+      message: "Authentication required",
+    });
   });
 });

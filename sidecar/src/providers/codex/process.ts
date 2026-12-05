@@ -18,6 +18,7 @@ import {
   CODEX_PID_TOKEN,
   CODEX_PROC_CMDLINE,
   CODEX_SPAWN_FAILED_MESSAGE,
+  CODEX_JSON_RPC_MESSAGES,
   CODEX_STDERR_TAIL_BYTES,
   CODEX_STRICT_CONFIG_FLAG,
   CODEX_SURVIVED_STOP_MESSAGE,
@@ -26,8 +27,8 @@ import {
 import { PLATFORM_LINUX } from "../../constants/native-binary.js";
 import { agentEnvironment } from "../../agent/project-secrets.js";
 import { codexHomeFor, prepareHome, removeHome, trackRelease } from "./home.js";
-import type { CodexClient, CodexClientHandlers } from "./client.js";
-import { createCodexClient } from "./client.js";
+import type { JsonRpcClient, JsonRpcHandlers } from "../json-rpc.js";
+import { createJsonRpcClient } from "../json-rpc.js";
 import {
   CHATGPT_TOKEN_SECRET_ENV,
   CHATGPT_TOKEN_URL_ENV,
@@ -61,13 +62,13 @@ export interface CodexProcessOptions {
   accessTokenUrl: string;
   /** Left out, the app-server runs on the ChatGPT plan. */
   modelProviderBaseUrl?: LoopbackModelProviderBaseUrl;
-  handlers: CodexClientHandlers;
+  handlers: JsonRpcHandlers;
   /** How long each stop step waits for the app-server to exit. */
   stopGraces?: StopGraces;
 }
 
 export interface CodexProcess {
-  client: CodexClient;
+  client: JsonRpcClient;
   codexHome: string;
   pid: number | undefined;
   /**
@@ -387,7 +388,7 @@ function describeExit(code: number | null, signal: string | null): string {
 
 interface Watchdog {
   /** Runs on the child's death, unless the session already disposed of it. */
-  arm: (client: CodexClient) => void;
+  arm: (client: JsonRpcClient) => void;
   markDisposed: () => void;
 }
 
@@ -400,7 +401,7 @@ interface Watchdog {
 function watchChild(child: ChildProcess, stderr: StderrTail): Watchdog {
   let pendingReason: Error | null = null;
   let disposed = false;
-  let target: CodexClient | null = null;
+  let target: JsonRpcClient | null = null;
 
   function fail(message: string): void {
     if (disposed) return;
@@ -455,7 +456,7 @@ async function retireChild(
 interface ProcessTeardown {
   stateDir: string;
   codexHome: string;
-  client: CodexClient;
+  client: JsonRpcClient;
   watchdog: Watchdog;
   child: ChildProcess;
   graces: StopGraces | undefined;
@@ -523,7 +524,12 @@ export async function spawnCodexProcess(
   if (child.stdin === null || child.stdout === null) {
     throw new Error(`${CODEX_LOG_PREFIX} failed to open app-server pipes`);
   }
-  const client = createCodexClient(child.stdin, child.stdout, options.handlers);
+  const client = createJsonRpcClient(
+    child.stdin,
+    child.stdout,
+    options.handlers,
+    CODEX_JSON_RPC_MESSAGES,
+  );
   watchdog.arm(client);
   const spawned = buildCodexProcess({
     stateDir: options.stateDir,

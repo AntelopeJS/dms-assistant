@@ -1,14 +1,24 @@
 import type { Readable, Writable } from "node:stream";
 import { z } from "zod";
 import {
-  CODEX_REQUEST_TIMEOUT_MESSAGE,
-  CODEX_TRANSPORT_CLOSED_MESSAGE,
-  JSONRPC_LINE_SEPARATOR,
-  JSONRPC_VERSION,
-} from "../../constants/codex.js";
-import type { JsonValue } from "./protocol/serde_json.generated.js";
+  JSON_RPC_INTERNAL_ERROR_CODE,
+  JSON_RPC_LINE_SEPARATOR,
+  JSON_RPC_VERSION,
+} from "../constants/json-rpc.js";
+import type { JsonValue } from "../protocol/json.js";
 
-interface JsonRpcError {
+/** The error a JSON-RPC peer answered a request with, its `code` kept for the caller to read. */
+export class JsonRpcError extends Error {
+  readonly code: number;
+
+  constructor(message: string, code: number) {
+    super(message);
+    this.name = "JsonRpcError";
+    this.code = code;
+  }
+}
+
+interface JsonRpcErrorBody {
   code: number;
   message: string;
 }
@@ -33,33 +43,41 @@ interface JsonRpcPayload {
   method?: string;
   params?: JsonValue;
   result?: JsonValue;
-  error?: JsonRpcError;
+  error?: JsonRpcErrorBody;
 }
 
-export interface CodexNotification {
+export interface JsonRpcNotification {
   method: string;
   params: unknown;
 }
 
-export interface CodexServerRequest {
+export interface JsonRpcServerRequest {
   id: number | string;
   method: string;
   params: unknown;
 }
 
-export interface CodexClientHandlers {
-  onNotification: (notification: CodexNotification) => void;
+export interface JsonRpcHandlers {
+  onNotification: (notification: JsonRpcNotification) => void;
   /** Resolved value is sent back as the JSON-RPC result. */
-  onServerRequest: (request: CodexServerRequest) => Promise<JsonValue>;
+  onServerRequest: (request: JsonRpcServerRequest) => Promise<JsonValue>;
   /**
    * Called once, with the reason, when the client aborts. A turn in flight only
-   * hears from the app-server through notifications, so the child's death has
-   * to reach it from here, or it waits for a notification that never comes.
+   * hears from the peer through notifications, so the child's death has to
+   * reach it from here, or it waits for a notification that never comes.
    */
   onAbort?: (reason: Error) => void;
 }
 
-export interface CodexRequestOptions {
+/** What the client says when its peer goes quiet or away, in the peer's own words. */
+export interface JsonRpcMessages {
+  /** The peer's output stream closed. */
+  transportClosed: string;
+  /** A bounded request got no answer in time. */
+  requestTimeout: string;
+}
+
+export interface JsonRpcRequestOptions {
   /**
    * Fails the request after this long with no answer. Reserved for the calls
    * that run outside a session's idle timer; a turn is never bounded here.
@@ -67,17 +85,17 @@ export interface CodexRequestOptions {
   timeoutMs?: number;
 }
 
-export interface CodexClient {
+export interface JsonRpcClient {
   request(
     method: string,
     params?: JsonValue,
-    options?: CodexRequestOptions,
+    options?: JsonRpcRequestOptions,
   ): Promise<void>;
   requestDecoded<S extends z.ZodType>(
     schema: S,
     method: string,
     params?: JsonValue,
-    options?: CodexRequestOptions,
+    options?: JsonRpcRequestOptions,
   ): Promise<z.output<S>>;
   notify(method: string, params?: JsonValue): void;
   /**
@@ -113,12 +131,17 @@ function settleFrame<S extends z.ZodType>(
   reject: (reason: Error) => void,
 ): void {
   if (frame.error !== undefined) {
-    reject(new Error(frame.error.message));
+    reject(new JsonRpcError(frame.error.message, frame.error.code));
     return;
   }
   const decoded = schema.safeParse(frame.result);
   if (decoded.success) resolve(decoded.data);
   else reject(decoded.error);
+}
+
+/** The reply to a server request whose handler failed. */
+function failureReply(id: number | string, message: string): JsonRpcPayload {
+  return { id, error: { code: JSON_RPC_INTERNAL_ERROR_CODE, message } };
 }
 
 function parseFrame(line: string): JsonRpcFrame | null {
@@ -130,16 +153,52 @@ function parseFrame(line: string): JsonRpcFrame | null {
 }
 
 /**
+ * Registers the request under its id, settled by its reply, failed by an abort
+ * or, when bounded, by its timeout.
+ */
+function trackRequest<S extends z.ZodType>(
+  pending: Map<number, PendingRequest>,
+  id: number,
+  schema: S,
+  options: JsonRpcRequestOptions | undefined,
+  messages: JsonRpcMessages,
+): Promise<z.output<S>> {
+  return new Promise<z.output<S>>((resolve, reject) => {
+    const timer =
+      options?.timeoutMs === undefined
+        ? null
+        : setTimeout(() => {
+            pending.delete(id);
+            reject(new Error(messages.requestTimeout));
+          }, options.timeoutMs);
+    const clear = (): void => {
+      if (timer !== null) clearTimeout(timer);
+    };
+    pending.set(id, {
+      reject: (reason) => {
+        clear();
+        reject(reason);
+      },
+      settle: (frame) => {
+        clear();
+        settleFrame(schema, frame, resolve, reject);
+      },
+    });
+  });
+}
+
+/**
  * A JSON-RPC client over the child's stdin and stdout. The stdout `close` event
  * is the only end-of-life the transport itself reports: the process watchdog
  * aborts with a better reason when it gets there first, and this one covers a
  * stream that closes while the child lingers.
  */
-export function createCodexClient(
+export function createJsonRpcClient(
   stdin: Writable,
   stdout: Readable,
-  handlers: CodexClientHandlers,
-): CodexClient {
+  handlers: JsonRpcHandlers,
+  messages: JsonRpcMessages,
+): JsonRpcClient {
   const pending = new Map<number, PendingRequest>();
   let nextId = 1;
   let buffer = "";
@@ -148,7 +207,7 @@ export function createCodexClient(
   function write(payload: JsonRpcPayload): void {
     if (aborted !== null) return;
     stdin.write(
-      `${JSON.stringify({ jsonrpc: JSONRPC_VERSION, ...payload })}${JSONRPC_LINE_SEPARATOR}`,
+      `${JSON.stringify({ jsonrpc: JSON_RPC_VERSION, ...payload })}${JSON_RPC_LINE_SEPARATOR}`,
     );
   }
 
@@ -178,10 +237,14 @@ export function createCodexClient(
         params: frame.params,
       })
       .then((result) => write({ id, result }))
-      .catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error);
-        write({ id, error: { code: -32603, message } });
-      });
+      .catch((error: unknown) =>
+        write(
+          failureReply(
+            id,
+            error instanceof Error ? error.message : String(error),
+          ),
+        ),
+      );
   }
 
   function dispatch(frame: JsonRpcFrame): void {
@@ -199,7 +262,7 @@ export function createCodexClient(
 
   function consume(chunk: string): void {
     buffer += chunk;
-    const lines = buffer.split(JSONRPC_LINE_SEPARATOR);
+    const lines = buffer.split(JSON_RPC_LINE_SEPARATOR);
     buffer = lines.pop() ?? "";
     for (const line of lines) {
       if (line.trim() === "") continue;
@@ -208,40 +271,11 @@ export function createCodexClient(
     }
   }
 
-  function trackRequest<S extends z.ZodType>(
-    id: number,
-    options: CodexRequestOptions | undefined,
-    schema: S,
-  ): Promise<z.output<S>> {
-    return new Promise<z.output<S>>((resolve, reject) => {
-      const timer =
-        options?.timeoutMs === undefined
-          ? null
-          : setTimeout(() => {
-              pending.delete(id);
-              reject(new Error(CODEX_REQUEST_TIMEOUT_MESSAGE));
-            }, options.timeoutMs);
-      const clear = (): void => {
-        if (timer !== null) clearTimeout(timer);
-      };
-      pending.set(id, {
-        reject: (reason) => {
-          clear();
-          reject(reason);
-        },
-        settle: (frame) => {
-          clear();
-          settleFrame(schema, frame, resolve, reject);
-        },
-      });
-    });
-  }
-
   stdout.setEncoding("utf8");
   stdout.on("data", (chunk: string) => consume(chunk));
-  stdout.on("close", () => abort(new Error(CODEX_TRANSPORT_CLOSED_MESSAGE)));
+  stdout.on("close", () => abort(new Error(messages.transportClosed)));
 
-  const requestDecoded: CodexClient["requestDecoded"] = (
+  const requestDecoded: JsonRpcClient["requestDecoded"] = (
     schema,
     method,
     params,
@@ -249,7 +283,7 @@ export function createCodexClient(
   ) => {
     if (aborted !== null) return Promise.reject(aborted);
     const id = nextId++;
-    const settled = trackRequest(id, options, schema);
+    const settled = trackRequest(pending, id, schema, options, messages);
     write({ id, method, params: params ?? {} });
     return settled;
   };

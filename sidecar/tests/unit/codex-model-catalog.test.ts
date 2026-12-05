@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import type { CodexClient } from "../../src/providers/codex/client.js";
+import type { JsonRpcClient } from "../../src/providers/json-rpc.js";
 import {
   type CodexModelOption,
   listCodexModels,
@@ -34,7 +34,7 @@ const CursorParams = z.object({ cursor: z.string().nullable() });
 /** A client answering `model/list` with the given pages, in order, and recording each request's cursor. */
 function clientOf(pages: readonly JsonValue[]) {
   const cursors: (string | null)[] = [];
-  const requestDecoded: CodexClient["requestDecoded"] = vi.fn(
+  const requestDecoded: JsonRpcClient["requestDecoded"] = vi.fn(
     (schema, method, params) => {
       expect(method).toBe("model/list");
       cursors.push(CursorParams.parse(params).cursor);

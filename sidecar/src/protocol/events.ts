@@ -14,7 +14,6 @@ import { DEFAULT_SETTINGS } from "../constants/settings.js";
 import {
   CHAT_MODES,
   CHECKPOINT_RETENTION_DAYS,
-  CODEX_CHAT_MODES,
   GENERATION_MODES,
   REQUEST_TIMEOUT_MINUTES,
   THINKING_LEVELS,
@@ -298,7 +297,7 @@ export const AppSettingsSchema = z.object({
   provider: z.enum(PROVIDER_NAMES),
   defaultModes: z.object({
     claude: z.enum(CHAT_MODES),
-    codex: z.enum(CODEX_CHAT_MODES),
+    codex: z.enum(CHAT_MODES),
   }),
   thinking: z.enum(THINKING_LEVELS),
   claudeModel: z.string().default(DEFAULT_SETTINGS.claudeModel),

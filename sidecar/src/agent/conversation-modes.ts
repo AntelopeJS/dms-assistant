@@ -6,7 +6,6 @@ import {
   type AppSettings,
   type ChatMode,
   type GenerationMode,
-  modeForProvider,
   type TurnSettings,
 } from "../state/settings-types.js";
 import {
@@ -71,12 +70,7 @@ function readState(
   state: ModesState,
   conversationId: string,
 ): ConversationModeState {
-  const chosen = readChosen(state, conversationId);
-  const { provider } = state.settingsStore.get();
-  return {
-    mode: modeForProvider(provider, chosen.mode),
-    generationMode: chosen.generationMode,
-  };
+  return readChosen(state, conversationId);
 }
 
 function storeModes(

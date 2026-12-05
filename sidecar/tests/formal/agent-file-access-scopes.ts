@@ -1,10 +1,7 @@
 import { mkdir, mkdtemp, realpath, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type {
-  ChatMode,
-  GenerationMode,
-} from "../../src/state/settings-types.js";
+import type { GenerationMode } from "../../src/state/settings-types.js";
 
 /** What the person and the agent see of one call: the strongest step that stopped it, or none. */
 export type Verdict =
@@ -13,15 +10,6 @@ export type Verdict =
   | "filtered"
   | "cli-refuses"
   | "silent";
-
-export const CLAUDE_MODES: readonly ChatMode[] = [
-  "normal",
-  "auto",
-  "acceptEdits",
-  "plan",
-];
-
-export const CODEX_MODES: readonly ChatMode[] = CLAUDE_MODES;
 
 export const GENERATIONS: readonly GenerationMode[] = ["safe", "vibe"];
 

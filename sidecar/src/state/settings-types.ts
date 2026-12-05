@@ -1,12 +1,13 @@
 import type { ProviderName } from "./types.js";
 
 /**
- * The approval modes a conversation can be in, each the provider's own mode:
+ * The approval modes a conversation can be in, on every provider:
  * - `normal` (Ask first): every command and every call that changes something
  *   asks.
- * - `auto` (Auto review): the provider's own safety check approves routine
+ * - `auto` (Auto review): Claude Code's own safety check approves routine
  *   calls and blocks risky ones; every shell command and the always-ask set
- *   still ask.
+ *   still ask. Codex has no such check, so there Auto applies file edits as
+ *   `acceptEdits` does.
  * - `acceptEdits`: file edits run unasked; every command and the always-ask
  *   set still ask.
  * - `plan`: the agent proposes a plan and changes nothing.
@@ -14,41 +15,8 @@ import type { ProviderName } from "./types.js";
 export const CHAT_MODES = ["normal", "auto", "acceptEdits", "plan"] as const;
 export type ChatMode = (typeof CHAT_MODES)[number];
 
-export const CODEX_CHAT_MODES = [
-  "normal",
-  "acceptEdits",
-  "plan",
-] as const satisfies readonly ChatMode[];
-export type CodexChatMode = (typeof CODEX_CHAT_MODES)[number];
-
-const PROVIDER_CHAT_MODES = {
-  claude: CHAT_MODES,
-  codex: CODEX_CHAT_MODES,
-} as const satisfies Record<ProviderName, readonly ChatMode[]>;
-
-/**
- * The mode a provider runs `mode` in: the mode itself when the provider has
- * it, Ask first otherwise.
- */
-export function modeForProvider(
-  provider: ProviderName,
-  mode: ChatMode,
-): ChatMode {
-  return providerChatModes(provider).includes(mode) ? mode : "normal";
-}
-
-function providerChatModes(provider: ProviderName): readonly ChatMode[] {
-  switch (provider) {
-    case "claude":
-      return PROVIDER_CHAT_MODES.claude;
-    case "codex":
-      return PROVIDER_CHAT_MODES.codex;
-  }
-}
-
-export type DefaultModes = {
-  [P in ProviderName]: (typeof PROVIDER_CHAT_MODES)[P][number];
-};
+/** The mode a new conversation starts in, per provider. */
+export type DefaultModes = Record<ProviderName, ChatMode>;
 
 export const THINKING_LEVELS = ["off", "low", "medium", "high"] as const;
 export type ThinkingLevel = (typeof THINKING_LEVELS)[number];

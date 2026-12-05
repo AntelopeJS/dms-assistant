@@ -38,7 +38,7 @@ describe("v2 settings", () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, {
       requestTimeoutMinutes: 15,
       checkpointRetentionDays: 12,
-      defaultModes: { codex: "auto" },
+      defaultModes: { codex: "full-auto" },
     });
     expect(merged).toMatchObject({
       requestTimeoutMinutes: 15,
@@ -67,9 +67,15 @@ describe("default mode per provider", () => {
     });
   });
 
-  it("refuses Auto review on Codex in the file and keeps Claude Code's default", () => {
+  it("reads Auto review as Codex's default from the file (fails a reader that still refuses it on Codex)", () => {
     expect(
       storedModes({ defaultModes: { claude: "plan", codex: "auto" } }),
+    ).toEqual({ claude: "plan", codex: "auto" });
+  });
+
+  it("ignores a mode no provider has in the file and keeps the other provider's default", () => {
+    expect(
+      storedModes({ defaultModes: { claude: "plan", codex: "full-auto" } }),
     ).toEqual({ claude: "plan", codex: "normal" });
   });
 
@@ -86,10 +92,11 @@ describe("default mode per provider", () => {
     ).toEqual({ claude: "auto", codex: "acceptEdits" });
   });
 
-  it("refuses Auto review on Codex from the chat, and takes it on Claude Code", () => {
+  it("takes Auto review as a default on both providers from the chat, and refuses a mode no provider has (fails a schema that keeps the Codex list short)", () => {
     const parse = (defaultModes: ModesBody) =>
       SetSettingsMsg.safeParse({ type: "set_settings", defaultModes }).success;
-    expect(parse({ codex: "auto" })).toBe(false);
+    expect(parse({ codex: "auto" })).toBe(true);
     expect(parse({ claude: "auto" })).toBe(true);
+    expect(parse({ codex: "full-auto" })).toBe(false);
   });
 });

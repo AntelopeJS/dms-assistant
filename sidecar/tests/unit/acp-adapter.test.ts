@@ -67,7 +67,7 @@ function callUpdate(fields: Partial<ToolCallFields>): SessionUpdate {
 }
 
 describe("ACP adapter on the real OpenCode recording", () => {
-  it("turns the file-writing turn into this exact sequence of events", () => {
+  it("turns the file-writing turn into this exact sequence of events (fails an adapter that drops, reorders or doubles an event of the recording)", () => {
     expect(linesOf(runTurn(WRITE_TURN?.updates ?? []))).toEqual([
       "thinking x9",
       "activity tool command",
@@ -117,7 +117,7 @@ describe("ACP adapter on the real OpenCode recording", () => {
     ).toHaveLength(1);
   });
 
-  it("names a call to the DMS MCP server by its title and keeps the arguments the agent sent", () => {
+  it("names a call to the DMS MCP server by its title and keeps the arguments the agent sent (fails an adapter that reports the call as a tool named by its title)", () => {
     const uses = runTurn(MCP_TURN?.updates ?? []).flatMap((event) =>
       event.type === "tool_use" ? [event] : [],
     );
@@ -145,7 +145,7 @@ describe("ACP adapter on the real OpenCode recording", () => {
 });
 
 describe("ACP adapter call states", () => {
-  it("shows a call as it is composed and announces it when it starts running", () => {
+  it("shows a call as it is composed and announces it when it starts running (fails an adapter that announces a call while it is only pending)", () => {
     expect(
       linesOf(
         runTurn([
@@ -179,7 +179,7 @@ describe("ACP adapter call states", () => {
     ).toEqual(["tool_use c1 file_read", "tool_result c1 ok"]);
   });
 
-  it("ends a failed call as an error", () => {
+  it("ends a failed call as an error (fails an adapter that ends a failed call as a success)", () => {
     expect(
       linesOf(
         runTurn([
@@ -190,7 +190,7 @@ describe("ACP adapter call states", () => {
     ).toEqual(["tool_use c1 command", "tool_result c1 failed"]);
   });
 
-  it("ignores what an ended call is sent afterwards", () => {
+  it("ignores what an ended call is sent afterwards (fails an adapter that announces or ends a call twice)", () => {
     expect(
       linesOf(
         runTurn([
@@ -202,7 +202,7 @@ describe("ACP adapter call states", () => {
     ).toEqual(["tool_use c1 command", "tool_result c1 ok"]);
   });
 
-  it("opens a call from an update that comes before its announcement", () => {
+  it("opens a call from an update that comes before its announcement (fails an adapter that drops updates of a call it never saw announced)", () => {
     expect(
       linesOf(
         runTurn([
@@ -236,7 +236,7 @@ describe("ACP adapter call states", () => {
 });
 
 describe("ACP adapter calls named by a permission request", () => {
-  it("announces a call a permission request names, once, and not again when it starts", () => {
+  it("announces a call a permission request names, once, and not again when it starts (fails an adapter that asks about a call the chat has not shown, or shows it twice)", () => {
     const adapter = createAcpAdapter();
     const named = adapter.nameCall({
       toolCallId: "c1",
@@ -256,7 +256,7 @@ describe("ACP adapter calls named by a permission request", () => {
     expect(afterwards).toEqual([]);
   });
 
-  it("names a call it already announced without announcing it twice", () => {
+  it("names a call it already announced without announcing it twice (fails an adapter that announces again when a permission names the call)", () => {
     const adapter = createAcpAdapter();
     adapter.handleUpdate(
       call({ kind: "execute", status: "in_progress", title: "ls" }),
@@ -266,7 +266,7 @@ describe("ACP adapter calls named by a permission request", () => {
     expect(named.call.toolName).toBe("acp_command");
   });
 
-  it("asks for the project prompt again after a compaction, once", () => {
+  it("asks for the project prompt again after a compaction, once (fails an adapter that forgets a compaction, or reports it on every turn after)", () => {
     const adapter = createAcpAdapter();
     adapter.handleUpdate({ kind: "compaction", status: "in_progress" });
     expect(adapter.takeCompaction()).toBe(false);

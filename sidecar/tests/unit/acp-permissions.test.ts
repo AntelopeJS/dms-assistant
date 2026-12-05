@@ -53,7 +53,7 @@ describe("ACP permission answers per mode", () => {
   );
 
   it.each(["acceptEdits", "auto"] as const)(
-    "still asks in %s about an edit outside the project, and about one that makes git run code",
+    "still asks in %s about an edit outside the project, and about one that makes git run code (fails a handler that approves every edit in the project and out of it)",
     async (mode) => {
       for (const path of [
         OUTSIDE,
@@ -99,7 +99,7 @@ describe("ACP permission answers per mode", () => {
     },
   );
 
-  it("picks the reject option when the person refuses, and does not checkpoint", async () => {
+  it("picks the reject option when the person refuses, and does not checkpoint (fails a handler that allows a refused call, or checkpoints for it)", async () => {
     const { handler, order } = buildAcpHandler(
       acpSettings({ mode: "normal" }),
       DENIED,
@@ -109,7 +109,7 @@ describe("ACP permission answers per mode", () => {
     expect(order).toEqual(["prompt"]);
   });
 
-  it("runs a read without asking", async () => {
+  it("runs a read without asking (fails a handler that asks about every read)", async () => {
     const { handler, requestPermission, decisions } = buildAcpHandler(
       acpSettings({ mode: "normal" }),
     );
@@ -121,7 +121,7 @@ describe("ACP permission answers per mode", () => {
     expect(decisions).toMatchObject([{ allowedBy: "read_auto" }]);
   });
 
-  it("runs a tool of the DMS MCP without asking and asks about another server's tool", async () => {
+  it("runs a tool of the DMS MCP without asking and asks about another server's tool (fails a handler that trusts every MCP server, or none)", async () => {
     const dms = buildAcpHandler(acpSettings({ mode: "normal" }));
     await dms.handler.handle(
       request({ kind: "other", title: "dms_builder_catalog", rawInput: {} }),
@@ -134,7 +134,7 @@ describe("ACP permission answers per mode", () => {
     expect(other.requestPermission).toHaveBeenCalledTimes(1);
   });
 
-  it("asks about a fetch, which reaches the network", async () => {
+  it("asks about a fetch, which reaches the network (fails a handler that lets a fetch through in Accept edits)", async () => {
     const { handler, requestPermission } = buildAcpHandler(
       acpSettings({ mode: "acceptEdits" }),
     );
@@ -146,7 +146,7 @@ describe("ACP permission answers per mode", () => {
 });
 
 describe("ACP permission answers that fit no option", () => {
-  it("falls back to allowing for good only when the agent offers nothing narrower", async () => {
+  it("falls back to allowing for good only when the agent offers nothing narrower (fails a handler that prefers the wider grant, or finds no option)", async () => {
     const { handler } = buildAcpHandler(acpSettings({ mode: "normal" }));
     const answer = await handler.handle(
       request(commandCall("ls"), [
@@ -167,7 +167,7 @@ describe("ACP permission answers that fit no option", () => {
     expect(pickedOf(answer)).toBe("cancelled");
   });
 
-  it("is cancelled when a refusal has no reject-once option, not an always-reject the person never chose", async () => {
+  it("is cancelled when a refusal has no reject-once option, not an always-reject the person never chose (fails a handler that picks reject_always)", async () => {
     const { handler } = buildAcpHandler(
       acpSettings({ mode: "normal" }),
       DENIED,
@@ -181,7 +181,7 @@ describe("ACP permission answers that fit no option", () => {
     expect(pickedOf(answer)).toBe("cancelled");
   });
 
-  it("is cancelled when the request is not one it can read", async () => {
+  it("is cancelled when the request is not one it can read (fails a handler that allows a request it cannot read)", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const { handler } = buildAcpHandler(acpSettings({ mode: "normal" }));
     const answer = await handler.handle({
@@ -205,7 +205,7 @@ describe("ACP permission answers on interrupt", () => {
     expect(cancelConversation).toHaveBeenCalledOnce();
   });
 
-  it("answers what the agent asks after the interrupt as cancelled, until the next turn lifts it", async () => {
+  it("answers what the agent asks after the interrupt as cancelled, until the next turn lifts it (fails a handler that asks the person after Stop, or never lifts the refusal)", async () => {
     const { handler, requestPermission } = buildAcpHandler(
       acpSettings({ mode: "normal" }),
     );

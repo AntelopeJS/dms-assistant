@@ -30,7 +30,7 @@ function context(acceptsImages: boolean) {
 }
 
 describe("the prompt of an ACP turn", () => {
-  it("is the request alone, when there is nothing to say again and nothing attached", async () => {
+  it("is the request alone, when there is nothing to say again and nothing attached (fails a prompt that always carries a project prompt)", async () => {
     expect(
       await buildPromptBlocks(undefined, "Do it", [], context(true)),
     ).toEqual([{ type: "text", text: "Do it" }]);
@@ -45,7 +45,7 @@ describe("the prompt of an ACP turn", () => {
     ]);
   });
 
-  it("hands an image to an agent that takes images, as an image block", async () => {
+  it("hands an image to an agent that takes images, as an image block (fails a prompt that writes every image to disk)", async () => {
     const blocks = await buildPromptBlocks(
       undefined,
       "Look",

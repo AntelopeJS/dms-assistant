@@ -16,7 +16,7 @@ function itemOf(fields: Partial<ToolCallFields>): ToolItem {
 }
 
 describe("ACP call to tool item", () => {
-  it("reads a command from its input, and from the title when the agent sent no input", () => {
+  it("reads a command from its input, and from the title when the agent sent no input (fails a mapping that reports an empty command when the input is missing)", () => {
     expect(
       itemOf({
         kind: "execute",
@@ -47,7 +47,7 @@ describe("ACP call to tool item", () => {
     });
   });
 
-  it("reads an edit of a file as the replacement the diff says", () => {
+  it("reads an edit of a file as the replacement the diff says (fails a mapping that turns a replacement into a write of the new text)", () => {
     expect(
       itemOf({
         kind: "edit",
@@ -69,7 +69,7 @@ describe("ACP call to tool item", () => {
     });
   });
 
-  it("reads a write the agent describes only in its input, as OpenCode does", () => {
+  it("reads a write the agent describes only in its input, as OpenCode does (fails a mapping that reads only the diffs an agent reports)", () => {
     expect(
       itemOf({
         kind: "edit",
@@ -85,7 +85,7 @@ describe("ACP call to tool item", () => {
     });
   });
 
-  it("keeps the file a call names when the agent says nothing of what it writes, so a permission still sees the path", () => {
+  it("keeps the file a call names when the agent says nothing of what it writes, so a permission still sees the path (fails a mapping that drops a change with no content, which no permission could then see)", () => {
     expect(itemOf({ kind: "edit", locations: [{ path: "/p/x.ts" }] })).toEqual({
       type: "file_change",
       changes: [
@@ -97,7 +97,7 @@ describe("ACP call to tool item", () => {
     });
   });
 
-  it("reads a deletion as a deletion, not as a write of nothing", () => {
+  it("reads a deletion as a deletion, not as a write of nothing (fails a mapping that reads a deletion as a write)", () => {
     expect(
       itemOf({ kind: "delete", locations: [{ path: "/p/old.ts" }] }),
     ).toEqual({
@@ -111,7 +111,7 @@ describe("ACP call to tool item", () => {
     });
   });
 
-  it("reads a read, a search and a fetch", () => {
+  it("reads a read, a search and a fetch (fails a mapping that leaves them generic tools, which every mode would ask about)", () => {
     expect(itemOf({ kind: "read", locations: [{ path: "/p/a.ts" }] })).toEqual({
       type: "file_read",
       path: "/p/a.ts",
@@ -156,7 +156,7 @@ describe("ACP call to an MCP tool", () => {
     },
   );
 
-  it("keeps the title of a tool no first-party server serves, as a tool of its own", () => {
+  it("keeps the title of a tool no first-party server serves, as a tool of its own (fails a mapping that calls any underscore title an MCP tool of the DMS)", () => {
     expect(
       itemOf({
         kind: "other",
@@ -170,13 +170,13 @@ describe("ACP call to an MCP tool", () => {
     });
   });
 
-  it("does not read a tool that merely starts like a server's name as that server's", () => {
+  it("does not read a tool that merely starts like a server's name as that server's (fails a prefix match without the separator)", () => {
     expect(itemOf({ kind: "other", title: "dmsx_tool" })).toMatchObject({
       type: "tool",
     });
   });
 
-  it("names a call of a kind no item describes by its title, or by its kind when it has none", () => {
+  it("names a call of a kind no item describes by its title, or by its kind when it has none (fails a mapping that leaves such a call unnamed)", () => {
     expect(itemOf({ kind: "think", title: "Planning" })).toMatchObject({
       type: "tool",
       name: "Planning",

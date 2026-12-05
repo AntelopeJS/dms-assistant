@@ -37,7 +37,7 @@ describe.each(ACP_AGENT_NAMES)("effective modes on %s", (agent) => {
   });
 
   it.each(["normal", "auto", "acceptEdits"] as const)(
-    "leaves %s and Code as they are",
+    "leaves %s and Code as they are (fails a table that turns every mode of an ACP agent into Ask first)",
     (mode) => {
       expect(
         conversationSettings(settingsFor(agent), {
@@ -48,7 +48,7 @@ describe.each(ACP_AGENT_NAMES)("effective modes on %s", (agent) => {
     },
   );
 
-  it("starts a conversation in the one default mode every ACP agent shares", () => {
+  it("starts a conversation in the one default mode every ACP agent shares (fails a lookup that gives each agent a default of its own)", () => {
     const settings = {
       ...settingsFor(agent),
       defaultModes: { claude: "auto", codex: "plan", acp: "acceptEdits" },
@@ -58,13 +58,13 @@ describe.each(ACP_AGENT_NAMES)("effective modes on %s", (agent) => {
 });
 
 describe.each(NATIVE_PROVIDER_NAMES)("effective modes on %s", (provider) => {
-  it("keeps Plan and Safe: only the second tier loses them", () => {
+  it("keeps Plan and Safe: only the second tier loses them (fails a table that takes Plan from Claude or Safe from Codex)", () => {
     expect(
       conversationSettings(settingsFor(provider), PLAN_AND_SAFE),
     ).toMatchObject(PLAN_AND_SAFE);
   });
 
-  it("starts a conversation in its own default mode, not the ACP one", () => {
+  it("starts a conversation in its own default mode, not the ACP one (fails a lookup that gives a native provider the ACP default)", () => {
     expect(
       defaultModeOf({
         ...settingsFor(provider),
@@ -120,7 +120,7 @@ describe("the conversation's modes on the wire", () => {
     });
   });
 
-  it("gives the conversation its Plan and Safe back when the provider is native again, since the choice was kept", () => {
+  it("gives the conversation its Plan and Safe back when the provider is native again, since the choice was kept (fails a store that overwrites the choice with the effective value)", () => {
     const { modes, settings } = build("opencode");
     modes.update("c1", PLAN_AND_SAFE);
     settings.set({ ...settings.get(), provider: "claude" });
@@ -129,7 +129,7 @@ describe("the conversation's modes on the wire", () => {
 });
 
 describe("the default mode of the ACP agents", () => {
-  it("is Ask first on a fresh install", () => {
+  it("is Ask first on a fresh install (fails a default of Auto review for an agent that cannot be reviewed)", () => {
     expect(parseSettings("{}").defaultModes.acp).toBe("normal");
   });
 
@@ -148,7 +148,7 @@ describe("the default mode of the ACP agents", () => {
     ).toBe("normal");
   });
 
-  it("takes the other modes, and leaves the native providers' defaults alone", () => {
+  it("takes the other modes, and leaves the native providers' defaults alone (fails a merge that resets the native providers' defaults)", () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, {
       defaultModes: { acp: "auto" },
     });

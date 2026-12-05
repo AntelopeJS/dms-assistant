@@ -104,7 +104,7 @@ afterEach(async () => {
 });
 
 describe("the ACP statuses of the settings and the onboarding", () => {
-  it("lists every provider in the order the dashboards show them, each with its label and tier", async () => {
+  it("lists every provider in the order the dashboards show them, each with its label and tier (fails a settings route that lists only the native providers)", async () => {
     const settings = SettingsSchema.parse(
       await (await call(running, "GET", "/settings")).json(),
     );
@@ -125,7 +125,7 @@ describe("the ACP statuses of the settings and the onboarding", () => {
     });
   });
 
-  it("sends the onboarding the same statuses as the settings", async () => {
+  it("sends the onboarding the same statuses as the settings (fails an onboarding that computes its statuses apart)", async () => {
     acpMissing("gemini");
     const settings = SettingsSchema.parse(
       await (await call(running, "GET", "/settings")).json(),
@@ -139,7 +139,7 @@ describe("the ACP statuses of the settings and the onboarding", () => {
 });
 
 describe("the logins of the ACP agents", () => {
-  it("starts every agent unchecked, since only the agent can say it holds a sign-in", async () => {
+  it("starts every agent unchecked, since only the agent can say it holds a sign-in (fails an onboarding that reports an agent nobody started as signed in or out)", async () => {
     const { logins } = await onboarding(running);
     for (const agent of ACP_AGENT_NAMES) {
       expect(logins[agent]).toEqual({ status: "unchecked" });
@@ -147,7 +147,7 @@ describe("the logins of the ACP agents", () => {
   });
 
   it.each(ACP_AGENT_NAMES)(
-    "records %s as signed out once a check finds it so, then as signed in once it accepts, and leaves the others unchecked",
+    "records %s as signed out once a check finds it so, then as signed in once it accepts, and leaves the others unchecked (fails a check route that answers without recording, or records for every agent)",
     async (agent: AcpAgentName) => {
       acpSignedOut(agent);
       const afterOut = OnboardingSchema.parse(
@@ -173,7 +173,7 @@ describe("the logins of the ACP agents", () => {
     },
   );
 
-  it("refuses to check a provider that is not an ACP agent, and one it does not know", async () => {
+  it("refuses to check a provider that is not an ACP agent, and one it does not know (fails a route that starts a process for a name it was sent)", async () => {
     for (const provider of ["claude", "codex", "mistral"]) {
       expect((await check(running, provider)).status).toBe(400);
     }
@@ -182,7 +182,7 @@ describe("the logins of the ACP agents", () => {
     );
   });
 
-  it("refuses a caller without the client credential", async () => {
+  it("refuses a caller without the client credential (fails a route left open to any local program)", async () => {
     const response = await fetch(`${running.base}/onboarding/acp-check`, {
       method: "POST",
       body: JSON.stringify({ provider: "gemini" }),
@@ -192,7 +192,7 @@ describe("the logins of the ACP agents", () => {
 });
 
 describe("choosing an ACP agent", () => {
-  it("takes any listed agent as the provider, from the onboarding and from the settings", async () => {
+  it("takes any listed agent as the provider, from the onboarding and from the settings (fails a schema that knows only Claude and Codex)", async () => {
     expect(
       (
         await call(running, "POST", "/onboarding/provider", {

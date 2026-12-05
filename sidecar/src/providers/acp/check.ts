@@ -33,7 +33,7 @@ export async function checkAcpAgent(
   );
   if (launch === undefined) return;
   const { label } = ACP_AGENTS[agent];
-  const process = spawnAcpProcess({
+  const agentProcess = spawnAcpProcess({
     agent,
     launch,
     hostProjectRoot: context.hostProjectRoot,
@@ -44,15 +44,15 @@ export async function checkAcpAgent(
     },
   });
   try {
-    const capabilities = await initializeAgent(process.client, label);
-    const opened = await openAgentSession(process.client, capabilities, {
+    const capabilities = await initializeAgent(agentProcess.client, label);
+    const opened = await openAgentSession(agentProcess.client, capabilities, {
       label,
       cwd: context.hostProjectRoot,
       mcpServers: [],
     });
     recordAcpSignIn(agent, "signed-in");
     if (capabilities.close) {
-      await closeAgentSession(process.client, opened.sessionId);
+      await closeAgentSession(agentProcess.client, opened.sessionId);
     }
   } catch (error) {
     if (error instanceof Error && isAuthRequired(error)) {
@@ -64,6 +64,6 @@ export async function checkAcpAgent(
       `${ACP_LOG_PREFIX} ${label} ${ACP_CHECK_FAILED_MESSAGE} ${reason}`,
     );
   } finally {
-    await process.dispose();
+    await agentProcess.dispose();
   }
 }

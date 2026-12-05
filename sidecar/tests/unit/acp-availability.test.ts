@@ -41,7 +41,7 @@ describe.each(ACP_AGENT_NAMES)("availability of %s", (agent) => {
 
   beforeEach(() => useMockAcp());
 
-  it("is available when its CLI is installed and nobody has found it signed out", () => {
+  it("is available when its CLI is installed and nobody has found it signed out (fails a status that waits for a sign-in nobody has checked)", () => {
     expect(getProviderStatuses(HOST)[agent]).toEqual({
       available: true,
       label,
@@ -76,7 +76,7 @@ describe.each(ACP_AGENT_NAMES)("availability of %s", (agent) => {
     });
   });
 
-  it("flips from signed out to signed in on the next check once the agent accepts a session", async () => {
+  it("flips from signed out to signed in on the next check once the agent accepts a session (fails a check that keeps the agent signed out for good)", async () => {
     acpSignedOut(agent);
     await checkAcpAgent(agent, HOST);
     expect(getProviderStatuses(HOST)[agent].available).toBe(false);
@@ -86,13 +86,13 @@ describe.each(ACP_AGENT_NAMES)("availability of %s", (agent) => {
     expect(getProviderStatuses(HOST)[agent]).toMatchObject({ available: true });
   });
 
-  it("stays unchecked when the CLI is missing, since nothing was asked of it", async () => {
+  it("stays unchecked when the CLI is missing, since nothing was asked of it (fails a check that records a sign-in it never asked about)", async () => {
     acpMissing(agent);
     await checkAcpAgent(agent, HOST);
     expect(acpSignInOf(agent)).toBe("unchecked");
   });
 
-  it("leaves the other agents as they were", async () => {
+  it("leaves the other agents as they were (fails a check that records its answer for every agent)", async () => {
     acpSignedOut(agent);
     await checkAcpAgent(agent, HOST);
     const others = ACP_AGENT_NAMES.filter((other) => other !== agent);
@@ -103,7 +103,7 @@ describe.each(ACP_AGENT_NAMES)("availability of %s", (agent) => {
 });
 
 describe("the statuses of every provider", () => {
-  it("come in the order the dashboards list them, native providers first", () => {
+  it("come in the order the dashboards list them, native providers first (fails a status map built in table order, ahead of the native providers)", () => {
     useMockAcp();
     expect(Object.keys(getProviderStatuses(HOST))).toEqual([...PROVIDER_NAMES]);
     expect(getProviderStatuses(HOST).claude).toMatchObject({
@@ -151,13 +151,13 @@ describe.each(ACP_AGENT_NAMES)(
       ).toEqual({ command: projectBin, args: [...args] });
     });
 
-    it("falls back to the PATH", () => {
+    it("falls back to the PATH (fails a lookup that reads only the project)", () => {
       expect(
         resolveAcpLaunch(agent, lookup("linux", [onPath], ["/usr/local/bin"])),
       ).toEqual({ command: onPath, args: [...args] });
     });
 
-    it("finds nothing when the CLI is nowhere, rather than guessing a path", () => {
+    it("finds nothing when the CLI is nowhere, rather than guessing a path (fails a lookup that answers the bare command name)", () => {
       expect(
         resolveAcpLaunch(agent, lookup("linux", [], ["/usr/local/bin"])),
       ).toBeUndefined();
@@ -173,7 +173,7 @@ describe.each(ACP_AGENT_NAMES)(
       });
     });
 
-    it("starts a Windows executable directly", () => {
+    it("starts a Windows executable directly (fails a launch that wraps every Windows file in cmd.exe)", () => {
       const exe = path.join("C:\\tools", `${command}.exe`);
       const launch = resolveAcpLaunch(
         agent,

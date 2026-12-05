@@ -22,6 +22,7 @@ import {
 } from "../helpers/acp-fixtures.js";
 import {
   answerPermission,
+  callApi,
   createCollector,
   interruptTurn,
   openChat,
@@ -139,7 +140,7 @@ function promptTexts(trace: string): string[][] {
 
 describe.each(ACP_AGENT_NAMES)("an ACP session on %s", (agent) => {
   it(
-    "starts the DMS over stdio and the chat's tools over HTTP, in the project root",
+    "starts the DMS over stdio and the chat's tools over HTTP, in the project root (fails a provider that leaves the agent without the DMS or the chat's tools)",
     async () => {
       const session = await open(agent);
       await runTurn(session, agent, "First");
@@ -180,7 +181,7 @@ describe.each(ACP_AGENT_NAMES)("an ACP session on %s", (agent) => {
   );
 
   it(
-    "sends the project prompt again after the agent compacted the conversation, which is when it may have lost it",
+    "sends the project prompt again after the agent compacted the conversation, which is when it may have lost it (fails a provider that sends the project prompt only once per session)",
     async () => {
       acpCompacts();
       const session = await open(agent);
@@ -225,7 +226,7 @@ describe.each(ACP_AGENT_NAMES)("an ACP session on %s", (agent) => {
   );
 
   it(
-    "reopens the saved session after a restart and does not show the history the agent replays",
+    "reopens the saved session after a restart and does not show the history the agent replays (fails a provider that starts a new session after a restart, or shows the replayed history as the turn)",
     async () => {
       const first = await open(agent);
       await runTurn(first, agent, "First");
@@ -250,7 +251,7 @@ describe.each(ACP_AGENT_NAMES.filter(waitsForPermission))(
   "stopping an ACP turn on %s",
   (agent) => {
     it(
-      "cancels the session, answers the pending request as cancelled and leaves the file unwritten",
+      "cancels the session, answers the pending request as cancelled and leaves the file unwritten (fails a provider that ignores Stop while the agent waits on a permission)",
       async () => {
         const session = await open(agent);
         const { client, collector } = session;
@@ -275,3 +276,22 @@ describe.each(ACP_AGENT_NAMES.filter(waitsForPermission))(
     );
   },
 );
+
+describe("a sign-in check of an ACP agent", () => {
+  it("tells the open chats what it found, so a greyed-out agent is not offered until it is signed in (fails a check that updates only the route's answer)", async () => {
+    const session = await open("gemini");
+    acpSignedOut("gemini");
+    const response = await callApi(
+      session.harness.port,
+      "/onboarding/acp-check",
+      { method: "POST", body: JSON.stringify({ provider: "gemini" }) },
+    );
+    expect(response.status).toBe(200);
+    const update = await session.collector.next(
+      (e) =>
+        e.type === "settings_update" &&
+        JSON.stringify(e.providers).includes("acp_not_signed_in"),
+    );
+    expect(update.type).toBe("settings_update");
+  });
+});

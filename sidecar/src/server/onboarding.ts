@@ -17,6 +17,7 @@ import type { ProviderStatusMap } from "../providers/types.js";
 import { keyedRecord } from "../state/keyed-record.js";
 import { mergeSettings } from "../state/settings-store.js";
 import { PROVIDER_NAMES, type ProviderName } from "../state/types.js";
+import { buildSettingsUpdateEvent } from "./chat-events.js";
 import { readBody, sendJson } from "./http-io.js";
 import type { ApiDeps, ApiRoute } from "./http-routes.js";
 
@@ -139,9 +140,9 @@ async function postProvider(
 }
 
 /**
- * Starts the agent the body names and asks it for a session, then answers the
- * state the check left: the way to find out whether a sign-in made in a
- * terminal took.
+ * Starts the agent the body names and asks it for a session, tells every open
+ * chat the statuses the check left, and answers the onboarding state: the way
+ * to find out whether a sign-in made in a terminal took.
  */
 async function postAcpCheck(
   req: IncomingMessage,
@@ -156,6 +157,10 @@ async function postAcpCheck(
   await checkAcpAgent(body.data.provider, {
     hostProjectRoot: deps.hostProjectRoot,
   });
+  const services = deps.services();
+  if (services !== undefined) {
+    services.chatSocketRegistry.broadcast(buildSettingsUpdateEvent(services));
+  }
   sendJson(res, HTTP_STATUS.OK, await buildOnboardingState(deps));
 }
 

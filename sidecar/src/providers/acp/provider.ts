@@ -274,7 +274,7 @@ async function openAgent(
   );
   if (launch === undefined) throw new Error(cliMissingReason(options.agent));
   const { label } = ACP_AGENTS[options.agent];
-  const process = spawnAcpProcess({
+  const agentProcess = spawnAcpProcess({
     agent: options.agent,
     launch,
     hostProjectRoot: ctx.hostProjectRoot,
@@ -283,19 +283,19 @@ async function openAgent(
   });
   let releaseMcp = (): Promise<void> => Promise.resolve();
   try {
-    const capabilities = await initializeAgent(process.client, label);
+    const capabilities = await initializeAgent(agentProcess.client, label);
     const mcp = await mcpServersFor(options, ctx, capabilities);
     releaseMcp = mcp.releaseMcp;
-    const opened = await openAgentSession(process.client, capabilities, {
+    const opened = await openAgentSession(agentProcess.client, capabilities, {
       label,
       cwd: ctx.hostProjectRoot,
       mcpServers: mcp.servers,
       savedSessionId: ctx.savedSessionId,
     });
     recordAcpSignIn(options.agent, "signed-in");
-    return { process, capabilities, releaseMcp, ...opened };
+    return { process: agentProcess, capabilities, releaseMcp, ...opened };
   } catch (error) {
-    await process.dispose();
+    await agentProcess.dispose();
     await releaseMcp().catch(() => undefined);
     if (error instanceof Error && isAuthRequired(error)) {
       recordAcpSignIn(options.agent, "signed-out");

@@ -103,7 +103,7 @@ afterEach(async () => {
 
 describe.each(ACP_AGENT_NAMES)("an ACP turn on %s", (agent) => {
   it(
-    "records the agent's edit as one change set that lists the file, and undo restores the tree",
+    "records the agent's edit as one change set that lists the file, and undo restores the tree (fails a provider whose edits are not in the turn's checkpoint, whose permission does not hold the write, or whose undo leaves the file)",
     async () => {
       session = await open(agent);
       const { harness, client, collector, note } = session;
@@ -165,7 +165,7 @@ describe.each(ACP_AGENT_NAMES.filter(waitsForPermission))(
   "a refused edit on %s",
   (agent) => {
     it(
-      "leaves the tree as it was, and the turn still ends",
+      "leaves the tree as it was, and the turn still ends (fails a provider that writes after a refusal, or never ends the turn)",
       async () => {
         session = await open(agent);
         const { client, collector, note, harness } = session;

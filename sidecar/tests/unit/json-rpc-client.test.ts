@@ -157,7 +157,7 @@ describe("json-rpc client decoded requests", () => {
 });
 
 describe("json-rpc client error replies", () => {
-  it("rejects with the peer's error code, so a caller can tell one failure from another", async () => {
+  it("rejects with the peer's error code, so a caller can tell one failure from another (fails a client that keeps only the message, which the sign-in error of an ACP agent cannot be told apart by)", async () => {
     const { client, stdout } = harness();
     const inFlight = client.request("session/new", {});
     stdout.write(

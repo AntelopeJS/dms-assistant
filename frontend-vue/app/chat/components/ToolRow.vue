@@ -34,9 +34,7 @@ const STATE_ICONS: Record<ToolRowState, string> = {
 const isOpen = ref(false);
 const isRaw = ref(false);
 
-const description = computed(() =>
-	describeTool(props.tool.toolName, props.tool.args),
-);
+const description = computed(() => describeTool(props.tool.item));
 const verb = computed(() => toolVerb(description.value, t));
 const args = computed(() => namedArguments(props.tool.args));
 const rawArgs = computed(() => stringifyValue(props.tool.args));

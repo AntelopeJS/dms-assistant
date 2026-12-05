@@ -21,6 +21,9 @@ const BUILTIN_TOOLS = {
   ToolSearch: { icon: "i-ph-wrench", source: "assistant" },
   Skill: { icon: "i-ph-books", source: "assistant" },
   AskUserQuestion: { icon: "i-ph-question", source: "assistant" },
+  commandExecution: { icon: "i-ph-terminal-window", source: "code" },
+  fileChange: { icon: "i-ph-pencil-simple-line", source: "code" },
+  turnPlan: { icon: "i-ph-list-checks", source: "assistant" },
   UndoChangeSet: { icon: "i-ph-arrow-counter-clockwise", source: "assistant" },
   RedoChangeSet: { icon: "i-ph-arrow-clockwise", source: "assistant" },
 } satisfies Readonly<Record<string, ToolEntry>>;

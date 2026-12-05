@@ -1,12 +1,11 @@
-import { readStringArg, ToolArgsSchema } from "../agent/edit-targets.js";
 import { diffTexts } from "../agent/line-diff.js";
-import { isEditTool } from "../agent/tool-kinds.js";
 import type {
   ActivityCategory,
   ActivityResult,
   AllowedBy,
 } from "../constants/audit.js";
 import type { DiffHunkType } from "../protocol/events.js";
+import type { FileEdit } from "../protocol/tool-items.js";
 import type { ActivityRecord, ActivityRow } from "./activity.js";
 import { toActivityRow } from "./activity.js";
 
@@ -151,20 +150,31 @@ function truncate(text: string | undefined): string | undefined {
   return `${text.slice(0, MAX_ACTIVITY_OUTPUT_CHARS)}${TRUNCATION_MARKER}`;
 }
 
+/** The text an edit writes in and takes out; a patch and a notebook edit carry no such pair. */
+function writtenTexts(edit: FileEdit): [string, string] {
+  switch (edit.type) {
+    case "write":
+      return ["", edit.content];
+    case "replace": {
+      const [first] = edit.steps;
+      return [first?.oldText ?? "", first?.newText ?? ""];
+    }
+    case "patch":
+    case "notebook":
+      return ["", ""];
+  }
+}
+
 /** The edit as the agent asked for it, when no change set holds its diff. */
 export function diffFromArgs(
   record: ActivityRecord,
 ): ActivityFileDiff[] | undefined {
-  if (!isEditTool(record.tool)) return undefined;
-  const args = ToolArgsSchema.parse(record.args);
-  const content = readStringArg(args, "content") ?? "";
-  const stats =
-    content !== ""
-      ? diffTexts("", content)
-      : diffTexts(
-          readStringArg(args, "old_string") ?? "",
-          readStringArg(args, "new_string") ?? "",
-        );
+  const { item } = record;
+  if (item?.type !== "file_change") return undefined;
+  const [change] = item.changes;
+  if (change === undefined) return undefined;
+  const [oldText, newText] = writtenTexts(change.edit);
+  const stats = diffTexts(oldText, newText);
   if (stats.hunks.length === 0) return undefined;
   return [{ path: record.target, hunks: stats.hunks }];
 }

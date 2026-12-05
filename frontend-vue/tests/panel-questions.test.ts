@@ -130,6 +130,7 @@ describe("questions, queue and modes", () => {
 			type: "tool_call_start",
 			callId: "p1",
 			toolName: "ExitPlanMode",
+			item: { type: "plan", plan: "1. Create the page\n2. Add a query" },
 			args: { plan: "1. Create the page\n2. Add a query" },
 		});
 		deliver(harness, {

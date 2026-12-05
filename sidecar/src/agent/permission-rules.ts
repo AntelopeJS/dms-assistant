@@ -2,17 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { RuleKind } from "../constants/audit.js";
 import type { ActiveRuleType } from "../protocol/events.js";
 import type { PermissionRuleType } from "../protocol/messages.js";
+import type { ToolItem } from "../protocol/tool-items.js";
 import { isCommandCovered } from "./command-analysis.js";
-import {
-  editTargetPaths,
-  isWithinDirectory,
-  readStringArg,
-  resolveInProject,
-  type ToolArgs,
-  ToolArgsSchema,
-} from "./edit-targets.js";
+import { isWithinDirectory, resolveInProject } from "./edit-targets.js";
+import { editedPaths } from "./item-kinds.js";
 import { hostOf } from "./permission-preview.js";
-import { isBashTool, isEditTool, isWebTool } from "./tool-kinds.js";
 
 const RULE_LABELS: Record<RuleKind, (value: string) => string> = {
   file: (value) => `Edits to ${value}`,
@@ -22,13 +16,8 @@ const RULE_LABELS: Record<RuleKind, (value: string) => string> = {
 };
 
 interface RuleSubject {
-  toolName: string;
-  args: unknown;
+  item: ToolItem;
   hostProjectRoot: string;
-}
-
-interface ParsedSubject extends Omit<RuleSubject, "args"> {
-  args: ToolArgs;
 }
 
 /** The standing "allow" rules of every conversation, kept in memory only. */
@@ -40,26 +29,21 @@ export interface PermissionRuleStore {
   forget(conversationId: string): void;
 }
 
-function argString(args: ToolArgs, key: string): string {
-  return readStringArg(args, key) ?? "";
-}
-
-function resolvedTargets(subject: ParsedSubject): string[] {
-  return editTargetPaths(subject.args).map((target) =>
+function resolvedTargets(subject: RuleSubject): string[] {
+  return editedPaths(subject.item).map((target) =>
     resolveInProject(subject.hostProjectRoot, target),
   );
 }
 
 function coversEveryTarget(
-  subject: ParsedSubject,
+  subject: RuleSubject,
   covers: (target: string) => boolean,
 ): boolean {
-  if (!isEditTool(subject.toolName)) return false;
   const targets = resolvedTargets(subject);
   return targets.length > 0 && targets.every(covers);
 }
 
-type RuleMatcher = (rules: ActiveRuleType[], subject: ParsedSubject) => boolean;
+type RuleMatcher = (rules: ActiveRuleType[], subject: RuleSubject) => boolean;
 
 function valuesOf(rules: ActiveRuleType[], kind: RuleKind): string[] {
   return rules.filter((rule) => rule.kind === kind).map((rule) => rule.value);
@@ -67,7 +51,7 @@ function valuesOf(rules: ActiveRuleType[], kind: RuleKind): string[] {
 
 function matchesEditRules(
   rules: ActiveRuleType[],
-  subject: ParsedSubject,
+  subject: RuleSubject,
 ): boolean {
   const resolveValue = (value: string): string =>
     resolveInProject(subject.hostProjectRoot, value);
@@ -83,21 +67,20 @@ function matchesEditRules(
 
 function matchesCommandRules(
   rules: ActiveRuleType[],
-  subject: ParsedSubject,
+  subject: RuleSubject,
 ): boolean {
-  if (!isBashTool(subject.toolName)) return false;
-  return isCommandCovered(
-    argString(subject.args, "command"),
-    valuesOf(rules, "command"),
-  );
+  const { item } = subject;
+  if (item.type !== "command") return false;
+  return isCommandCovered(item.command, valuesOf(rules, "command"));
 }
 
 function matchesDomainRules(
   rules: ActiveRuleType[],
-  subject: ParsedSubject,
+  subject: RuleSubject,
 ): boolean {
-  if (!isWebTool(subject.toolName)) return false;
-  const host = hostOf(argString(subject.args, "url"));
+  const { item } = subject;
+  if (item.type !== "web_fetch") return false;
+  const host = hostOf(item.url);
   return host !== null && valuesOf(rules, "domain").includes(host);
 }
 
@@ -143,8 +126,7 @@ export function createPermissionRuleStore(): PermissionRuleStore {
     matches(conversationId, subject) {
       const rules = rulesOf(conversationId);
       if (rules.length === 0) return false;
-      const parsed = { ...subject, args: ToolArgsSchema.parse(subject.args) };
-      return RULE_MATCHERS.some((matcher) => matcher(rules, parsed));
+      return RULE_MATCHERS.some((matcher) => matcher(rules, subject));
     },
     forget(conversationId) {
       byConversation.delete(conversationId);

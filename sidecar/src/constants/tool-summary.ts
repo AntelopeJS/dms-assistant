@@ -11,12 +11,3 @@ export const SUMMARY_LABELS = {
   UNKNOWN_PATH: "unknown",
   GENERIC_PREFIX: "Use tool",
 } as const;
-
-export const SUMMARY_TOOL_NAMES = {
-  BASH: "Bash",
-  EDIT: "Edit",
-  WRITE: "Write",
-  READ: "Read",
-  GLOB: "Glob",
-  GREP: "Grep",
-} as const;

@@ -4,24 +4,24 @@ import {
   holdRefusalOf,
   isHoldConsumedBy,
 } from "../agent/held-calls.js";
+import {
+  isMutatingBuilderItem,
+  isMutatingItem,
+  isReadOnlyItem,
+} from "../agent/item-kinds.js";
 import type {
   RunnerToolResult,
   RunnerToolUse,
 } from "../agent/runner-events.js";
-import {
-  isBashTool,
-  isEditTool,
-  isMutatingBuilderTool,
-  isMutatingTool,
-  isReadOnlyTool,
-} from "../agent/tool-kinds.js";
+import { storedToolItem } from "../audit/activity-target.js";
 import type { AllowedBy, ToolOutcome } from "../constants/audit.js";
 import {
   EVENT_TYPES,
   STATUS,
   type ToolCallEndEventType,
 } from "../protocol/events.js";
-import { JsonValueSchema } from "../protocol/json.js";
+import type { ToolItem } from "../protocol/tool-items.js";
+import { toolItemOf } from "../providers/tool-items.js";
 import type { CallAudit, CallDecision } from "../audit/call-audit.js";
 import type { ConversationStore } from "../state/conversations.js";
 import type { TurnRegistry } from "./turn-registry.js";
@@ -44,7 +44,7 @@ export interface ToolCallServices {
  */
 interface AllowedByMatcher {
   allowedBy: AllowedBy;
-  matches: (toolName: string) => boolean;
+  matches: (item: ToolItem) => boolean;
 }
 
 /**
@@ -52,10 +52,10 @@ interface AllowedByMatcher {
  * Accept edits mode, a standing rule.
  */
 const DEFAULT_ALLOWED_BY: readonly AllowedByMatcher[] = [
-  { allowedBy: "builder_auto", matches: (name) => isMutatingBuilderTool(name) },
-  { allowedBy: "read_auto", matches: (name) => isReadOnlyTool(name) },
-  { allowedBy: "rule", matches: (name) => isEditTool(name) },
-  { allowedBy: "read_auto", matches: (name) => isBashTool(name) },
+  { allowedBy: "builder_auto", matches: isMutatingBuilderItem },
+  { allowedBy: "read_auto", matches: isReadOnlyItem },
+  { allowedBy: "rule", matches: (item) => item.type === "file_change" },
+  { allowedBy: "read_auto", matches: (item) => item.type === "command" },
 ];
 
 const FALLBACK_ALLOWED_BY: AllowedBy = "read_auto";
@@ -71,9 +71,9 @@ const OUTCOME_BY_DECISION: Partial<
 
 const STOPPED_RESULT = "stopped";
 
-function defaultAllowedBy(toolName: string): AllowedBy {
+function defaultAllowedBy(item: ToolItem): AllowedBy {
   return (
-    DEFAULT_ALLOWED_BY.find((m) => m.matches(toolName))?.allowedBy ??
+    DEFAULT_ALLOWED_BY.find((m) => m.matches(item))?.allowedBy ??
     FALLBACK_ALLOWED_BY
   );
 }
@@ -89,7 +89,7 @@ function decisionOf(
 function endOf(
   ev: RunnerToolResult,
   decision: CallDecision | undefined,
-  toolName: string,
+  item: ToolItem,
 ): CallEnd {
   if (ev.isStopped === true) return { outcome: "stopped" };
   const decided =
@@ -97,10 +97,15 @@ function endOf(
       ? undefined
       : OUTCOME_BY_DECISION[decision.allowedBy];
   if (decided !== undefined) return { outcome: decided };
-  const held = holdRefusalOf(toolName, ev);
+  if (item.type !== "mcp_tool") {
+    return ev.isError
+      ? { outcome: "failed", isHoldConsumed: false }
+      : { outcome: "done" };
+  }
+  const held = holdRefusalOf(item, ev);
   if (held !== undefined) return { outcome: "held", ...held };
   if (!ev.isError) return { outcome: "done" };
-  return { outcome: "failed", isHoldConsumed: isHoldConsumedBy(toolName, ev) };
+  return { outcome: "failed", isHoldConsumed: isHoldConsumedBy(item, ev) };
 }
 
 /** Persists a call as it starts and tracks it on the running turn. */
@@ -113,14 +118,15 @@ export function startToolCall(
   turn?.openCalls.set(ev.callId, {
     toolName: ev.toolName,
     args: ev.args,
+    item: ev.item,
     startedAtMs: Date.now(),
   });
-  if (turn !== undefined && isMutatingTool(ev.toolName)) {
+  if (turn !== undefined && isMutatingItem(ev.item)) {
     turn.mutatingCallIds.push(ev.callId);
   }
   services.conversationStore.appendMessage(conversationId, {
     role: "tool_use",
-    content: JSON.stringify(ev.args ?? null),
+    content: JSON.stringify(ev.args),
     toolName: ev.toolName,
     callId: ev.callId,
     allowedBy: decisionOf(services, conversationId, ev.callId)?.allowedBy,
@@ -129,38 +135,35 @@ export function startToolCall(
   });
 }
 
-function toolNameOf(
+/** What the call does: from the running turn, else from the transcript's record of it. */
+function itemOf(
   services: ToolCallServices,
   conversationId: string,
   callId: string,
-): string {
+): ToolItem {
   const open = services.turns.get(conversationId)?.openCalls.get(callId);
-  if (open !== undefined) return open.toolName;
+  if (open !== undefined) return open.item;
   const messages = services.conversationStore.get(conversationId)?.messages;
   const stored = [...(messages ?? [])]
     .reverse()
     .find((m) => m.role === "tool_use" && m.callId === callId);
-  return stored?.toolName ?? "";
+  if (stored === undefined) return toolItemOf("", {});
+  return storedToolItem(stored.toolName ?? "", stored.content);
 }
 
 function trackEnd(
   services: ToolCallServices,
   conversationId: string,
   ev: RunnerToolResult,
-  toolName: string,
+  item: ToolItem,
   end: CallEnd,
 ): void {
   const turn = services.turns.get(conversationId);
   if (turn === undefined) return;
   const open = turn.openCalls.get(ev.callId);
   turn.openCalls.delete(ev.callId);
-  const args = JsonValueSchema.safeParse(open?.args);
-  if (open !== undefined && args.success) {
-    services.heldCalls.observe(
-      conversationId,
-      { toolName: open.toolName, args: args.data },
-      end,
-    );
+  if (open?.item.type === "mcp_tool") {
+    services.heldCalls.observe(conversationId, open.item, end);
   }
   const { outcome } = end;
   if (outcome === "held") {
@@ -168,7 +171,7 @@ function trackEnd(
       (callId) => callId !== ev.callId,
     );
   }
-  if (outcome === "done" && isMutatingBuilderTool(toolName)) turn.builderOps++;
+  if (outcome === "done" && isMutatingBuilderItem(item)) turn.builderOps++;
 }
 
 /**
@@ -181,12 +184,12 @@ export function endToolCall(
   conversationId: string,
   ev: RunnerToolResult,
 ): ToolCallEndEventType {
-  const toolName = toolNameOf(services, conversationId, ev.callId);
+  const item = itemOf(services, conversationId, ev.callId);
   const decision = decisionOf(services, conversationId, ev.callId);
-  const end = endOf(ev, decision, toolName);
+  const end = endOf(ev, decision, item);
   const { outcome } = end;
-  const allowedBy = decision?.allowedBy ?? defaultAllowedBy(toolName);
-  trackEnd(services, conversationId, ev, toolName, end);
+  const allowedBy = decision?.allowedBy ?? defaultAllowedBy(item);
+  trackEnd(services, conversationId, ev, item, end);
   const status = ev.isError ? STATUS.ERROR : STATUS.SUCCESS;
   services.conversationStore.patchMessages(
     conversationId,

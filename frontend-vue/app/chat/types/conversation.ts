@@ -9,6 +9,7 @@ import type {
 	Scope,
 	ToolOutcome,
 } from "./protocol";
+import type { ToolItem } from "./tool-item";
 
 export type ToolStatus = "pending" | "success" | "error";
 export type ActivityKind = (typeof ACTIVITY_KINDS)[keyof typeof ACTIVITY_KINDS];
@@ -100,6 +101,9 @@ export interface QuestionAnswerMessage {
  */
 export interface RunProgress {
 	activity: ActivityKind;
+	/** The call a `writing` or `tool` activity is on. */
+	item?: ToolItem;
+	/** What a `retrying` activity says. */
 	detail?: string;
 	elapsedMs: number;
 	idleMs: number;
@@ -110,7 +114,10 @@ export interface ToolCallMessage {
 	id: string;
 	role: "tool";
 	callId: string;
+	/** The provider's own name for the call, as the raw view shows it. */
 	toolName: string;
+	/** The call as an item: what the chat draws. */
+	item: ToolItem;
 	args?: JsonValue;
 	result?: JsonValue;
 	status: ToolStatus;

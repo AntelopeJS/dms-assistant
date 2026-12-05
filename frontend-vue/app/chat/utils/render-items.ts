@@ -1,7 +1,4 @@
-import {
-	EXIT_PLAN_MODE_TOOL_NAME,
-	MESSAGE_ROLES,
-} from "../constants/conversation";
+import { MESSAGE_ROLES } from "../constants/conversation";
 import type {
 	AssistantMessage,
 	ChangeSetMessage,
@@ -12,8 +9,7 @@ import type {
 	ToolCallMessage,
 	UserMessage,
 } from "../types/conversation";
-import { bareToolName } from "./tool-lexicon";
-import { isTodoWrite } from "./todos";
+import { isTodoCall } from "./todos";
 
 /** A day boundary in the stream. */
 interface SeparatorItem {
@@ -55,10 +51,7 @@ function startOfDay(ms: number): number {
 }
 
 function isPlan(message: ConversationMessage): message is ToolCallMessage {
-	return (
-		message.role === MESSAGE_ROLES.TOOL &&
-		bareToolName(message.toolName) === EXIT_PLAN_MODE_TOOL_NAME
-	);
+	return message.role === MESSAGE_ROLES.TOOL && message.item.type === "plan";
 }
 
 interface Builder {
@@ -102,7 +95,7 @@ function messageItem(message: ConversationMessage): MessageItem | null {
 }
 
 function place(builder: Builder, message: ConversationMessage): void {
-	if (isTodoWrite(message)) return;
+	if (isTodoCall(message)) return;
 	if (message.role === MESSAGE_ROLES.TOOL && !isPlan(message)) {
 		builder.tools.push(message);
 		return;

@@ -5,6 +5,18 @@ export const DIFF_REQUEST = {
 	requestId: "r1",
 	callId: "c1",
 	toolName: "Edit",
+	item: {
+		type: "file_change",
+		changes: [
+			{
+				path: "/repo/crm/customers/customer.form.ts",
+				edit: {
+					type: "replace",
+					steps: [{ oldText: "a", newText: "b", replaceAll: false }],
+				},
+			},
+		],
+	},
 	args: { file_path: "/repo/crm/customers/customer.form.ts" },
 	summary: "Edit customer.form.ts",
 	kind: "edit",
@@ -40,6 +52,7 @@ export const COMMAND_REQUEST = {
 	requestId: "r2",
 	callId: "c2",
 	toolName: "Bash",
+	item: { type: "command", command: "pnpm add jsvat" },
 	args: { command: "pnpm add jsvat" },
 	summary: "Run pnpm add jsvat",
 	kind: "command",
@@ -58,6 +71,12 @@ export const DELETE_REQUEST = {
 	requestId: "r3",
 	callId: "c3",
 	toolName: "mcp__dms__builder_delete_resource",
+	item: {
+		type: "mcp_tool",
+		server: "dms",
+		tool: "builder_delete_resource",
+		args: { ref: "legacy_coupons", keepData: false },
+	},
 	args: { ref: "legacy_coupons", keepData: false },
 	summary: "Delete the table legacy_coupons",
 	kind: "destructive",
@@ -83,6 +102,12 @@ export const CONFIGURE_REQUEST = {
 	requestId: "r4",
 	callId: "c4",
 	toolName: "mcp__dms__builder_configure_project",
+	item: {
+		type: "mcp_tool",
+		server: "dms",
+		tool: "builder_configure_project",
+		args: { steps: CONFIGURE_STEPS },
+	},
 	args: { steps: CONFIGURE_STEPS },
 	summary: "Configure project",
 	kind: "builder",
@@ -104,6 +129,12 @@ export const MAP_REQUEST = {
 	requestId: "r5",
 	callId: "c5",
 	toolName: "mcp__dms__builder_map_resources",
+	item: {
+		type: "mcp_tool",
+		server: "dms",
+		tool: "builder_map_resources",
+		args: { module: "shop", connection: "pg-main", resources: [] },
+	},
 	args: { module: "shop", connection: "pg-main", resources: [] },
 	summary: "Map database tables",
 	preview: {

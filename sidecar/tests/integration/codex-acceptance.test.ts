@@ -316,7 +316,9 @@ describe.skipIf(!ENABLED)("Codex acceptance", () => {
         settings,
       );
       expect(harness.prompted.length).toBeGreaterThan(0);
-      expect(["Bash", "Edit"]).toContain(harness.prompted[0]?.toolName);
+      expect(["command", "file_change"]).toContain(
+        harness.prompted[0]?.item.type,
+      );
       expect(events.at(-1)).toEqual({ type: "done" });
       expect(unpaired(events)).toEqual([]);
     },

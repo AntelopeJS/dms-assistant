@@ -12,16 +12,18 @@ import {
 import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
 import { SAFE_MODE_DENIED_MESSAGE } from "../../constants/settings.js";
 import { z } from "zod";
-import { ToolArgsSchema } from "../../agent/edit-targets.js";
+import {
+  isLiveReadItem,
+  isMutatingItem,
+  isWebItem,
+} from "../../agent/item-kinds.js";
 import { sessionToolResultsRoot } from "../../agent/read-access.js";
 import type { ToolCallHooks } from "../../agent/provider.js";
-import {
-  isLiveReadTool,
-  isMutatingTool,
-  isWebTool,
-} from "../../agent/tool-kinds.js";
 import { effectiveGenerationMode } from "../../builder/capability.js";
+import { JsonValueSchema } from "../../protocol/json.js";
+import type { ToolItem } from "../../protocol/tool-items.js";
 import type { TurnSettings } from "../../state/settings-types.js";
+import { toolItemOf } from "../tool-items.js";
 import {
   type GuardedCall,
   type GuardScope,
@@ -54,7 +56,7 @@ const preToolUseInputSchema = z.object({
   transcript_path: z.string().catch(""),
   tool_name: z.string().catch(""),
   tool_use_id: z.string().catch(""),
-  tool_input: ToolArgsSchema,
+  tool_input: z.record(z.string(), JsonValueSchema).catch({}),
   permission_mode: z.string().optional().catch(undefined),
 });
 
@@ -77,18 +79,19 @@ export interface PreToolUseDeps
   getSettings: () => TurnSettings;
 }
 
-function isAskedInAskFirst(toolName: string): boolean {
-  return isMutatingTool(toolName) || isWebTool(toolName);
+function isAskedInAskFirst(item: ToolItem): boolean {
+  return isMutatingItem(item) || isWebItem(item);
 }
 
 function decideByMode(
   deps: PreToolUseDeps,
   call: PreToolUseCall,
   guarded: GuardedCall,
+  item: ToolItem,
   scope: GuardScope,
 ): SyncHookJSONOutput {
   if (isHostDecided(guarded, scope, call.permission_mode)) return HOST_DECISION;
-  if (isAutoReviewOrUnstated(call) && isAskedInAskFirst(call.tool_name)) {
+  if (isAutoReviewOrUnstated(call) && isAskedInAskFirst(item)) {
     deps.onToolDecision?.({
       callId: call.tool_use_id,
       toolName: call.tool_name,
@@ -135,6 +138,7 @@ export function buildSafeModeHooks(deps: PreToolUseDeps): SdkHooks {
       settings: deps.getSettings(),
     };
     const guarded = { toolName: call.tool_name, args: call.tool_input };
+    const item = toolItemOf(call.tool_name, call.tool_input);
     if (
       effectiveGenerationMode(scope.settings.generationMode) === "safe" &&
       !runsInSafeScope(guarded, scope)
@@ -146,9 +150,9 @@ export function buildSafeModeHooks(deps: PreToolUseDeps): SdkHooks {
       });
       return SAFE_MODE_DENIAL;
     }
-    if (isMutatingTool(call.tool_name)) await deps.beforeMutation?.();
-    if (isLiveReadTool(call.tool_name)) await deps.beforeLiveRead?.();
-    return decideByMode(deps, call, guarded, scope);
+    if (isMutatingItem(item)) await deps.beforeMutation?.();
+    if (isLiveReadItem(item)) await deps.beforeLiveRead?.();
+    return decideByMode(deps, call, guarded, item, scope);
   };
   return { [PRE_TOOL_USE_HOOK_EVENT]: [{ hooks: [preToolUse] }] };
 }

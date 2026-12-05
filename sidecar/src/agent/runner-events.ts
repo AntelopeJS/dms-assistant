@@ -1,4 +1,6 @@
 import type { ACTIVITY_KINDS } from "../constants/agent.js";
+import type { JsonValue } from "../protocol/json.js";
+import type { ToolItem } from "../protocol/tool-items.js";
 
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
@@ -12,11 +14,16 @@ export interface RunnerAssistantTextDelta {
   text: string;
 }
 
+/**
+ * A tool call the provider is running. `toolName` and `args` are the
+ * provider's own and are what a transcript keeps; `item` is what the call does.
+ */
 export interface RunnerToolUse {
   type: "tool_use";
   callId: string;
   toolName: string;
-  args: unknown;
+  args: JsonValue;
+  item: ToolItem;
 }
 
 export interface RunnerToolResult {
@@ -41,12 +48,15 @@ export interface RunnerError {
 /**
  * The provider is working without anything to show yet: thinking, composing a
  * tool call, running a tool, compacting, retrying. It keeps the turn alive and
- * tells the user what is going on, and is never persisted.
+ * tells the user what is going on, and is never persisted. `item` names the
+ * tool being composed or run, with no arguments yet; `detail` is the retry
+ * attempt's own text.
  */
 export interface RunnerActivity {
   type: "activity";
   kind: ActivityKind;
   detail?: string;
+  item?: ToolItem;
 }
 
 export type RunnerEvent =

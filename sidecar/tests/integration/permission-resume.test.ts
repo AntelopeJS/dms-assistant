@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type WebSocket from "ws";
+import { ToolItemSchema } from "../../src/protocol/tool-items.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
 import { PROVIDER_FIXTURES } from "../helpers/provider-fixtures.js";
 import {
@@ -63,7 +64,9 @@ describe.each(PROVIDER_FIXTURES)(
         );
         expect(snapshot.conversationId).toBe(CONVERSATION_ID);
         expect(permission.conversationId).toBe(CONVERSATION_ID);
-        expect(["Bash", "Edit"]).toContain(permission.toolName);
+        expect(["command", "file_change"]).toContain(
+          ToolItemSchema.parse(permission.item).type,
+        );
 
         answerPermission(second, permission, PERMISSION_DECISIONS.DENY);
         const done = await secondEvents.next(

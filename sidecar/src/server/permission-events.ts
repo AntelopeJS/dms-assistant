@@ -19,6 +19,7 @@ import {
   buildAskQuestionEvent,
   buildPermissionRequestEvent,
   emitNotice,
+  type NoticeServices,
   sendRulesState,
 } from "./chat-events.js";
 import type { SidecarServices } from "./services.js";
@@ -78,13 +79,18 @@ function persistPrompt(
   });
 }
 
-function announceExpiry(services: SidecarServices, prompt: PermissionPrompt) {
+/** Tells the chat a request expired, and leaves the notice of it in the transcript. */
+export function announceExpiry(
+  services: NoticeServices,
+  prompt: PermissionPrompt,
+): void {
   const { request } = prompt;
   services.chatSocketRegistry.send(request.conversationId, {
     type: EVENT_TYPES.PERMISSION_EXPIRED,
     conversationId: request.conversationId,
     requestId: request.requestId,
     toolName: request.toolName,
+    item: request.item,
     summary: request.summary,
     expiredAtMs: prompt.decidedAtMs,
   });

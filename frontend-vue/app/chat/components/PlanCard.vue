@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { PLAN_ARG_KEY } from "../constants/conversation";
 import { useChatI18n } from "../composables/useChatI18n";
 import type { ToolCallMessage } from "../types/conversation";
-import { ownMember, toJsonObject, toText } from "../utils/json";
 import MarkdownContent from "./MarkdownContent.vue";
 
 interface Props {
@@ -23,8 +21,8 @@ const { t } = useChatI18n();
 
 const LIST_ITEM = /^\s*(?:\d+[.)]|[-*+])\s+/;
 
-const plan = computed<string>(
-	() => toText(ownMember(toJsonObject(props.tool.args), PLAN_ARG_KEY)) ?? "",
+const plan = computed<string>(() =>
+	props.tool.item.type === "plan" ? props.tool.item.plan : "",
 );
 
 const stepCount = computed(

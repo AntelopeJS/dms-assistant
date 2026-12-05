@@ -1,16 +1,12 @@
 import { z } from "zod";
-import type { ToolCallSubject } from "../../agent/held-calls.js";
 import type { PermissionBus } from "../../agent/permission-bus.js";
 import {
-  CODEX_CHANGE_DIFF_ARG,
-  CODEX_CHANGE_KIND_ARG,
-} from "../../agent/permission-preview.js";
-import type { ToolDecision } from "../../agent/provider.js";
-import {
   asksBeforeBlockRemoval,
-  isLiveReadTool,
-  isMutatingTool,
-} from "../../agent/tool-kinds.js";
+  editedPaths,
+  isLiveReadItem,
+  isMutatingItem,
+} from "../../agent/item-kinds.js";
+import type { ToolDecision } from "../../agent/provider.js";
 import {
   CODEX_APPROVAL_DECISIONS,
   CODEX_COMMAND_APPROVAL_METHOD,
@@ -18,19 +14,18 @@ import {
   CODEX_LOG_PREFIX,
   CODEX_UNKNOWN_APPROVAL_METHOD,
 } from "../../constants/codex.js";
-import {
-  BASH_COMMAND_ARG,
-  EDIT_FILE_PATH_ARG,
-  TOOL_LEXICON,
-} from "../../constants/tool-lexicon.js";
-import { EDIT_PATHS_KEY } from "../../agent/edit-targets.js";
 import { reachesSecretFile } from "../../agent/project-secrets.js";
 import { resolveReadRoots } from "../../agent/read-access.js";
+import type { McpToolItem } from "../../agent/tool-items.js";
+import type { JsonValue } from "../../protocol/json.js";
+import type { ToolItem } from "../../protocol/tool-items.js";
 import type { TurnSettings } from "../../state/settings-types.js";
+import { toolItemOf } from "../tool-items.js";
 import type { CodexFileChange, CodexMcpCall } from "./adapter.js";
 import type { CodexServerRequest } from "./client.js";
 import { declinesEscalations } from "./config.js";
 import { createPatchDirectories } from "./patch-directories.js";
+import { CODEX_TOOL_NAMES } from "./tool-items.js";
 import {
   CODEX_MCP_ELICITATION_METHOD,
   decideElicitation,
@@ -69,7 +64,7 @@ export interface CodexPermissionDeps {
   beforeMutation?: () => Promise<void>;
   /** Awaited before a tool that reads the running app, after `beforeMutation`. */
   beforeLiveRead?: () => Promise<void>;
-  isHeldCall?: (call: ToolCallSubject) => boolean;
+  isHeldCall?: (call: McpToolItem) => boolean;
 }
 
 export interface CodexPermissionHandler {
@@ -81,34 +76,41 @@ export interface CodexPermissionHandler {
   consecutiveDenials(): number;
 }
 
-/** Every path a patch writes: each change's file, and a rename's destination. */
-function changedPaths(changes: readonly CodexFileChange[]): string[] {
-  return changes.flatMap((change) =>
-    change.movePath === undefined
-      ? [change.path]
-      : [change.path, change.movePath],
-  );
-}
-
 /**
  * Whether a patch writes `.env` or a variant, a rename's destination
  * included: those stay closed to the agent, as Claude's hook keeps them.
  */
 async function writesSecretFile(
-  changes: readonly CodexFileChange[],
+  item: ToolItem,
   projectRoot: string,
 ): Promise<boolean> {
   const reached = await Promise.all(
-    changedPaths(changes).map((path) => reachesSecretFile(path, projectRoot)),
+    editedPaths(item).map((path) => reachesSecretFile(path, projectRoot)),
   );
   return reached.includes(true);
 }
 
+/** What the app-server asks approval for, as Codex names it. */
 interface ApprovalSubject {
   toolName: string;
-  args: Record<string, string | string[]>;
+  args: JsonValue;
+  item: ToolItem;
   callId?: string;
   changes: readonly CodexFileChange[];
+}
+
+function subjectOf(
+  call: Pick<ApprovalSubject, "toolName" | "args" | "callId" | "changes">,
+): ApprovalSubject {
+  return { ...call, item: toolItemOf(call.toolName, call.args) };
+}
+
+/** One change of a patch as its approval carries it, the diff included. */
+function approvedChange(change: CodexFileChange): JsonValue {
+  const { path, kind, diff, movePath } = change;
+  return movePath === undefined
+    ? { path, kind, diff }
+    : { path, kind, diff, move_path: movePath };
 }
 
 const commandApprovalParamsSchema = z.object({
@@ -151,29 +153,24 @@ function pendingMcpCall(
   return deps.getPendingMcpCalls().find((pending) => pending.id === callId);
 }
 
-function asksPerson(
-  deps: CodexPermissionDeps,
-  decision: ToolDecision,
-): boolean {
-  if (asksBeforeBlockRemoval(decision.toolName, deps.getSettings())) {
-    return true;
-  }
-  const call = pendingMcpCall(deps, decision.callId);
-  if (call === undefined) return false;
-  const subject = { toolName: decision.toolName, args: call.arguments };
-  return deps.isHeldCall?.(subject) === true;
+function asksPerson(deps: CodexPermissionDeps, item: McpToolItem): boolean {
+  return (
+    asksBeforeBlockRemoval(item, deps.getSettings()) ||
+    deps.isHeldCall?.(item) === true
+  );
 }
 
 async function beforeLiveReadOf(
   deps: CodexPermissionDeps,
-  toolName: string,
+  item: ToolItem,
 ): Promise<void> {
-  if (isLiveReadTool(toolName)) await deps.beforeLiveRead?.();
+  if (isLiveReadItem(item)) await deps.beforeLiveRead?.();
 }
 
 async function askBeforeMcpCall(
   deps: CodexPermissionDeps,
   decision: ToolDecision,
+  item: McpToolItem,
 ): Promise<CodexElicitationResponse> {
   if (deps.permissionBus === undefined) return DECLINED_ELICITATION;
   const call = pendingMcpCall(deps, decision.callId);
@@ -181,11 +178,12 @@ async function askBeforeMcpCall(
     conversationId: deps.conversationId,
     toolName: decision.toolName,
     args: call?.arguments,
+    item,
     callId: decision.callId,
   });
   if (!outcome.isAllowed) return DECLINED_ELICITATION;
   await deps.beforeMutation?.();
-  await beforeLiveReadOf(deps, decision.toolName);
+  await beforeLiveReadOf(deps, item);
   return ACCEPTED_ELICITATION;
 }
 
@@ -198,11 +196,11 @@ async function answerElicitation(
     console.warn(`${CODEX_LOG_PREFIX} ${verdict.reason}`);
     return DECLINED_ELICITATION;
   }
-  const { decision } = verdict;
-  if (asksPerson(deps, decision)) return askBeforeMcpCall(deps, decision);
+  const { decision, item } = verdict;
+  if (asksPerson(deps, item)) return askBeforeMcpCall(deps, decision, item);
   deps.onToolDecision?.(decision);
-  if (isMutatingTool(decision.toolName)) await deps.beforeMutation?.();
-  await beforeLiveReadOf(deps, decision.toolName);
+  if (isMutatingItem(item)) await deps.beforeMutation?.();
+  await beforeLiveReadOf(deps, item);
   return ACCEPTED_ELICITATION;
 }
 
@@ -226,12 +224,12 @@ export function createCodexPermissionHandler(
 
   function describeCommand(params: CommandApprovalParams): ApprovalSubject {
     const { command, itemId } = params;
-    return {
-      toolName: TOOL_LEXICON.BASH,
-      args: { [BASH_COMMAND_ARG]: command ?? "" },
+    return subjectOf({
+      toolName: CODEX_TOOL_NAMES.COMMAND,
+      args: { command: command ?? "" },
       callId: itemId,
       changes: [],
-    };
+    });
   }
 
   function describeFileChange(
@@ -239,18 +237,12 @@ export function createCodexPermissionHandler(
   ): ApprovalSubject {
     const { itemId } = params;
     const changes = itemId === undefined ? [] : deps.getChanges(itemId);
-    const [first] = changes;
-    return {
-      toolName: TOOL_LEXICON.EDIT,
-      args: {
-        [EDIT_FILE_PATH_ARG]: first?.path ?? "",
-        [EDIT_PATHS_KEY]: changedPaths(changes),
-        [CODEX_CHANGE_KIND_ARG]: first?.kind ?? "",
-        [CODEX_CHANGE_DIFF_ARG]: first?.diff ?? "",
-      },
+    return subjectOf({
+      toolName: CODEX_TOOL_NAMES.FILE_CHANGE,
+      args: { changes: changes.map(approvedChange) },
       callId: itemId,
       changes,
-    };
+    });
   }
 
   function subjectDescriber(
@@ -284,6 +276,7 @@ export function createCodexPermissionHandler(
       conversationId: deps.conversationId,
       toolName: subject.toolName,
       args: subject.args,
+      item: subject.item,
       callId: subject.callId,
     });
     countDenial(outcome.isAllowed);
@@ -325,7 +318,7 @@ export function createCodexPermissionHandler(
       const subject = describe();
       if (
         declinesEscalations(deps.getSettings()) ||
-        (await writesSecretFile(subject.changes, deps.hostProjectRoot))
+        (await writesSecretFile(subject.item, deps.hostProjectRoot))
       ) {
         return block(subject);
       }

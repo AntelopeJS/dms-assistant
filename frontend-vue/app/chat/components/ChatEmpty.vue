@@ -31,12 +31,10 @@ const title = computed(() => {
 		: t("dms_assistant.panel.empty.title");
 });
 const suggestions = computed(() =>
-	pageSuggestions(props.page)
-		.filter((suggestion) => !isAnalyst.value || suggestion.isReadOnly)
-		.map((suggestion) => ({
-			...suggestion,
-			text: t(suggestion.textKey, { page: name.value }),
-		})),
+	pageSuggestions(props.page, props.assistant).map((suggestion) => ({
+		...suggestion,
+		text: t(suggestion.textKey, { page: name.value }),
+	})),
 );
 </script>
 

@@ -97,6 +97,24 @@ describe("a user who may run the Analyst only", () => {
 		);
 	});
 
+	it("is offered only questions about the data, on the home page and on a page (fails an Analyst offered the Builder's project or page explanations)", async () => {
+		const home = await openPanel(
+			createHarness(["analyst"], { path: "/home", title: "Home" }),
+		);
+		const homeSuggestions = home.find(".cb-suggest").text();
+		expect(homeSuggestions).toContain("What data can I explore here?");
+		expect(homeSuggestions).not.toContain(
+			"Explain how this project is organised",
+		);
+		unmountPanel();
+		const page = await openPanel(createHarness(["analyst"]));
+		const pageSuggestions = page.find(".cb-suggest").text();
+		expect(pageSuggestions).toContain(
+			"How many records does Sales overview list?",
+		);
+		expect(pageSuggestions).not.toContain("Explain what Sales overview shows");
+	});
+
 	it("still chats, and sets no approval mode a module asks for", async () => {
 		const harness = createHarness(["analyst"]);
 		const panel = await openPanel(harness);

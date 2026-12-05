@@ -92,7 +92,13 @@
 					"create_table": "Create a table with its API routes",
 					"explain_project": "Explain how this project is organised",
 					"add_block": "Add a block to {page}",
-					"rename": "Rename labels on {page}"
+					"rename": "Rename labels on {page}",
+					"analyst_count": "How many records does {page} list?",
+					"analyst_summarise": "Summarise the figures on {page}",
+					"analyst_stands_out": "What stands out in the data on {page}?",
+					"analyst_explore": "What data can I explore here?",
+					"analyst_key_figures": "What are the key figures in my data?",
+					"analyst_largest": "Which tables have the most records?"
 				},
 				"title_analyst": "What would you like to know?",
 				"title_page_analyst": "What would you like to know about {page}?",

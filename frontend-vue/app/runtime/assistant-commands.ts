@@ -192,10 +192,12 @@ export function paletteAssistant(
 		placeholder: PALETTE_ASSISTANT_PLACEHOLDER,
 		suggestions: () => {
 			const page = currentPage.value;
-			return byReadOnlyFirst(pageSuggestions(page)).map((suggestion) => ({
-				label: t(suggestion.textKey, { page: pageName(page) }),
-				icon: suggestion.icon,
-			}));
+			return byReadOnlyFirst(pageSuggestions(page, "builder")).map(
+				(suggestion) => ({
+					label: t(suggestion.textKey, { page: pageName(page) }),
+					icon: suggestion.icon,
+				}),
+			);
 		},
 		answerComponent: PALETTE_ANSWER_COMPONENT_NAME,
 	};

@@ -92,7 +92,13 @@
 					"create_table": "Créer une table avec ses routes d'API",
 					"explain_project": "Expliquer l'organisation de ce projet",
 					"add_block": "Ajouter un bloc à {page}",
-					"rename": "Renommer des libellés sur {page}"
+					"rename": "Renommer des libellés sur {page}",
+					"analyst_count": "Combien d'enregistrements compte {page} ?",
+					"analyst_summarise": "Résumer les chiffres de {page}",
+					"analyst_stands_out": "Qu'est-ce qui ressort des données de {page} ?",
+					"analyst_explore": "Quelles données puis-je explorer ici ?",
+					"analyst_key_figures": "Quels sont les chiffres clés de mes données ?",
+					"analyst_largest": "Quelles tables comptent le plus d'enregistrements ?"
 				},
 				"title_analyst": "Que voulez-vous savoir ?",
 				"title_page_analyst": "Que voulez-vous savoir sur {page} ?",

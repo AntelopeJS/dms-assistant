@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { bareToolName } from "../../agent/tool-kinds.js";
+import { bareToolName } from "../../agent/tool-items.js";
 import { type JsonValue, JsonValueSchema } from "../../protocol/json.js";
 import type {
   DmsDataClient,

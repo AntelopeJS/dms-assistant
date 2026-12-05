@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { McpToolItem } from "../../src/agent/tool-items.js";
 import { createActionConfirmation } from "../../src/agent/action-confirmation.js";
 import { DMS_ACTION_PREVIEW_META_KEY } from "../../src/constants/analyst.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
@@ -18,11 +19,19 @@ const ACTION = {
   rows: { count: 1, named: [{ id: "r1", label: "Order 1" }] },
 };
 
+const EXECUTE_ITEM: McpToolItem = {
+  type: "mcp_tool",
+  server: "dms-assistant",
+  tool: "execute_action",
+  args: { proposalId: "p-1" },
+};
+
 function actionRequest(action: typeof ACTION = ACTION) {
   return {
     conversationId: "conv-1",
     toolName: "mcp__dms-assistant__execute_action",
     args: { proposalId: "p-1" },
+    item: EXECUTE_ITEM,
     action,
     answerableBy: "ada",
   };
@@ -81,6 +90,7 @@ describe("a dashboard action's approval request", () => {
       conversationId: "conv-1",
       toolName: "Bash",
       args: { command: "pnpm test" },
+      item: { type: "command", command: "pnpm test" },
     });
     const [prompt] = await t.waitForPrompts(1);
     t.bus.resolvePermission({

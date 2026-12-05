@@ -321,6 +321,7 @@ async function buildPending(
       callId: req.callId,
       toolName: req.toolName,
       args: req.args,
+      item: req.item,
       summary: actionSummary(req.action),
       kind: "other",
       alwaysAsk: true,

@@ -39,6 +39,7 @@ import { startTurnProgress } from "./turn-progress.js";
 import {
   admitTurn,
   createTurnMcpServer,
+  refreshAnalystTools,
   savedSessionHooks,
 } from "./turn-access.js";
 
@@ -433,9 +434,7 @@ async function streamTurn(
   });
   try {
     assertOpen(services, conversationId);
-    if (isAnalystTurn(services, conversationId)) {
-      await services.dataToolMirrors.of(conversationId).refresh();
-    }
+    await refreshAnalystTools(services, conversationId);
     const stream = services.runner.start(
       request.content,
       buildRunnerContext(services, request),

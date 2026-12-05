@@ -50,6 +50,12 @@ function requestOf(preview: ActionPreview): PermissionRequestData {
 		conversationId: "conv-action-card",
 		toolName: "mcp__dms-assistant__execute_action",
 		args: { proposalId: preview.proposalId },
+		item: {
+			type: "mcp_tool",
+			server: "dms-assistant",
+			tool: "execute_action",
+			args: { proposalId: preview.proposalId },
+		},
 		summary: "Edit on Sales",
 		kind: "other",
 		alwaysAsk: true,

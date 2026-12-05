@@ -2,7 +2,7 @@ import {
   ANALYST_EXECUTE_ACTION_TOOL_NAME,
   DMS_ACTION_PREVIEW_META_KEY,
 } from "../constants/analyst.js";
-import { MCP_TOOL_NAME_PREFIX } from "../constants/mcp.js";
+import { MCP_SERVER_KEY, MCP_TOOL_NAME_PREFIX } from "../constants/mcp.js";
 import type {
   DmsElicitation,
   DmsElicitationAnswer,
@@ -37,10 +37,17 @@ export function createActionConfirmation(
       request.meta?.[DMS_ACTION_PREVIEW_META_KEY],
     );
     if (!preview.success) return DECLINED;
+    const args = { proposalId: preview.data.proposalId };
     const asked: PermissionRequest = {
       conversationId,
       toolName: `${MCP_TOOL_NAME_PREFIX}${ANALYST_EXECUTE_ACTION_TOOL_NAME}`,
-      args: { proposalId: preview.data.proposalId },
+      args,
+      item: {
+        type: "mcp_tool",
+        server: MCP_SERVER_KEY,
+        tool: ANALYST_EXECUTE_ACTION_TOOL_NAME,
+        args,
+      },
       action: preview.data,
       answerableBy: asker.userId,
     };

@@ -16,6 +16,15 @@ export function isAnalystTurn(
   );
 }
 
+/** Lists the DMS's member tools again for an Analyst turn about to start. */
+export async function refreshAnalystTools(
+  services: SidecarServices,
+  conversationId: string,
+): Promise<void> {
+  if (!isAnalystTurn(services, conversationId)) return;
+  await services.dataToolMirrors.of(conversationId).refresh();
+}
+
 /**
  * Lets a turn start: refuses a Builder turn its asker may not run. In
  * production nobody may, and in development only the users the backend lets.

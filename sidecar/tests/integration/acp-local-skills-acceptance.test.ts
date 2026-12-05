@@ -14,6 +14,7 @@ import {
   currentLookup,
   resolveAcpLaunch,
 } from "../../src/providers/acp/cli.js";
+import { applyLocalSkillsSwitch } from "../../src/providers/acp/local-skills.js";
 import { spawnAcpProcess } from "../../src/providers/acp/process.js";
 import {
   initializeAgent,
@@ -182,10 +183,17 @@ function skillListing(body: string): string {
 async function sessionLaunch(
   agent: AcpAgentName,
   scratch: Scratch,
+  allowLocalSkills: boolean,
+  env: NodeJS.ProcessEnv,
 ): Promise<AcpLaunch> {
   const launch = resolveAcpLaunch(agent, currentLookup(scratch.project));
   if (launch === undefined) throw new Error(`${agent} is not installed`);
-  return launch;
+  return applyLocalSkillsSwitch(agent, launch, {
+    allowLocalSkills,
+    hostProjectRoot: scratch.project,
+    env,
+    homeDir: scratch.home,
+  });
 }
 
 interface Run {
@@ -207,7 +215,10 @@ async function runAgent(
       ...agentEnvironment(agent, model),
     }),
   );
-  const launch = await sessionLaunch(agent, scratch);
+  const launch = await sessionLaunch(agent, scratch, options.allowLocalSkills, {
+    ...process.env,
+    ...childEnv,
+  });
   const agentProcess = spawnAcpProcess({
     agent,
     launch: { ...launch, env: { ...launch.env, ...childEnv } },

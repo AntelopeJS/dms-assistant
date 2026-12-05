@@ -7,10 +7,10 @@ import {
   CHATGPT_LOCK_STALE_MS,
   CHATGPT_LOCK_TIMEOUT_MS,
 } from "../../../constants/chatgpt.js";
-import { chatGptConfigDir } from "./store.js";
+import { machineConfigDir } from "../../../state/machine-config-dir.js";
 
 function lockPath(): string {
-  return path.join(chatGptConfigDir(), CHATGPT_LOCK_DIR_NAME);
+  return path.join(machineConfigDir(), CHATGPT_LOCK_DIR_NAME);
 }
 
 function wait(ms: number): Promise<void> {

@@ -32,6 +32,13 @@ export const ACP_CLIENT_CAPABILITIES = {
   terminal: false,
 } as const;
 
+/** The folder of the machine folder that holds the linked homes of the agents. */
+export const ACP_HOMES_DIR_NAME = "acp-homes";
+/** How many hex digits of the project root's hash name its linked home. */
+export const ACP_HOME_HASH_LENGTH = 16;
+export const ACP_SETTINGS_FILE_NAME = "settings.json";
+export const ACP_SETTINGS_FILE_MODE = 0o600;
+
 export const ACP_LOG_PREFIX = "[dms-assistant acp]";
 
 /**

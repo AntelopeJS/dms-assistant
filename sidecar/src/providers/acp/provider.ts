@@ -36,6 +36,7 @@ import {
   makeRoomForSession,
   trackLiveSession,
 } from "./live-sessions.js";
+import { applyLocalSkillsSwitch } from "./local-skills.js";
 import { mcpServersFor } from "./mcp-servers.js";
 import { createAcpPermissionHandler } from "./permissions.js";
 import { spawnAcpProcess, type AcpProcess } from "./process.js";
@@ -283,11 +284,15 @@ async function openAgent(
   ctx: ProviderSessionContext,
   handlers: Parameters<typeof spawnAcpProcess>[0]["handlers"],
 ): Promise<OpenedAgent> {
-  const launch = resolveAcpLaunch(
+  const resolved = resolveAcpLaunch(
     options.agent,
     currentLookup(ctx.hostProjectRoot),
   );
-  if (launch === undefined) throw new Error(cliMissingReason(options.agent));
+  if (resolved === undefined) throw new Error(cliMissingReason(options.agent));
+  const launch = await applyLocalSkillsSwitch(options.agent, resolved, {
+    allowLocalSkills: ctx.settings.allowLocalSkills,
+    hostProjectRoot: ctx.hostProjectRoot,
+  });
   const { label } = ACP_AGENTS[options.agent];
   const agentProcess = spawnAcpProcess({
     agent: options.agent,

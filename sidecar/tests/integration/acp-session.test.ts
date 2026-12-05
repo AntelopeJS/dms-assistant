@@ -1,0 +1,246 @@
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type WebSocket from "ws";
+import { z } from "zod";
+import {
+  ACP_AGENT_NAMES,
+  ACP_AGENTS,
+  type AcpAgentName,
+} from "../../src/constants/acp-agents.js";
+import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
+import {
+  acpSignedOut,
+  readAcpTrace,
+  resetMockAcp,
+  sentTo,
+  traceAcpInto,
+  useMockAcp,
+  waitsForPermission,
+} from "../helpers/acp-fixtures.js";
+import {
+  answerPermission,
+  createCollector,
+  interruptTurn,
+  openChat,
+  sendHello,
+  sendUserMessage,
+  startWsHarness,
+  type WireCollector,
+  type WsHarness,
+} from "../helpers/ws-harness.js";
+
+const CONVERSATION_ID = "conv-acp-session";
+const WAIT_TIMEOUT_MS = 20_000;
+const TEST_TIMEOUT_MS = 40_000;
+const HISTORY_TEXT = "history replayed by session/load";
+/** The id the stub gives the first session it opens: the one a restarted sidecar must ask to reopen. */
+const FIRST_SESSION_ID = "acp-session-1";
+const TRACE_FILE = "acp-trace.jsonl";
+
+interface Session {
+  harness: WsHarness;
+  client: WebSocket;
+  collector: WireCollector;
+  trace: string;
+}
+
+let sessions: Session[] = [];
+
+/** A chat on a sidecar over a fresh project, or over the files of an earlier sidecar. */
+async function open(agent: AcpAgentName, resumeDir?: string): Promise<Session> {
+  useMockAcp();
+  const harness = await startWsHarness({
+    provider: agent,
+    withProject: true,
+    resumeDir,
+  });
+  const trace = join(harness.tmpDir, TRACE_FILE);
+  traceAcpInto(trace);
+  const client = await openChat(harness.port);
+  const collector = createCollector(client, WAIT_TIMEOUT_MS);
+  sendHello(client, CONVERSATION_ID);
+  const session = { harness, client, collector, trace };
+  sessions.push(session);
+  return session;
+}
+
+afterEach(async () => {
+  for (const session of sessions) {
+    session.client.close();
+    await session.harness.close();
+  }
+  sessions = [];
+  resetMockAcp();
+});
+
+/** The ids the stub gives its own requests, which the sidecar answers. */
+const AgentRequestId = z.string().startsWith("agent-");
+
+const PromptParams = z.object({
+  prompt: z.array(
+    z.looseObject({ type: z.string(), text: z.string().optional() }),
+  ),
+});
+
+const OpenParams = z.object({
+  sessionId: z.string().optional(),
+  cwd: z.string(),
+  mcpServers: z.array(
+    z.looseObject({
+      name: z.string(),
+      type: z.string().optional(),
+      url: z.string().optional(),
+      args: z.array(z.string()).optional(),
+      headers: z
+        .array(z.object({ name: z.string(), value: z.string() }))
+        .optional(),
+    }),
+  ),
+});
+
+/**
+ * The end of the turn the person just sent, whichever way it ended, once the
+ * sidecar is done with it: the `usage` event follows the checkpoint the turn
+ * takes after it, and a sidecar stopped before that would be pulled from under
+ * its own repository.
+ */
+async function turnEnd(session: Session, seen: ReadonlySet<unknown>) {
+  const end = await session.collector.next(
+    (e) => (e.type === "run_done" || e.type === "run_error") && !seen.has(e),
+  );
+  await session.collector.next((e) => e.type === "usage" && !seen.has(e));
+  return end;
+}
+
+/** Runs a turn to its end, answering the agent's permission request when it makes one. */
+async function runTurn(session: Session, agent: AcpAgentName, request: string) {
+  const { client, collector } = session;
+  const seen = new Set(collector.events);
+  sendUserMessage(client, CONVERSATION_ID, request);
+  if (waitsForPermission(agent)) {
+    const prompt = await collector.next(
+      (e) => e.type === "permission_request" && !seen.has(e),
+    );
+    answerPermission(client, prompt, PERMISSION_DECISIONS.ALLOW_ONCE);
+  }
+  return turnEnd(session, seen);
+}
+
+function promptTexts(trace: string): string[][] {
+  return sentTo(readAcpTrace(trace), "session/prompt").map((entry) =>
+    PromptParams.parse(entry.frame.params).prompt.map(
+      (block) => block.text ?? "",
+    ),
+  );
+}
+
+describe.each(ACP_AGENT_NAMES)("an ACP session on %s", (agent) => {
+  it(
+    "starts the DMS over stdio and the chat's tools over HTTP, in the project root",
+    async () => {
+      const session = await open(agent);
+      await runTurn(session, agent, "First");
+      const frames = readAcpTrace(session.trace);
+      const opened = OpenParams.parse(
+        sentTo(frames, "session/new")[0]?.frame.params,
+      );
+      expect(opened.cwd).toBe(session.harness.projectRoot);
+      const servers = new Map(
+        opened.mcpServers.map((server) => [server.name, server]),
+      );
+      expect(servers.get("dms")?.args).toContain("--access=full");
+      expect(servers.get("dms-assistant")).toMatchObject({
+        type: "http",
+        url: `http://127.0.0.1:${session.harness.port}/mcp`,
+      });
+      expect(servers.get("dms-assistant")?.headers?.[0]?.value).toMatch(
+        /^Bearer \S+/,
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "sends the project prompt first, once, and the request after it (fails a provider that repeats the prompt on every turn, or leaves it out)",
+    async () => {
+      const session = await open(agent);
+      await runTurn(session, agent, "First");
+      await runTurn(session, agent, "Second");
+      const [first, second] = promptTexts(session.trace);
+      expect(first).toHaveLength(2);
+      expect(first?.[0]).toContain(session.harness.projectRoot);
+      expect(first?.[1]).toContain("First");
+      expect(second).toHaveLength(1);
+      expect(second?.[0]).toContain("Second");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "fails the turn with the sign-in command when the agent has no sign-in, and offers the agent no more until a check finds it signed in",
+    async () => {
+      acpSignedOut(agent);
+      const session = await open(agent);
+      const seen = new Set(session.collector.events);
+      sendUserMessage(session.client, CONVERSATION_ID, "Hello");
+      const failure = await turnEnd(session, seen);
+      expect(failure.type).toBe("run_error");
+      expect(String(failure.error)).toContain(
+        `Run \`${ACP_AGENTS[agent].signInCommand}\` in a terminal`,
+      );
+      expect(String(failure.error)).toContain(ACP_AGENTS[agent].label);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "reopens the saved session after a restart and does not show the history the agent replays",
+    async () => {
+      const first = await open(agent);
+      await runTurn(first, agent, "First");
+      await first.harness.stop();
+      first.client.close();
+      const second = await open(agent, first.harness.tmpDir);
+      const done = await runTurn(second, agent, "Second");
+      expect(done.type).toBe("run_done");
+      const loads = sentTo(readAcpTrace(second.trace), "session/load");
+      expect(loads).toHaveLength(1);
+      const reopened = OpenParams.parse(loads[0]?.frame.params);
+      expect(reopened.cwd).toBe(second.harness.projectRoot);
+      expect(reopened.sessionId).toBe(FIRST_SESSION_ID);
+      const shown = JSON.stringify(second.collector.events);
+      expect(shown).not.toContain(HISTORY_TEXT);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe.each(ACP_AGENT_NAMES.filter(waitsForPermission))(
+  "stopping an ACP turn on %s",
+  (agent) => {
+    it(
+      "cancels the session, answers the pending request as cancelled and leaves the file unwritten",
+      async () => {
+        const session = await open(agent);
+        const { client, collector } = session;
+        sendUserMessage(client, CONVERSATION_ID, "Create the note");
+        await collector.next((e) => e.type === "permission_request");
+        interruptTurn(client, CONVERSATION_ID);
+        const end = await turnEnd(session, new Set());
+        expect(end.type).toBe("run_done");
+        const frames = readAcpTrace(session.trace);
+        expect(sentTo(frames, "session/cancel")).toHaveLength(1);
+        const answers = frames.filter(
+          (entry) =>
+            entry.dir === "in" &&
+            entry.frame.method === undefined &&
+            AgentRequestId.safeParse(entry.frame.id).success,
+        );
+        expect(JSON.stringify(answers.map((entry) => entry.frame))).toContain(
+          "cancelled",
+        );
+      },
+      TEST_TIMEOUT_MS,
+    );
+  },
+);

@@ -1,0 +1,222 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { setBuilderAvailable } from "../../src/builder/capability.js";
+import { CHAT_MODES, type ChatMode } from "../../src/state/settings-types.js";
+import {
+  ACP_ALLOW_OPTION,
+  ACP_ALWAYS_OPTION,
+  ACP_PROJECT_ROOT,
+  ACP_REJECT_OPTION,
+  acpSettings,
+  buildAcpHandler,
+  commandCall,
+  DENIED,
+  editCall,
+  pickedOf,
+  request,
+} from "../helpers/acp-permission-harness.js";
+
+beforeAll(() => setBuilderAvailable(true));
+afterAll(() => setBuilderAvailable(false));
+
+const INSIDE = `${ACP_PROJECT_ROOT}/notes/acp-note.md`;
+const OUTSIDE = "/srv/elsewhere/notes.md";
+
+/** The modes an ACP conversation can be in: Plan is turned into Ask first before a turn runs. */
+const ACP_MODES: ChatMode[] = CHAT_MODES.filter((mode) => mode !== "plan");
+
+describe("ACP permission answers per mode", () => {
+  it("asks about an edit in Ask first, takes the checkpoint after the answer, and picks the allow option (fails a handler that approves edits unasked, or checkpoints before the person answered)", async () => {
+    const { handler, requestPermission, order } = buildAcpHandler(
+      acpSettings({ mode: "normal" }),
+    );
+    const answer = await handler.handle(request(editCall(INSIDE)));
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+    expect(requestPermission.mock.calls[0]?.[0].item).toMatchObject({
+      type: "file_change",
+    });
+    expect(order).toEqual(["prompt", "checkpoint"]);
+    expect(pickedOf(answer)).toBe(ACP_ALLOW_OPTION);
+  });
+
+  it.each(["acceptEdits", "auto"] as const)(
+    "applies an edit inside the project in %s without asking, after the checkpoint (fails a handler that asks in Accept edits)",
+    async (mode) => {
+      const { handler, requestPermission, order, decisions } = buildAcpHandler(
+        acpSettings({ mode }),
+      );
+      const answer = await handler.handle(request(editCall(INSIDE)));
+      expect(requestPermission).not.toHaveBeenCalled();
+      expect(order).toEqual(["checkpoint"]);
+      expect(pickedOf(answer)).toBe(ACP_ALLOW_OPTION);
+      expect(decisions).toEqual([]);
+    },
+  );
+
+  it.each(["acceptEdits", "auto"] as const)(
+    "still asks in %s about an edit outside the project, and about one that makes git run code",
+    async (mode) => {
+      for (const path of [
+        OUTSIDE,
+        `${ACP_PROJECT_ROOT}/.git/hooks/pre-commit`,
+      ]) {
+        const { handler, requestPermission } = buildAcpHandler(
+          acpSettings({ mode }),
+        );
+        await handler.handle(request(editCall(path)));
+        expect(requestPermission).toHaveBeenCalledTimes(1);
+      }
+    },
+  );
+
+  it.each(ACP_MODES)(
+    "never lets an edit of a secret file through in %s, and says so to the agent (fails a handler that approves .env in Accept edits)",
+    async (mode) => {
+      const { handler, requestPermission, decisions } = buildAcpHandler(
+        acpSettings({ mode }),
+      );
+      const answer = await handler.handle(
+        request(editCall(`${ACP_PROJECT_ROOT}/.env`)),
+      );
+      expect(requestPermission).not.toHaveBeenCalled();
+      expect(pickedOf(answer)).toBe(ACP_REJECT_OPTION);
+      expect(decisions).toMatchObject([{ allowedBy: "blocked" }]);
+    },
+  );
+
+  it.each(ACP_MODES)(
+    "asks about a command in %s (fails a handler that lets Accept edits or Auto run commands)",
+    async (mode) => {
+      const { handler, requestPermission } = buildAcpHandler(
+        acpSettings({ mode }),
+      );
+      const answer = await handler.handle(request(commandCall("rm -rf build")));
+      expect(requestPermission).toHaveBeenCalledTimes(1);
+      expect(requestPermission.mock.calls[0]?.[0]).toMatchObject({
+        toolName: "acp_command",
+        item: { type: "command", command: "rm -rf build" },
+      });
+      expect(pickedOf(answer)).toBe(ACP_ALLOW_OPTION);
+    },
+  );
+
+  it("picks the reject option when the person refuses, and does not checkpoint", async () => {
+    const { handler, order } = buildAcpHandler(
+      acpSettings({ mode: "normal" }),
+      DENIED,
+    );
+    const answer = await handler.handle(request(commandCall("ls")));
+    expect(pickedOf(answer)).toBe(ACP_REJECT_OPTION);
+    expect(order).toEqual(["prompt"]);
+  });
+
+  it("runs a read without asking", async () => {
+    const { handler, requestPermission, decisions } = buildAcpHandler(
+      acpSettings({ mode: "normal" }),
+    );
+    const answer = await handler.handle(
+      request({ kind: "read", locations: [{ path: INSIDE }] }),
+    );
+    expect(requestPermission).not.toHaveBeenCalled();
+    expect(pickedOf(answer)).toBe(ACP_ALLOW_OPTION);
+    expect(decisions).toMatchObject([{ allowedBy: "read_auto" }]);
+  });
+
+  it("runs a tool of the DMS MCP without asking and asks about another server's tool", async () => {
+    const dms = buildAcpHandler(acpSettings({ mode: "normal" }));
+    await dms.handler.handle(
+      request({ kind: "other", title: "dms_builder_catalog", rawInput: {} }),
+    );
+    expect(dms.requestPermission).not.toHaveBeenCalled();
+    const other = buildAcpHandler(acpSettings({ mode: "normal" }));
+    await other.handler.handle(
+      request({ kind: "other", title: "github_create_issue", rawInput: {} }),
+    );
+    expect(other.requestPermission).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks about a fetch, which reaches the network", async () => {
+    const { handler, requestPermission } = buildAcpHandler(
+      acpSettings({ mode: "acceptEdits" }),
+    );
+    await handler.handle(
+      request({ kind: "fetch", rawInput: { url: "https://example.com" } }),
+    );
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ACP permission answers that fit no option", () => {
+  it("falls back to allowing for good only when the agent offers nothing narrower", async () => {
+    const { handler } = buildAcpHandler(acpSettings({ mode: "normal" }));
+    const answer = await handler.handle(
+      request(commandCall("ls"), [
+        { optionId: ACP_ALWAYS_OPTION, name: "Always", kind: "allow_always" },
+        { optionId: ACP_REJECT_OPTION, name: "Reject", kind: "reject_once" },
+      ]),
+    );
+    expect(pickedOf(answer)).toBe(ACP_ALWAYS_OPTION);
+  });
+
+  it("is cancelled when the person allowed and the agent offered only a way to refuse (fails a handler that picks the first option)", async () => {
+    const { handler } = buildAcpHandler(acpSettings({ mode: "normal" }));
+    const answer = await handler.handle(
+      request(commandCall("ls"), [
+        { optionId: ACP_REJECT_OPTION, name: "Reject", kind: "reject_once" },
+      ]),
+    );
+    expect(pickedOf(answer)).toBe("cancelled");
+  });
+
+  it("is cancelled when a refusal has no reject-once option, not an always-reject the person never chose", async () => {
+    const { handler } = buildAcpHandler(
+      acpSettings({ mode: "normal" }),
+      DENIED,
+    );
+    const answer = await handler.handle(
+      request(commandCall("ls"), [
+        { optionId: ACP_ALLOW_OPTION, name: "Allow", kind: "allow_once" },
+        { optionId: "never", name: "Never", kind: "reject_always" },
+      ]),
+    );
+    expect(pickedOf(answer)).toBe("cancelled");
+  });
+
+  it("is cancelled when the request is not one it can read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { handler } = buildAcpHandler(acpSettings({ mode: "normal" }));
+    const answer = await handler.handle({
+      id: 1,
+      method: "session/request_permission",
+      params: { nonsense: true },
+    });
+    expect(pickedOf(answer)).toBe("cancelled");
+  });
+});
+
+describe("ACP permission answers on interrupt", () => {
+  it("answers a pending request as cancelled the moment the turn is interrupted, and cancels it on the bus (fails a handler that waits for the person after Stop)", async () => {
+    const { handler, requestPermission, cancelConversation } = buildAcpHandler(
+      acpSettings({ mode: "normal" }),
+    );
+    requestPermission.mockImplementation(() => new Promise(() => {}));
+    const pending = handler.handle(request(commandCall("sleep 9")));
+    handler.cancelPending();
+    expect(pickedOf(await pending)).toBe("cancelled");
+    expect(cancelConversation).toHaveBeenCalledOnce();
+  });
+
+  it("answers what the agent asks after the interrupt as cancelled, until the next turn lifts it", async () => {
+    const { handler, requestPermission } = buildAcpHandler(
+      acpSettings({ mode: "normal" }),
+    );
+    handler.cancelPending();
+    expect(pickedOf(await handler.handle(request(commandCall("ls"))))).toBe(
+      "cancelled",
+    );
+    expect(requestPermission).not.toHaveBeenCalled();
+    handler.resume();
+    expect(pickedOf(await handler.handle(request(commandCall("ls"))))).toBe(
+      ACP_ALLOW_OPTION,
+    );
+  });
+});

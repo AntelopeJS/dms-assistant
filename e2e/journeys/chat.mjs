@@ -328,6 +328,7 @@ export const covers = [
   "sidecar/src/prompts/**",
   "sidecar/src/providers/claude/**",
   "sidecar/src/providers/registry.ts",
+  "sidecar/src/providers/tool-items.ts",
   "sidecar/src/providers/types.ts",
   "sidecar/src/protocol/**",
   "sidecar/src/server/chat-events.ts",

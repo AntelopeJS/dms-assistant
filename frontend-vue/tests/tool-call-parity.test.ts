@@ -1,31 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { MESSAGE_ROLES } from "../../app/chat/constants/conversation";
+import { MESSAGE_ROLES } from "../app/chat/constants/conversation";
 import type {
 	ConversationMessage,
 	ToolCallMessage,
-} from "../../app/chat/types/conversation";
-import type { PermissionRequestData } from "../../app/chat/types/permission";
-import { snapshotToMessages } from "../../app/chat/utils/conversation-messages";
-import { JSON_VALUE_SCHEMA } from "../../app/chat/utils/json";
+} from "../app/chat/types/conversation";
+import type { PermissionRequestData } from "../app/chat/types/permission";
+import { snapshotToMessages } from "../app/chat/utils/conversation-messages";
+import { JSON_VALUE_SCHEMA } from "../app/chat/utils/json";
 import {
 	permissionCardText,
 	permissionIcon,
-} from "../../app/chat/utils/permission-view";
-import { buildRenderItems } from "../../app/chat/utils/render-items";
+} from "../app/chat/utils/permission-view";
+import { buildRenderItems } from "../app/chat/utils/render-items";
 import {
 	describeActivity,
 	toActivityKind,
-} from "../../app/chat/utils/run-status";
-import { isTodoWrite, latestTodos } from "../../app/chat/utils/todos";
-import { describeTool, toolVerb } from "../../app/chat/utils/tool-lexicon";
+} from "../app/chat/utils/run-status";
+import { isTodoWrite, latestTodos } from "../app/chat/utils/todos";
+import { describeTool, toolVerb } from "../app/chat/utils/tool-lexicon";
 import {
 	PERMISSION_KIND_SCHEMA,
 	PERMISSION_PREVIEW_SCHEMA,
 	PERMISSION_RULE_SCHEMA,
 	SNAPSHOT_MESSAGE_SCHEMA,
-} from "../../app/chat/utils/wire-schemas";
-import { type ProviderWire, readSidecarWire } from "../helpers/sidecar-wire";
+} from "../app/chat/utils/wire-schemas";
+import { type ProviderWire, readSidecarWire } from "./helpers/sidecar-wire";
 
 const SNAPSHOT = "__snapshots__/tool-call-parity.json";
 

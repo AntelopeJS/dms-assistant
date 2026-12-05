@@ -27,6 +27,16 @@ export interface ProviderRuntime extends ProviderHostRuntime {
   createMcpDeps: (conversationId: string) => AiMcpServerDeps;
 }
 
+/**
+ * What a provider needs to start a short-lived backend of its own, outside any
+ * conversation, such as the one that reads Codex's model catalog.
+ */
+export interface ProviderCatalogHost {
+  stateDir: string;
+  hostProjectRoot: string;
+  moduleRoots: readonly string[];
+}
+
 export interface ProviderAvailability {
   available: boolean;
   /** Why the provider is greyed out, in English; absent when it is available. */

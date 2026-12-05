@@ -230,6 +230,29 @@ export const CODEX_SKILLS_EXTRA_ROOTS_METHOD = "skills/extraRoots/set";
 export const CODEX_SKILLS_LIST_METHOD = "skills/list";
 export const CODEX_SKILLS_CONFIG_WRITE_METHOD = "skills/config/write";
 export const CODEX_CONFIG_BATCH_WRITE_METHOD = "config/batchWrite";
+/** Lists the models the app-server offers; answers without any sign-in. */
+export const CODEX_MODEL_LIST_METHOD = "model/list";
+/**
+ * Pages of the model list read before giving up: the catalog holds about a
+ * dozen models on one page, so a cursor that keeps coming is a server fault.
+ */
+export const CODEX_MODEL_LIST_MAX_PAGES = 20;
+/**
+ * The conversation id of the short-lived app-server that reads the catalog for
+ * the settings page, which names its home under the state directory.
+ */
+export const CODEX_CATALOG_PROCESS_ID = "model-catalog";
+export const CODEX_CATALOG_TOKEN_BYTES = 16;
+export const CODEX_UNEXPECTED_REQUEST_MESSAGE =
+  "the catalog reader takes no server request";
+export const CODEX_MODEL_LIST_FAILED_MESSAGE =
+  "could not read the model catalog:";
+/**
+ * How long a failed read of the catalog is remembered before the next call
+ * reads again: each read starts an app-server that can wait on its handshake,
+ * and every field save of the settings page asks for the catalog.
+ */
+export const CODEX_CATALOG_RETRY_MS = 60_000;
 /** Restarts the MCP servers of every loaded thread from the configuration as written, keeping the thread. */
 export const CODEX_MCP_SERVER_RELOAD_METHOD = "config/mcpServer/reload";
 export const CODEX_SYSTEM_PROMPT_CONTEXT_KEY = "dms-assistant";
@@ -237,8 +260,12 @@ export const CODEX_CLIENT_VERSION = "0.0.1";
 export const CODEX_CLIENT_TITLE = "dms-assistant";
 
 /**
- * `experimentalApi` unlocks the `permissions` field of `thread/start` and
- * `turn/start`, which names a permission profile.
+ * `experimentalApi` unlocks the experimental fields the sidecar sends:
+ * `permissions` of `thread/start` and `turn/start`, which names a permission
+ * profile, `additionalContext` of `turn/start`, which carries the project
+ * prompt, and `collaborationMode` of `turn/start`, which carries Codex's mode
+ * with the model and the effort. The types in `providers/codex/protocol` are
+ * generated with `--experimental`, so they carry these fields.
  */
 export const CODEX_CLIENT_CAPABILITIES = {
   experimentalApi: true,

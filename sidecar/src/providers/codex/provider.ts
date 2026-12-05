@@ -12,18 +12,12 @@ import type { RunnerEvent } from "../../agent/runner-events.js";
 import { createAgentSession } from "../../agent/session.js";
 import { TURN_IDLE_TIMEOUT_MS } from "../../constants/agent.js";
 import {
-  CODEX_CLIENT_CAPABILITIES,
-  CODEX_CLIENT_NAME,
-  CODEX_CLIENT_TITLE,
-  CODEX_CLIENT_VERSION,
   CODEX_CONFIG_BATCH_WRITE_METHOD,
-  CODEX_HANDSHAKE_TIMEOUT_MS,
-  CODEX_INITIALIZE_METHOD,
-  CODEX_INITIALIZED_METHOD,
   CODEX_LOG_PREFIX,
   CODEX_MAX_LIVE_SESSIONS,
   CODEX_MCP_SERVER_RELOAD_METHOD,
   CODEX_MISSING_CLI_MESSAGE,
+  CODEX_MODEL_LIST_FAILED_MESSAGE,
   CODEX_SKILLS_CONFIG_WRITE_METHOD,
   CODEX_SKILLS_EXTRA_ROOTS_METHOD,
   CODEX_SKILLS_LIST_METHOD,
@@ -49,22 +43,24 @@ import type { AppSettings, TurnSettings } from "../../state/settings-types.js";
 import { createCodexAdapter } from "./adapter.js";
 import { readAccountStatus } from "./chatgpt/credentials.js";
 import { buildCodexTurnInput } from "./attachments.js";
-import type {
-  CodexClientHandlers,
-  CodexNotification,
-  CodexRequestOptions,
-} from "./client.js";
+import type { CodexClientHandlers, CodexNotification } from "./client.js";
 import {
   buildDenialReminder,
   buildDeveloperInstructions,
   buildDmsAccessEdit,
   buildSystemPromptContext,
   buildTurnOverrides,
+  CODEX_THREAD_POLICY,
+  type CodexModels,
+  type LoopbackModelProviderBaseUrl,
   isSafeMode,
 } from "./config.js";
+import { HANDSHAKE, initializeCodexClient } from "./handshake.js";
 import { createRunnerEventStream } from "./event-stream.js";
+import { type CodexModelOption, listCodexModels } from "./model-catalog.js";
 import { createCodexPermissionHandler } from "./permissions.js";
 import { type CodexProcess, spawnCodexProcess } from "./process.js";
+import type { v2 } from "./protocol/index.js";
 import type { StopGraces } from "./stop.js";
 import {
   describeVersionMismatch,
@@ -88,6 +84,8 @@ interface CodexRuntimeDeps {
   getMcpUrl: () => string;
   /** How long each stop step waits for an app-server to exit. */
   stopGraces?: StopGraces;
+  /** Left out, every app-server runs on the ChatGPT plan. */
+  modelProviderBaseUrl?: LoopbackModelProviderBaseUrl;
 }
 
 export interface CodexProviderOptions
@@ -122,6 +120,7 @@ interface CodexBackend {
   /** The access the app-server's DMS MCP runs with now. */
   dmsAccess: DmsMcpAccess;
   isSafeModeSkillIndexed: boolean;
+  models: CodexModels;
   sentSystemPrompt: string | null;
   denials: () => number;
   resumeApprovals: () => void;
@@ -129,24 +128,6 @@ interface CodexBackend {
 
 interface BackendRef {
   current: CodexBackend | null;
-}
-
-/**
- * Bounded because they run before the session — and its idle timeout — exists.
- */
-const HANDSHAKE: CodexRequestOptions = {
-  timeoutMs: CODEX_HANDSHAKE_TIMEOUT_MS,
-};
-
-function clientInfo() {
-  return {
-    clientInfo: {
-      name: CODEX_CLIENT_NAME,
-      title: CODEX_CLIENT_TITLE,
-      version: CODEX_CLIENT_VERSION,
-    },
-    capabilities: CODEX_CLIENT_CAPABILITIES,
-  };
 }
 
 async function disableForeignSkills(
@@ -213,21 +194,19 @@ async function configureSkills(
 async function startThread(
   process: CodexProcess,
   ctx: ProviderSessionContext,
-): Promise<string> {
-  const { permissions, approvalPolicy } = buildTurnOverrides(ctx.settings);
+): Promise<{ threadId: string; startingModel: string }> {
   const started = await process.client.requestDecoded(
     threadStartResponseSchema,
     CODEX_THREAD_START_METHOD,
     {
       cwd: ctx.hostProjectRoot,
-      permissions,
-      approvalPolicy,
+      ...CODEX_THREAD_POLICY,
       developerInstructions: buildDeveloperInstructions(ctx.settings),
       ephemeral: true,
-    },
+    } satisfies v2.ThreadStartParams,
     HANDSHAKE,
   );
-  return started.thread.id;
+  return { threadId: started.thread.id, startingModel: started.model };
 }
 
 /**
@@ -282,7 +261,7 @@ async function submitTurn(
   assertSafeModeSkillAvailable(backend);
   await syncDmsAccess(backend);
   backend.resumeApprovals();
-  const overrides = buildTurnOverrides(backend.live.settings);
+  const overrides = buildTurnOverrides(backend.live.settings, backend.models);
   const payload = await buildCodexTurnInput(
     withDenialReminder(backend, input.text),
     input.attachments,
@@ -292,13 +271,15 @@ async function submitTurn(
     },
   );
   const systemPrompt = await buildProjectSystemPrompt(backend.hostProjectRoot);
-  const turn = { threadId: backend.threadId, input: payload, ...overrides };
-  await backend.process.client.request(
-    CODEX_TURN_START_METHOD,
-    systemPrompt === backend.sentSystemPrompt
-      ? turn
-      : { ...turn, additionalContext: buildSystemPromptContext(systemPrompt) },
-  );
+  const turn: v2.TurnStartParams = {
+    threadId: backend.threadId,
+    input: payload,
+    ...overrides,
+  };
+  if (systemPrompt !== backend.sentSystemPrompt) {
+    turn.additionalContext = buildSystemPromptContext(systemPrompt);
+  }
+  await backend.process.client.request(CODEX_TURN_START_METHOD, turn);
   backend.sentSystemPrompt = systemPrompt;
 }
 
@@ -380,10 +361,30 @@ function assertUsableInstallation() {
 interface HandshakeOutcome {
   threadId: string;
   isSafeModeSkillIndexed: boolean;
+  models: CodexModels;
 }
 
 interface OpenedCodexProcess extends HandshakeOutcome {
   codexProcess: CodexProcess;
+}
+
+/**
+ * The catalog is what the settings page offers and a turn resolves its effort
+ * against: a failed read leaves it empty and the chat runs on Codex's own
+ * choices, rather than failing a conversation over a picker.
+ */
+async function readModelCatalog(
+  process: CodexProcess,
+): Promise<CodexModelOption[]> {
+  try {
+    return await listCodexModels(process.client);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.warn(
+      `${CODEX_LOG_PREFIX} ${CODEX_MODEL_LIST_FAILED_MESSAGE} ${reason}`,
+    );
+    return [];
+  }
 }
 
 async function handshake(
@@ -391,19 +392,19 @@ async function handshake(
   options: CodexProviderOptions,
   ctx: ProviderSessionContext,
 ): Promise<HandshakeOutcome> {
-  await codexProcess.client.request(
-    CODEX_INITIALIZE_METHOD,
-    clientInfo(),
-    HANDSHAKE,
-  );
-  codexProcess.client.notify(CODEX_INITIALIZED_METHOD, {});
+  await initializeCodexClient(codexProcess.client);
   const isSafeModeSkillIndexed = await configureSkills(
     codexProcess,
     options,
     ctx.settings,
   );
-  const threadId = await startThread(codexProcess, ctx);
-  return { threadId, isSafeModeSkillIndexed };
+  const catalog = await readModelCatalog(codexProcess);
+  const { threadId, startingModel } = await startThread(codexProcess, ctx);
+  return {
+    threadId,
+    isSafeModeSkillIndexed,
+    models: { catalog, startingModel },
+  };
 }
 
 /**
@@ -441,6 +442,7 @@ async function openCodexProcess(
       ).toString(),
       handlers,
       stopGraces: options.stopGraces,
+      modelProviderBaseUrl: options.modelProviderBaseUrl,
     });
     const outcome = await handshake(codexProcess, options, ctx);
     return { codexProcess, ...outcome };
@@ -482,7 +484,7 @@ async function createProviderSession(
     isHeldCall: ctx.isHeldCall,
   });
 
-  const { codexProcess, threadId, isSafeModeSkillIndexed } =
+  const { codexProcess, threadId, isSafeModeSkillIndexed, models } =
     await openCodexProcess(options, ctx, {
       onNotification: (notification) => {
         trackTurnId(backendRef, notification);
@@ -505,6 +507,7 @@ async function createProviderSession(
     hostProjectRoot: ctx.hostProjectRoot,
     dmsAccess: dmsMcpAccessFor(ctx.settings),
     isSafeModeSkillIndexed,
+    models,
     sentSystemPrompt: null,
     denials: () => permissions.consecutiveDenials(),
     resumeApprovals: () => permissions.resume(),

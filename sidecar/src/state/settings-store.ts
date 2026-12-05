@@ -10,7 +10,6 @@ import {
   type AppSettings,
   CHAT_MODES,
   CHECKPOINT_RETENTION_DAYS,
-  CODEX_CHAT_MODES,
   GENERATION_MODES,
   REQUEST_TIMEOUT_MINUTES,
   THINKING_LEVELS,
@@ -47,6 +46,8 @@ const FlatSettingsSchema = z.object({
   provider: lenient(z.enum(PROVIDER_NAMES)),
   thinking: lenient(z.enum(THINKING_LEVELS)),
   claudeModel: lenient(z.string().trim().min(1)),
+  codexModel: lenient(z.string().trim().min(1).nullable()),
+  codexEffort: lenient(z.string().trim().min(1).nullable()),
   generationMode: lenient(z.enum(GENERATION_MODES)),
   allowLocalSkills: lenient(z.boolean()),
   alwaysAskDependencies: lenient(z.boolean()),
@@ -60,7 +61,7 @@ const StoredSettingsSchema = FlatSettingsSchema.extend({
   defaultModes: lenient(
     z.object({
       claude: lenient(z.enum(CHAT_MODES)),
-      codex: lenient(z.enum(CODEX_CHAT_MODES)),
+      codex: lenient(z.enum(CHAT_MODES)),
     }),
   ),
 });

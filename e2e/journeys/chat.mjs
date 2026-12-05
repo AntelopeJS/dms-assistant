@@ -6,20 +6,17 @@ import { projectRoot, writeProjectFile } from "../seed.mjs";
 import { scriptedTurn, withMockClaude } from "./chat/mock-claude.mjs";
 import { putSettings } from "./settings/helpers.mjs";
 import { warmUp, withoutPopup } from "../dev-dashboard.mjs";
+import { ALLOW_EDIT, LAUNCHER, openChat, send, TURN_TIMEOUT_MS } from "./chat/panel.mjs";
 
 /** @typedef {import("../ai.mjs").Ctx} Ctx */
 /** @typedef {import("../ai.mjs").Tab} Tab */
 
-const LAUNCHER = "Assistant (Ctrl+Shift+K)";
-const COMPOSER = { role: "textbox", name: "Message the assistant", exact: true };
-const TURN_TIMEOUT_MS = 60_000;
 const QUESTION = "How is the home page organised?";
 const REPLY = ["The home page shows ", "the welcome block ", "above the latest projects."];
 const ASK_NOTE = "Add a welcome note";
 const NOTE_FOLDER = "notes";
 const NOTE = `${NOTE_FOLDER}/welcome.md`;
 const NOTE_TEXT = "Welcome to the project.\n";
-const ALLOW_EDIT = { role: "button", name: "Allow edit" };
 /** Where a watch backend loads the fixture module `app` from: the checkout's playground, not the run's copy. */
 const WATCHED_APP_SOURCES = "e2e/playground/src";
 const RELOAD_PROBES = "reload-probes";
@@ -27,35 +24,6 @@ const PROBE_SOURCE = "export {};\n";
 const PROBE_WRITES = 5;
 const PROBE_SPACING_MS = 1500;
 const RELOAD_SETTLE_MS = 5000;
-/**
- * Signs the owner in on the development dashboard's home page and opens the chat panel from the header launcher.
- *
- * @param {Ctx} ctx The journey
- * @returns {Promise<Tab>} The tab, with the panel open
- */
-async function openChat(ctx) {
-  const tab = await ctx.tab();
-  await withoutPopup(tab);
-  await tab.signIn("admin");
-  await warmUp(ctx, tab, "/home");
-  await tab.goto("/home");
-  await tab.click({ role: "button", name: LAUNCHER, exact: true });
-  await ctx.verify("the launcher opens the chat panel", [tab.visible(COMPOSER, { timeoutMs: 30_000 })], { critical: true });
-  return tab;
-}
-
-/**
- * Sends a message from the panel's composer.
- *
- * @param {Tab} tab The tab, with the panel open
- * @param {string} message What the owner asks
- * @returns {Promise<void>}
- */
-async function send(tab, message) {
-  await tab.fill(COMPOSER, message);
-  await tab.press("Enter", COMPOSER);
-}
-
 /**
  * The text of the panel's message bubbles of one side of the conversation, in order.
  *

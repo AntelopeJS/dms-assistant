@@ -9,7 +9,6 @@ import type { AttachmentType, FocusBlockType } from "../protocol/messages.js";
 import type { CurrentPage } from "../state/host-state.js";
 import {
   type AppSettings,
-  modeForProvider,
   type TurnSettings,
 } from "../state/settings-types.js";
 import type { TokenUsage } from "../state/types.js";
@@ -115,11 +114,7 @@ function onProviderDefaultMode(
   _conversationId: string,
   settings: AppSettings,
 ): TurnSettings {
-  const { provider, defaultModes } = settings;
-  return {
-    ...settings,
-    mode: modeForProvider(provider, defaultModes[provider]),
-  };
+  return { ...settings, mode: settings.defaultModes[settings.provider] };
 }
 
 function createSession(

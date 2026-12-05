@@ -45,6 +45,32 @@ const MODEL_FIELD: FormField = {
   required: true,
 };
 
+const CODEX_ONLY = { field: "provider", in: ["codex"] } as const;
+
+const CODEX_MODEL_FIELD: FormField = {
+  id: "codexModel",
+  label: settingsText("codex_model", "label"),
+  description: settingsText("codex_model", "description"),
+  hint: NEXT_MESSAGE_HINT,
+  type: new DefaultDataTypes.SelectType({
+    items: [],
+    placeholder: settingsText("codex_model", "placeholder"),
+  }),
+  visibleWhen: CODEX_ONLY,
+};
+
+const CODEX_EFFORT_FIELD: FormField = {
+  id: "codexEffort",
+  label: settingsText("codex_effort", "label"),
+  description: settingsText("codex_effort", "description"),
+  hint: NEXT_MESSAGE_HINT,
+  type: new DefaultDataTypes.SelectType({
+    items: [],
+    placeholder: settingsText("codex_effort", "placeholder"),
+  }),
+  visibleWhen: CODEX_ONLY,
+};
+
 const THINKING_FIELD: FormField = {
   id: "thinking",
   label: settingsText("thinking", "label"),
@@ -80,7 +106,14 @@ const AI: FormSection = {
   label: settingsText("sections", "ai", "label"),
   description: settingsText("sections", "ai", "description"),
   icon: "i-ph-sparkle",
-  fields: [PROVIDER_FIELD, MODEL_FIELD, THINKING_FIELD, UNANSWERED_GROUP],
+  fields: [
+    PROVIDER_FIELD,
+    MODEL_FIELD,
+    CODEX_MODEL_FIELD,
+    CODEX_EFFORT_FIELD,
+    THINKING_FIELD,
+    UNANSWERED_GROUP,
+  ],
 };
 
 const RETENTION_FIELD: FormField = {

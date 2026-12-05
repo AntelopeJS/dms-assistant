@@ -177,7 +177,17 @@ void test("groups the settings in the AI and Builder sections, none of the guard
       section.fields.map((field) => field.id),
     ]),
     [
-      ["ai", ["provider", "claudeModel", "thinking", "unanswered"]],
+      [
+        "ai",
+        [
+          "provider",
+          "claudeModel",
+          "codexModel",
+          "codexEffort",
+          "thinking",
+          "unanswered",
+        ],
+      ],
       ["builder", ["checkpointRetentionDays"]],
     ],
   );

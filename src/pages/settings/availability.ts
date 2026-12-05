@@ -29,9 +29,22 @@ function reasonOf(provider: ProviderAvailability): string {
   return own ?? provider.reason ?? settingsText("provider", "unavailable");
 }
 
+/** A model of Codex's own catalog, as the sidecar lists it. */
+interface CodexModel {
+  id: string;
+  displayName: string;
+  description: string;
+  efforts: { effort: string; description: string }[];
+  isDefault: boolean;
+}
+
 /** What the sidecar's settings say this install can do, and its defaults. */
 interface SidecarCapabilities {
   providers?: Record<string, ProviderAvailability | undefined>;
+  /** The models Codex offers, read from its own catalog; none where it cannot run. */
+  codexModels?: CodexModel[];
+  /** The model of Codex's catalog the settings hold, if one is chosen. */
+  codexModel?: string | null;
   /** The sidecar's `DEFAULT_SETTINGS`: the one source of the module defaults. */
   defaults?: SettingsBody;
 }
@@ -51,6 +64,21 @@ const CAPABILITIES_ANSWER: z.ZodType<SidecarCapabilities> = z.looseObject({
     )
     .optional(),
   defaults: z.record(z.string(), JSON_ANSWER).optional(),
+  codexModel: z.string().nullable().optional().catch(undefined),
+  codexModels: z
+    .array(
+      z.looseObject({
+        id: z.string(),
+        displayName: z.string(),
+        description: z.string(),
+        efforts: z.array(
+          z.looseObject({ effort: z.string(), description: z.string() }),
+        ),
+        isDefault: z.boolean(),
+      }),
+    )
+    .optional()
+    .catch(undefined),
 });
 
 const OPTIONS_WITH_ITEMS = z.looseObject({
@@ -103,6 +131,69 @@ function locksFor(capabilities: SidecarCapabilities): OptionLock[] {
   return locks;
 }
 
+/**
+ * The model whose efforts the form offers: the chosen one, else the catalog's
+ * default, which is what a turn runs on while none is chosen.
+ */
+function modelOfEfforts(
+  capabilities: SidecarCapabilities,
+): CodexModel | undefined {
+  const models = capabilities.codexModels ?? [];
+  return (
+    models.find((model) => model.id === capabilities.codexModel) ??
+    models.find((model) => model.isDefault)
+  );
+}
+
+function withItems(
+  entry: FormFieldOrGroupSerialized,
+  fieldId: string,
+  items: readonly SelectItem[],
+): FormFieldOrGroupSerialized {
+  if (!("component" in entry) || entry.id !== fieldId) return entry;
+  const options = entry.component.options ?? {};
+  return {
+    ...entry,
+    component: { ...entry.component, options: { ...options, items } },
+  };
+}
+
+interface SelectItem {
+  value: string;
+  label: string;
+  description: string;
+}
+
+/** Each model of the catalog, named and described as the catalog does. */
+function modelItems(capabilities: SidecarCapabilities): SelectItem[] {
+  return (capabilities.codexModels ?? []).map((model) => ({
+    value: model.id,
+    label: model.displayName,
+    description: model.description,
+  }));
+}
+
+/** Each effort the model accepts, by its id, with the catalog's description. */
+function effortItems(capabilities: SidecarCapabilities): SelectItem[] {
+  return (modelOfEfforts(capabilities)?.efforts ?? []).map((entry) => ({
+    value: entry.effort,
+    label: entry.effort,
+    description: entry.description,
+  }));
+}
+
+/** The Codex model and effort choices, which only the sidecar's catalog knows. */
+function withCodexChoices(
+  entry: FormFieldOrGroupSerialized,
+  capabilities: SidecarCapabilities,
+): FormFieldOrGroupSerialized {
+  return withItems(
+    withItems(entry, "codexModel", modelItems(capabilities)),
+    "codexEffort",
+    effortItems(capabilities),
+  );
+}
+
 const DEFAULT_VALUE: z.ZodType<DefaultValue> = z.lazy(() =>
   z.union([
     z.string(),
@@ -146,8 +237,9 @@ function withoutSettings(options: FormPropsSerialized): FormPropsSerialized {
 
 /**
  * Per request, from the sidecar's settings: each field offers the sidecar's
- * default, and the agent choice this install cannot run is shown disabled,
- * saying why (Codex not set up). Where the sidecar is turned off, the form is
+ * default, the agent choice this install cannot run is shown disabled, saying
+ * why (Codex not set up), and the Codex model and effort offer what Codex's own
+ * catalog lists. Where the sidecar is turned off, the form is
  * served empty, so the page shows the offline banner and no failed load.
  */
 export async function applySidecarSettings(
@@ -165,7 +257,7 @@ export async function applySidecarSettings(
   const fields = options.fields.map((entry) =>
     locks.reduce(
       (current, lock) => lockField(current, lock),
-      withDefaults(entry, defaults),
+      withCodexChoices(withDefaults(entry, defaults), capabilities),
     ),
   );
   return { ...options, fields };

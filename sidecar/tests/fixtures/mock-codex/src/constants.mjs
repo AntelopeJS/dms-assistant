@@ -94,6 +94,54 @@ const SAFE_MODE_SKILL_INDEX = {
 };
 
 /**
+ * @param {string} id
+ * @param {{ efforts: string[], defaultEffort: string, isDefault: boolean, hidden: boolean }} entry
+ */
+function catalogModel(id, entry) {
+  return {
+    id,
+    model: id,
+    displayName: `Mock ${id}`,
+    description: `The ${id} model of the mock catalog.`,
+    hidden: entry.hidden,
+    supportedReasoningEfforts: entry.efforts.map((effort) => ({
+      reasoningEffort: effort,
+      description: `${effort} effort`,
+    })),
+    defaultReasoningEffort: entry.defaultEffort,
+    isDefault: entry.isDefault,
+  };
+}
+
+/**
+ * A small fixed model catalog: a default model with two efforts, a model with
+ * two others, and a hidden one a picker must not offer.
+ */
+export const MODEL_CATALOG = {
+  data: [
+    catalogModel("mock-small", {
+      efforts: ["low", "medium"],
+      defaultEffort: "low",
+      isDefault: true,
+      hidden: false,
+    }),
+    catalogModel("mock-large", {
+      efforts: ["medium", "high"],
+      defaultEffort: "medium",
+      isDefault: false,
+      hidden: false,
+    }),
+    catalogModel("mock-hidden", {
+      efforts: ["low"],
+      defaultEffort: "low",
+      isDefault: false,
+      hidden: true,
+    }),
+  ],
+  nextCursor: null,
+};
+
+/**
  * Answers for calls the loaded dump does not cover. Anything the dump does
  * answer is replayed from it instead.
  *
@@ -105,7 +153,8 @@ export const FALLBACK_RESULTS = {
     platformFamily: "unix",
     platformOs: "linux",
   },
-  "thread/start": { thread: { id: "mock-thread" } },
+  "thread/start": { thread: { id: "mock-thread" }, model: "mock-small" },
+  "model/list": MODEL_CATALOG,
   "skills/list": SAFE_MODE_SKILL_INDEX,
 };
 export const EMPTY_RESULT = {};

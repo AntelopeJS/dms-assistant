@@ -18,6 +18,11 @@ export type AbsolutePathBuf = string;
 
 export type AgentPath = string;
 
+/**
+ * Collaboration mode for a Codex session.
+ */
+export type CollaborationMode = { mode: ModeKind, settings: Settings, };
+
 export type FunctionCallOutputBody = string | Array<FunctionCallOutputContentItem>;
 
 /**
@@ -48,6 +53,11 @@ inputImages?: Array<ImageGenerationInputImage>,
  * Image generation identifier for the generated image, when provided by the image backend.
  */
 generationId: string | null, } & ({ fileId: string, } | { result: string, });
+
+/**
+ * Canonical user-input modality tags advertised by a model.
+ */
+export type InputModality = "text" | "image" | "audio";
 
 /**
  * A UTF-8 path for preserving raw path compatibility at the app-server API
@@ -82,9 +92,37 @@ export type LegacyAppPathString = string;
 export type MessagePhase = "commentary" | "partial_answer" | "final_answer";
 
 /**
+ * Initial collaboration mode to use when the TUI starts.
+ */
+export type ModeKind = "plan" | "default";
+
+/**
+ * Controls the effective multi-agent delegation instructions for a turn. `custom` means the
+ * configured mode hint defines the policy instead of a built-in policy.
+ */
+export type MultiAgentMode = { "custom": string } | "explicitRequestOnly" | "proactive";
+
+/**
+ * Deprecated: `friendly` and `pragmatic` no longer select a style.
+ */
+export type Personality = "none" | "friendly" | "pragmatic";
+
+/**
  * See https://platform.openai.com/docs/guides/reasoning?api-mode=responses#get-started-with-reasoning
  */
 export type ReasoningEffort = string;
+
+/**
+ * A summary of the reasoning performed by the model. This can be useful for
+ * debugging and understanding the model's reasoning process.
+ * See https://platform.openai.com/docs/guides/reasoning?api-mode=responses#reasoning-summaries
+ */
+export type ReasoningSummary = "auto" | "concise" | "detailed" | "none";
+
+/**
+ * Settings for a collaboration mode.
+ */
+export type Settings = { model: string, reasoning_effort: ReasoningEffort | null, developer_instructions: string | null, };
 
 /**
  * Display item emitted by the interruptible `clock.sleep` tool.

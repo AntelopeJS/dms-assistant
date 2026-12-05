@@ -6,6 +6,7 @@ import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { SECRET_FILE_TEMPLATE_NAMES } from "../../src/constants/project-secrets.js";
 import { DEFAULT_SETTINGS } from "../../src/constants/settings.js";
 import { buildTurnOverrides } from "../../src/providers/codex/config.js";
+import { CHAT_MODES } from "../../src/state/settings-types.js";
 import { CODEX_READ_ONLY_PROFILE } from "../../src/providers/codex/permission-profiles.js";
 import {
   broken,
@@ -21,8 +22,6 @@ import {
 } from "./agent-file-access-cases.js";
 import { claudeVerdict, rewrittenGlob } from "./agent-file-access-pipeline.js";
 import {
-  CLAUDE_MODES,
-  CODEX_MODES,
   CONFIG_WRITING_COMMANDS,
   createProject,
   GENERATIONS,
@@ -66,7 +65,7 @@ const SECRET_FILE_NAMES = [
 const TEMPLATE_NAMES = [...SECRET_FILE_TEMPLATE_NAMES];
 
 function globCases(): Case[] {
-  return CLAUDE_MODES.flatMap((mode) =>
+  return CHAT_MODES.flatMap((mode) =>
     GENERATIONS.flatMap((generation) =>
       GLOBS.flatMap(({ glob }) =>
         (
@@ -100,7 +99,7 @@ async function searchesThatReachSecrets(): Promise<string[]> {
     ),
     isNotRefused,
   );
-  const searches = CLAUDE_MODES.flatMap((mode) =>
+  const searches = CHAT_MODES.flatMap((mode) =>
     GENERATIONS.flatMap((generation) =>
       WHOLE_DIRECTORY_SEARCHES.map((search) => ({ mode, generation, search })),
     ),
@@ -181,13 +180,12 @@ describe("a call that could read a secret file is refused, in every provider, mo
       );
     expect(SECRET_FILE_NAMES.filter((name) => !reached(name))).toEqual([]);
     expect(TEMPLATE_NAMES.filter(reached)).toEqual([]);
-    const overrides = CODEX_MODES.flatMap((mode) =>
+    const overrides = CHAT_MODES.flatMap((mode) =>
       GENERATIONS.map((generation) =>
-        buildTurnOverrides({
-          ...DEFAULT_SETTINGS,
-          mode,
-          generationMode: generation,
-        }),
+        buildTurnOverrides(
+          { ...DEFAULT_SETTINGS, mode, generationMode: generation },
+          { startingModel: "any", catalog: [] },
+        ),
       ),
     );
     for (const turn of overrides) {

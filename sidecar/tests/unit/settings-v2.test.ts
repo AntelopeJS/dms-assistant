@@ -38,7 +38,7 @@ describe("v2 settings", () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, {
       requestTimeoutMinutes: 15,
       checkpointRetentionDays: 12,
-      defaultModes: { codex: "auto" },
+      defaultModes: { codex: "full-auto" },
     });
     expect(merged).toMatchObject({
       requestTimeoutMinutes: 15,
@@ -67,9 +67,15 @@ describe("default mode per provider", () => {
     });
   });
 
-  it("refuses Auto review on Codex in the file and keeps Claude Code's default", () => {
+  it("reads Auto review as Codex's default from the file (fails a reader that still refuses it on Codex)", () => {
     expect(
       storedModes({ defaultModes: { claude: "plan", codex: "auto" } }),
+    ).toEqual({ claude: "plan", codex: "auto" });
+  });
+
+  it("ignores a mode no provider has in the file and keeps the other provider's default", () => {
+    expect(
+      storedModes({ defaultModes: { claude: "plan", codex: "full-auto" } }),
     ).toEqual({ claude: "plan", codex: "normal" });
   });
 
@@ -86,10 +92,55 @@ describe("default mode per provider", () => {
     ).toEqual({ claude: "auto", codex: "acceptEdits" });
   });
 
-  it("refuses Auto review on Codex from the chat, and takes it on Claude Code", () => {
+  it("takes Auto review as a default on both providers from the chat, and refuses a mode no provider has (fails a schema that keeps the Codex list short)", () => {
     const parse = (defaultModes: ModesBody) =>
       SetSettingsMsg.safeParse({ type: "set_settings", defaultModes }).success;
-    expect(parse({ codex: "auto" })).toBe(false);
+    expect(parse({ codex: "auto" })).toBe(true);
     expect(parse({ claude: "auto" })).toBe(true);
+    expect(parse({ codex: "full-auto" })).toBe(false);
+  });
+});
+
+describe("Codex model and effort", () => {
+  it("leave the choice to Codex on a fresh install (fails a default that names a model)", () => {
+    expect(parseSettings("{}")).toMatchObject({
+      codexModel: null,
+      codexEffort: null,
+    });
+  });
+
+  it("read a model and an effort from the file, and ignore a blank or non-text value as the default (fails a reader that keeps a blank name, which Codex would refuse)", () => {
+    expect(
+      parseSettings('{"codexModel":"gpt-6","codexEffort":"high"}'),
+    ).toMatchObject({ codexModel: "gpt-6", codexEffort: "high" });
+    expect(parseSettings('{"codexModel":"  ","codexEffort":7}')).toMatchObject({
+      codexModel: null,
+      codexEffort: null,
+    });
+  });
+
+  it("go back to Codex's own choice when the update says null, and stay when it says nothing (fails a merge that cannot clear the choice)", () => {
+    const chosen = {
+      ...DEFAULT_SETTINGS,
+      codexModel: "gpt-6",
+      codexEffort: "high",
+    };
+    expect(mergeSettings(chosen, { codexModel: null })).toMatchObject({
+      codexModel: null,
+      codexEffort: "high",
+    });
+    expect(mergeSettings(chosen, { thinking: "low" })).toMatchObject({
+      codexModel: "gpt-6",
+      codexEffort: "high",
+    });
+  });
+
+  it("are taken from the chat as text or null, and a blank or a number is refused (fails a schema that lets a blank name through)", () => {
+    const accepts = (fields: Record<string, string | number | null>) =>
+      SetSettingsMsg.safeParse({ type: "set_settings", ...fields }).success;
+    expect(accepts({ codexModel: "gpt-6", codexEffort: "high" })).toBe(true);
+    expect(accepts({ codexModel: null, codexEffort: null })).toBe(true);
+    expect(accepts({ codexModel: "" })).toBe(false);
+    expect(accepts({ codexEffort: 3 })).toBe(false);
   });
 });

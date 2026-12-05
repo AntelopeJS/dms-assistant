@@ -1,4 +1,4 @@
-import { modesFor } from "../chat/constants/modes";
+import { APPROVAL_MODES } from "../chat/constants/modes";
 import type { ProviderName } from "../chat/types/protocol";
 import type { ApprovalMode } from "./types";
 
@@ -21,8 +21,6 @@ export interface GuardRailValues {
 /** One provider's default approval mode, saved on its own. */
 export interface ModeRow {
 	field: "defaultModeClaude" | "defaultModeCodex";
-	/** The modes this provider offers. */
-	modes: readonly ApprovalMode[];
 	/** The `$dms_assistant.settings` group holding the row's label and description. */
 	text: string;
 	provider: ProviderName;
@@ -31,13 +29,11 @@ export interface ModeRow {
 export const MODE_ROWS: readonly ModeRow[] = [
 	{
 		field: "defaultModeClaude",
-		modes: modesFor("claude"),
 		text: "default_mode_claude",
 		provider: "claude",
 	},
 	{
 		field: "defaultModeCodex",
-		modes: modesFor("codex"),
 		text: "default_mode_codex",
 		provider: "codex",
 	},
@@ -111,7 +107,9 @@ function isText(value: unknown): value is string {
 	return typeof value === "string";
 }
 
-/** The mode a radio group's value names for the provider, if it offers one. */
-export function modeOf(row: ModeRow, value: unknown): ApprovalMode | undefined {
-	return isText(value) ? row.modes.find((mode) => mode === value) : undefined;
+/** The mode a radio group's value names, if it is one. */
+export function modeOf(value: unknown): ApprovalMode | undefined {
+	return isText(value)
+		? APPROVAL_MODES.find((mode) => mode === value)
+		: undefined;
 }

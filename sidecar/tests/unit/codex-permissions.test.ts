@@ -1,80 +1,29 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { PermissionOutcome } from "../../src/agent/permission-bus.js";
-import type { ToolDecision } from "../../src/agent/provider.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
-import {
-  CODEX_COMMAND_APPROVAL_METHOD,
-  CODEX_FILE_CHANGE_APPROVAL_METHOD,
-} from "../../src/constants/codex.js";
 import { SAFE_MODE_DENIED_MESSAGE } from "../../src/constants/settings.js";
 import { buildDeveloperInstructions } from "../../src/providers/codex/config.js";
+import {
+  APPROVED,
+  buildHandler,
+  buildBus,
+  CHANGED_PATH,
+  COMMAND,
+  COMMAND_REQUEST,
+  CONVERSATION,
+  DENIED,
+  FILE_CHANGE_REQUEST,
+  ITEM_ID,
+  PATCH_DIFF,
+  PROJECT_ROOT,
+  changesOf,
+  settings,
+} from "../helpers/codex-permission-harness.js";
 import { createCodexPermissionHandler } from "../../src/providers/codex/permissions.js";
-import type { TurnSettings } from "../../src/state/settings-types.js";
-import { createTestBus } from "../helpers/permission-bus.js";
-import { TURN_SETTINGS } from "../helpers/turn-settings.js";
+
+const UNKNOWN_METHOD = "item/unknown/requestApproval";
 
 beforeAll(() => setBuilderAvailable(true));
 afterAll(() => setBuilderAvailable(false));
-
-const CONVERSATION = "conv-perm";
-const ITEM_ID = "call_1";
-const PROJECT_ROOT = "/srv/app";
-const CHANGED_PATH = "/srv/app/src/page.ts";
-const COMMAND = "rm -rf build";
-const UNKNOWN_METHOD = "item/unknown/requestApproval";
-
-function settings(overrides: Partial<TurnSettings>): TurnSettings {
-  return { ...TURN_SETTINGS, generationMode: "vibe", ...overrides };
-}
-
-const APPROVED: PermissionOutcome = { isAllowed: true, allowedBy: "approved" };
-const DENIED: PermissionOutcome = { isAllowed: false, allowedBy: "denied" };
-const PATCH_DIFF = "@@ -1 +1 @@\n-a\n+b\n";
-
-function buildBus(outcome: PermissionOutcome) {
-  const { bus } = createTestBus();
-  const requestPermission = vi
-    .spyOn(bus, "requestPermission")
-    .mockImplementation(async () => outcome);
-  return { bus, requestPermission };
-}
-
-function changesOf(itemId: string) {
-  if (itemId !== ITEM_ID) return [];
-  return [{ path: CHANGED_PATH, kind: "update", diff: PATCH_DIFF }];
-}
-
-function buildHandler(
-  current: TurnSettings,
-  outcome = APPROVED,
-  getChanges = changesOf,
-) {
-  const { bus, requestPermission } = buildBus(outcome);
-  const decisions: ToolDecision[] = [];
-  const handler = createCodexPermissionHandler({
-    conversationId: CONVERSATION,
-    permissionBus: bus,
-    getSettings: () => current,
-    getChanges,
-    hostProjectRoot: PROJECT_ROOT,
-    moduleRoots: [],
-    getPendingMcpCalls: () => [],
-    onToolDecision: (decision) => decisions.push(decision),
-  });
-  return { handler, requestPermission, decisions };
-}
-
-const COMMAND_REQUEST = {
-  id: 0,
-  method: CODEX_COMMAND_APPROVAL_METHOD,
-  params: { itemId: ITEM_ID, command: COMMAND },
-};
-
-const FILE_CHANGE_REQUEST = {
-  id: 1,
-  method: CODEX_FILE_CHANGE_APPROVAL_METHOD,
-  params: { itemId: ITEM_ID },
-};
 
 describe("patch paths", () => {
   it("lists a rename's destination among the patch's paths", async () => {

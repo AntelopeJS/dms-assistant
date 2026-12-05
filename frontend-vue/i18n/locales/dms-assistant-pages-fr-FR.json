@@ -283,7 +283,7 @@
 			},
 			"thinking": {
 				"label": "Réflexion",
-				"description": "Combien de temps l'agent réfléchit avant d'agir. Plus de réflexion est plus lent et consomme plus de tokens.",
+				"description": "Combien de temps Claude Code réfléchit avant d'agir. Plus de réflexion est plus lent et consomme plus de tokens. Ce réglage ne concerne pas Codex, qui a son propre réglage d'effort Codex.",
 				"options": {
 					"off": "Désactivée",
 					"low": "Faible",
@@ -295,13 +295,23 @@
 				"label": "Modèle Claude",
 				"description": "Le modèle sur lequel tourne Claude Code. La réflexion règle son niveau d'effort."
 			},
+			"codex_model": {
+				"label": "Modèle Codex",
+				"description": "Le modèle sur lequel tourne Codex, parmi la liste que Codex propose lui-même. Laissé vide, Codex choisit son modèle par défaut.",
+				"placeholder": "Défaut de Codex"
+			},
+			"codex_effort": {
+				"label": "Effort Codex",
+				"description": "Combien Codex réfléchit avant d'agir, parmi les niveaux que le modèle choisi accepte. Laissé vide, le niveau par défaut du modèle s'applique.",
+				"placeholder": "Défaut du modèle"
+			},
 			"default_mode_claude": {
 				"label": "Mode par défaut avec Claude Code",
 				"description": "Ce que Claude Code peut faire sans vous demander d'abord. La revue automatique est le choix recommandé."
 			},
 			"default_mode_codex": {
 				"label": "Mode par défaut avec Codex",
-				"description": "Ce que Codex peut faire sans vous demander d'abord. Codex n'a pas de revue automatique."
+				"description": "Ce que Codex peut faire sans vous demander d'abord. Codex n'a pas de contrôle de sécurité : la revue automatique applique les modifications de fichiers comme Accepter les modifications."
 			},
 			"mode": {
 				"normal": {
@@ -310,12 +320,12 @@
 				},
 				"auto": {
 					"label": "Revue automatique",
-					"description": "Un contrôle de sécurité approuve les modifications de fichiers courantes et l'accès au web. Les commandes shell, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord. Sur un modèle ou une offre qui ne la permet pas, l'assistant demande avant d'agir."
+					"description": "Un contrôle de sécurité approuve les modifications de fichiers courantes et l'accès au web. Les commandes shell, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord. Sur un modèle ou une offre qui ne la permet pas, l'assistant demande avant d'agir.",
+					"description_codex": "Avec Codex, qui n'a pas de contrôle de sécurité, applique les modifications de fichiers comme Accepter les modifications : les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les fichiers hors du projet demandent encore, ainsi que chaque commande."
 				},
 				"acceptEdits": {
 					"label": "Accepter les modifications",
-					"description": "Applique les modifications de fichiers, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Demande pour le reste, chaque commande comprise.",
-					"description_codex": "Avec Codex, fonctionne comme Demander d'abord : demande avant chaque modification de fichier, fichiers de dépendances et hooks git compris, et avant toute commande qui écrit."
+					"description": "Applique les modifications de fichiers, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Demande pour le reste, chaque commande comprise."
 				},
 				"plan": {
 					"label": "Plan seulement",

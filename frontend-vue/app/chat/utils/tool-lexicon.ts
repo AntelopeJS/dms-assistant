@@ -156,6 +156,19 @@ const ICONS = {
 	PLAN: "i-ph-list-checks",
 	REFRESH: "i-ph-arrows-clockwise",
 	CATEGORY: "i-ph-folders",
+	DESIGN: "i-ph-palette",
+	DESIGN_EDIT: "i-ph-paint-brush",
+	FRONTEND_LAYER: "i-ph-stack",
+	MODULES: "i-ph-puzzle-piece",
+	INSTALL: "i-ph-package",
+	PDF: "i-ph-file-pdf",
+	COMPONENT: "i-ph-cube",
+	LINK: "i-ph-link",
+	ANNOTATION: "i-ph-chat-circle-text",
+	RESOLVE: "i-ph-check-circle",
+	MOCKUP_FROM_PAGE: "i-ph-blueprint",
+	MOCKUP_EDIT: "i-ph-note-pencil",
+	MOCKUP_WRITE: "i-ph-pencil-ruler",
 } as const;
 
 /** A tool that only reads: it never changes the project. */
@@ -377,6 +390,59 @@ const BUILDER_TOOLS = {
 /** Tools of the DMS's own development MCP server. */
 const DMS_TOOLS = {
 	page_verify: readOnly("verify_page", ICONS.CHECK, firstOf("page")),
+	design_get: readOnly("read_design", ICONS.DESIGN, firstOf("mockup")),
+	design_update: changing(
+		"update_design",
+		ICONS.DESIGN_EDIT,
+		firstOf("mockup"),
+	),
+	builder_create_frontend_layer: changing(
+		"create_frontend_layer",
+		ICONS.FRONTEND_LAYER,
+		none,
+	),
+	mockup_module_catalog: readOnly("browse_modules", ICONS.MODULES, none),
+	mockup_install_modules: changing(
+		"install_modules",
+		ICONS.INSTALL,
+		firstOf("mockup"),
+	),
+	mockup_export_pdf: changing("export_mockup_pdf", ICONS.PDF, firstOf("name")),
+	mockup_convert_to_component: changing(
+		"convert_to_component",
+		ICONS.COMPONENT,
+		joined(firstOf("mockup"), firstOf("name")),
+	),
+	mockup_link_component: changing(
+		"link_component",
+		ICONS.LINK,
+		joined(firstOf("mockup"), firstOf("component")),
+	),
+	mockup_annotations: readOnly(
+		"read_annotations",
+		ICONS.ANNOTATION,
+		firstOf("mockup"),
+	),
+	mockup_from_page: changing(
+		"mock_up_page",
+		ICONS.MOCKUP_FROM_PAGE,
+		firstOf("pageRef"),
+	),
+	mockup_patch_spec: changing(
+		"patch_mockup",
+		ICONS.MOCKUP_EDIT,
+		firstOf("mockup"),
+	),
+	mockup_resolve_annotation: changing(
+		"resolve_annotation",
+		ICONS.RESOLVE,
+		firstOf("mockup"),
+	),
+	mockup_write_spec: changing(
+		"write_mockup",
+		ICONS.MOCKUP_WRITE,
+		firstOf("mockup"),
+	),
 };
 
 const LEXICON: ReadonlyMap<string, ToolLexiconEntry> = new Map(

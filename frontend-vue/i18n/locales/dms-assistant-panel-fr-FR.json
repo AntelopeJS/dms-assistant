@@ -451,6 +451,19 @@
 			"configure_query": "Configurer la requête",
 			"remove_query": "Retirer la requête",
 			"search_tools": "Charger des outils",
+			"read_design": "Lire le design system",
+			"update_design": "Modifier le design system",
+			"create_frontend_layer": "Créer la couche frontend",
+			"browse_modules": "Parcourir les modules DMS",
+			"install_modules": "Installer les modules de la maquette",
+			"export_mockup_pdf": "Exporter la maquette en PDF",
+			"convert_to_component": "Convertir en composant réutilisable",
+			"link_component": "Lier un composant personnalisé",
+			"read_annotations": "Lire les annotations de la maquette",
+			"mock_up_page": "Maquetter une page",
+			"patch_mockup": "Modifier la maquette",
+			"resolve_annotation": "Résoudre une annotation",
+			"write_mockup": "Écrire la maquette",
 			"verify_page": "Vérification de la page"
 		}
 	}

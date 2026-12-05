@@ -1,5 +1,6 @@
 import type { Tone } from "#dms-core/app/types/tone";
 import type { JsonValue } from "../../builder/app/runtime/types";
+import type { ToolItem } from "../chat/types/tool-item";
 
 type AgentId = "claude" | "codex";
 export type ScopeId = "safe" | "vibe";
@@ -100,6 +101,8 @@ export interface ActivityRow {
 	id: string;
 	timestampMs: number;
 	tool: string;
+	/** The call as an item: absent on rows that no call made, as an undo. */
+	item?: ToolItem;
 	target: string;
 	agent: AgentId;
 	allowedBy: AllowedBy;

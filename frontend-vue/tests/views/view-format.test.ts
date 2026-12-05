@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { ToolItem } from "../../app/chat/types/tool-item";
 import { formatMoment, type MomentOptions } from "../../app/views/utils/moment";
 import {
 	bareToolName,
 	readableToolName,
+	toolIcon,
 	toolSource,
 } from "../../app/views/utils/tools";
 
@@ -50,10 +52,42 @@ describe("tool names", () => {
 		expect(readableToolName("command_execution")).toBe("Command execution");
 	});
 
-	it("places a tool in its source", () => {
-		expect(toolSource("mcp__dms-builder__builder_add_block")).toBe("builder");
-		expect(toolSource("Edit")).toBe("code");
-		expect(toolSource("WebFetch")).toBe("web");
-		expect(toolSource("Something")).toBe("assistant");
+	it("places a call in its source by its item", () => {
+		const mcp = (tool: string): ToolItem => ({
+			type: "mcp_tool",
+			server: "dms-builder",
+			tool,
+			args: {},
+		});
+		expect(toolSource(mcp("builder_add_block"))).toBe("builder");
+		expect(toolSource(mcp("typecheck"))).toBe("project");
+		expect(toolSource(mcp("navigate_to_page"))).toBe("project");
+		expect(toolSource(mcp("list_pages"))).toBe("assistant");
+		expect(toolSource({ type: "command", command: "ls" })).toBe("code");
+		expect(toolSource({ type: "file_change", changes: [] })).toBe("code");
+		expect(toolSource({ type: "file_read", path: "a.ts" })).toBe("code");
+		expect(
+			toolSource({
+				type: "file_search",
+				scope: "folder",
+				pattern: "",
+				path: "src",
+			}),
+		).toBe("code");
+		expect(toolSource({ type: "web_fetch", url: "https://a.dev" })).toBe(
+			"web",
+		);
+		expect(toolSource({ type: "web_search", query: "dms" })).toBe("web");
+		expect(toolSource({ type: "tool", name: "Something", args: {} })).toBe(
+			"assistant",
+		);
+		expect(toolSource(undefined)).toBe("assistant");
+	});
+
+	it("draws the icon of the source", () => {
+		expect(toolIcon({ type: "command", command: "ls" })).toBe(
+			"i-ph-terminal-window",
+		);
+		expect(toolIcon(undefined)).toBe("i-ph-sparkle");
 	});
 });

@@ -36,7 +36,7 @@ import {
   createAgentSession,
   type SessionControls,
 } from "../../agent/session.js";
-import { buildSystemPrompt } from "../../agent/system-prompt.js";
+import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
 import {
   IDLE_PROCESS_RELEASE_MS,
   TURN_IDLE_TIMEOUT_MS,
@@ -50,7 +50,6 @@ import {
 } from "../../constants/claude.js";
 import { STATE_DIR_SEGMENTS } from "../../constants/paths.js";
 import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
-import { readProjectInfo } from "../../host/project-info.js";
 import { JsonValueSchema } from "../../protocol/json.js";
 import type { AiMcpServer } from "../../mcp/types.js";
 import {
@@ -370,17 +369,6 @@ async function loadSharedSdk(config: ProviderConfig): Promise<LoadedSdk> {
   return config.sdk;
 }
 
-async function buildSessionPrompt(
-  ctx: ProviderSessionContext,
-): Promise<string> {
-  const projectInfo = await readProjectInfo(ctx.hostProjectRoot);
-  return buildSystemPrompt({
-    hostProjectRoot: ctx.hostProjectRoot,
-    name: projectInfo.name,
-    antelopeModules: projectInfo.antelopeModules,
-  });
-}
-
 function buildUserMessage(content: TurnContent): SDKUserMessage {
   return {
     type: "user",
@@ -473,7 +461,7 @@ async function buildSessionOptions(
     ...skillSources.map((s) => s.dir),
   ]);
   return buildPromptOptions({
-    systemPrompt: await buildSessionPrompt(ctx),
+    systemPrompt: await buildProjectSystemPrompt(ctx.hostProjectRoot),
     hooks: buildSafeModeHooks({
       getSettings: () => live.settings,
       readRoots,

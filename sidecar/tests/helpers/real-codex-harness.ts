@@ -4,6 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { vi } from "vitest";
 import type { ProviderSession } from "../../src/agent/provider.js";
+import type {
+  QuestionAnswers,
+  QuestionRequest,
+} from "../../src/agent/question-bus.js";
 import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
 import {
   createMcpHttpRegistry,
@@ -57,6 +61,8 @@ export interface RealCodexRun {
   fileAtCheckpoint: () => boolean[];
   /** What the file holds, when it exists. */
   writtenText: () => string | undefined;
+  /** The question cards the person was shown, in order. */
+  cards: () => QuestionRequest[];
   /** Every model call the real app-server made, in order. */
   modelRequests: () => CapturedModelRequest[];
   /** Runs one turn in the chat mode, on the chosen model and effort. */
@@ -70,11 +76,13 @@ export interface RealCodexRun {
  */
 export async function openRealCodexRun(
   script: (request: CapturedModelRequest) => FakeModelTurn,
+  answerCard: (req: QuestionRequest) => QuestionAnswers = () => null,
 ): Promise<RealCodexRun> {
   const directory = await mkdtemp(join(tmpdir(), "dms-assistant-real-codex-"));
   const written = join(directory, WRITTEN_FILE);
   const fake: FakeResponses = await startFakeResponses(script);
   const checkpoints: boolean[] = [];
+  const cards: QuestionRequest[] = [];
   let prompts = 0;
   const { bus } = createTestBus();
   vi.spyOn(bus, "requestPermission").mockImplementation(() => {
@@ -96,6 +104,10 @@ export async function openRealCodexRun(
     getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
     settings: TURN_SETTINGS,
     permissionBus: bus,
+    requestQuestion: (req) => {
+      cards.push(req);
+      return Promise.resolve(answerCard(req));
+    },
     beforeMutation: () => {
       checkpoints.push(existsSync(written));
       return Promise.resolve();
@@ -107,6 +119,7 @@ export async function openRealCodexRun(
     fileAtCheckpoint: () => checkpoints,
     writtenText: () =>
       existsSync(written) ? readFileSync(written, "utf8") : undefined,
+    cards: () => cards,
     modelRequests: () => fake.requests,
     runTurn: async (mode) => {
       const settings: TurnSettings = {

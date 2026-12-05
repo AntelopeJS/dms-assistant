@@ -15,7 +15,7 @@
 		"typecheck:tests": "vue-tsc --noEmit -p tsconfig.tests.json | grep -v '^\\(\\.\\./\\)*node_modules/'; test $? -eq 1",
 		"verify-source": "ajs dms verify-source --layer \"$PWD/node_modules/@antelopejs/dms/frontend-vue\" --module \"$PWD\"",
 		"format": "prettier --write .",
-		"lint": "eslint . && prettier --check . && node --input-type=module -e \"import { assertDmsComponents } from '@antelopejs/dms/checks/dms-components'; await assertDmsComponents({ layer: '.', sources: ['../src'] });\"",
+		"lint": "dms-no-suppressions && eslint . && prettier --check . && node --input-type=module -e \"import { assertDmsComponents } from '@antelopejs/dms/checks/dms-components'; await assertDmsComponents({ layer: '.', sources: ['../src'] });\"",
 		"lint:design": "eslint .",
 		"lint:fix": "eslint . --fix && prettier --write .",
 		"test": "vitest run --passWithNoTests && vitest run --config builder/vitest.config.ts"

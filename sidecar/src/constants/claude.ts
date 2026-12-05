@@ -54,7 +54,7 @@ export const UNSERVED_CLI_TOOLS: readonly string[] = [
 ];
 
 /**
- * Claude Code tools Safe mode never lets run: a command or a notebook edit is
+ * Claude Code tools MCP mode never lets run: a command or a notebook edit is
  * refused whatever it names, so the model is not shown them.
  */
 export const SAFE_MODE_HIDDEN_CLI_TOOLS: readonly string[] = [
@@ -63,7 +63,7 @@ export const SAFE_MODE_HIDDEN_CLI_TOOLS: readonly string[] = [
 ];
 
 /**
- * The file editing tools Safe mode refuses everywhere but the plan file, which
+ * The file editing tools MCP mode refuses everywhere but the plan file, which
  * Plan only writes. They stay in front of the model in Plan only, and are
  * hidden in every other chat mode.
  */

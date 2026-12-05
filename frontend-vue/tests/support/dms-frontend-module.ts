@@ -70,15 +70,19 @@ export function useDmsApp() {
 	};
 }
 
-/** A router that goes nowhere. */
-export function useDmsRouter() {
-	return { push: async () => undefined };
-}
-
-/** The dashboard's current route, whose query a suite sets before it mounts what reads it. */
-export const hostRoute = reactive<{ query: Record<string, string> }>({
+/** The dashboard's current route, whose path and query a suite sets before it mounts what reads it. */
+export const hostRoute = reactive<{
+	path: string;
+	query: Record<string, string>;
+}>({
+	path: "/",
 	query: {},
 });
+
+/** A router that goes nowhere, on {@link hostRoute}. */
+export function useDmsRouter() {
+	return { push: async () => undefined, currentRoute: { value: hostRoute } };
+}
 
 /** The current route: {@link hostRoute}. */
 export function useDmsRoute() {

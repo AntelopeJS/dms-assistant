@@ -327,7 +327,7 @@ describe.skipIf(!ENABLED)("Codex acceptance", () => {
   );
 
   it(
-    "5 — safe mode refuses raw writes without ever prompting the user",
+    "5 — MCP mode refuses raw writes without ever prompting the user",
     async () => {
       harness = await startHarness(ALLOW);
       const settings = settingsFor({ generationMode: "safe" });

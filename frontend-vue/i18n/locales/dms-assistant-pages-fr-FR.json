@@ -54,7 +54,7 @@
 				},
 				"guard_rails": {
 					"name": "Garde-fous",
-					"description": "Modes d'approbation par défaut, mode sûr, demandes systématiques et skills de la machine"
+					"description": "Modes d'approbation par défaut, mode MCP, demandes systématiques et skills de la machine"
 				},
 				"usage": {
 					"name": "Consommation",
@@ -145,7 +145,7 @@
 				"rule": "Autorisée par une règle",
 				"auto_approved": "Autorisé par la revue automatique",
 				"auto_denied": "Bloqué par la revue automatique",
-				"blocked": "Bloquée · mode sûr",
+				"blocked": "Bloquée · mode MCP",
 				"denied": "Refusée par vous",
 				"expired": "Expirée"
 			},
@@ -257,7 +257,7 @@
 					"description": "OpenAI · utilise votre forfait ChatGPT, une fois connecté ci-dessous"
 				},
 				"acp": {
-					"description": "Second niveau : ni Mode sûr ni Plan seulement, car il écrit les fichiers lui-même. Chaque tour est enregistré comme un seul lot de modifications que vous pouvez annuler."
+					"description": "Second niveau : ni Mode MCP ni Plan seulement, car il écrit les fichiers lui-même. Chaque tour est enregistré comme un seul lot de modifications que vous pouvez annuler."
 				}
 			},
 			"chatgpt": {
@@ -394,13 +394,13 @@
 				"top_tokens": "{count} token | {count} tokens"
 			},
 			"safe_mode": {
-				"label": "Mode sûr",
+				"label": "Mode MCP",
 				"description": "Uniquement des modifications de pages et de données, via les outils du DMS",
 				"builder_missing": "Nécessite le builder, qui n'est pas lancé."
 			},
 			"default_mode_acp": {
 				"label": "Mode par défaut avec {agents}",
-				"description": "Ce que ces agents peuvent faire sans vous demander d'abord. Ils écrivent les fichiers eux-mêmes : Plan seulement n'est pas proposé et le mode sûr ne s'applique pas."
+				"description": "Ce que ces agents peuvent faire sans vous demander d'abord. Ils écrivent les fichiers eux-mêmes : Plan seulement n'est pas proposé et le mode MCP ne s'applique pas."
 			}
 		},
 		"status": {
@@ -419,7 +419,7 @@
 				},
 				"waiting": {
 					"title": "{count} demande vous attend | {count} demandes vous attendent",
-					"description": "Ouvrez l'assistant pour répondre : le bouton de l'en-tête, ou ⌘⇧K."
+					"description": "Ouvrez l'assistant pour répondre : la bande au bord droit de la page, ou ⌘⇧K."
 				}
 			}
 		},

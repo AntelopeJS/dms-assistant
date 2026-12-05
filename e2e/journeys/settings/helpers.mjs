@@ -10,7 +10,7 @@ export const DEFAULTS = {
   claudeModel: "claude-opus-5-5",
   codexModel: null,
   codexEffort: null,
-  generationMode: "safe",
+  generationMode: "vibe",
   allowLocalSkills: false,
   alwaysAskDependencies: true,
   alwaysAskBlockRemoval: true,

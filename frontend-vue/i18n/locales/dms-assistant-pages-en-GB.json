@@ -54,7 +54,7 @@
 				},
 				"guard_rails": {
 					"name": "Guard rails",
-					"description": "Default approval modes, Safe mode, what always asks and machine-local skills"
+					"description": "Default approval modes, MCP mode, what always asks and machine-local skills"
 				},
 				"usage": {
 					"name": "Usage",
@@ -145,7 +145,7 @@
 				"rule": "Allowed by a rule",
 				"auto_approved": "Allowed by Auto review",
 				"auto_denied": "Blocked by Auto review",
-				"blocked": "Blocked · safe mode",
+				"blocked": "Blocked · MCP mode",
 				"denied": "Denied by you",
 				"expired": "Expired"
 			},
@@ -257,7 +257,7 @@
 					"description": "OpenAI · runs on your ChatGPT plan, once signed in below"
 				},
 				"acp": {
-					"description": "Second tier: no Safe mode and no Plan mode, because it writes files itself. Each turn's edits land as one change set you can undo."
+					"description": "Second tier: no MCP mode and no Plan mode, because it writes files itself. Each turn's edits land as one change set you can undo."
 				}
 			},
 			"chatgpt": {
@@ -394,13 +394,13 @@
 				"top_tokens": "{count} token | {count} tokens"
 			},
 			"safe_mode": {
-				"label": "Safe mode",
+				"label": "MCP mode",
 				"description": "Only page and data edits through the DMS tools",
 				"builder_missing": "Needs the builder, which isn't running."
 			},
 			"default_mode_acp": {
 				"label": "Default mode on {agents}",
-				"description": "What these agents may do without asking you first. They write files themselves, so Plan only is not offered and Safe mode does not apply."
+				"description": "What these agents may do without asking you first. They write files themselves, so Plan only is not offered and MCP mode does not apply."
 			}
 		},
 		"status": {
@@ -419,7 +419,7 @@
 				},
 				"waiting": {
 					"title": "{count} request is waiting for you | {count} requests are waiting for you",
-					"description": "Open the assistant to answer: the button in the header, or ⌘⇧K."
+					"description": "Open the assistant to answer: the strip on the right edge of the page, or ⌘⇧K."
 				}
 			}
 		},

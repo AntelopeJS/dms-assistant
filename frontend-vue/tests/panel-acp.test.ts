@@ -133,7 +133,7 @@ describe("the composer on an ACP agent", () => {
 			generationMode: "safe",
 		});
 		await nextTick();
-		expect(pills(panel).scope.text()).toBe("Safe mode");
+		expect(pills(panel).scope.text()).toBe("MCP mode");
 		await useProvider(harness, "zeta");
 		expect(pills(panel).scope.text()).toBe("Code mode");
 		expect(pills(panel).mode.text()).toBe("Ask first");
@@ -161,7 +161,7 @@ describe("the composer on Claude Code and Codex", () => {
 			await useProvider(harness, provider);
 			const scope = menuOf(pills(panel).scope);
 			const mode = menuOf(pills(panel).mode);
-			expect(scope.items).toEqual(["Safe mode", "Code mode"]);
+			expect(scope.items).toEqual(["MCP mode", "Code mode"]);
 			expect(scope.notes).toEqual([]);
 			expect(mode.items).toEqual([
 				"Ask first",

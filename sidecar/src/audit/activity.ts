@@ -87,7 +87,7 @@ const RESULT_BY_ALLOWED: ReadonlyMap<AllowedBy, ActivityResult> = new Map([
 ]);
 
 const DETAIL_BY_RESULT: Partial<Record<ActivityResult, string>> = {
-  blocked: "Blocked by safe mode",
+  blocked: "Blocked by MCP mode",
   expired: "Request expired",
 };
 

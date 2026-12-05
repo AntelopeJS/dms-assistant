@@ -171,7 +171,7 @@ function registerPermissionCases(fixture: ProviderFixture): void {
   );
 
   it(
-    "5 — safe mode refuses a raw write without ever prompting the user",
+    "5 — MCP mode refuses a raw write without ever prompting the user",
     async () => {
       setBuilderAvailable(true);
       fixture.use("permission");

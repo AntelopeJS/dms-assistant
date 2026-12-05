@@ -39,7 +39,7 @@ export const SECRET_FILE_READ_DENY_RULES: readonly string[] =
  * - an `@` reference to a secret file is refused.
  *
  * Every request also leaves out what the chat does not use: the auto memory,
- * whose directory lies outside the project and which Safe mode cannot write,
+ * whose directory lies outside the project and which MCP mode cannot write,
  * and the git commit and pull request instructions with their status
  * snapshot, since the chat keeps its own change sets.
  */

@@ -363,7 +363,7 @@ describe("the ACP view", () => {
 			"Run `zeta-cli login` in a terminal and sign in.",
 		);
 		expect(wrapper.text()).toContain("second-tier agent");
-		expect(wrapper.text()).toContain("no Safe mode and no Plan mode");
+		expect(wrapper.text()).toContain("no MCP mode and no Plan mode");
 		expect(wrapper.find('[data-acp-notice="install"]').exists()).toBe(false);
 		expect(button("Check again")).toBeDefined();
 	});

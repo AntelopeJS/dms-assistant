@@ -99,7 +99,7 @@ async function menusOnAgents(/** @type {Ctx} */ ctx) {
     const modes = await menuItems(acp, /^Ask first/);
     await acp.click({ role: "button", name: /^Code mode/ });
     await ctx.verify(`the menus on ${agent.label}`, [
-      same("the scope menu offers Code mode only", [offers(scopes, "Safe mode"), offers(scopes, "Code mode")], [false, true]),
+      same("the scope menu offers Code mode only", [offers(scopes, "MCP mode"), offers(scopes, "Code mode")], [false, true]),
       same("the mode menu offers three modes and no Plan only", [offers(modes, "Plan only"), ["Ask first", "Auto review", "Accept edits"].map((name) => offers(modes, name))], [false, [true, true, true]]),
       pageHas(acp, "the scope menu says why, naming the agent", /Gemini CLI writes files itself, so the chat can neither keep it to the builder nor stop its writes\./i),
     ]);
@@ -113,7 +113,7 @@ async function menusOnAgents(/** @type {Ctx} */ ctx) {
     const claudeModes = await menuItems(claude, /^(Ask first|Auto review|Accept edits)/);
     await claude.click({ role: "button", name: /^(Safe|Code) mode/ });
     await ctx.verify("the menus on Claude Code", [
-      same("the scope menu offers Safe mode and Code mode", [offers(claudeScopes, "Safe mode"), offers(claudeScopes, "Code mode")], [true, true]),
+      same("the scope menu offers MCP mode and Code mode", [offers(claudeScopes, "MCP mode"), offers(claudeScopes, "Code mode")], [true, true]),
       same("the mode menu offers Plan only", offers(claudeModes, "Plan only"), true),
       pageHas(claude, "no second-tier line", /writes files itself/i, false),
     ]);
@@ -144,7 +144,7 @@ async function onboardingStates(ctx) {
     await ctx.verify("Copilot's sign-in view is an install notice", [
       tab.visible({ role: "heading", name: "Sign in to GitHub Copilot CLI" }, { timeoutMs: 30_000 }),
       pageHas(tab, "it names the package", /GitHub Copilot CLI is not installed on this machine\. Install the npm package @github\/copilot, then check again\./),
-      pageHas(tab, "it says what second tier means", /second-tier agent: it has no Safe mode and no Plan mode/),
+      pageHas(tab, "it says what second tier means", /second-tier agent: it has no MCP mode and no Plan mode/),
     ]);
     await tab.click({ role: "button", name: "Check again" });
     await ctx.verify("Check again finds it still missing", [pageHas(tab, "the notice", /GitHub Copilot CLI is still not installed on this machine\./)]);
@@ -202,7 +202,7 @@ async function settingsChoices(/** @type {Ctx} */ ctx) {
       tab.visible(agentRadio("OpenCode")),
       tab.enabled(agentRadio("Gemini CLI")),
       tab.enabled(agentRadio("OpenCode")),
-      pageHas(tab, "the agents follow Claude Code and Codex, with the second-tier line", /Claude Code[\s\S]*Codex[\s\S]*Gemini CLI\s*Second tier: no Safe mode and no Plan mode[\s\S]*GitHub Copilot CLI[\s\S]*OpenCode\s*Second tier/),
+      pageHas(tab, "the agents follow Claude Code and Codex, with the second-tier line", /Claude Code[\s\S]*Codex[\s\S]*Gemini CLI\s*Second tier: no MCP mode and no Plan mode[\s\S]*GitHub Copilot CLI[\s\S]*OpenCode\s*Second tier/),
       pageHas(tab, "Copilot says what to install", /GitHub Copilot CLI\s*Install @github\/copilot to enable GitHub Copilot CLI\./),
       pageHas(tab, "the default mode of the second tier", /Default mode on Gemini CLI, GitHub Copilot CLI, OpenCode/),
     ]);
@@ -251,7 +251,7 @@ export const { journeys, integrationJourneys } = byRunner(
   ...TURN_JOURNEYS,
   {
     id: "the-composer-offers-no-safe-mode-and-no-plan-on-an-acp-agent",
-    title: "on an ACP agent the composer's scope menu offers Code mode and no Safe mode, its mode menu offers Ask first, Auto review and Accept edits and no Plan only, and both say why, naming the agent; on Claude Code both are offered",
+    title: "on an ACP agent the composer's scope menu offers Code mode and no MCP mode, its mode menu offers Ask first, Auto review and Accept edits and no Plan only, and both say why, naming the agent; on Claude Code both are offered",
     entryPoint: "the chat panel's scope and approval mode menus",
     frontend: "dev",
     run: menusOnAgents,

@@ -12,7 +12,7 @@
 				"plan": "Plan only"
 			},
 			"scope": {
-				"safe": "Safe mode",
+				"safe": "MCP mode",
 				"vibe": "Code mode"
 			},
 			"cancel": "Cancel",
@@ -81,7 +81,7 @@
 			"empty": {
 				"title": "What should we change?",
 				"title_page": "What should we change on {page}?",
-				"text_safe": "I can add or rearrange blocks, create pages and tables, or explain your data. In Safe mode I only use the Builder.",
+				"text_safe": "I change your pages and data through the DMS tools only, never your code.",
 				"text_vibe": "I can add or rearrange blocks, create pages and tables, write custom code, or explain your data.",
 				"read_only": "read only",
 				"suggest": {
@@ -107,7 +107,7 @@
 					"running": "running",
 					"waiting": "waiting for you",
 					"denied": "denied",
-					"blocked": "blocked · safe mode",
+					"blocked": "blocked · MCP mode",
 					"failed": "failed",
 					"stopped": "stopped",
 					"held": "held until you confirm"
@@ -297,9 +297,9 @@
 				"stop": "Stop",
 				"stop_hint": "Stop · Esc",
 				"scope_desc": {
-					"safe": "Builder changes only, never raw code",
-					"vibe": "May edit any project file",
-					"safe_unavailable": "Needs the Builder"
+					"safe": "Changes pages and data only through the DMS tools. Never touches the code.",
+					"vibe": "Edits any project file, runs commands, and uses the DMS tools.",
+					"safe_unavailable": "Needs the Builder, which isn't running."
 				},
 				"mode_menu": "Approval mode · this chat",
 				"mode_desc": {
@@ -368,16 +368,13 @@
 				"assistant": "Assistant",
 				"placeholder": "Ask about this page or the project…",
 				"answer": {
-					"read_only": "Read-only answer · Plan only, Safe mode",
+					"read_only": "Read-only answer · Plan only, MCP mode",
 					"thinking": "Thinking…",
 					"waiting": "The assistant is waiting for you: continue in the assistant to answer.",
 					"continue": "Continue in the assistant",
 					"close": "Close",
 					"not_running": "The assistant isn't running in this tab."
 				}
-			},
-			"fold": {
-				"open": "Open the assistant"
 			},
 			"mockup_label": {
 				"name": "“{name}”",

@@ -149,7 +149,7 @@ describe("approval by mode", () => {
   );
 
   it.each(CHAT_MODES)(
-    "declines every escalation in safe %s without asking (fails a handler whose mode table outranks safe mode)",
+    "declines every escalation in safe %s without asking (fails a handler whose mode table outranks MCP mode)",
     async (mode) => {
       const seen = await observe(mode, FILE_CHANGE_REQUEST, {
         settings: { generationMode: "safe" },

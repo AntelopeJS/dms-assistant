@@ -1,4 +1,4 @@
-import { type Ref, type WatchStopHandle, watch } from "vue";
+import type { Ref } from "vue";
 import type { Translate } from "../chat/composables/useChatI18n";
 import type { CurrentPage } from "../chat/types/conversation";
 import { shortcutLabel } from "../chat/utils/platform";
@@ -12,11 +12,8 @@ import {
 	COMMAND_PALETTE_ASSISTANT_ID,
 	COMMAND_PALETTE_ORDER,
 	COMMAND_PALETTE_SOURCE_ID,
-	LAUNCHER_ACTION_ID,
 	LAUNCHER_ICON,
-	LAUNCHER_ICON_COMPONENT_NAME,
 	LAUNCHER_LABEL_KEY,
-	LAUNCHER_ORDER,
 	PALETTE_ANSWER_COMPONENT_NAME,
 	PALETTE_ASSISTANT_LABEL,
 	PALETTE_ASSISTANT_PLACEHOLDER,
@@ -37,17 +34,6 @@ export interface AssistantSidePanel {
 	defaultWidth: number;
 	minWidth: number;
 	maxWidth: number;
-}
-
-/** The header button, in the shape `registerHeaderAction` takes. */
-export interface LauncherAction {
-	id: string;
-	icon: string;
-	/** Drawn in place of `icon` by a DMS that knows the field. */
-	iconComponent: string;
-	label: string;
-	order: number;
-	sidePanelId: string;
 }
 
 /** One entry of the command palette. */
@@ -125,43 +111,17 @@ function launcherStateLabelKey(state: LauncherState): string | null {
 }
 
 /**
- * "Assistant · Working (⌘⇧K)": the launcher's label with the assistant's state
- * and its shortcut. The label names the button, so it carries the state the
- * icon only draws. The DMS toggles the panel from it and draws it engaged
- * while the panel is open.
+ * "Assistant · Working (⌘⇧K)": the strip's label with the assistant's state and
+ * its shortcut. The label names the strip's button, so it carries the state
+ * its dot only draws.
  */
-export function launcherAction(
-	t: Translate,
-	state: LauncherState,
-): LauncherAction {
+export function launcherLabel(t: Translate, state: LauncherState): string {
 	const stateKey = launcherStateLabelKey(state);
 	const name =
 		stateKey === null
 			? t(LAUNCHER_LABEL_KEY)
 			: `${t(LAUNCHER_LABEL_KEY)} · ${t(stateKey)}`;
-	return {
-		id: LAUNCHER_ACTION_ID,
-		icon: LAUNCHER_ICON,
-		iconComponent: LAUNCHER_ICON_COMPONENT_NAME,
-		label: `${name} (${shortcutLabel(TOGGLE_SHORTCUT_KEY, true)})`,
-		order: LAUNCHER_ORDER,
-		sidePanelId: SIDE_PANEL_ID,
-	};
-}
-
-/**
- * Registers the launcher now and again whenever its label changes: with the
- * state, the locale, or the messages of a locale that load after the app
- * mounted, which `t` reads reactively.
- */
-export function registerLauncher(
-	t: Translate,
-	state: Readonly<Ref<LauncherState>>,
-	register: (action: LauncherAction) => void,
-): WatchStopHandle {
-	return watch(() => launcherAction(t, state.value), register, {
-		immediate: true,
-	});
+	return `${name} (${shortcutLabel(TOGGLE_SHORTCUT_KEY, true)})`;
 }
 
 /** The palette answers read-only: what it can answer in place comes first. */

@@ -91,7 +91,7 @@ export function releaseIdleQuery(backend: SurfaceBackend): void {
  * Starts the query again when the idle release closed it, and when the surface
  * the live settings give is not the one the running query started with: the
  * CLI fixes its tool list and its MCP servers when it starts, so a flip of
- * Safe mode or Plan only takes effect on the turn that follows, on a query
+ * MCP mode or Plan only takes effect on the turn that follows, on a query
  * that resumes the same conversation, with the DMS MCP restarted at the new
  * access. Called between turns, so nothing in flight is lost.
  */

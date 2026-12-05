@@ -5,9 +5,9 @@ import {
 } from "../constants/attachments.js";
 import { RULE_KINDS } from "../constants/audit.js";
 import {
+  ACP_CHAT_MODES,
   CHAT_MODES,
   CHECKPOINT_RETENTION_DAYS,
-  CODEX_CHAT_MODES,
   GENERATION_MODES,
   REQUEST_TIMEOUT_MINUTES,
   THINKING_LEVELS,
@@ -367,11 +367,14 @@ export const SettingsPatchFields = {
   defaultModes: z
     .object({
       claude: z.enum(CHAT_MODES).optional(),
-      codex: z.enum(CODEX_CHAT_MODES).optional(),
+      codex: z.enum(CHAT_MODES).optional(),
+      acp: z.enum(ACP_CHAT_MODES).optional(),
     })
     .optional(),
   thinking: z.enum(THINKING_LEVELS).optional(),
   claudeModel: z.string().trim().min(1).optional(),
+  codexModel: z.string().trim().min(1).nullable().optional(),
+  codexEffort: z.string().trim().min(1).nullable().optional(),
   generationMode: z.enum(GENERATION_MODES).optional(),
   allowLocalSkills: z.boolean().optional(),
   alwaysAskDependencies: z.boolean().optional(),

@@ -1,4 +1,5 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import type { Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,6 +14,7 @@ import {
   type McpHttpRegistry,
 } from "../../src/mcp/http-binding.js";
 import { ANALYST_SYSTEM_PROMPT } from "../../src/prompts/analyst.js";
+import { codexHomeFor } from "../../src/providers/codex/home.js";
 import { createCodexProvider } from "../../src/providers/codex/provider.js";
 import { createHttpServer } from "../../src/server/http.js";
 import type { AssistantMode } from "../../src/state/assistant-mode.js";
@@ -37,6 +39,7 @@ const TEST_TIMEOUT_MS = 30_000;
 const COMMAND_TURN = "q1b-readonly-command-no-write.jsonl";
 const SIMPLE_TURN = "recette-1-simple-message.jsonl";
 const ACCEPT_EDITS: TurnSettings = { ...TURN_SETTINGS, mode: "acceptEdits" };
+const PLAN: TurnSettings = { ...TURN_SETTINGS, mode: "plan" };
 
 interface Harness {
   dir: string;
@@ -72,6 +75,7 @@ async function startHarness(): Promise<Harness> {
   const { server, port } = await createHttpServer({
     clientToken: "integration-test-credential",
     port: 0,
+    hostProjectRoot: dir,
     mcpHttpRegistry: registry,
   });
   const trace = join(dir, "trace.jsonl");
@@ -262,6 +266,27 @@ describe("an Analyst conversation on Codex", () => {
   );
 
   it(
+    "runs an Analyst turn in Codex's default mode with neither the DMS prompt nor the project's instructions (fails an Analyst turn sent in plan mode, one that carries the Builder's system prompt, or a home that copies the project's AGENTS.md)",
+    async () => {
+      if (harness === undefined) throw new Error("no harness");
+      await writeFile(join(harness.dir, "AGENTS.md"), "Project rules\n");
+      const session = await openSession("analyst", PLAN);
+      await runTurn(session, PLAN);
+      const [turnStart] = requestsOf("turn/start");
+      expect(turnStart?.params).toMatchObject({
+        collaborationMode: { mode: "default" },
+      });
+      expect(turnStart?.params).not.toHaveProperty("additionalContext");
+      expect(
+        existsSync(
+          join(codexHomeFor(harness.stateDir, CONVERSATION), "AGENTS.md"),
+        ),
+      ).toBe(false);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
     "loads none of the module skills and disables every skill Codex lists",
     async () => {
       await openSession("analyst");
@@ -319,9 +344,11 @@ describe("the Analyst guard on Codex", () => {
       const session = await openSession("builder");
       const events = await runTurn(session);
       expect(events.some((event) => event.type === "error")).toBe(false);
-      expect(events).toContainEqual(
-        expect.objectContaining({ type: "tool_use", toolName: "Bash" }),
-      );
+      expect(
+        events.some(
+          (event) => event.type === "tool_use" && event.item.type === "command",
+        ),
+      ).toBe(true);
       expect(requestsOf("turn/interrupt")).toEqual([]);
     },
     TEST_TIMEOUT_MS,

@@ -1,6 +1,5 @@
 import os from "node:os";
 import {
-  CODEX_HANDSHAKE_TIMEOUT_MS,
   CODEX_LOG_PREFIX,
   CODEX_SKILLS_CONFIG_WRITE_METHOD,
   CODEX_SKILLS_EXTRA_ROOTS_METHOD,
@@ -11,7 +10,7 @@ import { resolveSkillSources } from "../../skills/resolve-sources.js";
 import type { SkillSource } from "../../skills/types.js";
 import type { AssistantMode } from "../../state/assistant-mode.js";
 import type { AppSettings } from "../../state/settings-types.js";
-import type { CodexRequestOptions } from "./client.js";
+import { HANDSHAKE } from "./handshake.js";
 import type { CodexProcess } from "./process.js";
 import {
   buildSkillExtraRoots,
@@ -21,10 +20,6 @@ import {
   selectSkillsToDisable,
   skillsListResponseSchema,
 } from "./skills.js";
-
-const HANDSHAKE: CodexRequestOptions = {
-  timeoutMs: CODEX_HANDSHAKE_TIMEOUT_MS,
-};
 
 /** What the skill setup reads of the provider's options. */
 export interface SkillSetupOptions {

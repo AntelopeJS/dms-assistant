@@ -27,7 +27,7 @@ import type { ToolDefinitionsBuilder } from "../../mcp/http-binding.js";
 import { buildAnalystToolDefinitions } from "../../mcp/tool-definitions.js";
 import { JsonValueSchema } from "../../protocol/json.js";
 import type { AssistantMode } from "../../state/assistant-mode.js";
-import type { CodexNotification } from "./client.js";
+import type { JsonRpcNotification } from "../json-rpc.js";
 import type { RunnerError } from "../../agent/runner-events.js";
 import {
   type CodexInstallation,
@@ -155,7 +155,7 @@ const ITEM_NOTIFICATIONS: ReadonlySet<string> = new Set([
 ]);
 
 function forbiddenItemType(
-  notification: CodexNotification,
+  notification: JsonRpcNotification,
 ): string | undefined {
   if (!ITEM_NOTIFICATIONS.has(notification.method)) return undefined;
   const parsed = itemNotificationSchema.safeParse(notification.params);
@@ -169,7 +169,7 @@ export interface AnalystItemGuard {
    * Whether the notification is withheld from the turn: an item only a
    * built-in tool produces. The first one ends the session.
    */
-  intercepts(notification: CodexNotification): boolean;
+  intercepts(notification: JsonRpcNotification): boolean;
 }
 
 /**

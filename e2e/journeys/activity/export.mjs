@@ -21,12 +21,12 @@ export const exportJourneys = [
       ]);
       const every = await raw(ctx, "the whole CSV", { path: `${AI}/activity/export.csv`, as: "admin" });
       const rows = every.text.split("\r\n").filter(Boolean);
-      const glob = rows.find((line) => line.includes("Glob"));
+      const glob = rows.find((line) => line.includes("find_files"));
       recordRaw(ctx, every, [
         same("44 records and the header", rows.length, 45),
         check("a formula is guarded and a quote doubled inside quotes", Boolean(glob) && glob.includes('"\'=SUM(1,2),""q"""'), glob),
-        check("the denied row names its agent and result", rows.some((line) => /,Bash,rm -rf dist,claude,denied,denied,use the Builder,/.test(line)), ""),
-        check("a Codex row", rows.some((line) => /,Read,docs\/0\.md,codex,read_auto,done,/.test(line)), ""),
+        check("the denied row names its agent and result", rows.some((line) => /,run_command,rm -rf dist,claude,denied,denied,use the Builder,/.test(line)), ""),
+        check("a Codex row", rows.some((line) => /,read_file,docs\/0\.md,codex,read_auto,done,/.test(line)), ""),
       ]);
     },
   },

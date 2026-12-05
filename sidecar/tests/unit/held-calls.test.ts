@@ -1,19 +1,17 @@
 import { describe, expect, it } from "vitest";
-import {
-  createHeldCalls,
-  type HeldCalls,
-  type ToolCallSubject,
-} from "../../src/agent/held-calls.js";
+import { createHeldCalls, type HeldCalls } from "../../src/agent/held-calls.js";
 import type { RunnerToolResult } from "../../src/agent/runner-events.js";
+import { type McpToolItem, mcpToolName } from "../../src/agent/tool-items.js";
 import {
   coreConfirmationGate,
   SESSION,
 } from "../helpers/core-confirmation-gate.js";
+import { mcpCall, toolUse } from "../helpers/tool-items.js";
 import { playTurn, TURN_CONVERSATION_ID } from "../helpers/turn-events.js";
 
 const DELETE = "mcp__dms__builder_delete_resource";
 const ARGS = { ref: "orders", keepData: false };
-const HELD = { toolName: DELETE, args: ARGS };
+const HELD = mcpCall(DELETE, ARGS);
 
 type Gate = ReturnType<
   typeof coreConfirmationGate.createRepeatConfirmationGate
@@ -31,17 +29,12 @@ const AS_REPORTED_BY = {
 
 function endCall(
   heldCalls: HeldCalls,
-  call: ToolCallSubject,
+  call: McpToolItem,
   answer: Pick<RunnerToolResult, "result">,
 ): void {
   playTurn(
     [
-      {
-        type: "tool_use",
-        callId: "call",
-        toolName: call.toolName,
-        args: call.args,
-      },
+      toolUse("call", mcpToolName(call.server, call.tool), call.args),
       { type: "tool_result", callId: "call", ...answer, isError: true },
     ],
     heldCalls,
@@ -69,10 +62,10 @@ describe("held calls, from the DMS's answer", () => {
       const held = createHeldCalls(() => 0);
       endCall(held, HELD, { result: report(refusalOf(gate, ARGS)) });
       expect(
-        held.isHeld(TURN_CONVERSATION_ID, {
-          toolName: DELETE,
-          args: { keepData: false, ref: "orders" },
-        }),
+        held.isHeld(
+          TURN_CONVERSATION_ID,
+          mcpCall(DELETE, { keepData: false, ref: "orders" }),
+        ),
       ).toBe(true);
     },
   );
@@ -148,7 +141,7 @@ describe("held calls, once held", () => {
   it("keeps the tool held while another of its calls is held, after one ran (fails a release of the whole tool)", () => {
     const { gate, held } = heldAfterRefusal();
     const otherArgs = { ref: "customers" };
-    const other = { toolName: DELETE, args: otherArgs };
+    const other = mcpCall(DELETE, otherArgs);
     endCall(held, other, { result: refusalOf(gate, otherArgs).content });
     held.observe(TURN_CONVERSATION_ID, HELD, { outcome: "done" });
     expect(
@@ -162,8 +155,8 @@ describe("held calls, once held", () => {
     const held = createHeldCalls(() => 0);
     const heldArgs = { ref: "orders" };
     const runArgs = { ref: "orders", keepData: true };
-    const heldCall = { toolName: DELETE, args: heldArgs };
-    const run = { toolName: DELETE, args: runArgs };
+    const heldCall = mcpCall(DELETE, heldArgs);
+    const run = mcpCall(DELETE, runArgs);
     endCall(held, heldCall, { result: refusalOf(gate, heldArgs).content });
     endCall(held, run, { result: refusalOf(gate, runArgs).content });
     expect(
@@ -205,16 +198,16 @@ describe("held calls, once held", () => {
   it("counts another tool or server as another call (fails a hold that asks before every DMS tool)", () => {
     const { held } = heldAfterRefusal();
     expect(
-      held.isHeld(TURN_CONVERSATION_ID, {
-        toolName: "mcp__dms__builder_delete_page",
-        args: ARGS,
-      }),
+      held.isHeld(
+        TURN_CONVERSATION_ID,
+        mcpCall("mcp__dms__builder_delete_page", ARGS),
+      ),
     ).toBe(false);
     expect(
-      held.isHeld(TURN_CONVERSATION_ID, {
-        toolName: "mcp__dms-assistant__builder_delete_resource",
-        args: ARGS,
-      }),
+      held.isHeld(
+        TURN_CONVERSATION_ID,
+        mcpCall("mcp__dms-assistant__builder_delete_resource", ARGS),
+      ),
     ).toBe(false);
   });
 

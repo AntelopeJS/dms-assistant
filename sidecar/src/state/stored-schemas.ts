@@ -135,6 +135,13 @@ export const StoredConversationSchema: z.ZodType<StoredConversation> =
     generationMode: z.enum(GENERATION_MODES).optional(),
     ownerId: z.string().optional(),
     assistant: z.enum(ASSISTANT_MODES).optional(),
+    savedSession: z
+      .looseObject({
+        provider: z.enum(PROVIDER_NAMES),
+        assistant: z.enum(ASSISTANT_MODES).optional(),
+        id: z.string(),
+      })
+      .optional(),
   });
 
 /** A change set as `change-sets.json` holds it; keys it does not name are kept. */

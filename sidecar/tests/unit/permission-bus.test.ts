@@ -6,6 +6,7 @@ import {
   PERMISSION_FEEDBACK_PREFIX,
 } from "../../src/constants/permissions.js";
 import { createTestBus } from "../helpers/permission-bus.js";
+import { requestFor } from "../helpers/tool-items.js";
 import type { PendingRequest } from "../../src/agent/permission-bus.js";
 
 const CONVERSATION_ID = "conv-1";
@@ -23,7 +24,8 @@ function request(
   conversationId = CONVERSATION_ID,
   toolName = BASH,
 ) {
-  return { conversationId, toolName, args, callId: `call-${Math.random()}` };
+  const callId = `call-${Math.random()}`;
+  return { ...requestFor(conversationId, toolName, args, callId), callId };
 }
 
 function requestIdOf(prompt: PendingRequest | undefined): string {

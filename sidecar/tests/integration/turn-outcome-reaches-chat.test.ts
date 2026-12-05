@@ -19,6 +19,7 @@ import {
   type WireNode,
   type WsHarness,
 } from "../helpers/ws-harness.js";
+import { ToolItemSchema } from "../../src/protocol/tool-items.js";
 
 const CONVERSATION_ID = "conv-outcome-1";
 const RUN_TIMEOUT_MS = 20_000;
@@ -142,9 +143,10 @@ describe("what the chat learns about a claude turn", () => {
       session = await start("long-tool-input.json");
       const events = await runTurn(session, isRunDone);
       const progress = events.filter((event) => event.type === "run_progress");
-      expect(progress).toContainEqual(
-        expect.objectContaining({ activity: "writing", detail: "Write" }),
+      const writing = progress.flatMap((event) =>
+        event.activity === "writing" ? [ToolItemSchema.parse(event.item)] : [],
       );
+      expect(writing.map((item) => item.type)).toContain("file_change");
       expect(events.some((event) => event.type === "run_error")).toBe(false);
     },
     TEST_TIMEOUT_MS,

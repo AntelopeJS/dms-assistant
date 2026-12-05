@@ -1,11 +1,10 @@
 import { RUNNER_CLOSED_MESSAGE } from "../constants/agent.js";
 import {
   PROVIDER_LABEL_TOKEN,
-  PROVIDER_LABELS,
   PROVIDER_SWITCH_LOG,
   PROVIDER_UNAVAILABLE_ERROR,
+  providerLabel,
 } from "../constants/providers.js";
-import { providerUnavailableReason } from "../providers/registry.js";
 import type { AppSettings } from "../state/settings-types.js";
 import type { ProviderName } from "../state/types.js";
 import { createDisposalTracker, type DisposalTracker } from "./disposals.js";
@@ -34,7 +33,7 @@ interface SwitchState {
 function unavailableError(name: ProviderName, reason: string): Error {
   const prefix = PROVIDER_UNAVAILABLE_ERROR.replace(
     PROVIDER_LABEL_TOKEN,
-    PROVIDER_LABELS[name],
+    providerLabel(name),
   );
   return new Error(`${prefix} ${reason}`);
 }
@@ -97,7 +96,7 @@ function applySettings(state: SwitchState, settings: AppSettings): void {
 export function createSwitchingRunner(
   build: Record<ProviderName, ProviderRunnerFactory>,
   settings: AppSettings,
-  unavailableReason: UnavailableReason = providerUnavailableReason,
+  unavailableReason: UnavailableReason,
 ): AgentRunner {
   const state: SwitchState = {
     build,

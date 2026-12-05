@@ -47,6 +47,7 @@ export type StreamHooks = Pick<
   | "onTokenUsage"
   | "onAutoRefused"
   | "onToolDecision"
+  | "onSessionSaved"
 >;
 
 /**
@@ -122,8 +123,13 @@ export async function* toRunnerEvents(
     const result = await backend.output.next();
     if (result.done) return;
     const message = result.value;
-    if (message.session_id !== undefined && message.session_id !== "") {
+    if (
+      message.session_id !== undefined &&
+      message.session_id !== "" &&
+      message.session_id !== backend.sessionId
+    ) {
       backend.sessionId = message.session_id;
+      hooks.onSessionSaved?.(message.session_id);
     }
     const usage = extractTokenUsage(message);
     if (usage !== null) hooks.onTokenUsage?.(usage);

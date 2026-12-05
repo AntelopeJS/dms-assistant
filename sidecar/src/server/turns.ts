@@ -1,9 +1,7 @@
-import { ToolArgsSchema } from "../agent/edit-targets.js";
 import { pageOf } from "./host-page.js";
-import { extractEditedFilePath } from "../agent/edit-tracker.js";
+import { editedPaths } from "../agent/item-kinds.js";
 import type { RunnerContext } from "../agent/runner.js";
 import type { RunnerEvent } from "../agent/runner-events.js";
-import { isEditTool } from "../agent/tool-kinds.js";
 import { effectiveGenerationMode } from "../builder/capability.js";
 import { MAX_AUTO_HEAL_ATTEMPTS } from "../constants/safety-net.js";
 import { WS_LOG_PREFIX } from "../constants/ws.js";
@@ -18,7 +16,11 @@ import {
   sumTokenUsage,
   type TokenUsage,
 } from "../state/types.js";
-import { broadcastConversationList, emitNotice } from "./chat-events.js";
+import {
+  broadcastConversationList,
+  broadcastingStatusChanges,
+  emitNotice,
+} from "./chat-events.js";
 import { cancelCallRequests, cancelTurnRequests } from "./permission-events.js";
 import { inspectBuild } from "./safety-net.js";
 import type { EditTracker } from "../agent/edit-tracker.js";
@@ -34,7 +36,11 @@ import {
   type ToolCallServices,
 } from "./tool-calls.js";
 import { startTurnProgress } from "./turn-progress.js";
-import { admitTurn, isAnalystTurn } from "./turn-access.js";
+import {
+  admitTurn,
+  createTurnMcpServer,
+  savedSessionHooks,
+} from "./turn-access.js";
 
 const AUTO_FIX_TITLE_PREFIX = "Auto-fix: ";
 
@@ -91,10 +97,10 @@ function recordEditIfAny(
   conversationId: string,
   ev: RunnerEvent,
 ): void {
-  if (ev.type !== "tool_use" || !isEditTool(ev.toolName)) return;
-  const filePath = extractEditedFilePath(ToolArgsSchema.parse(ev.args));
-  if (filePath !== undefined)
-    services.editTracker.record(conversationId, filePath);
+  if (ev.type !== "tool_use") return;
+  for (const path of editedPaths(ev.item)) {
+    services.editTracker.record(conversationId, path);
+  }
 }
 
 type TurnEventHandler<T extends RunnerEvent["type"]> = (
@@ -141,6 +147,7 @@ const TURN_EVENT_HANDLERS: TurnEventHandlers = {
       callId: ev.callId,
       toolName: ev.toolName,
       args: ev.args,
+      item: ev.item,
     };
   },
   tool_result: (services, conversationId, ev) => {
@@ -214,10 +221,8 @@ function buildRunnerContext(
     includePageContext: request.includePageContext,
     focusBlock: request.focusBlock,
     permissionBus: services.permissionBus,
-    createMcpServer: () =>
-      isAnalystTurn(services, conversationId)
-        ? services.createAnalystMcpServer(conversationId)
-        : services.createMcpServer(conversationId),
+    requestQuestion: (req) => services.questionBus.requestQuestion(req),
+    createMcpServer: () => createTurnMcpServer(services, conversationId),
     onToolDecision: (decision) => {
       if (decision.callId === undefined || decision.callId === "") return;
       services.callAudit.record(conversationId, decision.callId, {
@@ -225,8 +230,8 @@ function buildRunnerContext(
         isPrompted: false,
       });
     },
-    onToolAnnounced: (callId, toolName, args) =>
-      services.callLedger.announce(conversationId, callId, toolName, args),
+    onToolAnnounced: (callId, call) =>
+      services.callLedger.announce(conversationId, callId, call),
     beforeMutation: async () => {
       const turn = services.turns.get(conversationId);
       if (turn === undefined) return;
@@ -249,6 +254,7 @@ function buildRunnerContext(
       }),
     onAutoRefused: (model) =>
       fallBackToAskFirst(services, conversationId, model),
+    ...savedSessionHooks(services, conversationId),
   };
 }
 
@@ -537,7 +543,9 @@ export async function runTurnWithHealing(
   services.turns.resetAutoFix(conversationId);
   services.editTracker.clear(conversationId);
   const sinceMs = Date.now();
-  const changeSet = await streamTurnOrFail(services, request);
+  const changeSet = await broadcastingStatusChanges(services, () =>
+    streamTurnOrFail(services, request),
+  );
   if (changeSet === undefined) return;
   try {
     await runSafetyNet(services, conversationId, {

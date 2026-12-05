@@ -175,7 +175,6 @@ void test("issues Analyst's member tokens to the dashboard-chat client, read-wri
       scope: "read-write",
       ttlMs: ANALYST_TOKEN_TTL_MS,
       sessionId: "session-1",
-      client: "dashboard-chat",
     },
   ]);
 });

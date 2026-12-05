@@ -7,6 +7,7 @@ import {
 import { isAnalystToolName, MCP_SERVER_KEY } from "../../constants/mcp.js";
 import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
 import { ANALYST_SYSTEM_PROMPT } from "../../prompts/analyst.js";
+import { toolItemOfInput } from "../tool-items.js";
 import { buildClaudeEnv, resolveModelOptions } from "./config.js";
 import type {
   SessionOptions,
@@ -30,7 +31,10 @@ function analystCanUseTool(ctx: ProviderSessionContext): CanUseTool {
         message: ANALYST_DENIAL,
       });
     }
-    ctx.onToolAnnounced?.(options.toolUseID, toolName, input);
+    const item = toolItemOfInput(toolName, input);
+    if (item.type === "mcp_tool") {
+      ctx.onToolAnnounced?.(options.toolUseID, item);
+    }
     if (ctx.isMemberConfirmed?.(toolName) !== true) {
       ctx.onToolDecision?.({
         callId: options.toolUseID,

@@ -35,7 +35,6 @@ import { useQuestionQueue } from "../composables/useQuestionQueue";
 import { useQueueActions } from "../composables/useQueueActions";
 import { useRunClock } from "../composables/useRunClock";
 import { useSettings } from "../composables/useSettings";
-import { EXIT_PLAN_MODE_TOOL_NAME } from "../constants/conversation";
 import {
 	ACTIVITY_PAGE_PATH,
 	CHANGE_SET_QUERY_KEY,
@@ -57,9 +56,9 @@ import {
 	type MockupRequest,
 	mockupRequestMessage,
 } from "../utils/mockup-requests";
+import { findProvider, providerDisplayName } from "../utils/providers";
 import { isRunStalled, runElapsedMs } from "../utils/run-status";
 import { describeStatus, type StatusKind } from "../utils/status-label";
-import { bareToolName } from "../utils/tool-lexicon";
 import { latestTodos } from "../utils/todos";
 import { parseEvent, type WireEnvelope } from "../utils/wire-envelope";
 import ApprovalDock from "./ApprovalDock.vue";
@@ -191,10 +190,13 @@ const outlinedBlock = computed(() =>
 	),
 );
 const agentName = computed(() =>
-	t(`dms_assistant.common.agent.${settings.value.provider}`),
+	providerDisplayName(t, settings.value.providers, settings.value.provider),
+);
+const providerStatus = computed(() =>
+	findProvider(settings.value.providers, settings.value.provider),
 );
 const providerProblem = computed(
-	() => settings.value.providers[settings.value.provider]?.available === false,
+	() => providerStatus.value?.available === false,
 );
 
 const title = computed(
@@ -351,7 +353,7 @@ function askAgainExpired(request: ExpiredRequest): void {
 function runPlan(): void {
 	mode.setMode("normal");
 	const planRequest = permissions.queue.value.find(
-		(request) => bareToolName(request.toolName) === EXIT_PLAN_MODE_TOOL_NAME,
+		(request) => request.item.type === "plan",
 	);
 	if (planRequest !== undefined) {
 		permissions.respond(planRequest.requestId, { decision: "allow_once" });
@@ -563,8 +565,10 @@ onBeforeUnmount(() => {
 			<ProviderNotice
 				v-if="providerProblem"
 				:agent-name="agentName"
-				:reason="settings.providers[settings.provider]?.reason ?? ''"
-				:code="settings.providers[settings.provider]?.code"
+				:reason="providerStatus?.reason ?? ''"
+				:code="providerStatus?.code"
+				:sign-in-command="providerStatus?.signInCommand"
+				:npm-package="providerStatus?.npmPackage"
 				@open-settings="navigate(SETTINGS_PAGE_PATH)"
 			/>
 		</section>
@@ -608,6 +612,7 @@ onBeforeUnmount(() => {
 				:is-running="isRunning"
 				:mode="mode.current.value"
 				:provider="settings.provider"
+				:providers="settings.providers"
 				:builder-available="settings.builderAvailable"
 				:assistant-modes="modes"
 				:page="page"
@@ -629,6 +634,7 @@ onBeforeUnmount(() => {
 			:conversations="list.conversations.value"
 			:active-id="activeId"
 			:shows-assistant="modes.length > 1"
+			:providers="settings.providers"
 			:now-ms="nowMs"
 			@select="switchConversation"
 			@delete="deleteConversation"

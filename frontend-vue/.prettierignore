@@ -2,3 +2,4 @@ dist
 coverage
 pnpm-lock.yaml
 builder
+tests/**/__snapshots__

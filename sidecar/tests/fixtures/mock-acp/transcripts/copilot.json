@@ -1,0 +1,175 @@
+{
+  "agent": "copilot",
+  "provenance": "initialize is the answer recorded from copilot 1.0.121, its terminal-auth command shortened to the bare name. Its sign-in is not reachable on the host or in CI, so the turn is written to the ACP v1 schema: the permission request names a call the agent has not announced, and the stub writes the file only when the answer allows.",
+  "signedOutMessage": "Authentication required",
+  "initialize": {
+    "protocolVersion": 1,
+    "agentCapabilities": {
+      "auth": {
+        "logout": {}
+      },
+      "loadSession": true,
+      "mcpCapabilities": {
+        "http": true,
+        "sse": true
+      },
+      "promptCapabilities": {
+        "image": true,
+        "audio": false,
+        "embeddedContext": true
+      },
+      "sessionCapabilities": {
+        "close": {},
+        "list": {}
+      }
+    },
+    "agentInfo": {
+      "name": "Copilot",
+      "title": "Copilot",
+      "version": "1.0.121"
+    },
+    "authMethods": [
+      {
+        "id": "copilot-login",
+        "name": "Log in with Copilot CLI",
+        "description": "Run `copilot login` in the terminal",
+        "_meta": {
+          "terminal-auth": {
+            "command": "copilot",
+            "args": ["login"],
+            "label": "Copilot Login"
+          }
+        }
+      }
+    ]
+  },
+  "sessionNew": {},
+  "turns": [
+    {
+      "match": "",
+      "steps": [
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "content": {
+              "type": "text",
+              "text": "Writing the note."
+            }
+          }
+        },
+        {
+          "permission": {
+            "toolCall": {
+              "toolCallId": "copilot-write-1",
+              "title": "Edit notes/acp-note.md",
+              "kind": "edit",
+              "status": "pending",
+              "locations": [
+                {
+                  "path": "{{cwd}}/notes/acp-note.md"
+                }
+              ],
+              "rawInput": {
+                "path": "{{cwd}}/notes/acp-note.md",
+                "content": "Written over ACP."
+              }
+            },
+            "options": [
+              {
+                "optionId": "allow",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "allow-session",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "deny",
+                "name": "Deny",
+                "kind": "reject_once"
+              }
+            ],
+            "allowed": [
+              {
+                "update": {
+                  "sessionUpdate": "tool_call_update",
+                  "toolCallId": "copilot-write-1",
+                  "status": "in_progress"
+                }
+              },
+              {
+                "write": {
+                  "path": "notes/acp-note.md",
+                  "content": "Written over ACP."
+                }
+              },
+              {
+                "update": {
+                  "sessionUpdate": "tool_call_update",
+                  "toolCallId": "copilot-write-1",
+                  "status": "completed",
+                  "content": [
+                    {
+                      "type": "content",
+                      "content": {
+                        "type": "text",
+                        "text": "File created."
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "update": {
+                  "sessionUpdate": "agent_message_chunk",
+                  "content": {
+                    "type": "text",
+                    "text": "Created notes/acp-note.md."
+                  }
+                }
+              }
+            ],
+            "refused": [
+              {
+                "update": {
+                  "sessionUpdate": "tool_call_update",
+                  "toolCallId": "copilot-write-1",
+                  "status": "failed",
+                  "content": [
+                    {
+                      "type": "content",
+                      "content": {
+                        "type": "text",
+                        "text": "Denied by the user."
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "update": {
+                  "sessionUpdate": "agent_message_chunk",
+                  "content": {
+                    "type": "text",
+                    "text": "I did not write the file."
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "result": {
+        "stopReason": "end_turn",
+        "usage": {
+          "inputTokens": 412,
+          "outputTokens": 36,
+          "totalTokens": 448,
+          "cachedReadTokens": 0
+        }
+      }
+    }
+  ]
+}

@@ -15,6 +15,7 @@ interface Handle {
 
 async function startServer(sources: SkillSource[]): Promise<Handle> {
   const { server, port } = await createHttpServer({
+    hostProjectRoot: process.cwd(),
     clientToken: CLIENT_TOKEN,
     port: ARBITRARY_PORT,
     getSkillSources: () => sources,

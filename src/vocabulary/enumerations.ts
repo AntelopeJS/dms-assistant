@@ -1,4 +1,4 @@
-import type { Vocabulary } from "./types";
+import type { Vocabulary, VocabularyEntry } from "./types";
 
 /** How a tool call was allowed (sidecar `AllowedBy`). */
 export const ALLOWED_BY: Vocabulary = {
@@ -34,8 +34,19 @@ export const ACTIVITY_CATEGORIES: Vocabulary = {
   held: { icon: "i-ph-pause-circle", tone: "warning" },
 };
 
-/** The coding agents. */
+/** The coding agents this module draws by name. */
 export const AGENTS: Vocabulary = {
   claude: { icon: "i-ph-robot", tone: "neutral" },
   codex: { icon: "i-ph-robot", tone: "neutral" },
 };
+
+/** How any other coding agent is drawn: the sidecar lists them, so the module cannot. */
+export const FALLBACK_AGENT: VocabularyEntry = {
+  icon: "i-ph-robot",
+  tone: "neutral",
+};
+
+/** How an agent is drawn: its own entry, else the fallback every ACP agent shares. */
+export function agentEntry(name: string): VocabularyEntry {
+  return Object.hasOwn(AGENTS, name) ? AGENTS[name] : FALLBACK_AGENT;
+}

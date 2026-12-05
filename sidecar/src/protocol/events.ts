@@ -9,12 +9,11 @@ import {
   TOOL_OUTCOMES,
   TYPECHECK_OUTCOMES,
 } from "../constants/audit.js";
-import { PROVIDER_UNAVAILABLE_CODES } from "../constants/providers.js";
 import { DEFAULT_SETTINGS } from "../constants/settings.js";
 import {
+  ACP_CHAT_MODES,
   CHAT_MODES,
   CHECKPOINT_RETENTION_DAYS,
-  CODEX_CHAT_MODES,
   GENERATION_MODES,
   REQUEST_TIMEOUT_MINUTES,
   THINKING_LEVELS,
@@ -23,7 +22,10 @@ import { ASSISTANT_MODES } from "../state/assistant-mode.js";
 import { PROVIDER_NAMES } from "../state/types.js";
 import { ActionPreviewSchema } from "./action-preview.js";
 import { JsonValueSchema } from "./json.js";
+import { NoticeSchema } from "./notices.js";
+import { ProviderStatusMapSchema } from "./provider-status.js";
 import { ReloadHoldEvent } from "./reload-hold.js";
+import { ToolItemSchema } from "./tool-items.js";
 import {
   PERMISSION_DECISION_VALUES,
   PermissionRuleSchema,
@@ -76,6 +78,7 @@ export const ToolCallStartEvent = z.object({
   callId: z.string(),
   toolName: z.string(),
   args: z.unknown(),
+  item: ToolItemSchema,
 });
 
 export const ToolOutcomeSchema = z.enum(TOOL_OUTCOMES);
@@ -129,7 +132,10 @@ export const RunProgressEvent = z.object({
   type: z.literal(EVENT_TYPES.RUN_PROGRESS),
   conversationId: z.string(),
   activity: z.enum(ACTIVITY_KINDS),
+  /** The retry attempt's own text; absent for every other activity. */
   detail: z.string().optional(),
+  /** The tool being composed or run, for the `writing` and `tool` activities. */
+  item: ToolItemSchema.optional(),
   elapsedMs: z.number(),
   idleMs: z.number(),
 });
@@ -139,48 +145,6 @@ export const SnapshotAttachmentMeta = z.object({
   mimeType: z.string(),
   size: z.number(),
 });
-
-export const AutoFixNoticeSchema = z.object({
-  kind: z.literal("autofix"),
-  attempt: z.number(),
-  maxAttempts: z.number(),
-  errors: z.array(z.string()),
-  timestampMs: z.number(),
-});
-
-export const PermissionExpiredNoticeSchema = z.object({
-  kind: z.literal("permission_expired"),
-  toolName: z.string(),
-  summary: z.string(),
-  timestampMs: z.number(),
-});
-
-export const QuestionSkippedNoticeSchema = z.object({
-  kind: z.literal("question_skipped"),
-  header: z.string(),
-  timestampMs: z.number(),
-});
-
-export const ModelFallbackNoticeSchema = z.object({
-  kind: z.literal("model_fallback"),
-  requestedModel: z.string(),
-  usedModel: z.string(),
-  timestampMs: z.number(),
-});
-
-export const AutoUnavailableNoticeSchema = z.object({
-  kind: z.literal("auto_unavailable"),
-  model: z.string(),
-  timestampMs: z.number(),
-});
-
-export const NoticeSchema = z.discriminatedUnion("kind", [
-  AutoFixNoticeSchema,
-  PermissionExpiredNoticeSchema,
-  QuestionSkippedNoticeSchema,
-  ModelFallbackNoticeSchema,
-  AutoUnavailableNoticeSchema,
-]);
 
 export const QuestionAnswerRecordSchema = z.object({
   header: z.string(),
@@ -199,6 +163,8 @@ export const ConversationSnapshotMessage = z.object({
   role: z.string(),
   content: z.string(),
   toolName: z.string().optional(),
+  /** What a `tool_use` message's call does. */
+  item: ToolItemSchema.optional(),
   callId: z.string().optional(),
   status: z.string().optional(),
   attachments: z.array(SnapshotAttachmentMeta).optional(),
@@ -294,10 +260,13 @@ export const AppSettingsSchema = z.object({
   provider: z.enum(PROVIDER_NAMES),
   defaultModes: z.object({
     claude: z.enum(CHAT_MODES),
-    codex: z.enum(CODEX_CHAT_MODES),
+    codex: z.enum(CHAT_MODES),
+    acp: z.enum(ACP_CHAT_MODES).default(DEFAULT_SETTINGS.defaultModes.acp),
   }),
   thinking: z.enum(THINKING_LEVELS),
   claudeModel: z.string().default(DEFAULT_SETTINGS.claudeModel),
+  codexModel: z.string().nullable().default(DEFAULT_SETTINGS.codexModel),
+  codexEffort: z.string().nullable().default(DEFAULT_SETTINGS.codexEffort),
   generationMode: z.enum(GENERATION_MODES),
   allowLocalSkills: z.boolean(),
   alwaysAskDependencies: z
@@ -315,21 +284,6 @@ export const AppSettingsSchema = z.object({
     .default(DEFAULT_SETTINGS.checkpointRetentionDays),
 });
 
-export const ProviderAvailabilitySchema = z.object({
-  available: z.boolean(),
-  reason: z.string().optional(),
-  code: z.enum(PROVIDER_UNAVAILABLE_CODES).optional(),
-});
-
-/**
- * Read-only capability, like builderAvailable: which backends this install can
- * actually drive, so a frontend greys out the ones it cannot offer.
- */
-export const ProviderAvailabilityMapSchema = z.record(
-  z.enum(PROVIDER_NAMES),
-  ProviderAvailabilitySchema,
-);
-
 /**
  * Server -> chat: the current settings. `builderAvailable` is a read-only
  * capability, not a persisted setting: whether the Builder interface is
@@ -339,7 +293,7 @@ export const SettingsUpdateEvent = z.object({
   type: z.literal(EVENT_TYPES.SETTINGS_UPDATE),
   settings: AppSettingsSchema,
   builderAvailable: z.boolean().default(false),
-  providers: ProviderAvailabilityMapSchema.optional(),
+  providers: ProviderStatusMapSchema.optional(),
 });
 
 export const DiffLineSchema = z.object({
@@ -437,6 +391,7 @@ export const PermissionRequestEvent = z.object({
   callId: z.string().optional(),
   toolName: z.string(),
   args: z.unknown(),
+  item: ToolItemSchema,
   summary: z.string(),
   kind: z.enum(PERMISSION_KINDS),
   alwaysAsk: z.boolean(),
@@ -453,6 +408,7 @@ export const PermissionExpiredEvent = z.object({
   conversationId: z.string(),
   requestId: z.string(),
   toolName: z.string(),
+  item: ToolItemSchema,
   summary: z.string(),
   expiredAtMs: z.number(),
 });
@@ -614,6 +570,7 @@ export type AskQuestionEventType = z.infer<typeof AskQuestionEvent>;
 export type QueueStateEventType = z.infer<typeof QueueStateEvent>;
 export type UserMessageEchoEventType = z.infer<typeof UserMessageEchoEvent>;
 export type ToolCallEndEventType = z.infer<typeof ToolCallEndEvent>;
+export type SnapshotMessageType = z.infer<typeof ConversationSnapshotMessage>;
 export type DiffLineType = z.infer<typeof DiffLineSchema>;
 export type DiffHunkType = z.infer<typeof DiffHunkSchema>;
 export type PermissionPreviewType = z.infer<typeof PermissionPreviewSchema>;

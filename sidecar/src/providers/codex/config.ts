@@ -1,5 +1,5 @@
 import path from "node:path";
-import { effectiveGenerationMode } from "../../builder/capability.js";
+import { isSafeMode } from "../../agent/approval-decisions.js";
 import {
   CHATGPT_TOKEN_SECRET_ENV,
   CHATGPT_TOKEN_URL_ENV,
@@ -17,6 +17,7 @@ import {
   CODEX_MODEL_PROVIDER_ID,
   CODEX_MODEL_PROVIDER_NAME,
   CODEX_MODEL_PROVIDER_WIRE_API,
+  CODEX_SYSTEM_PROMPT_CONTEXT_KEY,
 } from "../../constants/codex.js";
 import {
   DMS_MCP_HIDDEN_TOOL_NAMES,
@@ -29,69 +30,125 @@ import { ANALYST_SYSTEM_PROMPT } from "../../prompts/analyst.js";
 import type { AssistantMode } from "../../state/assistant-mode.js";
 import type {
   AppSettings,
-  ThinkingLevel,
+  ChatMode,
   TurnSettings,
 } from "../../state/settings-types.js";
+import { type CodexModelOption, resolveCodexEffort } from "./model-catalog.js";
 import {
   buildPermissionProfileToml,
   CODEX_READ_ONLY_PROFILE,
   type CodexPermissionInput,
 } from "./permission-profiles.js";
-import type { v2 } from "./protocol/index.js";
+import type { CollaborationMode, ModeKind, v2 } from "./protocol/index.js";
 
 /**
  * Every mode runs read-only + on-request rather than Codex's native
  * workspace-write "auto": in workspace-write an edit inside the roots asks for
- * nothing, while every write under read-only escalates, which is the prompt per
- * write that the Claude path gives. Accept edits included, so it asks before
- * every file edit as Ask first does. Analyst too: under `never` Codex fails
- * every MCP tool call, its own included, instead of asking for consent; its
- * permission handler declines every other request.
+ * nothing, so the sidecar would never see it, while every write under
+ * read-only escalates. The escalation is where the sidecar answers, by the
+ * chat mode (`ESCALATION_ANSWERS`), after the same checkpoint and secret-file
+ * guard in every mode. Analyst too: under `never` Codex fails every MCP tool
+ * call, its own included, instead of asking for consent; Analyst declines
+ * every escalation.
  */
 const CODEX_APPROVAL_POLICY: v2.AskForApproval = "on-request";
 
 /**
- * Codex has no "reasoning off": the current models reject `minimal` and accept
- * low, medium, high, xhigh and max. `off` therefore maps to the lowest level
- * available rather than disabling anything.
+ * What the thread starts with: the read-only profile and the on-request policy,
+ * the same under every mode.
  */
-const CODEX_EFFORT_BY_THINKING: Record<ThinkingLevel, string> = {
-  off: "low",
-  low: "low",
-  medium: "medium",
-  high: "high",
-};
+export const CODEX_THREAD_POLICY = {
+  approvalPolicy: CODEX_APPROVAL_POLICY,
+  permissions: CODEX_READ_ONLY_PROFILE,
+} satisfies Pick<v2.ThreadStartParams, "approvalPolicy" | "permissions">;
 
-export interface CodexTurnOverrides {
-  approvalPolicy: v2.AskForApproval;
-  permissions: typeof CODEX_READ_ONLY_PROFILE;
-  effort: string;
+export type CodexTurnOverrides = Pick<
+  v2.TurnStartParams,
+  "approvalPolicy" | "permissions" | "collaborationMode"
+>;
+
+/** The models a session reads from its own app-server when it starts. */
+export interface CodexModels {
+  catalog: readonly CodexModelOption[];
+  /** The model the thread started on, the one a turn names when none is chosen. */
+  startingModel: string;
+}
+
+export function buildSystemPromptContext(
+  prompt: string,
+): NonNullable<v2.TurnStartParams["additionalContext"]> {
+  return {
+    [CODEX_SYSTEM_PROMPT_CONTEXT_KEY]: { kind: "application", value: prompt },
+  };
 }
 
 /**
- * Plan mode declines every escalation instead of prompting: Codex has no
- * non-experimental plan mode of its own. Safe mode does too, whatever the chat
- * mode says: the Builder MCP tools write through the host over HTTP, so they
- * are outside the sandbox and keep working. Analyst declines every one,
- * whatever either mode says.
+ * Codex's own mode for each chat mode. Plan mode is Codex's plan: it plans
+ * and changes nothing, and the declined escalations stay as the guard behind
+ * it. Every other mode is Codex's default, sent explicitly because a mode
+ * stays in force on the thread until another replaces it.
  */
-export function declinesEscalations(
+const COLLABORATION_MODE_BY_CHAT_MODE: Record<ChatMode, ModeKind> = {
+  normal: "default",
+  auto: "default",
+  acceptEdits: "default",
+  plan: "plan",
+};
+
+/**
+ * The model a turn runs on: the chosen one, unless Codex's own catalog is
+ * known and no longer lists it, as after a Codex update that retired it; then,
+ * and when none is chosen, the model the thread started on. A model the
+ * catalog does not list fails every turn, so the choice is not trusted over
+ * a catalog that was read.
+ */
+function modelOf(settings: TurnSettings, models: CodexModels): string {
+  const { codexModel } = settings;
+  if (codexModel === null) return models.startingModel;
+  const isKnown = models.catalog.some((entry) => entry.id === codexModel);
+  return models.catalog.length === 0 || isKnown
+    ? codexModel
+    : models.startingModel;
+}
+
+/**
+ * The collaboration mode a turn runs in, with the model and the effort the
+ * settings choose: Codex lets it take precedence over the turn's own `model`
+ * and `effort`, so those travel here and nowhere else.
+ */
+function buildCollaborationMode(
   settings: TurnSettings,
-  profile: AssistantMode = "builder",
-): boolean {
-  if (profile === "analyst") return true;
-  return settings.mode === "plan" || isSafeMode(settings);
+  models: CodexModels,
+  profile: AssistantMode,
+): CollaborationMode {
+  const model = modelOf(settings, models);
+  const option = models.catalog.find((entry) => entry.id === model);
+  return {
+    mode:
+      profile === "analyst"
+        ? "default"
+        : COLLABORATION_MODE_BY_CHAT_MODE[settings.mode],
+    settings: {
+      model,
+      reasoning_effort: resolveCodexEffort(option, settings.codexEffort),
+      developer_instructions: null,
+    },
+  };
 }
 
 /**
  * Overrides sent with every `turn/start`. They persist for subsequent turns,
- * but resending them is what makes a live settings change take effect.
+ * but resending them is what makes a live settings change take effect. The
+ * chat mode is Builder's: an Analyst turn runs in Codex's default mode.
  */
-export function buildTurnOverrides(settings: TurnSettings): CodexTurnOverrides {
+export function buildTurnOverrides(
+  settings: TurnSettings,
+  models: CodexModels,
+  profile: AssistantMode = "builder",
+): CodexTurnOverrides {
   return {
-    approvalPolicy: CODEX_APPROVAL_POLICY,
-    permissions: CODEX_READ_ONLY_PROFILE,
-    effort: CODEX_EFFORT_BY_THINKING[settings.thinking],
+    ...CODEX_THREAD_POLICY,
+    collaborationMode: buildCollaborationMode(settings, models, profile),
   };
 }
 
@@ -99,8 +156,17 @@ function tomlString(value: string): string {
   return JSON.stringify(value);
 }
 
+/**
+ * A model provider endpoint on this machine. Only a loopback address can
+ * replace the ChatGPT plan's, which is how a test points a real app-server at a
+ * fake Responses endpoint.
+ */
+export type LoopbackModelProviderBaseUrl = `http://127.0.0.1:${number}/v1`;
+
 export interface CodexConfigInput extends CodexPermissionInput {
   mcpUrl: string;
+  /** Left out, the model provider is the ChatGPT plan's. */
+  modelProviderBaseUrl?: LoopbackModelProviderBaseUrl;
   /** The access the DMS MCP starts with, the chat's when the app-server starts. */
   dmsAccess: DmsMcpAccess;
   /** The Node binary the auth command runs on: the sidecar's own. */
@@ -176,13 +242,14 @@ function builderDmsMcpServerToml(input: CodexConfigInput): string[] {
  * restarting it, even in the middle of a turn.
  *
  * Top-level keys come first: in TOML every key after a table header belongs to
- * that table, and --strict-config rejects the misplacement outright. The host
- * project's AGENTS.md is not ours to inject, hence `project_doc_max_bytes = 0`.
+ * that table, and --strict-config rejects the misplacement outright.
  * `tool_timeout_sec` is raised on both MCP servers because Codex abandons a tool
  * call after 60 s by default, while ask_user waits on the user and a builder
- * mapping runs for much longer. The `untrusted` project entry keeps the host
- * project's own .codex layers out of the session, mirroring
- * `settingSources: []` on the Claude path.
+ * mapping runs for much longer.
+ *
+ * The `untrusted` project entry keeps the host project's `.codex` layers out of
+ * the session, and with them its own AGENTS.md, so the project's instructions
+ * reach Codex as the home's AGENTS.md, which the process copies there.
  *
  * An Analyst home also switches off web search and every feature that adds a
  * built-in tool, reads its models from the Analyst catalog, and declares no
@@ -190,7 +257,6 @@ function builderDmsMcpServerToml(input: CodexConfigInput): string[] {
  */
 export function buildConfigToml(input: CodexConfigInput): string {
   return [
-    "project_doc_max_bytes = 0",
     `model_provider = ${tomlString(CODEX_MODEL_PROVIDER_ID)}`,
     `default_permissions = ${tomlString(CODEX_READ_ONLY_PROFILE)}`,
     ...analystTopLevelKeys(input.analystCatalogPath),
@@ -198,7 +264,7 @@ export function buildConfigToml(input: CodexConfigInput): string {
     ...analystFeatures(input.analystCatalogPath),
     `[model_providers.${CODEX_MODEL_PROVIDER_ID}]`,
     `name = ${tomlString(CODEX_MODEL_PROVIDER_NAME)}`,
-    `base_url = ${tomlString(CODEX_MODEL_PROVIDER_BASE_URL)}`,
+    `base_url = ${tomlString(input.modelProviderBaseUrl ?? CODEX_MODEL_PROVIDER_BASE_URL)}`,
     `wire_api = ${tomlString(CODEX_MODEL_PROVIDER_WIRE_API)}`,
     "requires_openai_auth = false",
     "supports_websockets = false",
@@ -222,23 +288,11 @@ export function buildConfigToml(input: CodexConfigInput): string {
   ].join("\n");
 }
 
-/**
- * The `config/batchWrite` params of Codex's app-server, as far as the sidecar
- * sends them: edits that replace one key of `config.toml`.
- */
-export type ConfigBatchWriteParams = {
-  edits: Array<{
-    keyPath: string;
-    mergeStrategy: "replace" | "upsert";
-    value: string[];
-  }>;
-};
-
 /** The `config/batchWrite` params that give the DMS MCP of `config.toml` another access. */
 export function buildDmsAccessEdit(
   hostProjectRoot: string,
   access: DmsMcpAccess,
-): ConfigBatchWriteParams {
+): v2.ConfigBatchWriteParams {
   return {
     edits: [
       {
@@ -248,15 +302,6 @@ export function buildDmsAccessEdit(
       },
     ],
   };
-}
-
-/**
- * Whether a turn runs in safe mode: requested, and the Builder is present.
- * Safe mode without the Builder has no write route at all, so it degrades to
- * vibe rather than declining everything, as on the Claude path.
- */
-export function isSafeMode(settings: AppSettings): boolean {
-  return effectiveGenerationMode(settings.generationMode) === "safe";
 }
 
 /**

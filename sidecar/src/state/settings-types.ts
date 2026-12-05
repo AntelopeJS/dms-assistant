@@ -1,12 +1,13 @@
 import type { ProviderName } from "./types.js";
 
 /**
- * The approval modes a conversation can be in, each the provider's own mode:
+ * The approval modes a conversation can be in, on every provider:
  * - `normal` (Ask first): every command and every call that changes something
  *   asks.
- * - `auto` (Auto review): the provider's own safety check approves routine
+ * - `auto` (Auto review): Claude Code's own safety check approves routine
  *   calls and blocks risky ones; every shell command and the always-ask set
- *   still ask.
+ *   still ask. Codex has no such check, so there Auto applies file edits as
+ *   `acceptEdits` does.
  * - `acceptEdits`: file edits run unasked; every command and the always-ask
  *   set still ask.
  * - `plan`: the agent proposes a plan and changes nothing.
@@ -14,41 +15,26 @@ import type { ProviderName } from "./types.js";
 export const CHAT_MODES = ["normal", "auto", "acceptEdits", "plan"] as const;
 export type ChatMode = (typeof CHAT_MODES)[number];
 
-export const CODEX_CHAT_MODES = [
+/**
+ * The approval modes an ACP agent runs under. The agent edits files itself and
+ * the chat cannot hold it to a plan, so Plan is not one of them.
+ */
+export const ACP_CHAT_MODES = [
   "normal",
+  "auto",
   "acceptEdits",
-  "plan",
 ] as const satisfies readonly ChatMode[];
-export type CodexChatMode = (typeof CODEX_CHAT_MODES)[number];
-
-const PROVIDER_CHAT_MODES = {
-  claude: CHAT_MODES,
-  codex: CODEX_CHAT_MODES,
-} as const satisfies Record<ProviderName, readonly ChatMode[]>;
+export type AcpChatMode = (typeof ACP_CHAT_MODES)[number];
 
 /**
- * The mode a provider runs `mode` in: the mode itself when the provider has
- * it, Ask first otherwise.
+ * The mode a new conversation starts in. Claude and Codex each have one, and
+ * the ACP agents share the third: a mode chosen for one is chosen for all.
  */
-export function modeForProvider(
-  provider: ProviderName,
-  mode: ChatMode,
-): ChatMode {
-  return providerChatModes(provider).includes(mode) ? mode : "normal";
+export interface DefaultModes {
+  claude: ChatMode;
+  codex: ChatMode;
+  acp: AcpChatMode;
 }
-
-function providerChatModes(provider: ProviderName): readonly ChatMode[] {
-  switch (provider) {
-    case "claude":
-      return PROVIDER_CHAT_MODES.claude;
-    case "codex":
-      return PROVIDER_CHAT_MODES.codex;
-  }
-}
-
-export type DefaultModes = {
-  [P in ProviderName]: (typeof PROVIDER_CHAT_MODES)[P][number];
-};
 
 export const THINKING_LEVELS = ["off", "low", "medium", "high"] as const;
 export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
@@ -76,12 +62,24 @@ export interface AppSettings {
   provider: ProviderName;
   /** Default approval mode of new conversations; each one then keeps its own. */
   defaultModes: DefaultModes;
+  /** Claude Code's reasoning effort. */
   thinking: ThinkingLevel;
   /**
    * The model Claude Code runs on. The CLI's own default is a smaller model,
-   * so the sidecar always names one. Codex picks its own model.
+   * so the sidecar always names one.
    */
   claudeModel: string;
+  /**
+   * The model Codex runs on, one of its own catalog. `null` leaves the choice
+   * to Codex: the catalog's default.
+   */
+  codexModel: string | null;
+  /**
+   * The reasoning effort Codex runs at, one the chosen model accepts. `null`,
+   * or an effort the model does not accept, means the model's default effort.
+   * `thinking` is Claude Code's.
+   */
+  codexEffort: string | null;
   /** Default scope of new conversations; each one then keeps its own. */
   generationMode: GenerationMode;
   /**

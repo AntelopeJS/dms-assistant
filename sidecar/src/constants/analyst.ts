@@ -25,3 +25,13 @@ export const DMS_MCP_PROTOCOL_VERSION = "2025-06-18";
 /** The `_meta` key of a `/dms/mcp` elicitation that carries an action's preview. */
 export const DMS_ACTION_PREVIEW_META_KEY = "antelopejs.dms/actionPreview";
 export const DATA_RELAY_LOG_PREFIX = "[dms-assistant analyst]";
+
+/** The most rows one data_read_rows call returns, as `/dms/mcp` caps it. */
+export const DATA_ROW_CAP = 20;
+
+/**
+ * Why an ACP agent cannot run Analyst: only Claude Code and Codex start with
+ * no built-in tool, and an ACP agent's own tools read the project's files.
+ */
+export const ANALYST_NATIVE_ONLY_REASON =
+  "Analyst runs on Claude Code or Codex only. Pick one of them in the assistant's settings.";

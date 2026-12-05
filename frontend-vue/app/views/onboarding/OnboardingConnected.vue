@@ -3,7 +3,8 @@ import { computed } from "vue";
 import { useChatI18n } from "../../chat/composables/useChatI18n";
 import type { OnboardingView } from "../../onboarding/flow";
 import { useOnboarding } from "../../onboarding/runtime";
-import { accountSummary, sourceText } from "./login-text";
+import { loginOf } from "../../onboarding/contract";
+import { accountSummary, providerName, sourceText } from "./login-text";
 import OnboardingFrame from "./OnboardingFrame.vue";
 
 /** A new login works: the account it runs on, then on to the starting point. */
@@ -15,8 +16,23 @@ const onboarding = useOnboarding();
 const { t } = useChatI18n();
 
 const login = computed(() => {
-	const found = onboarding.state.value?.logins[props.view.provider];
+	const state = onboarding.state.value;
+	const found = state ? loginOf(state, props.view.provider) : undefined;
 	return found?.status === "signed-in" ? found : undefined;
+});
+const providers = computed(() => onboarding.state.value?.providers ?? []);
+
+const title = computed(() => {
+	switch (props.view.provider) {
+		case "claude":
+			return t("dms_assistant.views.onboarding.connected.title_claude");
+		case "codex":
+			return t("dms_assistant.views.onboarding.connected.title_codex");
+		default:
+			return t("dms_assistant.views.onboarding.connected.title_acp", {
+				agent: providerName(props.view.provider, providers.value),
+			});
+	}
 });
 
 const source = computed(() => {
@@ -27,11 +43,7 @@ const source = computed(() => {
 
 <template>
 	<OnboardingFrame
-		:title="
-			view.provider === 'claude'
-				? t('dms_assistant.views.onboarding.connected.title_claude')
-				: t('dms_assistant.views.onboarding.connected.title_codex')
-		"
+		:title="title"
 		:lede="t('dms_assistant.views.onboarding.connected.lede')"
 	>
 		<template #lead>
@@ -48,7 +60,7 @@ const source = computed(() => {
 		>
 			<UIcon name="i-ph-check-circle-fill" class="size-5 shrink-0" />
 			<span class="min-w-0 truncate">
-				{{ accountSummary(view.provider, login) }}
+				{{ accountSummary(view.provider, providers, login) }}
 			</span>
 			<span class="ms-auto shrink-0 text-xs font-medium opacity-80">
 				{{ source }}

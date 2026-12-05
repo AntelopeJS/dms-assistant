@@ -1,19 +1,20 @@
 import type { PermissionMode } from "@anthropic-ai/claude-agent-sdk";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
-import { readStringArg, type ToolArgs } from "../../agent/edit-targets.js";
+import { readStringArg } from "../../agent/edit-targets.js";
 import { isAlwaysAsk } from "../../agent/permission-preview.js";
 import { isAutoAllowedRead } from "../../agent/read-access.js";
-import { toolReachOf } from "../../agent/tool-kinds.js";
+import type { ItemArgs } from "../../agent/tool-items.js";
 import { effectiveGenerationMode } from "../../builder/capability.js";
 import { isAutoAllowedMcpTool } from "../../constants/mcp.js";
-import type { ToolReach } from "../../constants/tool-kinds.js";
 import type { TurnSettings } from "../../state/settings-types.js";
+import { toolItemOf } from "../tool-items.js";
+import { type ToolReach, toolReachOf } from "./tool-reach.js";
 
 /** One call the CLI is about to run. */
 export interface GuardedCall {
   toolName: string;
-  args: ToolArgs;
+  args: ItemArgs;
 }
 
 /** What the guard reads about the session the call runs in. */
@@ -47,15 +48,14 @@ const isPlanFile: CallRule = (call) => {
 
 const isReadInsideRoots: CallRule = (call, scope) =>
   isAutoAllowedRead(
-    call.toolName,
-    call.args,
+    toolItemOf(call.toolName, call.args),
     scope.readRoots,
     scope.hostProjectRoot,
   );
 
 const isNotAlwaysAsk: CallRule = (call, scope) =>
   !isAlwaysAsk({
-    ...call,
+    item: toolItemOf(call.toolName, call.args),
     hostProjectRoot: scope.hostProjectRoot,
     alwaysAskDependencies: scope.settings.alwaysAskDependencies,
     alwaysAskBlockRemoval: scope.settings.alwaysAskBlockRemoval,

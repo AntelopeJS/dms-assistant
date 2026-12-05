@@ -6,13 +6,14 @@ import {
   type AppSettings,
   type ChatMode,
   type GenerationMode,
-  modeForProvider,
   type TurnSettings,
 } from "../state/settings-types.js";
 import type { AssistantMode } from "../state/assistant-mode.js";
 import {
   type ConversationModeState,
   conversationSettings,
+  defaultModeOf,
+  effectiveModes,
 } from "./effective-mode.js";
 
 export interface ConversationModesPatch {
@@ -63,8 +64,7 @@ function readChosen(state: ModesState, conversationId: string): ChosenModes {
   const draft = state.drafts.get(conversationId);
   const defaults = state.settingsStore.get();
   return {
-    mode:
-      stored?.mode ?? draft?.mode ?? defaults.defaultModes[defaults.provider],
+    mode: stored?.mode ?? draft?.mode ?? defaultModeOf(defaults),
     generationMode:
       stored?.generationMode ??
       draft?.generationMode ??
@@ -73,17 +73,15 @@ function readChosen(state: ModesState, conversationId: string): ChosenModes {
   };
 }
 
+/** What the conversation's turns run under: its choice, made effective for the selected provider. */
 function readState(
   state: ModesState,
   conversationId: string,
 ): ConversationModeState {
-  const chosen = readChosen(state, conversationId);
-  const { provider } = state.settingsStore.get();
-  return {
-    mode: modeForProvider(provider, chosen.mode),
-    generationMode: chosen.generationMode,
-    assistant: chosen.assistant,
-  };
+  return effectiveModes(
+    state.settingsStore.get().provider,
+    readChosen(state, conversationId),
+  );
 }
 
 function storeModes(

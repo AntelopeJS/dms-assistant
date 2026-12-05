@@ -1,4 +1,4 @@
-import type { RunnerEvent } from "../../agent/runner-events.js";
+import type { RunnerEvent } from "../agent/runner-events.js";
 
 export interface RunnerEventStream {
   push(event: RunnerEvent): void;
@@ -19,8 +19,8 @@ type Waiter = {
 };
 
 /**
- * Bridges the app-server's push notifications to the pull-based iterator the
- * neutral session consumes. Events are buffered, so nothing is lost between two
+ * Bridges an agent's push notifications to the pull-based iterator the neutral
+ * session consumes. Events are buffered, so nothing is lost between two
  * calls to `next()`.
  */
 export function createRunnerEventStream(): RunnerEventStream {

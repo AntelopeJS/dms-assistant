@@ -18,12 +18,22 @@ import {
   CLAUDE_STREAM_EVENT_TYPES,
   CLAUDE_SYSTEM_SUBTYPES,
 } from "../../constants/claude.js";
+import { toolItemOf } from "../tool-items.js";
 
 type StreamEvent = SDKPartialAssistantMessage["event"];
 
-function activity(kind: ActivityKind, detail?: string): RunnerActivity {
-  if (detail === undefined || detail === "") return { type: "activity", kind };
-  return { type: "activity", kind, detail };
+function activity(kind: ActivityKind): RunnerActivity {
+  return { type: "activity", kind };
+}
+
+function retryActivity(detail: string): RunnerActivity {
+  return { type: "activity", kind: "retrying", detail };
+}
+
+/** A tool is being composed or run: the call has a name and no arguments yet. */
+function toolActivity(kind: ActivityKind, toolName: string): RunnerActivity {
+  if (toolName === "") return activity(kind);
+  return { type: "activity", kind, item: toolItemOf(toolName, {}) };
 }
 
 /**
@@ -39,7 +49,8 @@ export function streamActivity(event: StreamEvent): RunnerEvent[] {
       const block = event.content_block;
       const kind = CLAUDE_BLOCK_ACTIVITY.get(block.type);
       if (kind === undefined) return [];
-      return [activity(kind, "name" in block ? block.name : undefined)];
+      if (!("name" in block)) return [activity(kind)];
+      return [toolActivity(kind, block.name)];
     }
     case CLAUDE_STREAM_EVENT_TYPES.CONTENT_BLOCK_DELTA: {
       const kind = CLAUDE_DELTA_ACTIVITY.get(event.delta.type);
@@ -71,7 +82,7 @@ export function systemActivity(message: SDKMessage): RunnerEvent[] {
     case CLAUDE_SYSTEM_SUBTYPES.STATUS:
       return statusActivity(message);
     case CLAUDE_SYSTEM_SUBTYPES.API_RETRY:
-      return [activity("retrying", retryDetail(message))];
+      return [retryActivity(retryDetail(message))];
     default:
       return [];
   }
@@ -80,5 +91,5 @@ export function systemActivity(message: SDKMessage): RunnerEvent[] {
 /** A tool reporting that it is still running. */
 export function toolProgressActivity(message: SDKMessage): RunnerEvent[] {
   if (message.type !== "tool_progress") return [];
-  return [activity("tool", message.tool_name)];
+  return [toolActivity("tool", message.tool_name)];
 }

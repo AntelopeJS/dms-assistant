@@ -10,40 +10,70 @@ import {
 import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
 import { z } from "zod";
 import { HTTP_STATUS } from "../constants/http";
+import { I18N_SECTIONS } from "../constants/i18n";
 import { ROUTE_PREFIX } from "../constants/module";
+import { i18nKey } from "../vocabulary";
 import { OWNER_UI_HEADER, outsideOwnerUi } from "./owner-ui";
-import { relay } from "./sidecar-results";
+import { type RefusalAnswers, relay } from "./sidecar-results";
 
 const ONBOARDING_PATH = "/onboarding";
 const CLAUDE_TOKEN_PATH = `${ONBOARDING_PATH}/claude-token`;
 const PROVIDER_PATH = `${ONBOARDING_PATH}/provider`;
+const ACP_CHECK_PATH = `${ONBOARDING_PATH}/acp-check`;
 const NO_STORE = { "Cache-Control": "no-store" };
 
-const ProviderNameSchema = z.enum(["claude", "codex"]);
+/**
+ * A provider's name. The sidecar lists the ACP agents and refuses a name it
+ * does not know, so no agent is named here.
+ */
+const ProviderNameSchema = z.string().min(1);
+
+const LoginSourceSchema = z.enum([
+  "env",
+  "saved",
+  "claude-cli",
+  "chatgpt",
+  "agent-cli",
+]);
 
 const ProviderLoginSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("signed-out") }),
+  z.object({ status: z.literal("unchecked") }),
   z.object({
     status: z.literal("signed-in"),
-    source: z.enum(["env", "saved", "claude-cli", "chatgpt"]),
+    source: LoginSourceSchema,
     email: z.string().optional(),
     plan: z.string().optional(),
   }),
   z.object({
     status: z.literal("expired"),
-    source: z.enum(["env", "saved", "claude-cli", "chatgpt"]),
+    source: LoginSourceSchema,
     email: z.string().optional(),
   }),
 ]);
+
+/** One provider's status as the sidecar sends it: whether it can run, why not, and what the popup words it with. */
+const ProviderStatusSchema = z.object({
+  available: z.boolean(),
+  reason: z.string().optional(),
+  code: z.string().optional(),
+  label: z.string().optional(),
+  tier: z.enum(["native", "acp"]).optional(),
+  signInCommand: z.string().optional(),
+  npmPackage: z.string().optional(),
+});
 
 /** What the first-run popup reads: see `GET /onboarding` in the sidecar. */
 const OnboardingStateSchema = z.object({
   bootId: z.string().min(1),
   provider: ProviderNameSchema,
-  logins: z.object({
-    claude: ProviderLoginSchema,
-    codex: ProviderLoginSchema,
-  }),
+  providers: z.record(z.string(), ProviderStatusSchema).optional(),
+  logins: z
+    .object({
+      claude: ProviderLoginSchema,
+      codex: ProviderLoginSchema,
+    })
+    .catchall(ProviderLoginSchema),
   codexLoginUrl: z.string().optional(),
 });
 
@@ -70,14 +100,26 @@ function noStore(answer: HTTPResult | HTTPBody): HTTPResult {
   return HTTPResult.withHeaders(answer, NO_STORE);
 }
 
-function invalid(message: string): HTTPResult {
-  return noStore(new HTTPResult(HTTP_STATUS.BAD_REQUEST, { message }));
+function invalid(error: "missing_token" | "unknown_provider"): HTTPResult {
+  return noStore(
+    new HTTPResult(HTTP_STATUS.BAD_REQUEST, {
+      message: i18nKey(I18N_SECTIONS.ERRORS, error),
+    }),
+  );
 }
 
 /**
+ * The sidecar alone knows the providers and refuses a name it does not list
+ * with 400: the route answers that refusal with its own translation key.
+ */
+const UNKNOWN_PROVIDER_REFUSALS: RefusalAnswers = new Map([
+  [HTTP_STATUS.BAD_REQUEST, () => invalid("unknown_provider")],
+]);
+
+/**
  * The first-run popup's routes, relayed to the sidecar: where the assistant's
- * logins stand, a pasted Claude token (checked live, then saved), and the
- * provider the assistant runs on. Answers are never cached, and none carries
+ * logins stand, a pasted Claude token (checked live, then saved), the
+ * provider the assistant runs on, and the sign-in check of an ACP agent. Answers are never cached, and none carries
  * a token.
  */
 @AuthOwnerOnly()
@@ -101,7 +143,7 @@ export class AIOnboardingController extends Controller(ROUTE_PREFIX) {
     const refused = outsideOwnerUi(marker);
     if (refused) return refused;
     const parsed = ClaudeTokenBodySchema.safeParse(body);
-    if (!parsed.success) return invalid("Missing token.");
+    if (!parsed.success) return invalid("missing_token");
     return noStore(
       await relay<ClaudeTokenCheck, ClaudeTokenCheck>(
         CLAUDE_TOKEN_PATH,
@@ -112,16 +154,33 @@ export class AIOnboardingController extends Controller(ROUTE_PREFIX) {
     );
   }
 
+  /** Has the sidecar start an ACP agent to see whether it is signed in. */
+  @Post(ACP_CHECK_PATH)
+  async acpCheck(@JSONBody() body?: unknown): Promise<HTTPResult> {
+    const parsed = ProviderBodySchema.safeParse(body);
+    if (!parsed.success) return invalid("unknown_provider");
+    return noStore(
+      await relay<OnboardingState, OnboardingState>(
+        ACP_CHECK_PATH,
+        OnboardingStateSchema,
+        (state) => state,
+        { method: "POST", body: parsed.data },
+        UNKNOWN_PROVIDER_REFUSALS,
+      ),
+    );
+  }
+
   @Post(PROVIDER_PATH)
   async provider(@JSONBody() body?: unknown): Promise<HTTPResult> {
     const parsed = ProviderBodySchema.safeParse(body);
-    if (!parsed.success) return invalid("Unknown provider.");
+    if (!parsed.success) return invalid("unknown_provider");
     return noStore(
       await relay<OnboardingState, OnboardingState>(
         PROVIDER_PATH,
         OnboardingStateSchema,
         (state) => state,
         { method: "POST", body: parsed.data },
+        UNKNOWN_PROVIDER_REFUSALS,
       ),
     );
   }

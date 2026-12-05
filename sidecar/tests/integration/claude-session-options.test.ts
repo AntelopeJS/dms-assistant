@@ -43,6 +43,16 @@ const UNSERVED_CLI_TOOLS = [
   "ExitWorktree",
 ];
 
+const DMS_MCP_LAUNCH = {
+  type: "stdio",
+  command: "node",
+  args: [
+    resolve(HOST_ROOT, "node_modules", ".cache", "dms", "mcp-bridge.cjs"),
+    "--client=chat",
+    "--access=full",
+  ],
+};
+
 function isTerminal(msg: WireMessage): boolean {
   return msg.type === "run_done" || msg.type === "run_error";
 }
@@ -97,26 +107,25 @@ describe("the options a Claude session starts with", () => {
       const session = await startedSession([]);
 
       expect(session?.mcpServers).toEqual({
-        dms: {
-          type: "stdio",
-          command: "node",
-          args: [
-            resolve(
-              HOST_ROOT,
-              "node_modules",
-              ".cache",
-              "dms",
-              "mcp-bridge.cjs",
-            ),
-            "--client=chat",
-            "--access=full",
-          ],
-        },
+        dms: DMS_MCP_LAUNCH,
         "dms-assistant": { type: "sdk" },
       });
       expect(
         session?.disallowedTools?.filter((name) => name.startsWith("mcp__")),
       ).toEqual(["mcp__dms__navigate_to_page"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "loads the project's settings and CLAUDE.md only, keeps the project's .mcp.json servers out, and leaves hooks and auto memory off (fails a session isolated with no setting source, one that loads the user's or local settings, one that lets the project's own dms MCP server start beside the sidecar's, or one that lets a project hook run)",
+    async () => {
+      const session = await startedSession([]);
+
+      expect(session?.settingSources).toEqual(["project"]);
+      expect(session?.strictMcpConfig).toBe(true);
+      expect(session?.settings?.disableAllHooks).toBe(true);
+      expect(session?.settings?.autoMemoryEnabled).toBe(false);
     },
     TEST_TIMEOUT_MS,
   );

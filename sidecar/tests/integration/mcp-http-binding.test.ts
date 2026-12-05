@@ -78,6 +78,7 @@ async function startHarness(): Promise<Harness> {
   const tokenA = await registry.register(buildDeps(CONVERSATION_A, asked));
   const tokenB = await registry.register(buildDeps(CONVERSATION_B, asked));
   const { server, port } = await createHttpServer({
+    hostProjectRoot: process.cwd(),
     clientToken: "integration-test-credential",
     port: ARBITRARY_PORT,
     mcpHttpRegistry: registry,

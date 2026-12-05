@@ -127,6 +127,7 @@ export const covers = [
   "sidecar/src/server/backend-frames.ts",
   "sidecar/src/server/access.ts",
   "sidecar/src/server/turn-access.ts",
+  "sidecar/src/server/assistant-runners.ts",
   "src/routes/actor.ts",
   "src/routes/index.ts",
   "src/routes/sidecar-auth.ts",

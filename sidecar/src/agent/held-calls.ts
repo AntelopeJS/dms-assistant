@@ -5,17 +5,12 @@ import {
   DMS_MCP_HOLD_PREVIEW_PREFIX,
   DMS_MCP_HOLD_REFUSAL_SUFFIX,
   DMS_MCP_HOLD_WINDOW_MS,
-  DMS_MCP_TOOL_NAME_PREFIX,
+  DMS_MCP_SERVER_KEY,
 } from "../constants/mcp.js";
 import type { ToolOutcome } from "../constants/audit.js";
 import { type JsonValue, JsonValueSchema } from "../protocol/json.js";
 import type { RunnerToolResult } from "./runner-events.js";
-import { bareToolName } from "./tool-kinds.js";
-
-export interface ToolCallSubject {
-  toolName: string;
-  args: JsonValue;
-}
+import type { McpToolItem } from "./tool-items.js";
 
 /**
  * A call the DMS holds: what it showed of the call in its refusal, its
@@ -60,19 +55,19 @@ interface Hold extends HeldCall {
  */
 export interface HeldCalls {
   /** A call is held by its `held` outcome and released once it succeeded. */
-  observe(conversationId: string, call: ToolCallSubject, end: CallEnd): void;
+  observe(conversationId: string, call: McpToolItem, end: CallEnd): void;
   /**
    * Whether the call's tool has a held call pending in the conversation,
    * whatever the call's arguments: the DMS drops the arguments its tool does
    * not know before it looks its hold up, so a repeat with another key can
    * still run.
    */
-  isHeld(conversationId: string, call: ToolCallSubject): boolean;
+  isHeld(conversationId: string, call: McpToolItem): boolean;
   /**
    * How the call stands to the conversation's held calls, or `undefined` when
    * its tool has none held there.
    */
-  holdOf(conversationId: string, call: ToolCallSubject): HoldMatch | undefined;
+  holdOf(conversationId: string, call: McpToolItem): HoldMatch | undefined;
 }
 
 const TextBlockSchema = z.object({ type: z.literal("text"), text: z.string() });
@@ -109,16 +104,12 @@ function withSortedKeys(value: JsonValue): JsonValue {
   );
 }
 
-function callKey(conversationId: string, call: ToolCallSubject): string {
-  return JSON.stringify([
-    conversationId,
-    bareToolName(call.toolName),
-    withSortedKeys(call.args),
-  ]);
+function callKey(conversationId: string, call: McpToolItem): string {
+  return JSON.stringify([conversationId, call.tool, withSortedKeys(call.args)]);
 }
 
-function isDmsTool(toolName: string): boolean {
-  return toolName.startsWith(DMS_MCP_TOOL_NAME_PREFIX);
+function isDmsTool(call: McpToolItem): boolean {
+  return call.server === DMS_MCP_SERVER_KEY;
 }
 
 function previewIn(text: string): JsonValue | undefined {
@@ -152,17 +143,15 @@ function endingCodeOf(text: string): string | undefined {
  * when it ends with no code at all.
  */
 export function holdRefusalOf(
-  toolName: string,
+  call: McpToolItem,
   answer: Pick<RunnerToolResult, "result">,
 ): HeldCall | undefined {
-  if (!isDmsTool(toolName)) return undefined;
+  if (!isDmsTool(call)) return undefined;
   const text = AnswerTextSchema.safeParse(answer.result).data ?? "";
   const code = endingCodeOf(text);
   const isRefusal =
     code === undefined
-      ? text.startsWith(
-          `${bareToolName(toolName)}${DMS_MCP_HOLD_REFUSAL_SUFFIX}`,
-        )
+      ? text.startsWith(`${call.tool}${DMS_MCP_HOLD_REFUSAL_SUFFIX}`)
       : code === DMS_MCP_HOLD_CODE;
   return isRefusal ? { preview: previewIn(text) } : undefined;
 }
@@ -172,10 +161,10 @@ export function holdRefusalOf(
  * passed its gate, so used its hold, before it failed.
  */
 export function isHoldConsumedBy(
-  toolName: string,
+  call: McpToolItem,
   answer: Pick<RunnerToolResult, "result">,
 ): boolean {
-  if (!isDmsTool(toolName)) return false;
+  if (!isDmsTool(call)) return false;
   const text = AnswerTextSchema.safeParse(answer.result).data ?? "";
   return endingCodeOf(text) === DMS_MCP_HOLD_CONSUMED_CODE;
 }
@@ -212,30 +201,29 @@ export function createHeldCalls(now: () => number = Date.now): HeldCalls {
   };
   const holdOf = (
     conversationId: string,
-    call: ToolCallSubject,
+    call: McpToolItem,
   ): HoldMatch | undefined => {
-    if (!isDmsTool(call.toolName)) return undefined;
+    if (!isDmsTool(call)) return undefined;
     dropExpired(now());
     const same = holdByCall.get(callKey(conversationId, call));
     if (same !== undefined) {
       return { match: "same_call", preview: same.preview };
     }
-    const tool = bareToolName(call.toolName);
     const isToolHeld = [...holdByCall.values()].some(
-      (h) => h.conversationId === conversationId && h.tool === tool,
+      (h) => h.conversationId === conversationId && h.tool === call.tool,
     );
     return isToolHeld ? { match: "same_tool" } : undefined;
   };
   return {
     observe(conversationId, call, end) {
-      if (!isDmsTool(call.toolName)) return;
+      if (!isDmsTool(call)) return;
       const at = now();
       dropExpired(at);
       const key = callKey(conversationId, call);
       if (end.outcome === "held") {
         holdByCall.set(key, {
           conversationId,
-          tool: bareToolName(call.toolName),
+          tool: call.tool,
           preview: end.preview,
           expiresAtMs: at + DMS_MCP_HOLD_WINDOW_MS,
         });

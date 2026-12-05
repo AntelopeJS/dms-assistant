@@ -92,7 +92,13 @@
 					"create_table": "Créer une table avec ses routes d'API",
 					"explain_project": "Expliquer l'organisation de ce projet",
 					"add_block": "Ajouter un bloc à {page}",
-					"rename": "Renommer des libellés sur {page}"
+					"rename": "Renommer des libellés sur {page}",
+					"analyst_count": "Combien d'enregistrements compte {page} ?",
+					"analyst_summarise": "Résumer les chiffres de {page}",
+					"analyst_stands_out": "Qu'est-ce qui ressort des données de {page} ?",
+					"analyst_explore": "Quelles données puis-je explorer ici ?",
+					"analyst_key_figures": "Quels sont les chiffres clés de mes données ?",
+					"analyst_largest": "Quelles tables comptent le plus d'enregistrements ?"
 				},
 				"title_analyst": "Que voulez-vous savoir ?",
 				"title_page_analyst": "Que voulez-vous savoir sur {page} ?",
@@ -168,7 +174,9 @@
 				"agent_cant_run": "{agent} ne peut pas démarrer.",
 				"agent_no_fallback": "Vos messages ne sont envoyés à aucun autre agent.",
 				"codex_not_signed_in": "Connectez-vous avec ChatGPT dans Assistant › Réglages pour utiliser Codex avec votre forfait ChatGPT.",
-				"open_settings": "Ouvrir les paramètres"
+				"open_settings": "Ouvrir les paramètres",
+				"acp_not_signed_in": "Exécutez `{command}` dans un terminal pour vous connecter à {agent}, puis renvoyez votre message.",
+				"acp_cli_missing": "Installez {package} pour activer {agent}."
 			},
 			"plan": {
 				"title": "Plan proposé",
@@ -315,9 +323,12 @@
 				"mode_desc": {
 					"normal": "Demande avant toute modification, requête web ou commande, même en lecture seule.",
 					"acceptEdits": "Applique les modifications de fichiers, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Demande avant chaque commande et requête web.",
-					"acceptEdits_codex": "Avec Codex, fonctionne comme Demander d'abord : demande avant chaque modification de fichier, fichiers de dépendances et hooks git compris, et avant toute commande qui écrit.",
 					"plan": "Lit et propose un plan. Ne modifie rien.",
-					"auto": "Un contrôle de sécurité approuve les modifications de fichiers courantes et l'accès au web. Les commandes shell, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord."
+					"auto": "Un contrôle de sécurité approuve les modifications de fichiers courantes et l'accès au web. Les commandes shell, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord.",
+					"auto_codex": "Avec Codex, qui n'a pas de contrôle de sécurité, applique les modifications de fichiers comme Accepter les modifications : les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les fichiers hors du projet demandent encore, ainsi que chaque commande.",
+					"auto_acp": "Comme Accepter les modifications avec cet agent.",
+					"normal_acp": "Vous montre chaque demande d'autorisation de l'agent. L'agent choisit ce qu'il demande : un agent qui ne demande rien agit sans vous demander.",
+					"acceptEdits_acp": "Applique les modifications que l'agent demande, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Ses autres demandes vous sont posées."
 				},
 				"default_mode": "Par défaut pour les nouvelles conversations",
 				"hint_send": "envoyer",
@@ -337,7 +348,8 @@
 					"builder_desc": "Modifie le projet : pages, modèles de données et code",
 					"analyst": "Analyste",
 					"analyst_desc": "Répond aux questions sur vos données, telles que vous les voyez"
-				}
+				},
+				"acp_note": "{agent} écrit les fichiers lui-même : la conversation ne peut ni le limiter au builder ni arrêter ses écritures. Chaque tour est enregistré comme un seul lot de modifications que vous pouvez annuler."
 			},
 			"drawer": {
 				"title": "Conversations",
@@ -412,8 +424,6 @@
 			"edit_file": "Modifier le fichier",
 			"edit_notebook": "Modifier le notebook",
 			"run_command": "Exécuter la commande",
-			"read_output": "Lire la sortie",
-			"stop_command": "Arrêter la commande",
 			"find_files": "Trouver des fichiers",
 			"search_code": "Chercher dans le code",
 			"list_folder": "Lister le dossier",
@@ -424,7 +434,6 @@
 			"propose_plan": "Proposer un plan",
 			"ask_you": "Vous demander",
 			"use_skill": "Utiliser la compétence",
-			"run_slash_command": "Exécuter la commande slash",
 			"read_current_page": "Lire la page affichée",
 			"open_page": "Ouvrir la page",
 			"find_pages": "Trouver des pages",

@@ -13,7 +13,10 @@ import {
   createMcpHttpRegistry,
   type McpHttpRegistry,
 } from "../../src/mcp/http-binding.js";
-import { isProviderAvailable } from "../../src/providers/registry.js";
+import {
+  isProviderAvailable,
+  reapOrphanProviders,
+} from "../../src/providers/registry.js";
 import type { ProviderHostRuntime } from "../../src/providers/types.js";
 import type { IdleShutdownController } from "../../src/server/idle-shutdown.js";
 import { createHostSocketRegistry } from "../../src/server/host-socket-registry.js";
@@ -51,6 +54,7 @@ export const CLIENT_TOKEN = "ws-harness-test-credential";
 
 const TMP_PREFIX = "dms-assistant-harness-";
 export const STATE_FILE = "state.json";
+const STATE_DIR_NAME = ".state";
 const ARBITRARY_PORT = 0;
 const WS_HOST = "127.0.0.1";
 const WS_PATH = "/ws";
@@ -76,6 +80,11 @@ export interface HarnessOptions {
   isDevelopment?: boolean;
   /** Where Analyst's data tools are relayed; refused everywhere otherwise. */
   dmsData?: DmsDataClient;
+  /**
+   * The files of an earlier stack, left by its `stop()`: this one starts over
+   * them, as a restarted sidecar does. Its `close()` removes them.
+   */
+  resumeDir?: string;
 }
 
 /**
@@ -101,6 +110,8 @@ export interface WsHarness {
   settingsStore: SettingsStore;
   /** Stops the stack the way the sidecar's graceful shutdown does, files kept. */
   shutdown: () => Promise<void>;
+  /** Stops the whole stack and keeps its files, for `resumeDir` of the next. */
+  stop: () => Promise<void>;
   close: () => Promise<void>;
 }
 
@@ -141,14 +152,21 @@ export function buildProviderRuntime(
  * availability error, which reads as a broken test rather than a missing
  * fixture. Say so here instead.
  */
-function assertProviderReachable(provider: ProviderName): void {
-  if (isProviderAvailable(provider)) return;
+function assertProviderReachable(
+  provider: ProviderName,
+  hostProjectRoot: string,
+): void {
+  if (isProviderAvailable(provider, { hostProjectRoot })) return;
   throw new Error(
     `harness asked for ${provider} but this install cannot drive it`,
   );
 }
 
-const ASK_FIRST_ON_BOTH: DefaultModes = { claude: "normal", codex: "normal" };
+const ASK_FIRST_EVERYWHERE: DefaultModes = {
+  claude: "normal",
+  codex: "normal",
+  acp: "normal",
+};
 
 const PROJECT_DIR = "project";
 const PROJECT_STATE_SEGMENTS = ["node_modules", ".cache", "dms-assistant"];
@@ -177,10 +195,11 @@ async function startProjectCheckpoints(root: string): Promise<Checkpoints> {
 export async function startWsHarness(
   options: HarnessOptions,
 ): Promise<WsHarness> {
-  assertProviderReachable(options.provider);
-  const tmpDir = await mkdtemp(join(tmpdir(), TMP_PREFIX));
+  const tmpDir =
+    options.resumeDir ?? (await mkdtemp(join(tmpdir(), TMP_PREFIX)));
   const projectRoot =
     options.withProject === true ? join(tmpDir, PROJECT_DIR) : HOST_ROOT;
+  assertProviderReachable(options.provider, projectRoot);
   const checkpoints =
     options.withProject === true
       ? await startProjectCheckpoints(projectRoot)
@@ -192,10 +211,16 @@ export async function startWsHarness(
     store: createStore({ filePath: join(tmpDir, STATE_FILE) }),
   });
   await conversationStore.loadFromDisk();
+  if (options.resumeDir !== undefined) {
+    await reapOrphanProviders(
+      join(tmpDir, STATE_DIR_NAME),
+      conversationStore.entries(),
+    );
+  }
   const mcpHttpRegistry = createMcpHttpRegistry();
   const settingsStore = buildSettingsStore({
     ...DEFAULT_SETTINGS,
-    defaultModes: ASK_FIRST_ON_BOTH,
+    defaultModes: ASK_FIRST_EVERYWHERE,
     provider: options.provider,
     ...options.settings,
   });
@@ -206,6 +231,7 @@ export async function startWsHarness(
   const { server, port } = await createHttpServer({
     clientToken: CLIENT_TOKEN,
     port: ARBITRARY_PORT,
+    hostProjectRoot: projectRoot,
     mcpHttpRegistry,
     conversationStore,
     settingsStore,
@@ -232,7 +258,7 @@ export async function startWsHarness(
     },
     logsClient: { getLogs: async () => [] },
     providerRuntime: buildProviderRuntime(
-      join(tmpDir, ".state"),
+      join(tmpDir, STATE_DIR_NAME),
       mcpHttpRegistry,
       port,
     ),
@@ -243,6 +269,13 @@ export async function startWsHarness(
     chatSocketRegistry: options.chatSocketRegistry,
     idleController: options.idleController,
   });
+  const stop = async (): Promise<void> => {
+    await ws.close();
+    await mcpHttpRegistry.dispose();
+    await conversationStore.flush();
+    await checkpoints?.flush();
+    await new Promise<void>((done) => server.close(() => done()));
+  };
   return {
     port,
     tmpDir,
@@ -254,12 +287,9 @@ export async function startWsHarness(
       await ws.close();
       await conversationStore.flush();
     },
+    stop,
     close: async () => {
-      await ws.close();
-      await mcpHttpRegistry.dispose();
-      await conversationStore.flush();
-      await checkpoints?.flush();
-      await new Promise<void>((done) => server.close(() => done()));
+      await stop();
       await rm(tmpDir, { recursive: true, force: true });
     },
   };

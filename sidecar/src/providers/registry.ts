@@ -1,7 +1,12 @@
 import { PROVIDER_NAMES, type ProviderName } from "../state/types.js";
 import { claudeModule } from "./claude/module.js";
-import { codexModule } from "./codex/module.js";
-import type { ProviderAvailabilityMap, ProviderModule } from "./types.js";
+import { codexModule, readCodexModels } from "./codex/module.js";
+import type { CodexModelOption } from "./codex/model-catalog.js";
+import type {
+  ProviderAvailabilityMap,
+  ProviderCatalogHost,
+  ProviderModule,
+} from "./types.js";
 
 /** The backend the sidecar drives for a provider, declaring its own wiring. */
 export function providerModule(name: ProviderName): ProviderModule {
@@ -19,6 +24,17 @@ export function getProviderAvailability(): ProviderAvailabilityMap {
     claude: claudeModule.checkAvailability(),
     codex: codexModule.checkAvailability(),
   };
+}
+
+/**
+ * The models Codex offers, as GET /settings lists them beside the providers'
+ * availability: none while Codex cannot run on this install.
+ */
+export function getCodexModels(
+  host: ProviderCatalogHost,
+  getMcpUrl: () => string,
+): Promise<CodexModelOption[]> {
+  return readCodexModels(host, getMcpUrl);
 }
 
 export function isProviderAvailable(name: ProviderName): boolean {

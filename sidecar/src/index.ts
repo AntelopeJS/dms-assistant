@@ -463,6 +463,11 @@ async function main(): Promise<void> {
         settingsStore.get().allowLocalSkills,
         os.homedir(),
       ),
+    codexCatalogHost: {
+      stateDir: stateDirFor(args.root),
+      hostProjectRoot: args.root,
+      moduleRoots: args.moduleRoots,
+    },
   });
   const ws = buildWsStack({
     args,

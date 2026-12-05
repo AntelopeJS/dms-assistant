@@ -237,6 +237,14 @@ export const CODEX_MODEL_LIST_METHOD = "model/list";
  * dozen models on one page, so a cursor that keeps coming is a server fault.
  */
 export const CODEX_MODEL_LIST_MAX_PAGES = 20;
+/**
+ * The conversation id of the short-lived app-server that reads the catalog for
+ * the settings page, which names its home under the state directory.
+ */
+export const CODEX_CATALOG_PROCESS_ID = "model-catalog";
+export const CODEX_CATALOG_TOKEN_BYTES = 16;
+export const CODEX_UNEXPECTED_REQUEST_MESSAGE =
+  "the catalog reader takes no server request";
 export const CODEX_MODEL_LIST_FAILED_MESSAGE =
   "could not read the model catalog:";
 /** Restarts the MCP servers of every loaded thread from the configuration as written, keeping the thread. */

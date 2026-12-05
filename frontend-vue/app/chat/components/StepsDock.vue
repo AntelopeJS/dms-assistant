@@ -33,9 +33,7 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 
 <template>
 	<section class="cb-steps" :aria-label="t('dms_assistant.panel.steps.title')">
-		<UButton
-			color="neutral"
-			variant="link"
+		<DmsRowButton
 			class="cb-steps__head"
 			:aria-expanded="isOpen"
 			@click="isOpen = !isOpen"
@@ -48,7 +46,7 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 				:name="isOpen ? 'i-ph-caret-down' : 'i-ph-caret-up'"
 				class="cb-steps__caret"
 			/>
-		</UButton>
+		</DmsRowButton>
 		<div class="cb-steps__bar"><span :style="{ width: `${progress}%` }" /></div>
 		<ol v-if="isOpen" class="cb-steps__list">
 			<li
@@ -115,7 +113,7 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 }
 
 .cb-steps__num {
-	font: 500 11px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 

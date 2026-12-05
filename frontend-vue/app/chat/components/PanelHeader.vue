@@ -188,7 +188,7 @@ const moreItems = computed(() => [
 	align-items: center;
 	gap: calc(var(--spacing) * 1.5);
 	overflow: hidden;
-	font: 500 10.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--ui-text-muted);

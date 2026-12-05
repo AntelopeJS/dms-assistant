@@ -300,8 +300,12 @@ onBeforeUnmount(() => emit("handle", null));
 
 .perm.is-focused {
 	border-color: var(--dms-warning-line);
-	box-shadow: none;
-	outline: 3px solid var(--dms-warning-tint);
+	color: var(--ui-warning);
+	box-shadow: var(--shadow-halo);
+}
+
+:where(.perm.is-focused) > * {
+	color: var(--ui-text);
 }
 
 .perm.is-danger {
@@ -361,7 +365,7 @@ onBeforeUnmount(() => emit("handle", null));
 
 .perm__sub {
 	margin-top: calc(var(--spacing) * 0.5);
-	font: 450 11.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);
 	color: var(--ui-text-muted);
 	overflow-wrap: anywhere;
 }
@@ -393,7 +397,7 @@ onBeforeUnmount(() => emit("handle", null));
 	border: 1px solid var(--ui-border);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
-	font: 500 12px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);
 	color: var(--ui-text-highlighted);
 	overflow-wrap: anywhere;
 }
@@ -416,7 +420,8 @@ onBeforeUnmount(() => emit("handle", null));
 	border: 1px solid var(--ui-border);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
-	font: 450 11.5px / 1.5 var(--font-mono);
+	font: var(--font-weight-medium) var(--text-xs) / var(--leading-normal)
+		var(--font-mono);
 	color: var(--ui-text-toned);
 }
 

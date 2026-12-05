@@ -204,7 +204,7 @@ const hint = computed<string>(() => {
 	display: inline-flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 1.5);
-	font: 600 10px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-text-dimmed);
@@ -252,7 +252,7 @@ const hint = computed<string>(() => {
 	gap: calc(var(--spacing) * 2);
 	height: 26px;
 	padding: 0 calc(var(--spacing) * 3);
-	font: 450 11.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);
 	color: var(--ui-text-toned);
 }
 
@@ -272,7 +272,7 @@ const hint = computed<string>(() => {
 }
 
 .cb-file__kind {
-	font: 600 9.5px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-text-dimmed);
@@ -290,7 +290,7 @@ const hint = computed<string>(() => {
 
 .cb-change__hint {
 	margin-right: auto;
-	font: 500 10.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 

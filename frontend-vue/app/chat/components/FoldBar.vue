@@ -29,9 +29,7 @@ const label = computed(
 			data-dms-side-rail
 			:data-state="props.state.value"
 		>
-			<UButton
-				color="neutral"
-				variant="link"
+			<DmsRowButton
 				class="dms-assistant-fold__button"
 				:aria-label="label"
 				:title="label"
@@ -48,7 +46,7 @@ const label = computed(
 					name="i-ph-caret-double-left"
 					class="dms-assistant-fold__caret"
 				/>
-			</UButton>
+			</DmsRowButton>
 		</aside>
 	</Transition>
 </template>

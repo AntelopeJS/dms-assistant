@@ -511,14 +511,14 @@ defineExpose({
 	border-color: var(--dms-accent-line);
 	background: var(--dms-accent-tint);
 	color: var(--dms-accent);
-	font: 500 11px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 }
 
 .att.is-block {
 	border-color: var(--dms-assistant-line);
 	background: var(--dms-assistant-tint);
 	color: var(--ui-assistant);
-	font: 500 11px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 }
 
 .att__thumb {
@@ -536,7 +536,7 @@ defineExpose({
 }
 
 .att__size {
-	font: 500 10.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
@@ -629,7 +629,7 @@ defineExpose({
 	gap: calc(var(--spacing) * 1) calc(var(--spacing) * 2.5);
 	margin-top: calc(var(--spacing) * 1.75);
 	padding: 0 calc(var(--spacing) * 0.5);
-	font: 500 10.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 

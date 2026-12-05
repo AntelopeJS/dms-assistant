@@ -204,7 +204,7 @@ function onDrop(index: number): void {
 }
 
 .cb-queue__title {
-	font: 600 10px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-text-muted);
@@ -269,12 +269,12 @@ function onDrop(index: number): void {
 }
 
 .cb-queued__n {
-	font: 600 10px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
 .cb-queued__editing {
-	font: 600 10px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-assistant);

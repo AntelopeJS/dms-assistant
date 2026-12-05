@@ -50,7 +50,7 @@ const { t } = useChatI18n();
 }
 
 .cb-answers__who {
-	font: 600 10px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-assistant);

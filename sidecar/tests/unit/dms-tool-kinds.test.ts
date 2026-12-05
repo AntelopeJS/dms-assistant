@@ -51,6 +51,7 @@ describe("the tools that read the running app", () => {
     dms("builder_map_resources"),
     `${MCP_TOOL_NAME_PREFIX}navigate_to_page`,
     dms("navigate_to_page"),
+    "page_verify",
   ])(
     "counts %s as a live read (fails a list that names one prefix only)",
     (name) => {
@@ -64,7 +65,6 @@ describe("the tools that read the running app", () => {
     `${MCP_TOOL_NAME_PREFIX}get_current_page`,
     "mcp__other__page_verify",
     "Bash",
-    "page_verify",
   ])("leaves %s out, so its call never releases a hold", (name) => {
     expect(isLiveReadItem(callOf(name))).toBe(false);
   });

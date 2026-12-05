@@ -158,6 +158,7 @@ const ICONS = {
 	CATEGORY: "i-ph-folders",
 	DESIGN: "i-ph-palette",
 	DESIGN_EDIT: "i-ph-paint-brush",
+	CONNECTION_ACCESS: "i-ph-lock-simple",
 	FRONTEND_LAYER: "i-ph-stack",
 	MODULES: "i-ph-puzzle-piece",
 	INSTALL: "i-ph-package",
@@ -361,6 +362,11 @@ const BUILDER_TOOLS = {
 		"configure_column_groups",
 		ICONS.FIELD,
 		firstOf("resource"),
+	),
+	builder_set_connection_access: changing(
+		"set_connection_access",
+		ICONS.CONNECTION_ACCESS,
+		firstOf("connection"),
 	),
 	mockup_apply_to_page: changing(
 		"apply_mockup",

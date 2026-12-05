@@ -212,6 +212,7 @@
 				"design_get": "Read design system",
 				"design_update": "Update design system",
 				"builder_create_frontend_layer": "Create frontend layer",
+				"builder_set_connection_access": "Set connection access",
 				"mockup_module_catalog": "List DMS modules",
 				"mockup_install_modules": "Install mockup modules",
 				"mockup_export_pdf": "Export mockup to PDF",

@@ -89,6 +89,10 @@ const MCP_TOOLS = {
     isDestructive: true,
   },
   builder_create_frontend_layer: { icon: "i-ph-stack", source: "builder" },
+  builder_set_connection_access: {
+    icon: "i-ph-lock-simple",
+    source: "builder",
+  },
   design_get: { icon: "i-ph-palette", source: "builder" },
   design_update: { icon: "i-ph-paint-brush", source: "builder" },
   mockup_module_catalog: { icon: "i-ph-puzzle-piece", source: "builder" },

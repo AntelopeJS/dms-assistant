@@ -418,6 +418,7 @@
 			"read_database_setup": "Lire la configuration de la base",
 			"read_mockup": "Lire la maquette",
 			"configure_column_groups": "Configurer les groupes de colonnes",
+			"set_connection_access": "Définir l'accès de la connexion",
 			"apply_mockup": "Appliquer la maquette à une page",
 			"configure_project": "Configurer le projet",
 			"map_tables": "Associer les tables de la base",

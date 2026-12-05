@@ -1,10 +1,5 @@
 import { ACP_AGENTS, type AcpAgentName } from "../../constants/acp-agents.js";
-import {
-  ACP_COMMAND_TOKEN,
-  ACP_LABEL_TOKEN,
-  ACP_PACKAGE_TOKEN,
-  ACP_UNAVAILABLE_REASONS,
-} from "../../constants/providers.js";
+import { ACP_UNAVAILABLE_REASONS } from "../../constants/providers.js";
 import {
   AVAILABLE,
   type AvailabilityContext,
@@ -16,20 +11,12 @@ import { acpSignInOf } from "./sign-in.js";
 
 /** What the person is told when the agent's CLI is not installed. */
 export function cliMissingReason(agent: AcpAgentName): string {
-  const { label, npmPackage } = ACP_AGENTS[agent];
-  return ACP_UNAVAILABLE_REASONS.CLI_MISSING.replace(
-    ACP_PACKAGE_TOKEN,
-    npmPackage,
-  ).replace(ACP_LABEL_TOKEN, label);
+  return ACP_UNAVAILABLE_REASONS.CLI_MISSING(ACP_AGENTS[agent]);
 }
 
 /** What the person is told when the agent has no sign-in. */
 export function notSignedInReason(agent: AcpAgentName): string {
-  const { label, signInCommand } = ACP_AGENTS[agent];
-  return ACP_UNAVAILABLE_REASONS.NOT_SIGNED_IN.replace(
-    ACP_COMMAND_TOKEN,
-    signInCommand,
-  ).replace(ACP_LABEL_TOKEN, label);
+  return ACP_UNAVAILABLE_REASONS.NOT_SIGNED_IN(ACP_AGENTS[agent]);
 }
 
 /**

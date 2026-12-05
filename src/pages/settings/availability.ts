@@ -22,30 +22,15 @@ interface ProviderStatus {
   /** The product name of an ACP agent, shown as it is in every language. */
   label?: string;
   tier?: string;
-  signInCommand?: string;
-  npmPackage?: string;
 }
 
 /**
- * The reason a provider cannot be picked. A select option's text takes no
- * parameter, so a code that needs one (the sign-in command, the npm package)
- * is worded here in English from it; Codex's has its own translated key.
+ * The reason a provider cannot be picked: Codex's has its own translated key,
+ * and every other is the sentence the sidecar words from the provider's entry.
  */
 function reasonOf(status: ProviderStatus): string {
-  const label = status.label ?? "this agent";
-  switch (status.code) {
-    case "codex_not_signed_in":
-      return settingsText("provider", "codex_not_signed_in");
-    case "acp_not_signed_in":
-      if (status.signInCommand !== undefined) {
-        return `Run \`${status.signInCommand}\` in a terminal to sign in to ${label}, then check again.`;
-      }
-      break;
-    case "acp_cli_missing":
-      if (status.npmPackage !== undefined) {
-        return `Install ${status.npmPackage} to enable ${label}.`;
-      }
-      break;
+  if (status.code === "codex_not_signed_in") {
+    return settingsText("provider", "codex_not_signed_in");
   }
   return status.reason ?? settingsText("provider", "unavailable");
 }
@@ -80,8 +65,6 @@ const PROVIDER_STATUS_ANSWER = z.looseObject({
   code: OPTIONAL_TEXT,
   label: OPTIONAL_TEXT,
   tier: OPTIONAL_TEXT,
-  signInCommand: OPTIONAL_TEXT,
-  npmPackage: OPTIONAL_TEXT,
 });
 
 const CAPABILITIES_ANSWER: z.ZodType<SidecarCapabilities> = z.looseObject({

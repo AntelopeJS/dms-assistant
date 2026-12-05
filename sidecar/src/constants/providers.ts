@@ -1,5 +1,9 @@
 import type { NativeProviderName, ProviderName } from "../state/types.js";
-import { ACP_AGENTS, isAcpAgentName } from "./acp-agents.js";
+import {
+  ACP_AGENTS,
+  type AcpAgentConfig,
+  isAcpAgentName,
+} from "./acp-agents.js";
 
 /**
  * Reasons a provider is offered greyed out rather than selectable. Short enough
@@ -32,13 +36,11 @@ export type ProviderUnavailableCode =
 
 /** The reasons an ACP agent is greyed out, worded from its table entry. */
 export const ACP_UNAVAILABLE_REASONS = {
-  CLI_MISSING: "Install %package% to enable %label%.",
-  NOT_SIGNED_IN:
-    "Run `%command%` in a terminal to sign in to %label%, then check again.",
-} as const;
-export const ACP_PACKAGE_TOKEN = "%package%";
-export const ACP_COMMAND_TOKEN = "%command%";
-export const ACP_LABEL_TOKEN = "%label%";
+  CLI_MISSING: ({ npmPackage, label }: AcpAgentConfig): string =>
+    `Install ${npmPackage} to enable ${label}.`,
+  NOT_SIGNED_IN: ({ signInCommand, label }: AcpAgentConfig): string =>
+    `Run \`${signInCommand}\` in a terminal to sign in to ${label}, then check again.`,
+};
 
 export const NATIVE_PROVIDER_LABELS = {
   claude: "Anthropic (Claude)",

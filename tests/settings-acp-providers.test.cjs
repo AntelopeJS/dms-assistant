@@ -140,7 +140,7 @@ void test("gives every ACP agent one shared translated description and the fallb
   }
 });
 
-void test("turns off an agent that cannot run, saying why from its code and its parameter (fails an item that stays pickable or shows no reason)", async () => {
+void test("turns off an agent that cannot run, saying why with the sentence the sidecar sent (fails an item that stays pickable or shows no reason)", async () => {
   const items = await agentChoices({ providers: PROVIDERS });
   const byValue = Object.fromEntries(items.map((item) => [item.value, item]));
   assert.equal(byValue.omega.disabled, true);
@@ -152,19 +152,6 @@ void test("turns off an agent that cannot run, saying why from its code and its 
   assert.equal(
     byValue.sigma.description,
     "Install @acme/sigma-cli to enable Sigma.",
-  );
-});
-
-void test("words an unavailable agent from its code even when the sidecar sent no reason", async () => {
-  const items = await agentChoices({
-    providers: {
-      ...PROVIDERS,
-      omega: { ...PROVIDERS.omega, reason: undefined },
-    },
-  });
-  assert.equal(
-    items.find(({ value }) => value === "omega")?.description,
-    "Run `omega auth` in a terminal to sign in to Omega, then check again.",
   );
 });
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   ANALYST_COMPUTE_TOOL_NAME,
   ANALYST_LOAD_TOOL_NAME,
+  ANALYST_READ_ROWS_TOOL_NAME,
   ANALYST_TOOL_NAMES,
 } from "../../src/constants/analyst.js";
 import { createDmsDataClient } from "../../src/mcp/dms-data-client.js";
@@ -66,6 +67,21 @@ describe("Analyst's data tools relayed to /dms/mcp", () => {
     const { fetchImpl } = recordingFetch(() => rpcAnswer("{}"));
     const names = relayTools(fetchImpl, () => undefined).map((t) => t.name);
     expect(names).toEqual([...ANALYST_TOOL_NAMES]);
+  });
+
+  it("refuses a data_read_rows limit above the 20 rows /dms/mcp returns, and accepts 20", () => {
+    const { fetchImpl } = recordingFetch(() => rpcAnswer("{}"));
+    const schema = z.record(z.string(), z.instanceof(z.ZodType)).parse(
+      toolNamed(
+        relayTools(fetchImpl, () => undefined),
+        ANALYST_READ_ROWS_TOOL_NAME,
+      ).schema,
+    );
+    const input = { page: "/sales", table: "content" };
+    const parse = (limit: number) =>
+      z.object(schema).safeParse({ ...input, limit }).success;
+    expect(parse(20)).toBe(true);
+    expect(parse(21)).toBe(false);
   });
 
   it("calls /dms/mcp with the asker's member token and the conversation as the MCP session", async () => {

@@ -58,13 +58,14 @@ const CODEX_EFFORT_BY_THINKING: Record<ThinkingLevel, string> = {
   high: "high",
 };
 
-export interface CodexTurnOverrides {
-  approvalPolicy: v2.AskForApproval;
-  permissions: typeof CODEX_READ_ONLY_PROFILE;
-  effort: string;
-}
+export type CodexTurnOverrides = Pick<
+  v2.TurnStartParams,
+  "approvalPolicy" | "permissions" | "effort"
+>;
 
-export function buildSystemPromptContext(prompt: string) {
+export function buildSystemPromptContext(
+  prompt: string,
+): NonNullable<v2.TurnStartParams["additionalContext"]> {
   return {
     [CODEX_SYSTEM_PROMPT_CONTEXT_KEY]: { kind: "application", value: prompt },
   };
@@ -190,23 +191,11 @@ export function buildConfigToml(input: CodexConfigInput): string {
   ].join("\n");
 }
 
-/**
- * The `config/batchWrite` params of Codex's app-server, as far as the sidecar
- * sends them: edits that replace one key of `config.toml`.
- */
-export type ConfigBatchWriteParams = {
-  edits: Array<{
-    keyPath: string;
-    mergeStrategy: "replace" | "upsert";
-    value: string[];
-  }>;
-};
-
 /** The `config/batchWrite` params that give the DMS MCP of `config.toml` another access. */
 export function buildDmsAccessEdit(
   hostProjectRoot: string,
   access: DmsMcpAccess,
-): ConfigBatchWriteParams {
+): v2.ConfigBatchWriteParams {
   return {
     edits: [
       {

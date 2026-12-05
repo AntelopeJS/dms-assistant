@@ -237,8 +237,11 @@ export const CODEX_CLIENT_VERSION = "0.0.1";
 export const CODEX_CLIENT_TITLE = "dms-assistant";
 
 /**
- * `experimentalApi` unlocks the `permissions` field of `thread/start` and
- * `turn/start`, which names a permission profile.
+ * `experimentalApi` unlocks the experimental fields the sidecar sends:
+ * `permissions` of `thread/start` and `turn/start`, which names a permission
+ * profile, and `additionalContext` of `turn/start`, which carries the project
+ * prompt. The types in `providers/codex/protocol` are generated with
+ * `--experimental`, so they carry these fields.
  */
 export const CODEX_CLIENT_CAPABILITIES = {
   experimentalApi: true,

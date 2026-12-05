@@ -65,6 +65,7 @@ import {
 import { createRunnerEventStream } from "./event-stream.js";
 import { createCodexPermissionHandler } from "./permissions.js";
 import { type CodexProcess, spawnCodexProcess } from "./process.js";
+import type { v2 } from "./protocol/index.js";
 import type { StopGraces } from "./stop.js";
 import {
   describeVersionMismatch,
@@ -224,7 +225,7 @@ async function startThread(
       approvalPolicy,
       developerInstructions: buildDeveloperInstructions(ctx.settings),
       ephemeral: true,
-    },
+    } satisfies v2.ThreadStartParams,
     HANDSHAKE,
   );
   return started.thread.id;
@@ -292,13 +293,15 @@ async function submitTurn(
     },
   );
   const systemPrompt = await buildProjectSystemPrompt(backend.hostProjectRoot);
-  const turn = { threadId: backend.threadId, input: payload, ...overrides };
-  await backend.process.client.request(
-    CODEX_TURN_START_METHOD,
-    systemPrompt === backend.sentSystemPrompt
-      ? turn
-      : { ...turn, additionalContext: buildSystemPromptContext(systemPrompt) },
-  );
+  const turn: v2.TurnStartParams = {
+    threadId: backend.threadId,
+    input: payload,
+    ...overrides,
+  };
+  if (systemPrompt !== backend.sentSystemPrompt) {
+    turn.additionalContext = buildSystemPromptContext(systemPrompt);
+  }
+  await backend.process.client.request(CODEX_TURN_START_METHOD, turn);
   backend.sentSystemPrompt = systemPrompt;
 }
 

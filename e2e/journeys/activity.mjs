@@ -239,6 +239,7 @@ export const covers = [
   "sidecar/src/state/store.ts",
   "sidecar/src/state/stored-schemas.ts",
   "sidecar/src/state/conversations.ts",
-  "sidecar/src/agent/tool-kinds.ts",
+  "sidecar/src/agent/item-kinds.ts",
+  "sidecar/src/providers/tool-items.ts",
   "sidecar/src/constants/tool-kinds.ts",
 ];

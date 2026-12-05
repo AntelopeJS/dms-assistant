@@ -174,8 +174,17 @@ function tomlString(value: string): string {
   return JSON.stringify(value);
 }
 
+/**
+ * A model provider endpoint on this machine. Only a loopback address can
+ * replace the ChatGPT plan's, which is how a test points a real app-server at a
+ * fake Responses endpoint.
+ */
+export type LoopbackModelProviderBaseUrl = `http://127.0.0.1:${number}/v1`;
+
 export interface CodexConfigInput extends CodexPermissionInput {
   mcpUrl: string;
+  /** Left out, the model provider is the ChatGPT plan's. */
+  modelProviderBaseUrl?: LoopbackModelProviderBaseUrl;
   /** The access the DMS MCP starts with, the chat's when the app-server starts. */
   dmsAccess: DmsMcpAccess;
   /** The Node binary the auth command runs on: the sidecar's own. */
@@ -243,7 +252,7 @@ export function buildConfigToml(input: CodexConfigInput): string {
     "",
     `[model_providers.${CODEX_MODEL_PROVIDER_ID}]`,
     `name = ${tomlString(CODEX_MODEL_PROVIDER_NAME)}`,
-    `base_url = ${tomlString(CODEX_MODEL_PROVIDER_BASE_URL)}`,
+    `base_url = ${tomlString(input.modelProviderBaseUrl ?? CODEX_MODEL_PROVIDER_BASE_URL)}`,
     `wire_api = ${tomlString(CODEX_MODEL_PROVIDER_WIRE_API)}`,
     "requires_openai_auth = false",
     "supports_websockets = false",

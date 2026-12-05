@@ -45,7 +45,10 @@ import {
   CHATGPT_TOKEN_URL_ENV,
 } from "../../constants/chatgpt.js";
 import { ACCESS_TOKEN_SECRET } from "./chatgpt/http.js";
-import { buildConfigToml } from "./config.js";
+import {
+  buildConfigToml,
+  type LoopbackModelProviderBaseUrl,
+} from "./config.js";
 import type { DmsMcpAccess } from "../../mcp/dms-server.js";
 import type { CodexInstallation } from "./resolve-binary.js";
 import {
@@ -68,6 +71,8 @@ export interface CodexProcessOptions {
   dmsAccess: DmsMcpAccess;
   /** The sidecar route the app-server's auth command reads its token from. */
   accessTokenUrl: string;
+  /** Left out, the app-server runs on the ChatGPT plan. */
+  modelProviderBaseUrl?: LoopbackModelProviderBaseUrl;
   handlers: CodexClientHandlers;
   /** How long each stop step waits for the app-server to exit. */
   stopGraces?: StopGraces;
@@ -376,6 +381,7 @@ async function prepareCodexHome(options: CodexProcessOptions): Promise<string> {
       hostProjectRoot: options.hostProjectRoot,
       moduleRoots: options.moduleRoots,
       dmsAccess: options.dmsAccess,
+      modelProviderBaseUrl: options.modelProviderBaseUrl,
       nodePath: process.execPath,
     }),
   );

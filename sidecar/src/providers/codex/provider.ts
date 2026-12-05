@@ -52,6 +52,7 @@ import {
   buildTurnOverrides,
   CODEX_THREAD_POLICY,
   type CodexModels,
+  type LoopbackModelProviderBaseUrl,
   isSafeMode,
 } from "./config.js";
 import { HANDSHAKE, initializeCodexClient } from "./handshake.js";
@@ -83,6 +84,8 @@ interface CodexRuntimeDeps {
   getMcpUrl: () => string;
   /** How long each stop step waits for an app-server to exit. */
   stopGraces?: StopGraces;
+  /** Left out, every app-server runs on the ChatGPT plan. */
+  modelProviderBaseUrl?: LoopbackModelProviderBaseUrl;
 }
 
 export interface CodexProviderOptions
@@ -439,6 +442,7 @@ async function openCodexProcess(
       ).toString(),
       handlers,
       stopGraces: options.stopGraces,
+      modelProviderBaseUrl: options.modelProviderBaseUrl,
     });
     const outcome = await handshake(codexProcess, options, ctx);
     return { codexProcess, ...outcome };

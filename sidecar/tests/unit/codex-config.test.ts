@@ -198,6 +198,16 @@ describe("mode mapping", () => {
 describe("config.toml", () => {
   const toml = buildConfigToml(CONFIG_INPUT);
 
+  it("points the model provider at the ChatGPT plan's endpoint unless a loopback one is given (fails a config that cannot be redirected to a fake endpoint, or one that redirects without being asked)", () => {
+    expect(toml).toContain('base_url = "https://api.openai.com/v1"');
+    const redirected = buildConfigToml({
+      ...CONFIG_INPUT,
+      modelProviderBaseUrl: "http://127.0.0.1:4555/v1",
+    });
+    expect(redirected).toContain('base_url = "http://127.0.0.1:4555/v1"');
+    expect(redirected).not.toContain("api.openai.com");
+  });
+
   it("declares the MCP server at process level", () => {
     expect(toml).toContain("[mcp_servers.dms-assistant]");
     expect(toml).toContain('url = "http://127.0.0.1:4321/mcp"');

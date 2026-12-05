@@ -10,6 +10,7 @@ import {
 	type OpeningInput,
 	transition,
 } from "../app/onboarding/flow";
+import { NATIVE_STATUSES } from "./support/onboarding";
 
 const SIGNED_OUT: ProviderLogin = { status: "signed-out" };
 const CLAUDE_CLI: ProviderLogin = {
@@ -26,6 +27,7 @@ function state(
 	return {
 		bootId: "boot-1",
 		provider,
+		providers: NATIVE_STATUSES,
 		logins: { claude: SIGNED_OUT, codex: SIGNED_OUT, ...logins },
 	};
 }

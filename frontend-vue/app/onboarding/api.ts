@@ -1,7 +1,9 @@
 import { z } from "zod";
 import type { JsonValue } from "../chat/types/json";
 import type { WireValue } from "../runtime/wire-value";
+import { parseProviderStatuses } from "../chat/utils/providers";
 import {
+	ACP_CHECK_PATH,
 	CLAUDE_TOKEN_PATH,
 	type ClaudeTokenCheck,
 	CODEX_CALLBACK_PATH,
@@ -22,16 +24,25 @@ export interface OnboardingApi {
 	/** Checks the token live against Anthropic; the backend saves it when it works. */
 	checkClaudeToken: (token: string) => Promise<ClaudeTokenCheck>;
 	setProvider: (provider: ProviderName) => Promise<OnboardingState>;
+	/** Starts an ACP agent to check its sign-in, then answers the logins as they now stand. */
+	checkAcp: (provider: ProviderName) => Promise<OnboardingState>;
 	/** Completes a ChatGPT sign-in from the address a remote browser could not load. */
 	finishCodexSignIn: (url: string) => Promise<void>;
 }
 
 const OptionalText = z.string().optional().catch(undefined);
 
-const LoginSourceSchema = z.enum(["env", "saved", "claude-cli", "chatgpt"]);
+const LoginSourceSchema = z.enum([
+	"env",
+	"saved",
+	"claude-cli",
+	"chatgpt",
+	"agent-cli",
+]);
 
 const LoginSchema = z.discriminatedUnion("status", [
 	z.object({ status: z.literal("signed-out") }),
+	z.object({ status: z.literal("unchecked") }),
 	z.object({
 		status: z.literal("expired"),
 		source: LoginSourceSchema,
@@ -45,10 +56,15 @@ const LoginSchema = z.discriminatedUnion("status", [
 	}),
 ]);
 
+const LoginsSchema = z
+	.object({ claude: z.unknown(), codex: z.unknown() })
+	.catchall(z.unknown());
+
 const OnboardingStateSchema = z.object({
 	bootId: z.string(),
-	provider: z.enum(["claude", "codex"]),
-	logins: z.object({ claude: z.unknown(), codex: z.unknown() }),
+	provider: z.string().min(1),
+	providers: z.unknown().optional(),
+	logins: LoginsSchema,
 	codexLoginUrl: OptionalText,
 });
 
@@ -84,9 +100,21 @@ export function parseOnboardingState(value: WireValue): OnboardingState {
 	return {
 		bootId,
 		provider,
-		logins: { claude: claude.data, codex: codex.data },
+		providers: parseProviderStatuses(state.data.providers),
+		logins: { ...otherLogins(logins), claude: claude.data, codex: codex.data },
 		codexLoginUrl,
 	};
+}
+
+/** The logins of the ACP agents; an entry of another shape is left out and reads as unchecked. */
+function otherLogins(logins: z.infer<typeof LoginsSchema>) {
+	const others: OnboardingState["logins"] = {};
+	for (const [name, value] of Object.entries(logins)) {
+		if (name === "claude" || name === "codex") continue;
+		const login = LoginSchema.safeParse(value);
+		if (login.success) others[name] = login.data;
+	}
+	return others;
 }
 
 /** The token check's answer; one of another shape reads as Anthropic not answering. */
@@ -108,6 +136,8 @@ export function createOnboardingApi(http: OnboardingHttp): OnboardingApi {
 			parseTokenCheck(await http.post(CLAUDE_TOKEN_PATH, { token })),
 		setProvider: async (provider) =>
 			parseOnboardingState(await http.post(PROVIDER_PATH, { provider })),
+		checkAcp: async (provider) =>
+			parseOnboardingState(await http.post(ACP_CHECK_PATH, { provider })),
 		finishCodexSignIn: async (url) => {
 			await http.post(CODEX_CALLBACK_PATH, { url });
 		},

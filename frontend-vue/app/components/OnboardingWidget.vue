@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
 import { useChatI18n } from "../chat/composables/useChatI18n";
+import { loginOf } from "../onboarding/contract";
 import { ONBOARDING_CONTROLLER_KEY } from "../onboarding/runtime";
 import { accountSummary } from "../views/onboarding/login-text";
 
@@ -16,9 +17,9 @@ const controller = computed(() => onboarding?.value ?? null);
 const account = computed(() => {
 	const state = controller.value?.state.value;
 	if (!state) return null;
-	const login = state.logins[state.provider];
+	const login = loginOf(state, state.provider);
 	return login.status === "signed-in"
-		? accountSummary(state.provider, { plan: login.plan })
+		? accountSummary(state.provider, state.providers, { plan: login.plan })
 		: null;
 });
 const mockups = computed(

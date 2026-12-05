@@ -11,6 +11,7 @@ import {
 import type {
 	OnboardingState,
 	ProviderLogin,
+	ProviderStatus,
 } from "../../app/onboarding/contract";
 import {
 	createOnboarding,
@@ -30,6 +31,34 @@ import { UFormField } from "./stand-ins/UFormField";
 import { PANEL_STUBS } from "./stubs";
 
 export const SIGNED_OUT: ProviderLogin = { status: "signed-out" };
+export const UNCHECKED: ProviderLogin = { status: "unchecked" };
+
+/** Claude and Codex, as a sidecar that lists no other provider sends them. */
+export const NATIVE_STATUSES: readonly ProviderStatus[] = [
+	{
+		name: "claude",
+		available: true,
+		label: "Anthropic (Claude)",
+		tier: "native",
+	},
+	{ name: "codex", available: true, label: "OpenAI (Codex)", tier: "native" },
+];
+
+/** A made-up ACP agent: the dashboard never names one, so tests invent theirs. */
+export function acpStatus(
+	name: string,
+	overrides: Partial<ProviderStatus> = {},
+): ProviderStatus {
+	return {
+		name,
+		available: true,
+		label: `${name} Agent`,
+		tier: "acp",
+		signInCommand: `${name}-cli login`,
+		npmPackage: `@acme/${name}-cli`,
+		...overrides,
+	};
+}
 
 export const CLAUDE_LOGIN: ProviderLogin = {
 	status: "signed-in",
@@ -45,6 +74,7 @@ export function onboardingState(
 	return {
 		bootId: "boot-1",
 		provider: "claude",
+		providers: NATIVE_STATUSES,
 		logins: { claude: SIGNED_OUT, codex: SIGNED_OUT, ...logins },
 		...overrides,
 	};
@@ -93,6 +123,7 @@ export interface OnboardingHarness {
 			typeof vi.fn<OnboardingApi["checkClaudeToken"]>
 		>;
 		setProvider: ReturnType<typeof vi.fn<OnboardingApi["setProvider"]>>;
+		checkAcp: ReturnType<typeof vi.fn<OnboardingApi["checkAcp"]>>;
 		finishCodexSignIn: ReturnType<
 			typeof vi.fn<OnboardingApi["finishCodexSignIn"]>
 		>;
@@ -139,6 +170,7 @@ export function createOnboardingHarness(
 			...state,
 			provider,
 		})),
+		checkAcp: vi.fn<OnboardingApi["checkAcp"]>(async () => state),
 		finishCodexSignIn: vi.fn<OnboardingApi["finishCodexSignIn"]>(
 			async () => undefined,
 		),

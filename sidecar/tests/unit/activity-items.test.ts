@@ -138,6 +138,19 @@ describe("the item of an activity row", () => {
       args: { page: "/p" },
     });
   });
+
+  it("reads a Builder call logged under its bare name as that Builder tool, a change of the project (fails a bare name read as an unknown tool)", () => {
+    const row = only(
+      recordsOf(call("m2", "builder_delete_page", { pageRef: "/orders" })),
+    );
+    expect(row.item).toEqual({
+      type: "mcp_tool",
+      server: "dms",
+      tool: "builder_delete_page",
+      args: { pageRef: "/orders" },
+    });
+    expect(row.category).toContain("changed");
+  });
 });
 
 describe("the item of an activity row no tool call made", () => {

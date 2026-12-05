@@ -1,8 +1,19 @@
 import { z } from "zod";
 import {
+  ASK_USER_TOOL_NAME,
+  DMS_MCP_SERVER_KEY,
   DMS_MCP_TOOL_NAME_PREFIX,
+  GET_CURRENT_PAGE_TOOL_NAME,
+  MCP_SERVER_KEY,
   MCP_TOOL_NAME_PREFIX,
+  NAVIGATE_TOOL_NAME,
 } from "../constants/mcp.js";
+import { FIND_PAGES_TOOL_NAME } from "../constants/pages.js";
+import {
+  BUILDER_MUTATING_TOOL_NAMES,
+  BUILDER_READ_TOOL_NAMES,
+  PROJECT_READ_TOOL_NAMES,
+} from "../constants/tool-kinds.js";
 import { type JsonValue, JsonValueSchema } from "../protocol/json.js";
 import type { ToolItemOf } from "../protocol/tool-items.js";
 
@@ -75,6 +86,37 @@ export function mcpToolItem(
     tool: qualified.slice(separator + MCP_NAME_SEPARATOR.length),
     args: itemArgs(args),
   };
+}
+
+/** The tools the dms-assistant MCP server serves; the DMS serves the other listed ones. */
+const ASSISTANT_SERVER_TOOL_NAMES: readonly string[] = [
+  ASK_USER_TOOL_NAME,
+  FIND_PAGES_TOOL_NAME,
+  GET_CURRENT_PAGE_TOOL_NAME,
+  NAVIGATE_TOOL_NAME,
+];
+
+const FIRST_PARTY_TOOL_NAMES: readonly string[] = [
+  ...BUILDER_READ_TOOL_NAMES,
+  ...BUILDER_MUTATING_TOOL_NAMES,
+  ...PROJECT_READ_TOOL_NAMES,
+  ASK_USER_TOOL_NAME,
+];
+
+/**
+ * A call logged under the bare name of a first-party MCP tool, without the
+ * `mcp__<server>__` its provider gave it, as the MCP item it is; undefined for
+ * any other name.
+ */
+export function bareFirstPartyToolItem(
+  name: string,
+  args: JsonValue,
+): McpToolItem | undefined {
+  if (!FIRST_PARTY_TOOL_NAMES.includes(name)) return undefined;
+  const server = ASSISTANT_SERVER_TOOL_NAMES.includes(name)
+    ? MCP_SERVER_KEY
+    : DMS_MCP_SERVER_KEY;
+  return { type: "mcp_tool", server, tool: name, args: itemArgs(args) };
 }
 
 /** A call no item type describes further, named as its provider named it. */

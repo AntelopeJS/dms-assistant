@@ -26,6 +26,7 @@ const MARKER = "1";
 const GUARD_RAIL_WRITES = [
   [{ defaultModeClaude: "auto" }, { defaultModes: { claude: "auto" } }],
   [{ defaultModeCodex: "plan" }, { defaultModes: { codex: "plan" } }],
+  [{ defaultModeAcp: "acceptEdits" }, { defaultModes: { acp: "acceptEdits" } }],
   [{ safeMode: false }, { generationMode: "vibe" }],
   [{ generationMode: "vibe" }, { generationMode: "vibe" }],
   [{ defaultModes: { claude: "auto" } }, { defaultModes: { claude: "auto" } }],

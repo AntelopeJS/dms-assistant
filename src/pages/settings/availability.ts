@@ -9,24 +9,45 @@ import type { DefaultValue } from "@antelopejs/interface-dms/base/types/form-val
 import { asFormValues, type SettingsBody } from "../../sidecar/settings-values";
 import { isSidecarDisabled } from "../../lifecycle/spawn-sidecar";
 import { isJsonBody, type JsonBody, readSidecar } from "../../sidecar";
-import { CODEX_PROVIDER, settingsText } from "./options";
+import { agentEntry } from "../../vocabulary";
+import { ACP_AGENT_DESCRIPTION, settingsText } from "./options";
 
 const SETTINGS_PATH = "/settings";
 
-interface ProviderAvailability {
+/** What the sidecar says of one provider: whether it can run, and what to call it. */
+interface ProviderStatus {
   available: boolean;
   reason?: string;
   code?: string;
+  /** The product name of an ACP agent, shown as it is in every language. */
+  label?: string;
+  tier?: string;
+  signInCommand?: string;
+  npmPackage?: string;
 }
 
-const REASON_TEXTS = new Map([
-  ["codex_not_signed_in", settingsText("provider", "codex_not_signed_in")],
-]);
-
-function reasonOf(provider: ProviderAvailability): string {
-  const own =
-    provider.code === undefined ? undefined : REASON_TEXTS.get(provider.code);
-  return own ?? provider.reason ?? settingsText("provider", "unavailable");
+/**
+ * The reason a provider cannot be picked. A select option's text takes no
+ * parameter, so a code that needs one (the sign-in command, the npm package)
+ * is worded here in English from it; Codex's has its own translated key.
+ */
+function reasonOf(status: ProviderStatus): string {
+  const label = status.label ?? "this agent";
+  switch (status.code) {
+    case "codex_not_signed_in":
+      return settingsText("provider", "codex_not_signed_in");
+    case "acp_not_signed_in":
+      if (status.signInCommand !== undefined) {
+        return `Run \`${status.signInCommand}\` in a terminal to sign in to ${label}, then check again.`;
+      }
+      break;
+    case "acp_cli_missing":
+      if (status.npmPackage !== undefined) {
+        return `Install ${status.npmPackage} to enable ${label}.`;
+      }
+      break;
+  }
+  return status.reason ?? settingsText("provider", "unavailable");
 }
 
 /** A model of Codex's own catalog, as the sidecar lists it. */
@@ -40,7 +61,7 @@ interface CodexModel {
 
 /** What the sidecar's settings say this install can do, and its defaults. */
 interface SidecarCapabilities {
-  providers?: Record<string, ProviderAvailability | undefined>;
+  providers?: Record<string, ProviderStatus | undefined>;
   /** The models Codex offers, read from its own catalog; none where it cannot run. */
   codexModels?: CodexModel[];
   /** The model of Codex's catalog the settings hold, if one is chosen. */
@@ -51,18 +72,20 @@ interface SidecarCapabilities {
 
 const JSON_ANSWER = z.custom<JsonBody>(isJsonBody);
 
+const OPTIONAL_TEXT = z.string().optional().catch(undefined);
+
+const PROVIDER_STATUS_ANSWER = z.looseObject({
+  available: z.boolean(),
+  reason: OPTIONAL_TEXT,
+  code: OPTIONAL_TEXT,
+  label: OPTIONAL_TEXT,
+  tier: OPTIONAL_TEXT,
+  signInCommand: OPTIONAL_TEXT,
+  npmPackage: OPTIONAL_TEXT,
+});
+
 const CAPABILITIES_ANSWER: z.ZodType<SidecarCapabilities> = z.looseObject({
-  providers: z
-    .record(
-      z.string(),
-      z
-        .looseObject({
-          available: z.boolean(),
-          reason: z.string().optional(),
-        })
-        .optional(),
-    )
-    .optional(),
+  providers: z.record(z.string(), PROVIDER_STATUS_ANSWER.optional()).optional(),
   defaults: z.record(z.string(), JSON_ANSWER).optional(),
   codexModel: z.string().nullable().optional().catch(undefined),
   codexModels: z
@@ -81,8 +104,12 @@ const CAPABILITIES_ANSWER: z.ZodType<SidecarCapabilities> = z.looseObject({
     .catch(undefined),
 });
 
+const DECLARED_ITEM = z.looseObject({ value: z.string() });
+
+type DeclaredItem = z.infer<typeof DECLARED_ITEM>;
+
 const OPTIONS_WITH_ITEMS = z.looseObject({
-  items: z.array(z.looseObject({ value: z.string() })).optional(),
+  items: z.array(DECLARED_ITEM).optional(),
 });
 
 /** An option turned off for this request, with why in place of its text. */
@@ -115,20 +142,20 @@ function lockField(
   return { ...entry, component: lockItems(entry.component, lock) };
 }
 
+/** The agent choices this install cannot run, each turned off with why. */
 function locksFor(capabilities: SidecarCapabilities): OptionLock[] {
-  const locks: OptionLock[] = [];
-  const providers = capabilities.providers ?? {};
-  const codex = Object.hasOwn(providers, CODEX_PROVIDER)
-    ? providers[CODEX_PROVIDER]
-    : undefined;
-  if (codex !== undefined && !codex.available) {
-    locks.push({
-      fieldId: "provider",
-      value: CODEX_PROVIDER,
-      reason: reasonOf(codex),
-    });
-  }
-  return locks;
+  return Object.entries(capabilities.providers ?? {}).flatMap(
+    ([name, status]) =>
+      status === undefined || status.available
+        ? []
+        : [
+            {
+              fieldId: PROVIDER_FIELD_ID,
+              value: name,
+              reason: reasonOf(status),
+            },
+          ],
+  );
 }
 
 /**
@@ -148,7 +175,7 @@ function modelOfEfforts(
 function withItems(
   entry: FormFieldOrGroupSerialized,
   fieldId: string,
-  items: readonly SelectItem[],
+  items: readonly (SelectItem | DeclaredItem)[],
 ): FormFieldOrGroupSerialized {
   if (!("component" in entry) || entry.id !== fieldId) return entry;
   const options = entry.component.options ?? {};
@@ -162,7 +189,10 @@ interface SelectItem {
   value: string;
   label: string;
   description: string;
+  icon?: string;
 }
+
+const PROVIDER_FIELD_ID = "provider";
 
 /** Each model of the catalog, named and described as the catalog does. */
 function modelItems(capabilities: SidecarCapabilities): SelectItem[] {
@@ -192,6 +222,35 @@ function withCodexChoices(
     "codexEffort",
     effortItems(capabilities),
   );
+}
+
+/**
+ * The ACP agents the sidecar lists, after the native choices the form declares:
+ * each with its own label as text, the one description they share, and the
+ * icon every agent the module does not name falls back to.
+ */
+function withAgentChoices(
+  entry: FormFieldOrGroupSerialized,
+  capabilities: SidecarCapabilities,
+): FormFieldOrGroupSerialized {
+  if (!("component" in entry) || entry.id !== PROVIDER_FIELD_ID) return entry;
+  const declared = OPTIONS_WITH_ITEMS.safeParse(entry.component.options ?? {});
+  const items = declared.success ? (declared.data.items ?? []) : [];
+  const known = new Set(items.map((item) => item.value));
+  const agents = Object.entries(capabilities.providers ?? {}).flatMap(
+    ([name, status]): SelectItem[] =>
+      status === undefined || status.tier === "native" || known.has(name)
+        ? []
+        : [
+            {
+              value: name,
+              label: status.label ?? name,
+              description: ACP_AGENT_DESCRIPTION,
+              icon: agentEntry(name).icon,
+            },
+          ],
+  );
+  return withItems(entry, PROVIDER_FIELD_ID, [...items, ...agents]);
 }
 
 const DEFAULT_VALUE: z.ZodType<DefaultValue> = z.lazy(() =>
@@ -257,7 +316,10 @@ export async function applySidecarSettings(
   const fields = options.fields.map((entry) =>
     locks.reduce(
       (current, lock) => lockField(current, lock),
-      withCodexChoices(withDefaults(entry, defaults), capabilities),
+      withAgentChoices(
+        withCodexChoices(withDefaults(entry, defaults), capabilities),
+        capabilities,
+      ),
     ),
   );
   return { ...options, fields };

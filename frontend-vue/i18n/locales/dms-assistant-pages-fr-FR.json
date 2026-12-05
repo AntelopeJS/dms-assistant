@@ -244,7 +244,7 @@
 			},
 			"provider": {
 				"label": "Agent de code",
-				"description": "Tourne sur cette machine, dans le dossier du projet. Votre code ne part que chez le fournisseur choisi ; un agent en panne ne bascule jamais sur l'autre.",
+				"description": "Tourne sur cette machine, dans le dossier du projet. Votre code ne part que chez le fournisseur choisi ; un agent en panne ne bascule jamais sur un autre.",
 				"unavailable": "Non configuré sur cette machine",
 				"codex_not_signed_in": "Connectez-vous avec ChatGPT ci-dessous pour utiliser Codex avec votre forfait ChatGPT.",
 				"claude": {
@@ -254,6 +254,9 @@
 				"codex": {
 					"label": "Codex",
 					"description": "OpenAI · utilise votre forfait ChatGPT, une fois connecté ci-dessous"
+				},
+				"acp": {
+					"description": "Second niveau : ni Mode sûr ni Plan seulement, car il écrit les fichiers lui-même. Chaque tour est enregistré comme un seul lot de modifications que vous pouvez annuler."
 				}
 			},
 			"chatgpt": {

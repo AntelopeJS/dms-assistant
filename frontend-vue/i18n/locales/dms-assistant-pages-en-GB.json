@@ -244,7 +244,7 @@
 			},
 			"provider": {
 				"label": "Coding agent",
-				"description": "Runs on this machine, in the project folder. Your code only goes to the provider you pick; a failing agent never falls back to the other.",
+				"description": "Runs on this machine, in the project folder. Your code only goes to the provider you pick; a failing agent never falls back to another.",
 				"unavailable": "Not set up on this machine",
 				"codex_not_signed_in": "Sign in with ChatGPT below to run Codex on your ChatGPT plan.",
 				"claude": {
@@ -254,6 +254,9 @@
 				"codex": {
 					"label": "Codex",
 					"description": "OpenAI · runs on your ChatGPT plan, once signed in below"
+				},
+				"acp": {
+					"description": "Second tier: no Safe mode and no Plan mode, because it writes files itself. Each turn's edits land as one change set you can undo."
 				}
 			},
 			"chatgpt": {

@@ -22,7 +22,7 @@ export const { journeys, integrationJourneys } = byRunner(
         same("the capabilities: the Builder, Claude ready, Codex not", [pick(body, "builderAvailable"), pick(body, "providers", "claude", "available"), pick(body, "providers", "codex", "available")], [true, true, false]),
         check("Codex says why", text(body, "providers", "codex", "reason").includes("Sign in with ChatGPT"), text(body, "providers", "codex", "reason")),
         same("the defaults the form can reset to", [pick(body, "defaults", "thinking"), pick(body, "defaults", "requestTimeoutMinutes"), pick(body, "defaults", "checkpointRetentionDays")], ["medium", 5, 30]),
-        same("the default mode of each agent", pick(body, "defaults", "defaultModes"), { claude: "auto", codex: "normal" }),
+        same("the default mode of each agent, one shared by the ACP agents", pick(body, "defaults", "defaultModes"), { claude: "auto", codex: "normal", acp: "normal" }),
       ]);
     },
   },

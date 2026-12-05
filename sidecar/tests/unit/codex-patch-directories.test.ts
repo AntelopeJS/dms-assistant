@@ -91,7 +91,9 @@ async function approve(run: Run): Promise<string> {
     method: CODEX_FILE_CHANGE_APPROVAL_METHOD,
     params: { itemId: ITEM_ID },
   });
-  return "decision" in answer ? answer.decision : answer.action;
+  if ("decision" in answer) return answer.decision;
+  if ("action" in answer) return answer.action;
+  throw new Error("a file-change approval got a user-input answer");
 }
 
 const ADD: Kind = { type: "add" };

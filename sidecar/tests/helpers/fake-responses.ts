@@ -5,7 +5,8 @@ import type { LoopbackModelProviderBaseUrl } from "../../src/providers/codex/con
 
 const RESPONSES_PATH = "/v1/responses";
 const ACCESS_TOKEN = "fake-access-token";
-const TOOL_OUTPUT_TYPE = "custom_tool_call_output";
+const TOOL_OUTPUT_TYPES = ["custom_tool_call_output", "function_call_output"];
+const REQUEST_USER_INPUT_TOOL = "request_user_input";
 const NOT_FOUND = 404;
 
 /** What the real app-server sent the model endpoint for one model call. */
@@ -17,17 +18,33 @@ export interface CapturedModelRequest {
   body: string;
   /** Whether the call answers a tool call of this turn, rather than the person's message. */
   endsWithToolOutput: boolean;
+  /** What the last tool call of this turn returned to the model, when the call ends with one. */
+  lastToolOutput: string | null;
+}
+
+/** One question the fake model puts to the person through `request_user_input`. */
+export interface FakeUserInputQuestion {
+  id: string;
+  header: string;
+  question: string;
+  options: { label: string; description: string }[];
 }
 
 /** What the fake model does with one call. */
 export type FakeModelTurn =
   | { kind: "say"; text: string }
-  | { kind: "apply_patch"; patch: string };
+  | { kind: "apply_patch"; patch: string }
+  | { kind: "request_user_input"; questions: FakeUserInputQuestion[] };
 
 const RequestBody = z.looseObject({
   model: z.string(),
   reasoning: z.looseObject({ effort: z.string().nullish() }).nullish(),
-  input: z.array(z.looseObject({ type: z.string().optional() })),
+  input: z.array(
+    z.looseObject({
+      type: z.string().optional(),
+      output: z.string().optional().catch(undefined),
+    }),
+  ),
 });
 
 interface ExecCall {
@@ -36,6 +53,14 @@ interface ExecCall {
   call_id: string;
   name: "exec";
   input: string;
+}
+
+interface FunctionCall {
+  type: "function_call";
+  id: string;
+  call_id: string;
+  name: typeof REQUEST_USER_INPUT_TOOL;
+  arguments: string;
 }
 
 interface SaidMessage {
@@ -55,7 +80,10 @@ const USAGE = {
 
 type ServerEvent =
   | { type: "response.created"; response: { id: string } }
-  | { type: "response.output_item.done"; item: ExecCall | SaidMessage }
+  | {
+      type: "response.output_item.done";
+      item: ExecCall | FunctionCall | SaidMessage;
+    }
   | {
       type: "response.completed";
       response: { id: string; usage: typeof USAGE };
@@ -70,6 +98,30 @@ function execCall(patch: string, index: number): ExecCall {
     name: "exec",
     input: `await tools.apply_patch(${JSON.stringify(patch)});`,
   };
+}
+
+function userInputCall(
+  questions: FakeUserInputQuestion[],
+  index: number,
+): FunctionCall {
+  return {
+    type: "function_call",
+    id: `call-item-${index}`,
+    call_id: `call-${index}`,
+    name: REQUEST_USER_INPUT_TOOL,
+    arguments: JSON.stringify({ questions }),
+  };
+}
+
+function itemFor(turn: FakeModelTurn, index: number) {
+  switch (turn.kind) {
+    case "say":
+      return sayItem(turn.text);
+    case "apply_patch":
+      return execCall(turn.patch, index);
+    case "request_user_input":
+      return userInputCall(turn.questions, index);
+  }
 }
 
 function sayItem(text: string): SaidMessage {
@@ -87,8 +139,7 @@ function eventsFor(turn: FakeModelTurn, index: number): ServerEvent[] {
     { type: "response.created", response: { id } },
     {
       type: "response.output_item.done",
-      item:
-        turn.kind === "say" ? sayItem(turn.text) : execCall(turn.patch, index),
+      item: itemFor(turn, index),
     },
     { type: "response.completed", response: { id, usage: USAGE } },
   ];
@@ -108,11 +159,13 @@ function readBody(req: IncomingMessage): Promise<string> {
 
 function capture(body: string): CapturedModelRequest {
   const parsed = RequestBody.parse(JSON.parse(body));
+  const last = parsed.input.at(-1);
   return {
     model: parsed.model,
     effort: parsed.reasoning?.effort ?? null,
     body,
-    endsWithToolOutput: parsed.input.at(-1)?.type === TOOL_OUTPUT_TYPE,
+    endsWithToolOutput: TOOL_OUTPUT_TYPES.includes(last?.type ?? ""),
+    lastToolOutput: last?.output ?? null,
   };
 }
 

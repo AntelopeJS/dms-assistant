@@ -214,6 +214,7 @@ function buildRunnerContext(
     includePageContext: request.includePageContext,
     focusBlock: request.focusBlock,
     permissionBus: services.permissionBus,
+    requestQuestion: (req) => services.questionBus.requestQuestion(req),
     createMcpServer: () => services.createMcpServer(conversationId),
     onToolDecision: (decision) => {
       if (decision.callId === undefined || decision.callId === "") return;

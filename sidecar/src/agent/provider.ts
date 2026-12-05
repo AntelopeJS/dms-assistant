@@ -6,6 +6,7 @@ import type { CurrentPage } from "../state/host-state.js";
 import type { AppSettings, TurnSettings } from "../state/settings-types.js";
 import type { TokenUsage } from "../state/types.js";
 import type { PermissionBus } from "./permission-bus.js";
+import type { QuestionAnswers, QuestionRequest } from "./question-bus.js";
 import type { RunnerError, RunnerEvent } from "./runner-events.js";
 import type { McpToolItem } from "./tool-items.js";
 
@@ -59,6 +60,8 @@ export interface ProviderSessionContext extends ToolCallHooks {
   /** Settings in force when the session is created. */
   settings: TurnSettings;
   permissionBus?: PermissionBus;
+  /** Shows a provider's own questions on the chat's question card. */
+  requestQuestion?: (req: QuestionRequest) => Promise<QuestionAnswers>;
   mcpServer?: AiMcpServer;
   /**
    * Tokens one model call cost, as a delta the connection layer accumulates.

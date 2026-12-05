@@ -40,7 +40,7 @@ describe.skipIf(installation === undefined)(
     });
 
     async function open(savedSessionId?: string): Promise<RealCodexRun> {
-      const run = await openRealCodexRun(saysDone, {
+      const run = await openRealCodexRun(saysDone, () => null, {
         directory: await sharedDirectory(),
         savedSessionId,
       });

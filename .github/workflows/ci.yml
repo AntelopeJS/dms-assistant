@@ -42,7 +42,7 @@ jobs:
           {"skill": "formal-change-sets"},
           {"skill": "formal-chat-ownership"},
           {"skill": "formal-connection-analysis"},
-          {"skill": "formal-conversation-deletion", "paths": ["sidecar/src/server/routing.ts", "sidecar/src/server/turns.ts", "sidecar/src/state/conversations.ts", "sidecar/src/state/store.ts"]},
+          {"skill": "formal-conversation-deletion", "paths": ["sidecar/src/server/routing.ts", "sidecar/src/server/services.ts", "sidecar/src/server/turns.ts", "sidecar/src/state/conversations.ts", "sidecar/src/state/store.ts"]},
           {"skill": "formal-stored-state-load"}
         ]
 

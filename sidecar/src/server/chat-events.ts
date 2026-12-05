@@ -15,7 +15,7 @@ import {
 } from "../protocol/events.js";
 import { storedToolItem } from "../audit/activity-target.js";
 import type { Checkpoints } from "../checkpoints/checkpoints.js";
-import { getProviderAvailability } from "../providers/registry.js";
+import { getProviderStatuses } from "../providers/registry.js";
 import { toolItemOf } from "../providers/tool-items.js";
 import type { ConversationStore } from "../state/conversations.js";
 import type {
@@ -251,12 +251,14 @@ export function buildAskQuestionEvent(
 }
 
 export function buildSettingsUpdateEvent(
-  services: Pick<SidecarServices, "settingsStore">,
+  services: Pick<SidecarServices, "settingsStore" | "hostProjectRoot">,
 ): SettingsUpdateEventType {
   return {
     type: EVENT_TYPES.SETTINGS_UPDATE,
     settings: services.settingsStore.get(),
     builderAvailable: getBuilderAvailable(),
-    providers: getProviderAvailability(),
+    providers: getProviderStatuses({
+      hostProjectRoot: services.hostProjectRoot,
+    }),
   };
 }

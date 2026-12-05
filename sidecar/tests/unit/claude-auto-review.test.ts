@@ -62,7 +62,11 @@ function registerAskModeCases({ runTurn }: TurnFixture): void {
           { id: "read", name: "Bash", input: { command: "cat package.json" } },
           { id: "list", name: "Bash", input: { command: "ls -la" } },
         ],
-        { settings: { defaultModes: { claude: "normal", codex: "normal" } } },
+        {
+          settings: {
+            defaultModes: { claude: "normal", codex: "normal", acp: "normal" },
+          },
+        },
       );
       expect(turn.sessionMode).toBe("default");
       expect(turn.prompts.map((p) => p.callId)).toEqual(["read", "list"]);
@@ -91,7 +95,11 @@ function registerAskModeCases({ runTurn }: TurnFixture): void {
         ],
         {
           settings: {
-            defaultModes: { claude: "acceptEdits", codex: "acceptEdits" },
+            defaultModes: {
+              claude: "acceptEdits",
+              codex: "acceptEdits",
+              acp: "acceptEdits",
+            },
           },
         },
       );

@@ -89,6 +89,7 @@ async function startHarness(answer: PermissionOutcome): Promise<Harness> {
   const root = await mkdtemp(join(tmpdir(), TMP_PREFIX));
   const registry = createMcpHttpRegistry();
   const { server, port } = await createHttpServer({
+    hostProjectRoot: process.cwd(),
     clientToken: "integration-test-credential",
     port: 0,
     mcpHttpRegistry: registry,

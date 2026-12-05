@@ -9,6 +9,7 @@ import {
   diffFromArgs,
   queryActivity,
 } from "../audit/activity-query.js";
+import { defaultModeOf } from "../agent/effective-mode.js";
 import { getBuilderAvailable } from "../builder/capability.js";
 import {
   CHANGE_SET_ERRORS,
@@ -27,7 +28,7 @@ import {
 } from "../metrics/aggregate.js";
 import { KPI_METRICS, type KpiMetric } from "../metrics/types.js";
 import type { CodexModelOption } from "../providers/codex/model-catalog.js";
-import { getProviderAvailability } from "../providers/registry.js";
+import { getProviderStatuses } from "../providers/registry.js";
 import { buildSkillCatalog } from "../skills/build-catalog.js";
 import { enrichSkills, skillConflicts } from "../skills/skill-usage.js";
 import type { SkillSource } from "../skills/types.js";
@@ -64,6 +65,8 @@ export interface ApiDeps {
   readCodexModels: () => Promise<CodexModelOption[]>;
   services: () => SidecarServices | undefined;
   port: number;
+  /** The project's root, where an agent's CLI is looked for and its sessions start. */
+  hostProjectRoot: string;
 }
 
 interface RouteMatch {
@@ -168,9 +171,11 @@ async function statusRoute(
   sendJson(res, HTTP_STATUS.OK, {
     status: statusOf(activity),
     provider: settings.provider,
-    providers: getProviderAvailability(),
+    providers: getProviderStatuses({
+      hostProjectRoot: deps.hostProjectRoot,
+    }),
     builderAvailable: getBuilderAvailable(),
-    mode: settings.defaultModes[settings.provider],
+    mode: defaultModeOf(settings),
     generationMode: settings.generationMode,
     ...activity,
     port: deps.port,

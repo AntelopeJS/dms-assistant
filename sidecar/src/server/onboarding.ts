@@ -1,13 +1,20 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
+import { ACP_AGENT_NAMES, isAcpAgentName } from "../constants/acp-agents.js";
+import type { AcpAgentName } from "../constants/acp-agents.js";
 import { CHATGPT_LOGIN_TTL_MS } from "../constants/chatgpt.js";
 import { HTTP_STATUS } from "../constants/http.js";
+import { checkAcpAgent } from "../providers/acp/check.js";
+import { acpSignInOf } from "../providers/acp/sign-in.js";
 import { readClaudeLogin } from "../providers/claude/login.js";
 import { submitClaudeToken } from "../providers/claude/token-check.js";
 import { readAccountStatus } from "../providers/codex/chatgpt/credentials.js";
 import { createLoginUrl } from "../providers/codex/chatgpt/login.js";
 import type { ProviderLogin } from "../providers/login.js";
+import { getProviderStatuses } from "../providers/registry.js";
+import type { ProviderStatusMap } from "../providers/types.js";
+import { keyedRecord } from "../state/keyed-record.js";
 import { mergeSettings } from "../state/settings-store.js";
 import { PROVIDER_NAMES, type ProviderName } from "../state/types.js";
 import { readBody, sendJson } from "./http-io.js";
@@ -23,6 +30,8 @@ const BOOT_ID = randomUUID();
 interface OnboardingState {
   bootId: string;
   provider: ProviderName;
+  /** Every provider as the settings list it, so the popup lists the same ones. */
+  providers: ProviderStatusMap;
   logins: Record<ProviderName, ProviderLogin>;
   /** OpenAI's authorize URL for a new attempt, present while Codex is signed out. */
   codexLoginUrl?: string;
@@ -30,6 +39,7 @@ interface OnboardingState {
 
 const ClaudeTokenBodySchema = z.object({ token: z.string() });
 const ProviderBodySchema = z.object({ provider: z.enum(PROVIDER_NAMES) });
+const AcpCheckBodySchema = z.object({ provider: z.enum(ACP_AGENT_NAMES) });
 
 /**
  * A ChatGPT sign-in never reports `expired`: the store refreshes it on use and
@@ -39,6 +49,22 @@ function codexLogin(): ProviderLogin {
   const account = readAccountStatus();
   if (!account.isSignedIn) return { status: "signed-out" };
   return { status: "signed-in", source: "chatgpt", email: account.email };
+}
+
+/**
+ * An ACP agent keeps its own sign-in, which only the agent can say it holds:
+ * until it was started or checked, the login is unchecked.
+ */
+function acpLogin(agent: AcpAgentName): ProviderLogin {
+  const state = acpSignInOf(agent);
+  if (state === "signed-in")
+    return { status: "signed-in", source: "agent-cli" };
+  return { status: state };
+}
+
+function loginOf(name: ProviderName, codex: ProviderLogin): ProviderLogin {
+  if (isAcpAgentName(name)) return acpLogin(name);
+  return name === "claude" ? readClaudeLogin() : codex;
 }
 
 /** The sign-in attempt the popup offers, kept while it has at least half its lifetime left. */
@@ -66,7 +92,8 @@ async function buildOnboardingState(deps: ApiDeps): Promise<OnboardingState> {
   return {
     bootId: BOOT_ID,
     provider: deps.settingsStore.get().provider,
-    logins: { claude: readClaudeLogin(), codex },
+    providers: getProviderStatuses({ hostProjectRoot: deps.hostProjectRoot }),
+    logins: keyedRecord(PROVIDER_NAMES, (name) => loginOf(name, codex)),
     codexLoginUrl:
       codex.status === "signed-out"
         ? await offeredLoginUrl(deps.port)
@@ -112,8 +139,30 @@ async function postProvider(
 }
 
 /**
+ * Starts the agent the body names and asks it for a session, then answers the
+ * state the check left: the way to find out whether a sign-in made in a
+ * terminal took.
+ */
+async function postAcpCheck(
+  req: IncomingMessage,
+  res: ServerResponse,
+  deps: ApiDeps,
+): Promise<void> {
+  const body = parseBody(AcpCheckBodySchema, await readBody(req));
+  if (!body.success) {
+    sendJson(res, HTTP_STATUS.BAD_REQUEST, { message: "Unknown ACP agent." });
+    return;
+  }
+  await checkAcpAgent(body.data.provider, {
+    hostProjectRoot: deps.hostProjectRoot,
+  });
+  sendJson(res, HTTP_STATUS.OK, await buildOnboardingState(deps));
+}
+
+/**
  * The first-run popup's routes: the state it reads, the Claude token it
- * submits, and the provider it picks. No answer carries a token.
+ * submits, the provider it picks and the ACP agent it asks to check its
+ * sign-in. No answer carries a token.
  */
 export const ONBOARDING_ROUTES: readonly ApiRoute[] = [
   {
@@ -131,5 +180,10 @@ export const ONBOARDING_ROUTES: readonly ApiRoute[] = [
     method: "POST",
     pattern: /^\/onboarding\/provider$/,
     handle: postProvider,
+  },
+  {
+    method: "POST",
+    pattern: /^\/onboarding\/acp-check$/,
+    handle: postAcpCheck,
   },
 ];

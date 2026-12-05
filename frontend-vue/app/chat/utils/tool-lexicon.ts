@@ -200,6 +200,7 @@ const ASSISTANT_TOOLS = {
 	),
 	list_pages: readOnly("list_pages", ICONS.PAGE, none),
 	ask_user: readOnly("ask_you", ICONS.ASK, countOf("questions")),
+	load_skill: readOnly("read_skill_file", ICONS.SKILL, firstOf("file")),
 	typecheck: readOnly("typecheck", ICONS.CHECK, none),
 	query_logs: readOnly(
 		"read_logs",

@@ -17,6 +17,8 @@ export interface AcpAgentConfig {
   npmPackage: string;
   /** What the owner runs in a terminal to sign in. */
   signInCommand: string;
+  /** Set in the agent's environment, over the sidecar's own. */
+  env?: Readonly<Record<string, string>>;
 }
 
 export const ACP_AGENTS: Record<AcpAgentName, AcpAgentConfig> = {
@@ -40,6 +42,12 @@ export const ACP_AGENTS: Record<AcpAgentName, AcpAgentConfig> = {
     args: ["acp"],
     npmPackage: "opencode-ai",
     signInCommand: "opencode auth login",
+    /**
+     * OpenCode would read `~/.claude/skills` and `~/.agents/skills` on its
+     * own, whether or not the owner allows local skills; the sidecar serves
+     * the skills of the session through `load_skill` instead.
+     */
+    env: { OPENCODE_DISABLE_EXTERNAL_SKILLS: "1" },
   },
 };
 

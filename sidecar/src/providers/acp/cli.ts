@@ -16,6 +16,8 @@ export interface AcpLaunch {
   args: string[];
   /** Set for a Windows script run through `cmd.exe`, whose command line is built here and quoted for it. */
   windowsVerbatimArguments?: boolean;
+  /** Set in the agent's environment, over the sidecar's own. */
+  env?: Readonly<Record<string, string>>;
 }
 
 /** What a lookup of an agent's CLI reads of the machine, replaceable so a test needs no real one. */
@@ -113,11 +115,20 @@ function windowsScriptLaunch(
   };
 }
 
-function launchOf(file: string, args: readonly string[], lookup: CliLookup) {
+function launchOf(
+  file: string,
+  args: readonly string[],
+  lookup: CliLookup,
+): AcpLaunch {
   if (isWindowsScript(file, lookup.platform)) {
     return windowsScriptLaunch(file, args, lookup.env);
   }
   return { command: file, args: [...args] };
+}
+
+function withAgentEnv(agent: AcpAgentName, launch: AcpLaunch): AcpLaunch {
+  const { env } = ACP_AGENTS[agent];
+  return env === undefined ? launch : { ...launch, env };
 }
 
 function isMockAgentMissing(agent: AcpAgentName, env: NodeJS.ProcessEnv) {
@@ -154,9 +165,11 @@ export function resolveAcpLaunch(
   if (lookup.env[MOCK_ACP_FLAG_ENV] === MOCK_ACP_FLAG_ENABLED) {
     return isMockAgentMissing(agent, lookup.env)
       ? undefined
-      : mockLaunch(agent);
+      : withAgentEnv(agent, mockLaunch(agent));
   }
   const { command, args } = ACP_AGENTS[agent];
   const file = findCli(command, lookup);
-  return file === undefined ? undefined : launchOf(file, args, lookup);
+  return file === undefined
+    ? undefined
+    : withAgentEnv(agent, launchOf(file, args, lookup));
 }

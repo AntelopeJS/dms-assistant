@@ -148,13 +148,13 @@ describe.each(ACP_AGENT_NAMES)(
           agent,
           lookup("linux", [projectBin, onPath], ["/usr/local/bin"]),
         ),
-      ).toEqual({ command: projectBin, args: [...args] });
+      ).toMatchObject({ command: projectBin, args: [...args] });
     });
 
     it("falls back to the PATH (fails a lookup that reads only the project)", () => {
       expect(
         resolveAcpLaunch(agent, lookup("linux", [onPath], ["/usr/local/bin"])),
-      ).toEqual({ command: onPath, args: [...args] });
+      ).toMatchObject({ command: onPath, args: [...args] });
     });
 
     it("finds nothing when the CLI is nowhere, rather than guessing a path (fails a lookup that answers the bare command name)", () => {
@@ -166,7 +166,7 @@ describe.each(ACP_AGENT_NAMES)(
     it("starts a Windows .cmd shim through cmd.exe, with its path quoted (fails a launch that spawns the shim itself, which Node refuses)", () => {
       const shim = path.join(PROJECT, "node_modules", ".bin", `${command}.cmd`);
       const launch = resolveAcpLaunch(agent, lookup("win32", [shim], []));
-      expect(launch).toEqual({
+      expect(launch).toMatchObject({
         command: "C:\\Windows\\cmd.exe",
         args: ["/d", "/s", "/c", `"${[`"${shim}"`, ...args].join(" ")}"`],
         windowsVerbatimArguments: true,
@@ -179,7 +179,31 @@ describe.each(ACP_AGENT_NAMES)(
         agent,
         lookup("win32", [exe], ["C:\\tools"]),
       );
-      expect(launch).toEqual({ command: exe, args: [...args] });
+      expect(launch).toMatchObject({ command: exe, args: [...args] });
     });
   },
 );
+
+const SKILLS_ENV = "OPENCODE_DISABLE_EXTERNAL_SKILLS";
+
+describe("the environment an agent's launch carries", () => {
+  const onPath = (agent: AcpAgentName) =>
+    path.join("/usr/local/bin", ACP_AGENTS[agent].command);
+
+  it.each(ACP_AGENT_NAMES)(
+    "sets the switch that stops OpenCode reading ~/.claude/skills on OpenCode's launch only, whether the agent is its CLI or the stub (fails a launch that leaves OpenCode to load the owner's local skills on its own, or one that sets the switch for Gemini or Copilot too)",
+    (agent) => {
+      const real = resolveAcpLaunch(
+        agent,
+        lookup("linux", [onPath(agent)], ["/usr/local/bin"]),
+      );
+      const stub = resolveAcpLaunch(agent, {
+        ...lookup("linux", [], []),
+        env: { MOCK_ACP: "1" },
+      });
+      const expected = agent === "opencode" ? "1" : undefined;
+      expect(real?.env?.[SKILLS_ENV]).toBe(expected);
+      expect(stub?.env?.[SKILLS_ENV]).toBe(expected);
+    },
+  );
+});

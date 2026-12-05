@@ -4,6 +4,7 @@ import {
   DMS_MCP_SERVER_KEY,
   MCP_SERVER_KEY,
 } from "../constants/mcp.js";
+import { LOAD_SKILL_TOOL_NAME } from "../constants/skills.js";
 import {
   BUILDER_BLOCK_REMOVAL_TOOL_NAMES,
   BUILDER_DESTRUCTIVE_TOOL_NAMES,
@@ -91,11 +92,15 @@ const READ_ONLY_ITEM_TYPES: readonly ToolItemType[] = [
   ...ASSISTANT_ITEM_TYPES,
 ];
 
-const isAssistantMcpItem = callsOneOf([ASK_USER_TOOL_NAME]);
+const isAssistantMcpItem = callsOneOf([
+  ASK_USER_TOOL_NAME,
+  LOAD_SKILL_TOOL_NAME,
+]);
 const isReadOnlyMcpItem = callsOneOf([
   ...BUILDER_READ_TOOL_NAMES,
   ...PROJECT_READ_TOOL_NAMES,
   ASK_USER_TOOL_NAME,
+  LOAD_SKILL_TOOL_NAME,
 ]);
 
 /** Calls that never change anything, so they never need an approval. */

@@ -20,19 +20,29 @@ function valueText(value: JsonValue, t: Translate): string {
 	return toText(value) ?? JSON.stringify(value);
 }
 
-/** The words of a card asking to confirm a dashboard action. */
+/**
+ * The words of a card asking to confirm a dashboard action: the action and
+ * its page by their labels, then the table by its title and the row count.
+ * The table's internal id never shows.
+ */
 export function actionCardText(
 	preview: ActionPreview,
 	t: Translate,
 ): PermissionCardText {
 	const { count } = preview.rows;
-	const rows = t("dms_assistant.panel.approvals.action_rows", { count }, count);
+	const table = preview.table.title;
+	const sub = [
+		table === undefined ? "" : dmsLabel(table, t),
+		count > 0
+			? t("dms_assistant.panel.approvals.action_rows", { count }, count)
+			: "",
+	].filter((part) => part !== "");
 	return {
 		title: t("dms_assistant.panel.approvals.action_title", {
 			action: dmsLabel(preview.action.label, t),
 			page: dmsLabel(preview.page.title ?? preview.page.path, t),
 		}),
-		sub: count > 0 ? `${preview.table.id} · ${rows}` : preview.table.id,
+		sub: sub.join(" · "),
 		onceLabel: t("dms_assistant.panel.approvals.once_action"),
 		allowLabel: t("dms_assistant.panel.approvals.confirm_action"),
 		why: t("dms_assistant.panel.approvals.why_action"),
@@ -58,7 +68,8 @@ function rowsLine(preview: ActionPreview, t: Translate): NamedArgument[] {
 
 /**
  * What an action card lists: its rows, three by name and a count, the
- * changes of an edit, the values of an add, and the impact lines of the
+ * changes of an edit, each value of the action's dialog by its label, the
+ * values of an add the dialog does not name, and the impact lines of the
  * action's own dialog.
  */
 export function actionPreviewRows(
@@ -71,15 +82,28 @@ export function actionPreviewRows(
 			value: `${valueText(change.before, t)} → ${valueText(change.after, t)}`,
 		})),
 	);
+	const fields = (preview.fields ?? []).map((field) => ({
+		name: dmsLabel(field.label ?? field.field, t),
+		value: valueText(field.value, t),
+	}));
+	const named = new Set((preview.fields ?? []).map((field) => field.field));
 	const values = Object.entries(preview.values ?? {}).flatMap(
 		([field, value]) =>
-			value === undefined ? [] : [{ name: field, value: valueText(value, t) }],
+			value === undefined || named.has(field)
+				? []
+				: [{ name: field, value: valueText(value, t) }],
 	);
 	const impact = (preview.dialog?.impact ?? []).map((line) => ({
 		name: dmsLabel(line.label, t),
 		value: line.count === undefined ? "" : String(line.count),
 	}));
-	return [...rowsLine(preview, t), ...changes, ...values, ...impact];
+	return [
+		...rowsLine(preview, t),
+		...changes,
+		...fields,
+		...values,
+		...impact,
+	];
 }
 
 /** Whether the card wears the danger tone: the DMS marked the action destructive or its dialog red. */

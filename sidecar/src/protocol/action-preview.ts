@@ -8,11 +8,17 @@ const ActionChangeSchema = z.object({
   after: JsonValueSchema,
 });
 
+const ActionFieldSchema = z.object({
+  field: z.string(),
+  label: z.string().optional(),
+  value: JsonValueSchema,
+});
+
 /**
  * A dashboard action the DMS asks the user to confirm before it runs it, as
  * the DMS previewed it: what it does, on which page, table and rows, the
- * changes of an edit or the values of an add, and what the action's own
- * dialog says. The user's answer goes back to the DMS, which runs it only on
+ * changes of an edit or the values of an add, each value of the action's
+ * dialog with its label, and what the action's own dialog says. The user's answer goes back to the DMS, which runs it only on
  * a confirmation.
  */
 export const ActionPreviewSchema = z.object({
@@ -26,7 +32,11 @@ export const ActionPreviewSchema = z.object({
     destructive: z.boolean(),
   }),
   page: z.object({ path: z.string(), title: z.string().optional() }),
-  table: z.object({ id: z.string(), location: z.string() }),
+  table: z.object({
+    id: z.string(),
+    location: z.string(),
+    title: z.string().optional(),
+  }),
   rows: z.object({
     count: z.number(),
     named: z.array(z.object({ id: z.string(), label: z.string() })),
@@ -41,6 +51,7 @@ export const ActionPreviewSchema = z.object({
     )
     .optional(),
   values: z.record(z.string(), JsonValueSchema).optional(),
+  fields: z.array(ActionFieldSchema).optional(),
   dialog: z
     .object({
       title: z.string().optional(),

@@ -135,6 +135,13 @@ export interface ActionChange {
 	after: JsonValue;
 }
 
+/** One value of the action's dialog the agent filled in, with the dialog's label for it. */
+export interface ActionField {
+	field: string;
+	label?: string;
+	value: JsonValue;
+}
+
 /**
  * A dashboard action the DMS asks the user to confirm before it runs it as
  * them, as the DMS previewed it.
@@ -145,10 +152,11 @@ export interface ActionPreview {
 	expiresAt: string;
 	action: { id: string; label: string; kind: string; destructive: boolean };
 	page: { path: string; title?: string };
-	table: { id: string; location: string };
+	table: { id: string; location: string; title?: string };
 	rows: { count: number; named: Array<{ id: string; label: string }> };
 	diff?: Array<{ rowId: string; label: string; changes: ActionChange[] }>;
 	values?: JsonObject;
+	fields?: ActionField[];
 	dialog?: {
 		title?: string;
 		description?: string;

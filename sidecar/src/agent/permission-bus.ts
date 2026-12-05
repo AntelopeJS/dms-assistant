@@ -292,9 +292,16 @@ function plainOr(label: string | undefined, fallback: string): string {
     : label;
 }
 
+/**
+ * The words an expired card and Ask again show: the action and its page, then
+ * its table, by labels that are no translation key. The table's internal id
+ * never shows.
+ */
 function actionSummary(action: Omit<ActionPreviewType, "type">): string {
   const what = plainOr(action.action.label, action.action.kind);
-  return `${what} on ${plainOr(action.page.title, action.page.path)}`;
+  const where = `${what} on ${plainOr(action.page.title, action.page.path)}`;
+  const table = plainOr(action.table.title, "");
+  return table === "" ? where : `${where} · ${table}`;
 }
 
 function actionExpiresAtMs(

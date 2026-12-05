@@ -66,11 +66,26 @@ function requestOf(preview: ActionPreview): PermissionRequestData {
 	};
 }
 
+const DMS_MESSAGES = {
+	page: {
+		sales: {
+			title: "Sales",
+			actions: { archive: "Archive" },
+			table: "Orders",
+			reason: "Reason",
+			notify: "Notify the customer",
+		},
+	},
+};
+
 function mountCard(preview: ActionPreview) {
+	const messages = { ...en, ...DMS_MESSAGES };
 	return mount(PermissionCard, {
 		props: { request: requestOf(preview), isFocused: true },
 		global: {
-			plugins: [(app) => app.provide(CHAT_I18N_KEY, createTestI18n(en))],
+			plugins: [
+				(app) => app.provide(CHAT_I18N_KEY, createTestI18n(messages)),
+			],
 			stubs: PANEL_STUBS,
 		},
 	});
@@ -79,6 +94,15 @@ function mountCard(preview: ActionPreview) {
 describe("the card of a dashboard action", () => {
 	it("reads the DMS's preview off the wire (fails a schema that drops the action preview, which would show no card)", () => {
 		expect(PERMISSION_PREVIEW_SCHEMA.safeParse(EDIT).success).toBe(true);
+	});
+
+	it("keeps the dialog's values and the table's title off the wire (fails a schema that strips them, so the card could not show them)", () => {
+		const preview: ActionPreview = {
+			...EDIT,
+			table: { ...EDIT.table, title: "Orders" },
+			fields: [{ field: "reason", label: "Reason", value: "Duplicate" }],
+		};
+		expect(PERMISSION_PREVIEW_SCHEMA.parse(preview)).toEqual(preview);
 	});
 
 	it("names the action, its page, three rows and a count, and each change of an edit (fails a card that shows the call's arguments instead)", () => {
@@ -92,6 +116,51 @@ describe("the card of a dashboard action", () => {
 		expect(rows.findAll("dd").map((cell) => cell.text())).toEqual([
 			"Order 1, Order 2, Order 3 and 2 more",
 			"open → (empty)",
+		]);
+	});
+
+	it("titles the card from the translated labels and names the table by its title, never its internal id (fails a card that shows `$` keys or `content`)", () => {
+		const card = mountCard({
+			...EDIT,
+			action: { ...EDIT.action, label: "$page.sales.actions.archive" },
+			page: { path: "/sales", title: "$page.sales.title" },
+			table: { ...EDIT.table, title: "$page.sales.table" },
+		});
+		expect(card.find(".perm__title").text()).toBe("Archive on Sales");
+		expect(card.find(".perm__sub").text()).toBe("Orders · 5 rows");
+		const plain = mountCard({
+			...EDIT,
+			table: { ...EDIT.table, title: "Open orders" },
+		});
+		expect(plain.find(".perm__sub").text()).toBe("Open orders · 5 rows");
+		expect(mountCard(EDIT).find(".perm__sub").text()).toBe("5 rows");
+	});
+
+	it("lists every value of the action's dialog under its label, so the member sees each value they confirm (fails a card that drops the agent's dialog values)", () => {
+		const card = mountCard({
+			...EDIT,
+			diff: undefined,
+			fields: [
+				{ field: "reason", label: "$page.sales.reason", value: "Duplicate" },
+				{ field: "notify", label: "$page.sales.notify", value: true },
+				{ field: "note", value: null },
+			],
+			values: { reason: "Duplicate", priority: 2 },
+		});
+		const rows = card.find(".perm__kv");
+		expect(rows.findAll("dt").map((cell) => cell.text())).toEqual([
+			"5 rows",
+			"Reason",
+			"Notify the customer",
+			"note",
+			"priority",
+		]);
+		expect(rows.findAll("dd").map((cell) => cell.text())).toEqual([
+			"Order 1, Order 2, Order 3 and 2 more",
+			"Duplicate",
+			"true",
+			"(empty)",
+			"2",
 		]);
 	});
 

@@ -3,6 +3,7 @@ import type { McpToolItem } from "../../src/agent/tool-items.js";
 import { createActionConfirmation } from "../../src/agent/action-confirmation.js";
 import { DMS_ACTION_PREVIEW_META_KEY } from "../../src/constants/analyst.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
+import type { ActionPreviewType } from "../../src/protocol/action-preview.js";
 import { createTestBus } from "../helpers/permission-bus.js";
 
 const ACTION = {
@@ -26,7 +27,7 @@ const EXECUTE_ITEM: McpToolItem = {
   args: { proposalId: "p-1" },
 };
 
-function actionRequest(action: typeof ACTION = ACTION) {
+function actionRequest(action: Omit<ActionPreviewType, "type"> = ACTION) {
   return {
     conversationId: "conv-1",
     toolName: "mcp__dms-assistant__execute_action",
@@ -131,6 +132,51 @@ describe("a dashboard action's approval request", () => {
     );
     const [prompt] = await t.waitForPrompts(1);
     expect(prompt?.summary).toBe("edit on /sales");
+    t.bus.cancelConversation("conv-1");
+  });
+});
+
+describe("a dashboard action's card and answer", () => {
+  it("names the table by its title in the summary, never by its internal id: a bus that used the id would show `content`", async () => {
+    const t = createTestBus({ timeoutMs: 5_000 });
+    void t.bus.requestPermission(
+      actionRequest({
+        ...ACTION,
+        table: { ...ACTION.table, title: "Orders" },
+      }),
+    );
+    void t.bus.requestPermission(
+      actionRequest({
+        ...ACTION,
+        table: { ...ACTION.table, title: "$page.sales.table" },
+      }),
+    );
+    const prompts = await t.waitForPrompts(2);
+    expect(prompts.map((prompt) => prompt.summary)).toEqual([
+      "Edit on Sales · Orders",
+      "Edit on Sales",
+    ]);
+    t.bus.cancelConversation("conv-1");
+  });
+
+  it("carries the dialog's values and the table's title to the card: a schema that stripped them would show the member less than they confirm", async () => {
+    const t = createTestBus({ timeoutMs: 5_000 });
+    const action = {
+      ...ACTION,
+      table: { ...ACTION.table, title: "Orders" },
+      fields: [{ field: "reason", label: "Reason", value: "Duplicate" }],
+    };
+    const confirm = createActionConfirmation(t.bus, "conv-1");
+    void confirm(
+      {
+        message: "Archive?",
+        requestedSchema: { type: "object", properties: {} },
+        meta: { [DMS_ACTION_PREVIEW_META_KEY]: action },
+      },
+      { userId: "ada", tenantId: "t1", memberToken: "dmsm_ada" },
+    );
+    const [prompt] = await t.waitForPrompts(1);
+    expect(prompt?.preview).toEqual({ type: "action", ...action });
     t.bus.cancelConversation("conv-1");
   });
 

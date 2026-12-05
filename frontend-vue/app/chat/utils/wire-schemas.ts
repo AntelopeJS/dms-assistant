@@ -165,7 +165,11 @@ const ACTION_PREVIEW_SCHEMA = z.object({
 		destructive: z.boolean(),
 	}),
 	page: z.object({ path: z.string(), title: z.string().optional() }),
-	table: z.object({ id: z.string(), location: z.string() }),
+	table: z.object({
+		id: z.string(),
+		location: z.string(),
+		title: z.string().optional(),
+	}),
 	rows: z.object({
 		count: z.number(),
 		named: z.array(z.object({ id: z.string(), label: z.string() })),
@@ -180,6 +184,15 @@ const ACTION_PREVIEW_SCHEMA = z.object({
 		)
 		.optional(),
 	values: z.record(z.string(), JSON_VALUE_SCHEMA).optional(),
+	fields: z
+		.array(
+			z.object({
+				field: z.string(),
+				label: z.string().optional(),
+				value: JSON_VALUE_SCHEMA,
+			}),
+		)
+		.optional(),
 	dialog: z
 		.object({
 			title: z.string().optional(),

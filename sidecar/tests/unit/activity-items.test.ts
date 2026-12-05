@@ -74,7 +74,7 @@ function only(records: ActivityRecord[]): ActivityRecord {
 }
 
 describe("the item of an activity row", () => {
-  it("is what a stored call does, beside the bare name the provider gave it (fails a row that keeps only one of them)", () => {
+  it("is what a stored call does, and the row names the action (fails a row that keeps no item)", () => {
     const row = toActivityRow(
       only(
         recordsOf(
@@ -86,7 +86,7 @@ describe("the item of an activity row", () => {
         ),
       ),
     );
-    expect(row.tool).toBe("Edit");
+    expect(row.tool).toBe("edit_file");
     expect(row.item).toEqual({
       type: "file_change",
       changes: [
@@ -102,11 +102,11 @@ describe("the item of an activity row", () => {
     expect(row).not.toHaveProperty("args");
   });
 
-  it("reads a Codex call by Codex's own name, which the row shows as it is (fails a row that renames a Codex call to a Claude one)", () => {
+  it("reads a Codex call by Codex's own name (fails a Codex call read as an unknown tool)", () => {
     const row = only(
       recordsOf(call("c1", "commandExecution", { command: "pnpm build" })),
     );
-    expect(row.tool).toBe("commandExecution");
+    expect(row.tool).toBe("run_command");
     expect(row.item).toEqual({ type: "command", command: "pnpm build" });
     expect(row.target).toBe("pnpm build");
     expect(row.kind).toBe("command");
@@ -119,7 +119,7 @@ describe("the item of an activity row", () => {
       ),
     );
     expect([row.tool, row.target, row.kind]).toEqual([
-      "fileChange",
+      "edit_file",
       "src/a.ts",
       "edit",
     ]);

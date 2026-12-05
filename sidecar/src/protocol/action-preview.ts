@@ -9,7 +9,7 @@ const ActionChangeSchema = z.object({
 });
 
 const ActionFieldSchema = z.object({
-  field: z.string(),
+  id: z.string(),
   label: z.string().optional(),
   value: JsonValueSchema,
 });

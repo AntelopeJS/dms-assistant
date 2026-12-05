@@ -164,7 +164,7 @@ describe("a dashboard action's card and answer", () => {
     const action = {
       ...ACTION,
       table: { ...ACTION.table, title: "Orders" },
-      fields: [{ field: "reason", label: "Reason", value: "Duplicate" }],
+      fields: [{ id: "reason", label: "Reason", value: "Duplicate" }],
     };
     const confirm = createActionConfirmation(t.bus, "conv-1");
     void confirm(

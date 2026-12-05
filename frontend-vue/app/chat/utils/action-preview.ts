@@ -83,10 +83,10 @@ export function actionPreviewRows(
 		})),
 	);
 	const fields = (preview.fields ?? []).map((field) => ({
-		name: dmsLabel(field.label ?? field.field, t),
+		name: dmsLabel(field.label ?? field.id, t),
 		value: valueText(field.value, t),
 	}));
-	const named = new Set((preview.fields ?? []).map((field) => field.field));
+	const named = new Set((preview.fields ?? []).map((field) => field.id));
 	const values = Object.entries(preview.values ?? {}).flatMap(
 		([field, value]) =>
 			value === undefined || named.has(field)

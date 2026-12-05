@@ -187,7 +187,7 @@ const ACTION_PREVIEW_SCHEMA = z.object({
 	fields: z
 		.array(
 			z.object({
-				field: z.string(),
+				id: z.string(),
 				label: z.string().optional(),
 				value: JSON_VALUE_SCHEMA,
 			}),

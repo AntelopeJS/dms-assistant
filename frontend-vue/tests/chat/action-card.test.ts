@@ -98,7 +98,7 @@ describe("the card of a dashboard action", () => {
 		const preview: ActionPreview = {
 			...EDIT,
 			table: { ...EDIT.table, title: "Orders" },
-			fields: [{ field: "reason", label: "Reason", value: "Duplicate" }],
+			fields: [{ id: "reason", label: "Reason", value: "Duplicate" }],
 		};
 		expect(PERMISSION_PREVIEW_SCHEMA.parse(preview)).toEqual(preview);
 	});
@@ -139,9 +139,9 @@ describe("the card of a dashboard action", () => {
 			...EDIT,
 			diff: undefined,
 			fields: [
-				{ field: "reason", label: "$page.sales.reason", value: "Duplicate" },
-				{ field: "notify", label: "$page.sales.notify", value: true },
-				{ field: "note", value: null },
+				{ id: "reason", label: "$page.sales.reason", value: "Duplicate" },
+				{ id: "notify", label: "$page.sales.notify", value: true },
+				{ id: "note", value: null },
 			],
 			values: { reason: "Duplicate", priority: 2 },
 		});

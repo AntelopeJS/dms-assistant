@@ -5,7 +5,6 @@ import {
   MCP_CLIENT_VERSION,
 } from "./constants.mjs";
 
-/** An MCP server as `session/new` hands it to the agent; only the HTTP ones are called. */
 export const McpServerSchema = z.looseObject({
   name: z.string(),
   type: z.string().optional(),
@@ -26,16 +25,11 @@ const ToolResultSchema = z.looseObject({
 
 /**
  * @typedef {object} McpOutcome
- * @property {string} text What the tool answered, or why the call failed.
+ * @property {string} text
  * @property {boolean} isError
  */
 
 /**
- * Really calls a tool of an HTTP MCP server of the session, with the url and
- * headers `session/new` gave, as the agent's own MCP client would: so a
- * replayed call exercises the sidecar's endpoint and its per-conversation
- * bearer.
- *
  * @param {readonly McpServer[]} servers
  * @param {string} serverName
  * @param {string} tool

@@ -119,11 +119,7 @@ export async function buildSkillCatalog(
   return { items, duplicateNames: findDuplicateSkillNames(items) };
 }
 
-/**
- * The skills a session loads, in source order: the first copy of each name.
- * Claude's allowlist and the ACP agents' index and `load_skill` tool both come
- * from this list, so the three agree on which copy a name means.
- */
+/** The skills a session loads, in source order: the first copy of each name. */
 export async function loadedSkills(
   sources: readonly SkillSource[],
 ): Promise<SkillCatalogItem[]> {

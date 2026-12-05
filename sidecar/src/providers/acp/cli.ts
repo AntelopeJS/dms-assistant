@@ -126,7 +126,6 @@ function launchOf(
   return { command: file, args: [...args] };
 }
 
-/** The launch with the environment the agent's table entry sets, when it sets one. */
 function withAgentEnv(agent: AcpAgentName, launch: AcpLaunch): AcpLaunch {
   const { env } = ACP_AGENTS[agent];
   return env === undefined ? launch : { ...launch, env };

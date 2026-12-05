@@ -70,7 +70,6 @@ interface AcpBackend {
   capabilities: AgentCapabilities;
   adapter: AcpAdapter;
   live: { settings: TurnSettings };
-  /** What the agent is told of the skills the chat's tools serve it, empty when they serve none. */
   skillIndex: string;
   /** The project prompt as the agent was last given it, absent until the first prompt. */
   sentSystemPrompt: string | null;

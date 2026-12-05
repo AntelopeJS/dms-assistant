@@ -50,7 +50,6 @@ const BODY_B = "The older module copy of the pages skill.";
 const BODY_ONLY = "A skill only the dms module ships.";
 const SERVED_BODY_A = `Build pages in code. First run ${SHELL_PLACEHOLDER} to see the setup.`;
 
-/** The skills of each module, by the id a Claude session allows. */
 const SKILLS = [
   { module: "antelopejs", name: "dms-pages", body: BODY_A },
   { module: "dms", name: "dms-pages", body: BODY_B },
@@ -134,7 +133,6 @@ function isTerminal(msg: { type: string }): boolean {
   return msg.type === "run_done" || msg.type === "run_error";
 }
 
-/** The ids a Claude session for these skill sources is allowed to load. */
 async function claudeSkillIds(): Promise<string[]> {
   const trace = join(dir, "claude-trace.jsonl");
   CLAUDE_FIXTURE.use("simple");
@@ -194,7 +192,6 @@ async function runTurn(
   await chat.collector.next((e) => e.type === "usage" && !seen.has(e));
 }
 
-/** The names the first prompt's skill index lists, in order. */
 function indexedNames(trace: string): string[] {
   const first = sentTo(readAcpTrace(trace), "session/prompt")[0];
   const text = PromptParams.parse(first?.frame.params)
@@ -205,11 +202,6 @@ function indexedNames(trace: string): string[] {
   );
 }
 
-/**
- * What `load_skill` answers for each name, called as the agent would on the
- * `dms-assistant` server `session/new` named, through one connection: the
- * endpoint serves one initialization per conversation.
- */
 async function loadSkills(
   trace: string,
   names: readonly string[],

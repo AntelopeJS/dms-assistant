@@ -31,7 +31,7 @@ import { turnFor, withCwd } from "./transcript.mjs";
  * @typedef {object} Session
  * @property {string} cwd
  * @property {boolean} isCancelled
- * @property {readonly McpServer[]} mcpServers What `session/new` asked the agent to start.
+ * @property {readonly McpServer[]} mcpServers
  *
  * @typedef {object} State
  * @property {Transcript} transcript
@@ -143,9 +143,6 @@ async function playPermission(state, sessionId, permission) {
 }
 
 /**
- * Plays an MCP call step: the tool is really called, and the tool call ends
- * with what it returned, completed, or failed with the reason.
- *
  * @param {State} state
  * @param {string} sessionId
  * @param {Session} session

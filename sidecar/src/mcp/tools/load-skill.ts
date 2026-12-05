@@ -38,11 +38,6 @@ function refusal(text: string): McpToolResult {
   return { content: [{ type: "text", text }], isError: true };
 }
 
-/**
- * The file of a skill's folder the agent may read: inside the folder both as
- * written and once every link is followed, and no secret file, whatever link
- * leads to it.
- */
 async function readableFile(
   skill: SkillCatalogItem,
   file: string,
@@ -76,7 +71,6 @@ function withoutShellLines(text: string): string {
   return text.replace(INLINE_SHELL_LINE, SHELL_LINE_PLACEHOLDER);
 }
 
-/** The files `file` may name, relative to the skill's folder, sorted; SKILL.md is the body, not a file. */
 async function listedFiles(skill: SkillCatalogItem): Promise<string[]> {
   const entries = await readdir(skill.dir, {
     recursive: true,

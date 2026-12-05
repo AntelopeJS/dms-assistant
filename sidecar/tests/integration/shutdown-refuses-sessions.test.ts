@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import { RUNNER_CLOSED_MESSAGE } from "../../src/constants/agent.js";
-import { codexHomeFor } from "../../src/providers/codex/process.js";
+import { codexHomeFor } from "../../src/providers/codex/home.js";
 import { readRecordedPids } from "../helpers/codex-pids.js";
 import { CODEX_FIXTURE, codexOnSigterm } from "../helpers/provider-fixtures.js";
 import {

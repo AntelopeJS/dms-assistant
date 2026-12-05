@@ -165,6 +165,9 @@ const TRACED_REQUEST = z.object({
       model: z.string().optional().catch(undefined),
       effort: z.string().optional().catch(undefined),
       cursor: z.string().nullable().optional().catch(undefined),
+      threadId: z.string().optional().catch(undefined),
+      ephemeral: z.boolean().optional().catch(undefined),
+      excludeTurns: z.boolean().optional().catch(undefined),
     })
     .optional(),
   decision: z.unknown().optional(),
@@ -260,6 +263,7 @@ const TRACED_CLAUDE_ENTRY = z.object({
     .optional(),
   disallowedTools: z.array(z.string()).optional(),
   resume: z.string().optional(),
+  sessionId: z.string().optional(),
   allowedTools: z.array(z.string()).optional(),
   settingSources: z.array(z.string()).optional(),
   strictMcpConfig: z.boolean().optional(),

@@ -23,8 +23,9 @@ import {
 import { buildInertMcpDeps } from "../helpers/provider-runner.js";
 import {
   codexHomeFor,
-  reapOrphanCodexProcesses,
-} from "../../src/providers/codex/process.js";
+  removeCodexHome,
+} from "../../src/providers/codex/home.js";
+import { reapOrphanCodexProcesses } from "../../src/providers/codex/process.js";
 import {
   type CodexProviderOptions,
   createCodexProvider,
@@ -143,16 +144,20 @@ async function leaveOrphan(conversationId: string): Promise<number> {
   return pid;
 }
 
-async function leaveStrayHome(): Promise<string> {
-  const home = codexHomeFor(stateDir, STRAY_HOME);
+async function leaveHome(conversationId: string): Promise<string> {
+  const home = codexHomeFor(stateDir, conversationId);
   await mkdir(home, { recursive: true });
   await writeFile(join(home, "auth.json"), "{}");
   return home;
 }
 
+function leaveStrayHome(): Promise<string> {
+  return leaveHome(STRAY_HOME);
+}
+
 function registerDisposalCases(): void {
   it(
-    "kills the app-server and drops its home when a conversation is disposed",
+    "kills the app-server but keeps its home when a conversation is disposed, and removeCodexHome drops it (fails a dispose that removes the home a saved thread lives in)",
     async () => {
       const session = await open(buildProvider(), "conv-life-1");
       const pid = await readFirstPid(stateDir);
@@ -161,9 +166,11 @@ function registerDisposalCases(): void {
       await session.dispose();
       expect(await readPids()).toEqual([]);
       expect(isRunning(pid)).toBe(false);
-      expect(existsSync(join(stateDir, "codex-home", "conv-life-1"))).toBe(
-        false,
-      );
+      const home = codexHomeFor(stateDir, "conv-life-1");
+      expect(existsSync(home)).toBe(true);
+
+      await removeCodexHome(stateDir, "conv-life-1");
+      expect(existsSync(home)).toBe(false);
     },
     TEST_TIMEOUT_MS,
   );
@@ -185,21 +192,27 @@ function registerDisposalCases(): void {
   );
 
   it(
-    "reaps a process a previous sidecar left behind, and every home left on disk",
+    "reaps a process a previous sidecar left behind and every home left on disk but a kept conversation's (fails a reap that removes the home of a saved thread, or keeps an unsaved one)",
     async () => {
       const pid = await leaveOrphan("conv-life-orphan");
       const home = codexHomeFor(stateDir, "conv-life-orphan");
       const stray = await leaveStrayHome();
+      const kept = await leaveHome("conv-life-kept");
       expect(isRunning(pid)).toBe(true);
       expect(existsSync(home)).toBe(true);
 
-      const reaped = await reapOrphanCodexProcesses(stateDir, TEST_STOP_GRACES);
+      const reaped = await reapOrphanCodexProcesses(
+        stateDir,
+        ["conv-life-kept"],
+        TEST_STOP_GRACES,
+      );
       await settle();
       expect(reaped).toContain(pid);
       expect(isRunning(pid)).toBe(false);
       expect(await readPids()).toEqual([]);
       expect(existsSync(home)).toBe(false);
       expect(existsSync(stray)).toBe(false);
+      expect(existsSync(kept)).toBe(true);
     },
     TEST_TIMEOUT_MS,
   );
@@ -212,7 +225,7 @@ function registerDisposalCases(): void {
       const stray = await leaveStrayHome();
       vi.spyOn(process, "kill").mockImplementation(() => true);
       try {
-        await reapOrphanCodexProcesses(stateDir, TEST_STOP_GRACES);
+        await reapOrphanCodexProcesses(stateDir, [], TEST_STOP_GRACES);
         expect(isRunning(pid)).toBe(true);
         expect(existsSync(home)).toBe(true);
         expect(existsSync(stray)).toBe(false);
@@ -228,7 +241,7 @@ function registerDisposalCases(): void {
 
 function registerFailureAndCapCases(): void {
   it(
-    "releases the app-server, its home and its MCP binding when the session fails to start",
+    "releases the app-server and its MCP binding when the session fails to start",
     async () => {
       codexFailOn("thread/start");
       const provider = buildProvider();
@@ -237,9 +250,6 @@ function registerFailureAndCapCases(): void {
       const pid = refusedPid(failure);
 
       expect(isRunning(pid)).toBe(false);
-      expect(existsSync(codexHomeFor(stateDir, "conv-life-failed"))).toBe(
-        false,
-      );
       expect(await readPids()).toEqual([]);
       expect(release).toHaveBeenLastCalledWith("conv-life-failed");
       expect(release).toHaveBeenCalledTimes(2);

@@ -204,6 +204,8 @@ function buildRunnerContext(
   request: TurnRequest,
 ): RunnerContext {
   const { conversationId } = request;
+  const { provider } = services.settingsStore.get();
+  const saved = services.conversationStore.get(conversationId)?.savedSession;
   return {
     conversationId,
     hostProjectRoot: services.hostProjectRoot,
@@ -242,6 +244,9 @@ function buildRunnerContext(
       }),
     onAutoRefused: (model) =>
       fallBackToAskFirst(services, conversationId, model),
+    savedSessionId: saved?.provider === provider ? saved.id : undefined,
+    onSessionSaved: (id) =>
+      services.conversationStore.saveSession(conversationId, { provider, id }),
   };
 }
 

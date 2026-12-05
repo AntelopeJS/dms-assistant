@@ -60,6 +60,10 @@ export interface RunnerContext extends ToolCallHooks {
   onModelUsed?: (model: string) => void;
   onModelFallback?: (fallback: { requested: string; used: string }) => void;
   onAutoRefused?: (model: string) => void;
+  /** See `ProviderSessionContext.savedSessionId`. */
+  savedSessionId?: string;
+  /** See `ProviderSessionContext.onSessionSaved`. */
+  onSessionSaved?: (id: string) => void;
 }
 
 export interface AgentRunner {
@@ -137,6 +141,8 @@ function createSession(
     onModelUsed: ctx.onModelUsed,
     onModelFallback: ctx.onModelFallback,
     onAutoRefused: ctx.onAutoRefused,
+    savedSessionId: ctx.savedSessionId,
+    onSessionSaved: ctx.onSessionSaved,
     onDisposed: (disposal) => {
       manager.sessions.delete(ctx.conversationId);
       manager.disposals.track(disposal);

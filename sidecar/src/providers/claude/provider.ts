@@ -96,6 +96,7 @@ import {
 } from "./session-settings.js";
 import { type LiveSettings, toRunnerEvents } from "./session-stream.js";
 import { type LoadedSdk, loadSdk } from "./sdk-loader.js";
+import { resolveResumableSession } from "./saved-session.js";
 
 interface PromptOptions {
   systemPrompt: {
@@ -489,13 +490,15 @@ async function createProviderSession(
   const abortController = new AbortController();
   const live: LiveSettings = { settings: ctx.settings };
   const writeGroups = createWriteGroups();
-  const options = await buildSessionOptions(
+  const built = await buildSessionOptions(
     config,
     ctx,
     live,
     writeGroups,
     abortController,
   );
+  const resumed = await resolveResumableSession(sdk, ctx.savedSessionId);
+  const options = resumed === null ? built : { ...built, resume: resumed };
   const backend: ClaudeBackend = {
     output: sdk.query({ prompt: queue.stream, options }),
     queue,
@@ -504,7 +507,7 @@ async function createProviderSession(
     hostProjectRoot: ctx.hostProjectRoot,
     conversationId: ctx.conversationId,
     lastTurn: null,
-    sessionId: null,
+    sessionId: resumed,
     model: createModelTrack(),
     sdk,
     options,

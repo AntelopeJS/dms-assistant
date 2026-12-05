@@ -49,8 +49,23 @@ export function writes(
 /** A fake model that writes the project's file on its first call and reports it done on its next. */
 export const writesTheFile = writes(WRITTEN_FILE);
 
+/** What a run starts from, when it is not a fresh project. */
+export interface RealCodexRunOptions {
+  /**
+   * The project directory of an earlier run, left by its `close()`: this run
+   * opens over it, the way a restarted sidecar does. Its `close()` leaves it too.
+   */
+  directory?: string;
+  /** The session id the earlier run reported: the session opens on that thread. */
+  savedSessionId?: string;
+}
+
 /** What a turn of the real app-server did, as the person and the project saw it. */
 export interface RealCodexRun {
+  /** The project directory the run works in, with the state directory under it. */
+  directory: string;
+  /** The thread id the provider last reported as the session to save. */
+  savedSessionId: () => string | undefined;
   /** Permission prompts the person was asked. */
   prompts: () => number;
   /** Whether the file existed each time the turn's checkpoint was taken. */
@@ -60,7 +75,7 @@ export interface RealCodexRun {
   /** Every model call the real app-server made, in order. */
   modelRequests: () => CapturedModelRequest[];
   /** Runs one turn in the chat mode, on the chosen model and effort. */
-  runTurn: (mode: ChatMode) => Promise<void>;
+  runTurn: (mode: ChatMode, text?: string) => Promise<void>;
   close: () => Promise<void>;
 }
 
@@ -70,8 +85,12 @@ export interface RealCodexRun {
  */
 export async function openRealCodexRun(
   script: (request: CapturedModelRequest) => FakeModelTurn,
+  options: RealCodexRunOptions = {},
 ): Promise<RealCodexRun> {
-  const directory = await mkdtemp(join(tmpdir(), "dms-assistant-real-codex-"));
+  const directory =
+    options.directory ??
+    (await mkdtemp(join(tmpdir(), "dms-assistant-real-codex-")));
+  let savedSessionId: string | undefined;
   const written = join(directory, WRITTEN_FILE);
   const fake: FakeResponses = await startFakeResponses(script);
   const checkpoints: boolean[] = [];
@@ -96,6 +115,10 @@ export async function openRealCodexRun(
     getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
     settings: TURN_SETTINGS,
     permissionBus: bus,
+    savedSessionId: options.savedSessionId,
+    onSessionSaved: (id) => {
+      savedSessionId = id;
+    },
     beforeMutation: () => {
       checkpoints.push(existsSync(written));
       return Promise.resolve();
@@ -103,12 +126,14 @@ export async function openRealCodexRun(
     onDisposed: () => {},
   });
   return {
+    directory,
+    savedSessionId: () => savedSessionId,
     prompts: () => prompts,
     fileAtCheckpoint: () => checkpoints,
     writtenText: () =>
       existsSync(written) ? readFileSync(written, "utf8") : undefined,
     modelRequests: () => fake.requests,
-    runTurn: async (mode) => {
+    runTurn: async (mode, text = "write the file") => {
       const settings: TurnSettings = {
         ...TURN_SETTINGS,
         generationMode: "vibe",
@@ -117,7 +142,7 @@ export async function openRealCodexRun(
         codexEffort: CHOSEN_EFFORT,
       };
       for await (const _event of session.runTurn(
-        { text: "write the file", attachments: [] },
+        { text, attachments: [] },
         settings,
       )) {
       }
@@ -126,7 +151,9 @@ export async function openRealCodexRun(
       await session.dispose();
       await registry.dispose();
       await fake.close();
-      await rm(directory, { recursive: true, force: true });
+      if (options.directory === undefined) {
+        await rm(directory, { recursive: true, force: true });
+      }
     },
   };
 }

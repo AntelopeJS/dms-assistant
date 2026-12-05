@@ -21,7 +21,6 @@ import {
   CODEX_SKILLS_CONFIG_WRITE_METHOD,
   CODEX_SKILLS_EXTRA_ROOTS_METHOD,
   CODEX_SKILLS_LIST_METHOD,
-  CODEX_THREAD_START_METHOD,
   CODEX_TOKEN_USAGE_NOTIFICATION,
   CODEX_TURN_ABORTED_MESSAGE,
   CODEX_TURN_INTERRUPT_METHOD,
@@ -46,11 +45,9 @@ import { buildCodexTurnInput } from "./attachments.js";
 import type { CodexClientHandlers, CodexNotification } from "./client.js";
 import {
   buildDenialReminder,
-  buildDeveloperInstructions,
   buildDmsAccessEdit,
   buildSystemPromptContext,
   buildTurnOverrides,
-  CODEX_THREAD_POLICY,
   type CodexModels,
   type LoopbackModelProviderBaseUrl,
   isSafeMode,
@@ -74,8 +71,8 @@ import {
   type SkillNeutralizationInput,
   selectSkillsToDisable,
   skillsListResponseSchema,
-  threadStartResponseSchema,
 } from "./skills.js";
+import { openThread } from "./threads.js";
 
 /** What the module hands down from the neutral ProviderRuntime. */
 interface CodexRuntimeDeps {
@@ -185,28 +182,6 @@ async function configureSkills(
   const isIndexed = isSafeModeSkillIndexed(listed.data);
   warnIfSafeModeSkillMissing(isIndexed);
   return isIndexed;
-}
-
-/**
- * Starts the conversation's thread. It is ephemeral: nothing of this
- * conversation is meant to outlive it on disk.
- */
-async function startThread(
-  process: CodexProcess,
-  ctx: ProviderSessionContext,
-): Promise<{ threadId: string; startingModel: string }> {
-  const started = await process.client.requestDecoded(
-    threadStartResponseSchema,
-    CODEX_THREAD_START_METHOD,
-    {
-      cwd: ctx.hostProjectRoot,
-      ...CODEX_THREAD_POLICY,
-      developerInstructions: buildDeveloperInstructions(ctx.settings),
-      ephemeral: true,
-    } satisfies v2.ThreadStartParams,
-    HANDSHAKE,
-  );
-  return { threadId: started.thread.id, startingModel: started.model };
 }
 
 /**
@@ -399,7 +374,7 @@ async function handshake(
     ctx.settings,
   );
   const catalog = await readModelCatalog(codexProcess);
-  const { threadId, startingModel } = await startThread(codexProcess, ctx);
+  const { threadId, startingModel } = await openThread(codexProcess, ctx);
   return {
     threadId,
     isSafeModeSkillIndexed,

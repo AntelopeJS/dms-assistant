@@ -47,7 +47,7 @@ import type {
   AiMcpServerDeps,
   AiMcpServerStaticDeps,
 } from "../mcp/types.js";
-import { providerModule } from "../providers/registry.js";
+import { discardSavedSessions, providerModule } from "../providers/registry.js";
 import type {
   ProviderHostRuntime,
   ProviderRuntime,
@@ -431,6 +431,12 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     heldCalls: createHeldCalls(),
     reloadHold: createReloadHold(),
     turns: createTurnRegistry(),
+    discardSessions: (conversationId, saved) =>
+      discardSavedSessions(
+        options.providerRuntime.stateDir,
+        conversationId,
+        saved,
+      ),
     askers: new Map(),
     viewers,
   };

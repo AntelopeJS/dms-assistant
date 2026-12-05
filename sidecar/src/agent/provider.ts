@@ -79,6 +79,17 @@ export interface ProviderSessionContext extends ToolCallHooks {
    */
   onAutoRefused?: (model: string) => void;
   /**
+   * The id this provider saved for the conversation's agent session: the
+   * session opens on it, so the agent keeps its memory of earlier turns. A
+   * provider that cannot find it opens a fresh session instead.
+   */
+  savedSessionId?: string;
+  /**
+   * The provider's id of the session once it is known, and again whenever it
+   * changes: what a later sidecar passes back as `savedSessionId`.
+   */
+  onSessionSaved?: (id: string) => void;
+  /**
    * Called when the session tears itself down, so the runner can drop it, with
    * the teardown so the runner can still wait for it.
    */

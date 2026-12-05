@@ -25,6 +25,7 @@ import {
 import { readAccountStatus } from "./chatgpt/credentials.js";
 import { initializeCodexClient } from "./handshake.js";
 import { type CodexModelOption, listCodexModels } from "./model-catalog.js";
+import { removeCodexHome } from "./home.js";
 import { reapOrphanCodexProcesses, spawnCodexProcess } from "./process.js";
 import { createCodexProvider } from "./provider.js";
 import {
@@ -199,10 +200,18 @@ export const codexModule: ProviderModule = {
   checkAvailability,
   /**
    * Each orphan is a Rust process still holding a model connection and writing
-   * to disk, so they are not harmless.
+   * to disk, so they are not harmless. The homes of the conversations that
+   * saved a Codex thread stay: they hold the thread.
    */
-  reapOrphans: async (stateDir) => {
+  reapOrphans: async (stateDir, resumable) => {
     warnIfApiKeySet();
-    await reapOrphanCodexProcesses(stateDir);
+    await reapOrphanCodexProcesses(stateDir, resumable);
+  },
+  /**
+   * The home is keyed by the conversation, so it goes whatever the saved
+   * session is: a conversation that moved to Claude may still have one left.
+   */
+  discardSession: async (stateDir, conversationId) => {
+    await removeCodexHome(stateDir, conversationId);
   },
 };

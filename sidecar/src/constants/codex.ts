@@ -218,6 +218,7 @@ export const PDF_RASTER_PREFIX = "page";
 export const CODEX_INITIALIZE_METHOD = "initialize";
 export const CODEX_INITIALIZED_METHOD = "initialized";
 export const CODEX_THREAD_START_METHOD = "thread/start";
+export const CODEX_THREAD_RESUME_METHOD = "thread/resume";
 export const CODEX_TURN_START_METHOD = "turn/start";
 export const CODEX_TURN_INTERRUPT_METHOD = "turn/interrupt";
 export const CODEX_TURN_STARTED_NOTIFICATION = "turn/started";

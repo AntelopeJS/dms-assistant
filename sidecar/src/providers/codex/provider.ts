@@ -53,12 +53,12 @@ import {
   type LoopbackModelProviderBaseUrl,
 } from "./config.js";
 import { HANDSHAKE, initializeCodexClient } from "./handshake.js";
-import { createRunnerEventStream } from "./event-stream.js";
+import { createRunnerEventStream } from "../event-stream.js";
 import { type CodexModelOption, listCodexModels } from "./model-catalog.js";
 import { createCodexPermissionHandler } from "./permissions.js";
 import { type CodexProcess, spawnCodexProcess } from "./process.js";
 import type { v2 } from "./protocol/index.js";
-import type { StopGraces } from "./stop.js";
+import type { StopGraces } from "../stop.js";
 import {
   describeVersionMismatch,
   isCodexInstallationUsable,

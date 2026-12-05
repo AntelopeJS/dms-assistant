@@ -1,4 +1,8 @@
 import type { ActivityKind } from "../agent/runner-events.js";
+import {
+  CHILD_EXITED_MESSAGE,
+  CHILD_SPAWN_FAILED_MESSAGE,
+} from "./child-process.js";
 import { MCP_SERVER_KEY } from "./mcp.js";
 
 /**
@@ -91,12 +95,10 @@ export const CODEX_APP_SERVER_COMMAND = "app-server";
 
 export const CODEX_LOG_PREFIX = "[dms-assistant codex]";
 
-/**
- * The app-server is out of process, so its death has to become an error rather
- * than a silence: nothing else would ever settle an in-flight request.
- */
-export const CODEX_SPAWN_FAILED_MESSAGE = "codex app-server failed to spawn";
-export const CODEX_EXITED_MESSAGE = "codex app-server exited";
+/** What a failure of the app-server's process calls it. */
+export const CODEX_APP_SERVER_LABEL = "codex app-server";
+export const CODEX_SPAWN_FAILED_MESSAGE = `${CODEX_APP_SERVER_LABEL} ${CHILD_SPAWN_FAILED_MESSAGE}`;
+export const CODEX_EXITED_MESSAGE = `${CODEX_APP_SERVER_LABEL} ${CHILD_EXITED_MESSAGE}`;
 export const CODEX_TRANSPORT_CLOSED_MESSAGE =
   "codex app-server closed its output stream";
 export const CODEX_CLIENT_ABORTED_MESSAGE = "codex app-server is gone";
@@ -116,12 +118,6 @@ export const CODEX_JSON_RPC_MESSAGES = {
   transportClosed: CODEX_TRANSPORT_CLOSED_MESSAGE,
   requestTimeout: CODEX_REQUEST_TIMEOUT_MESSAGE,
 };
-
-/**
- * Kept from the child's stderr and printed when it dies unexpectedly. The stream
- * is drained whatever happens: left unread, a full pipe blocks the child itself.
- */
-export const CODEX_STDERR_TAIL_BYTES = 2000;
 
 export const CODEX_PID_REGISTRY_FILE = "codex-pids.json";
 /**

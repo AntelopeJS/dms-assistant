@@ -44,15 +44,10 @@ export const ACP_HANDSHAKE_TIMEOUT_MS = 30_000;
 /** Live agent processes are capped: each holds a model connection, one per conversation. */
 export const ACP_MAX_LIVE_SESSIONS = 4;
 
-/** Kept from the child's stderr and printed when it dies unexpectedly. */
-export const ACP_STDERR_TAIL_BYTES = 2000;
-
 export const ACP_TURN_ABORTED_MESSAGE = "the agent's turn aborted";
 export const ACP_TRANSPORT_CLOSED_MESSAGE = "closed its output stream";
 export const ACP_REQUEST_TIMEOUT_MESSAGE = "did not answer";
 export const ACP_CHECK_FAILED_MESSAGE = "could not be checked:";
-export const ACP_SPAWN_FAILED_MESSAGE = "failed to start";
-export const ACP_EXITED_MESSAGE = "exited";
 export const ACP_PROTOCOL_MISMATCH_MESSAGE =
   "speaks an Agent Client Protocol version the sidecar does not";
 export const ACP_SESSION_RESUME_FAILED_MESSAGE =

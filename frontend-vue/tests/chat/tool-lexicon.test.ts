@@ -135,6 +135,54 @@ describe("the tool lexicon names a call by what it does", () => {
 	});
 });
 
+describe("the tool lexicon names the design and mockup tools", () => {
+	it.each([
+		["design_get", "read_design", true],
+		["design_update", "update_design", false],
+		["builder_create_frontend_layer", "create_frontend_layer", false],
+		["mockup_module_catalog", "browse_modules", true],
+		["mockup_install_modules", "install_modules", false],
+		["mockup_export_pdf", "export_mockup_pdf", false],
+		["mockup_convert_to_component", "convert_to_component", false],
+		["mockup_link_component", "link_component", false],
+		["mockup_annotations", "read_annotations", true],
+		["mockup_from_page", "mock_up_page", false],
+		["mockup_patch_spec", "patch_mockup", false],
+		["mockup_resolve_annotation", "resolve_annotation", false],
+		["mockup_write_spec", "write_mockup", false],
+	])(
+		"names %s by its verb, not by its raw name, and keeps its read or change kind",
+		(name, verb, isReadOnly) => {
+			const description = describeTool(`mcp__dms__${name}`, {});
+			expect(description.verbKey).toBe(verb);
+			expect(toolVerb(description, echo)).toBe(`dms_assistant.tools.${verb}`);
+			expect(description.icon).not.toBe("i-ph-wrench");
+			expect(description.isReadOnly).toBe(isReadOnly);
+		},
+	);
+
+	it("reads the mockup a mockup tool works on from its `mockup` argument", () => {
+		expect(
+			describeTool("mcp__dms__mockup_patch_spec", {
+				mockup: "checkout",
+				operations: [],
+			}).target,
+		).toBe("checkout");
+		expect(
+			describeTool("mcp__dms__mockup_link_component", {
+				mockup: "checkout",
+				component: "LoyaltyBanner",
+			}).target,
+		).toBe("checkout · LoyaltyBanner");
+		expect(
+			describeTool("mcp__dms__mockup_export_pdf", { name: "checkout" }).target,
+		).toBe("checkout");
+		expect(
+			describeTool("mcp__dms__mockup_from_page", { pageRef: "/books" }).target,
+		).toBe("/books");
+	});
+});
+
 describe("a tool row is in one of eight states", () => {
 	it("takes the sidecar's outcome when there is one", () => {
 		for (const outcome of [

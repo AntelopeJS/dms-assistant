@@ -78,10 +78,9 @@ const style = computed(() =>
 .dms-assistant-outline {
 	position: fixed;
 	z-index: 30;
-	border-radius: 12px;
-	box-shadow:
-		0 0 0 2px var(--ai),
-		0 0 0 6px var(--ai-tint);
+	border-radius: var(--radius-lg);
+	outline: 2px solid var(--ui-assistant);
+	box-shadow: var(--dms-assistant-halo);
 	pointer-events: none;
 	transition:
 		top 160ms ease,

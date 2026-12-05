@@ -686,13 +686,14 @@ onBeforeUnmount(() => {
 	z-index: 7;
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 10px 10px 10px 12px;
+	gap: calc(var(--spacing) * 2.5);
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 2.5)
+		calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
 	border: 1px solid var(--ui-border-accented);
-	border-radius: var(--ai-radius-md);
+	border-radius: var(--radius-lg);
 	background: var(--ui-bg-elevated);
 	box-shadow: var(--dms-shadow-pop);
-	font-size: 12.5px;
+	font-size: var(--text-xs);
 }
 
 .cb-toast__icon {

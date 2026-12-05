@@ -155,13 +155,13 @@ const expiredTool = computed<string>(() => {
 	--notice-tint: var(--dms-surface-card);
 
 	display: flex;
-	gap: 10px;
-	padding: 10px 12px;
+	gap: calc(var(--spacing) * 2.5);
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
 	border: 1px solid var(--notice-line);
-	border-radius: var(--ai-radius-md);
+	border-radius: var(--radius-lg);
 	background: var(--notice-tint);
-	font-size: 12.5px;
-	line-height: 1.5;
+	font-size: var(--text-xs);
+	line-height: var(--leading-normal);
 	color: var(--ui-text-toned);
 }
 
@@ -191,15 +191,15 @@ const expiredTool = computed<string>(() => {
 }
 
 .cb-notice__body b {
-	font-weight: 600;
+	font-weight: var(--font-weight-semibold);
 	color: var(--ui-text-highlighted);
 }
 
 .cb-notice__row {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
-	margin-top: 8px;
+	gap: calc(var(--spacing) * 1.5);
+	margin-top: calc(var(--spacing) * 2);
 }
 
 .cb-notice__row:empty {
@@ -207,12 +207,12 @@ const expiredTool = computed<string>(() => {
 }
 
 .cb-notice__errors {
-	margin: 8px 0 0;
-	padding-left: 16px;
+	margin: calc(var(--spacing) * 2) 0 0;
+	padding-left: calc(var(--spacing) * 4);
 }
 
 .cb-notice__errors code {
-	font: 500 11.5px var(--ai-font-mono);
+	font: 500 11.5px var(--font-mono);
 	overflow-wrap: anywhere;
 }
 </style>

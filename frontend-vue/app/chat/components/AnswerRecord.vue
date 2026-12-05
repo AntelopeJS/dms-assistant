@@ -46,50 +46,50 @@ const { t } = useChatI18n();
 <style scoped>
 .cb-answers {
 	display: grid;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 }
 
 .cb-answers__who {
-	font: 600 10px var(--ai-font-mono);
-	letter-spacing: 0.08em;
+	font: 600 10px var(--font-mono);
+	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
-	color: var(--ai);
+	color: var(--ui-assistant);
 }
 
 .cb-answers__card {
 	display: grid;
-	gap: 6px;
-	padding: 10px 12px;
-	border: 1px solid var(--ai-line);
-	border-radius: var(--ai-radius-md);
-	background: var(--ai-tint);
-	font-size: 12.5px;
+	gap: calc(var(--spacing) * 1.5);
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
+	border: 1px solid var(--dms-assistant-line);
+	border-radius: var(--radius-lg);
+	background: var(--dms-assistant-tint);
+	font-size: var(--text-xs);
 }
 
 .cb-answers__q {
-	font-size: 12px;
+	font-size: var(--text-xs);
 	color: var(--ui-text-muted);
 }
 
 .cb-answers__q:not(:first-child) {
-	margin-top: 4px;
+	margin-top: calc(var(--spacing) * 1);
 }
 
 .cb-answers__a {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 	color: var(--ui-text-toned);
 }
 
 .cb-answers__a :deep(svg),
 .cb-answers__a .iconify {
-	color: var(--ai);
+	color: var(--ui-assistant);
 }
 
 .cb-answers__a b {
-	font-weight: 600;
+	font-weight: var(--font-weight-semibold);
 	color: var(--ui-text-highlighted);
 }
 </style>

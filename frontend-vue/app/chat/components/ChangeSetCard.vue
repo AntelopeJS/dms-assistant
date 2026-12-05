@@ -182,7 +182,7 @@ const hint = computed<string>(() => {
 <style scoped>
 .cb-change {
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-md);
+	border-radius: var(--radius-lg);
 	background: var(--dms-surface-card);
 	overflow: hidden;
 }
@@ -190,8 +190,9 @@ const hint = computed<string>(() => {
 .cb-change__head {
 	display: flex;
 	align-items: flex-start;
-	gap: 10px;
-	padding: 11px 12px 9px;
+	gap: calc(var(--spacing) * 2.5);
+	padding: calc(var(--spacing) * 2.75) calc(var(--spacing) * 3)
+		calc(var(--spacing) * 2.25);
 }
 
 .cb-change__titles {
@@ -202,9 +203,9 @@ const hint = computed<string>(() => {
 .cb-change__eyebrow {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
-	font: 600 10px var(--ai-font-mono);
-	letter-spacing: 0.08em;
+	gap: calc(var(--spacing) * 1.5);
+	font: 600 10px var(--font-mono);
+	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-text-dimmed);
 }
@@ -215,25 +216,25 @@ const hint = computed<string>(() => {
 }
 
 .cb-change__title {
-	margin-top: 3px;
-	font-size: 13px;
-	font-weight: 600;
+	margin-top: calc(var(--spacing) * 0.75);
+	font-size: var(--text-md);
+	font-weight: var(--font-weight-semibold);
 	color: var(--ui-text-highlighted);
 }
 
 .cb-change__flags {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 4px 12px;
-	margin-top: 4px;
-	font-size: 11.5px;
+	gap: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+	margin-top: calc(var(--spacing) * 1);
+	font-size: var(--text-xs);
 	color: var(--ui-text-muted);
 }
 
 .cb-change__flags span {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
+	gap: calc(var(--spacing) * 1);
 }
 
 .cb-change__flags .is-warning {
@@ -241,17 +242,17 @@ const hint = computed<string>(() => {
 }
 
 .cb-change__files {
-	padding: 4px 0;
+	padding: calc(var(--spacing) * 1) 0;
 	border-top: 1px solid var(--ui-border-muted);
 }
 
 .cb-file {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 	height: 26px;
-	padding: 0 12px;
-	font: 450 11.5px var(--ai-font-mono);
+	padding: 0 calc(var(--spacing) * 3);
+	font: 450 11.5px var(--font-mono);
 	color: var(--ui-text-toned);
 }
 
@@ -271,8 +272,8 @@ const hint = computed<string>(() => {
 }
 
 .cb-file__kind {
-	font: 600 9.5px var(--ai-font-mono);
-	letter-spacing: 0.08em;
+	font: 600 9.5px var(--font-mono);
+	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-text-dimmed);
 }
@@ -280,15 +281,16 @@ const hint = computed<string>(() => {
 .cb-change__foot {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 8px 10px 8px 12px;
+	gap: calc(var(--spacing) * 1.5);
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5)
+		calc(var(--spacing) * 2) calc(var(--spacing) * 3);
 	border-top: 1px solid var(--ui-border-muted);
 	background: var(--dms-bg-muted);
 }
 
 .cb-change__hint {
 	margin-right: auto;
-	font: 500 10.5px var(--ai-font-mono);
+	font: 500 10.5px var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 

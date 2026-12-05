@@ -16,8 +16,8 @@ defineProps<Props>();
 		:class="[
 			size === 'sm' ? 'size-7 text-xs' : 'size-8 text-sm',
 			provider === 'claude'
-				? 'bg-[#d97757]/12 text-[#d97757]'
-				: 'bg-[#10a37f]/12 text-[#10a37f]',
+				? 'bg-brand-claude/12 text-brand-claude'
+				: 'bg-brand-openai/12 text-brand-openai',
 		]"
 		aria-hidden="true"
 	>

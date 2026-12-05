@@ -1,29 +1,3 @@
-/*
- * The panel's tokens, aliases of the dashboard's: violet (Nuxt UI
- * `secondary`, tinted by the DMS's assistant tokens) is the AI colour,
- * everything else follows the DMS surfaces in light and dark alike. Shared
- * bits the panel's pieces draw are here too.
- */
-.chat-view,
-.dms-assistant-chat-tokens {
-	--ai: var(--ui-secondary);
-	--ai-tint: var(--dms-assistant-tint);
-	--ai-line: var(--dms-assistant-line);
-	--ai-bg-hover: var(--ui-bg-elevated);
-	--ai-radius-sm: 8px;
-	--ai-radius-md: 10px;
-	--ai-font-mono: var(
-		--font-mono,
-		ui-monospace,
-		SFMono-Regular,
-		Menlo,
-		Monaco,
-		Consolas,
-		"Liberation Mono",
-		monospace
-	);
-}
-
 .chat-view {
 	position: relative;
 	display: flex;
@@ -31,30 +5,30 @@
 	height: 100%;
 	background: var(--dms-bg-sidebar, var(--ui-bg));
 	color: var(--ui-text);
-	font-size: 13px;
+	font-size: var(--text-md);
 }
 
 .chat-view .plus,
 .dms-assistant-chat-tokens .plus {
 	color: var(--ui-success);
-	font: 600 11.5px var(--ai-font-mono);
+	font: 600 11.5px var(--font-mono);
 }
 
 .chat-view .minus,
 .dms-assistant-chat-tokens .minus {
 	color: var(--ui-error);
-	font: 600 11.5px var(--ai-font-mono);
+	font: 600 11.5px var(--font-mono);
 }
 
 .chat-view .inline-code,
 .dms-assistant-chat-tokens .inline-code,
 .chat-view .cb-md code,
 .dms-assistant-chat-tokens .cb-md code {
-	padding: 1px 5px;
-	border-radius: 4px;
+	padding: 1px calc(var(--spacing) * 1.25);
+	border-radius: var(--radius-sm);
 	background: var(--ui-bg-accented);
 	color: var(--ui-text-highlighted);
-	font: 500 12px var(--ai-font-mono);
+	font: 500 12px var(--font-mono);
 }
 
 .chat-view .spin-ai,
@@ -63,9 +37,8 @@
 	width: 12px;
 	height: 12px;
 	flex: none;
-	border: 1.5px solid var(--ai);
+	border: 1.5px solid var(--ui-assistant);
 	border-right-color: transparent;
-	border-radius: 50%;
 	animation: dms-assistant-spin 0.8s linear infinite;
 }
 

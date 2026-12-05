@@ -66,8 +66,9 @@ function onRowClick(): void {
 
 <template>
 	<div class="cb-tool-wrap">
-		<button
-			type="button"
+		<UButton
+			color="neutral"
+			variant="link"
 			class="cb-tool"
 			:class="[`is-${state}`, { 'is-open': isOpen }]"
 			:aria-expanded="state === 'waiting' ? undefined : isOpen"
@@ -77,11 +78,15 @@ function onRowClick(): void {
 			<span class="cb-tool__label">{{ verb }}</span>
 			<span class="cb-tool__target">{{ description.target }}</span>
 			<span class="cb-tool__state">
-				<span v-if="state === 'running'" class="spin-ai" aria-hidden="true" />
+				<span
+					v-if="state === 'running'"
+					class="spin-ai rounded-full"
+					aria-hidden="true"
+				/>
 				<UIcon v-else :name="STATE_ICONS[state]" class="cb-tool__state-icon" />
 				{{ stateLabel }}
 			</span>
-		</button>
+		</UButton>
 		<div v-if="isOpen" class="cb-tool__detail">
 			<dl v-if="!isRaw && args.length > 0" class="cb-kv">
 				<template v-for="arg in args" :key="arg.name">
@@ -114,24 +119,26 @@ function onRowClick(): void {
 	display: grid;
 	grid-template-columns: 16px auto minmax(0, 1fr) auto;
 	align-items: center;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 	width: 100%;
 	min-height: 28px;
-	padding: 0 10px;
+	padding: 0 calc(var(--spacing) * 2.5);
 	border: 0;
+	border-radius: 0;
 	background: transparent;
 	color: inherit;
-	font-size: 12.5px;
+	font: inherit;
+	font-size: var(--text-xs);
 	text-align: left;
 	cursor: pointer;
 }
 
 .cb-tool:hover {
-	background: var(--ai-bg-hover);
+	background: var(--ui-bg-elevated);
 }
 
 .cb-tool:focus-visible {
-	outline: 2px solid var(--ai-line);
+	outline: 2px solid var(--dms-assistant-line);
 	outline-offset: -2px;
 }
 
@@ -143,7 +150,7 @@ function onRowClick(): void {
 
 .cb-tool__label {
 	color: var(--ui-text-toned);
-	font-weight: 500;
+	font-weight: var(--font-weight-medium);
 	white-space: nowrap;
 }
 
@@ -152,15 +159,15 @@ function onRowClick(): void {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font: 450 11.5px var(--ai-font-mono);
+	font: 450 11.5px var(--font-mono);
 	color: var(--ui-text-muted);
 }
 
 .cb-tool__state {
 	display: inline-flex;
 	align-items: center;
-	gap: 5px;
-	font: 500 11px var(--ai-font-mono);
+	gap: calc(var(--spacing) * 1.25);
+	font: 500 11px var(--font-mono);
 	color: var(--ui-text-dimmed);
 	white-space: nowrap;
 }
@@ -175,7 +182,7 @@ function onRowClick(): void {
 }
 
 .cb-tool.is-running .cb-tool__state {
-	color: var(--ai);
+	color: var(--ui-assistant);
 }
 
 .cb-tool.is-waiting {
@@ -201,25 +208,26 @@ function onRowClick(): void {
 }
 
 .cb-tool.is-open {
-	background: var(--ai-bg-hover);
+	background: var(--ui-bg-elevated);
 }
 
 .cb-tool__detail {
 	display: grid;
-	gap: 6px;
-	margin: 2px 10px 8px 34px;
+	gap: calc(var(--spacing) * 1.5);
+	margin: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2.5)
+		calc(var(--spacing) * 2) calc(var(--spacing) * 8.5);
 }
 
 .cb-kv {
 	display: grid;
 	grid-template-columns: minmax(56px, max-content) minmax(0, 1fr);
-	gap: 3px 10px;
+	gap: calc(var(--spacing) * 0.75) calc(var(--spacing) * 2.5);
 	margin: 0;
-	padding: 8px 10px;
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
-	font: 450 11.5px / 1.5 var(--ai-font-mono);
+	font: 450 11.5px / 1.5 var(--font-mono);
 	color: var(--ui-text-toned);
 }
 
@@ -236,11 +244,11 @@ function onRowClick(): void {
 	margin: 0;
 	max-height: 260px;
 	overflow: auto;
-	padding: 8px 10px;
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
-	font: 450 11px / 1.5 var(--ai-font-mono);
+	font: 450 11px / 1.5 var(--font-mono);
 	color: var(--ui-text-toned);
 	white-space: pre-wrap;
 	word-break: break-word;
@@ -248,6 +256,6 @@ function onRowClick(): void {
 
 .cb-tool__actions {
 	display: flex;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 }
 </style>

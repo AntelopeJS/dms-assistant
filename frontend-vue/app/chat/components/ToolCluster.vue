@@ -151,14 +151,19 @@ function toggle(): void {
 
 <template>
 	<section class="cb-tools" :data-tone="tone">
-		<button
+		<UButton
 			v-if="!isSingle"
-			type="button"
+			color="neutral"
+			variant="link"
 			class="cb-tools__head"
 			:aria-expanded="isOpen"
 			@click="toggle"
 		>
-			<span v-if="tone === 'run'" class="spin-ai" aria-hidden="true" />
+			<span
+				v-if="tone === 'run'"
+				class="spin-ai rounded-full"
+				aria-hidden="true"
+			/>
 			<UIcon v-else :name="TONE_ICONS[tone]" class="cb-tools__tone" />
 			<b>{{ title }}</b>
 			<span class="cb-tools__headline">{{ headline }}</span>
@@ -167,16 +172,17 @@ function toggle(): void {
 				:name="isOpen ? 'i-ph-caret-down' : 'i-ph-caret-right'"
 				class="cb-tools__caret"
 			/>
-		</button>
+		</UButton>
 		<div v-if="isOpen" class="cb-tools__list" :class="{ 'is-bare': isSingle }">
-			<button
+			<UButton
 				v-if="hiddenCount > 0"
-				type="button"
+				color="neutral"
+				variant="link"
 				class="cb-tools__more"
 				@click="showAll = true"
 			>
 				{{ t("dms_assistant.panel.tool.earlier", { count: hiddenCount }) }}
-			</button>
+			</UButton>
 			<ToolRow
 				v-for="view in visible"
 				:key="view.tool.id"
@@ -192,7 +198,7 @@ function toggle(): void {
 <style scoped>
 .cb-tools {
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-md);
+	border-radius: var(--radius-lg);
 	background: var(--dms-surface-card);
 	overflow: hidden;
 }
@@ -200,24 +206,26 @@ function toggle(): void {
 .cb-tools__head {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 	width: 100%;
 	height: 34px;
-	padding: 0 10px;
+	padding: 0 calc(var(--spacing) * 2.5);
 	border: 0;
+	border-radius: 0;
 	background: transparent;
 	color: var(--ui-text-toned);
-	font-size: 12.5px;
+	font: inherit;
+	font-size: var(--text-xs);
 	text-align: left;
 	cursor: pointer;
 }
 
 .cb-tools__head:hover {
-	background: var(--ai-bg-hover);
+	background: var(--ui-bg-elevated);
 }
 
 .cb-tools__head b {
-	font-weight: 600;
+	font-weight: var(--font-weight-semibold);
 	color: var(--ui-text-highlighted);
 	white-space: nowrap;
 }
@@ -251,12 +259,12 @@ function toggle(): void {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--ui-text-muted);
-	font: 450 11.5px var(--ai-font-mono);
+	font: 450 11.5px var(--font-mono);
 }
 
 .cb-tools__num {
 	color: var(--ui-text-dimmed);
-	font: 500 11px var(--ai-font-mono);
+	font: 500 11px var(--font-mono);
 }
 
 .cb-tools__caret {
@@ -266,7 +274,7 @@ function toggle(): void {
 }
 
 .cb-tools__list {
-	padding: 3px 0;
+	padding: calc(var(--spacing) * 0.75) 0;
 	border-top: 1px solid var(--ui-border-muted);
 }
 
@@ -278,11 +286,12 @@ function toggle(): void {
 	display: block;
 	width: 100%;
 	height: 24px;
-	padding: 0 10px 0 34px;
+	padding: 0 calc(var(--spacing) * 2.5) 0 calc(var(--spacing) * 8.5);
 	border: 0;
+	border-radius: 0;
 	background: transparent;
 	color: var(--ui-text-dimmed);
-	font: 500 11px var(--ai-font-mono);
+	font: 500 11px var(--font-mono);
 	text-align: left;
 	cursor: pointer;
 }

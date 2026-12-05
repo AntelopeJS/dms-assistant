@@ -95,7 +95,7 @@ function openConversation(): void {
 			<DmsIconWell :icon="toolIcon(row.tool)" tone="neutral" size="lg" />
 			<div class="min-w-0 flex-1">
 				<p
-					class="text-dimmed text-2xs font-mono font-semibold tracking-[0.12em] uppercase"
+					class="text-dimmed text-2xs font-mono font-semibold tracking-widest uppercase"
 				>
 					{{ eyebrow }}
 				</p>

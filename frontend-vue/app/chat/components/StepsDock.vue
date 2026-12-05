@@ -33,8 +33,9 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 
 <template>
 	<section class="cb-steps" :aria-label="t('dms_assistant.panel.steps.title')">
-		<button
-			type="button"
+		<UButton
+			color="neutral"
+			variant="link"
 			class="cb-steps__head"
 			:aria-expanded="isOpen"
 			@click="isOpen = !isOpen"
@@ -47,7 +48,7 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 				:name="isOpen ? 'i-ph-caret-down' : 'i-ph-caret-up'"
 				class="cb-steps__caret"
 			/>
-		</button>
+		</UButton>
 		<div class="cb-steps__bar"><span :style="{ width: `${progress}%` }" /></div>
 		<ol v-if="isOpen" class="cb-steps__list">
 			<li
@@ -62,9 +63,9 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 				<UIcon v-if="todo.status === 'completed'" name="i-ph-check-circle" />
 				<span
 					v-else-if="todo.status === 'in_progress' && isRunning"
-					class="spin-ai"
+					class="spin-ai rounded-full"
 				/>
-				<span v-else class="cb-step__ring" />
+				<span v-else class="cb-step__ring rounded-full" />
 				{{ todo.status === "in_progress" ? todo.activeForm : todo.content }}
 			</li>
 		</ol>
@@ -73,20 +74,23 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 
 <style scoped>
 .cb-steps {
-	padding: 10px 14px 8px;
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3.5)
+		calc(var(--spacing) * 2);
 	border-bottom: 1px solid var(--ui-border-muted);
 }
 
 .cb-steps__head {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 	width: 100%;
 	padding: 0;
 	border: 0;
+	border-radius: 0;
 	background: transparent;
 	color: inherit;
-	font-size: 12.5px;
+	font: inherit;
+	font-size: var(--text-xs);
 	text-align: left;
 	cursor: pointer;
 }
@@ -94,11 +98,11 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 .cb-steps__icon {
 	width: 15px;
 	height: 15px;
-	color: var(--ai);
+	color: var(--ui-assistant);
 }
 
 .cb-steps__head b {
-	font-weight: 600;
+	font-weight: var(--font-weight-semibold);
 }
 
 .cb-steps__current {
@@ -111,7 +115,7 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 }
 
 .cb-steps__num {
-	font: 500 11px var(--ai-font-mono);
+	font: 500 11px var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
@@ -123,8 +127,8 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 
 .cb-steps__bar {
 	height: 3px;
-	margin: 8px 0 6px;
-	border-radius: 3px;
+	margin: calc(var(--spacing) * 2) 0 calc(var(--spacing) * 1.5);
+	border-radius: var(--radius-xs);
 	background: var(--ui-bg-accented);
 	overflow: hidden;
 }
@@ -132,7 +136,7 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 .cb-steps__bar span {
 	display: block;
 	height: 100%;
-	background: var(--ai);
+	background: var(--ui-assistant);
 	transition: width 240ms ease;
 }
 
@@ -147,9 +151,9 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 .cb-step {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 	min-height: 24px;
-	font-size: 12.5px;
+	font-size: var(--text-xs);
 	color: var(--ui-text-toned);
 }
 
@@ -168,7 +172,7 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 }
 
 .cb-step.is-active {
-	font-weight: 550;
+	font-weight: var(--font-weight-semibold);
 	color: var(--ui-text-highlighted);
 }
 
@@ -176,6 +180,5 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 	width: 12px;
 	height: 12px;
 	border: 1.5px solid var(--ui-border-accented);
-	border-radius: 50%;
 }
 </style>

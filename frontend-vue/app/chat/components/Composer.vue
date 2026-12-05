@@ -100,8 +100,10 @@ const historyKbd = shortcutLabel(HISTORY_KEY);
 const draft = ref("");
 const isPageIncluded = ref(true);
 const isFocused = ref(false);
-const textareaRef = ref<HTMLTextAreaElement | null>(null);
-const fileInputRef = ref<HTMLInputElement | null>(null);
+const textareaRef = ref<{ textareaRef: HTMLTextAreaElement | null } | null>(
+	null,
+);
+const fileInputRef = ref<{ inputRef: HTMLInputElement | null } | null>(null);
 const files = useComposerAttachments(t, () => props.isDisabled);
 
 const pageLabel = computed(() => pageChipLabel(props.page));
@@ -165,8 +167,12 @@ const modeItems = computed(() => [
 	],
 ]);
 
+function textareaEl(): HTMLTextAreaElement | null {
+	return textareaRef.value?.textareaRef ?? null;
+}
+
 function autoGrow(): void {
-	const el = textareaRef.value;
+	const el = textareaEl();
 	if (el === null) return;
 	el.style.height = "auto";
 	el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT_PX)}px`;
@@ -205,7 +211,7 @@ function setDraft(text: string): void {
 	draft.value = text;
 	void nextTick(() => {
 		autoGrow();
-		const el = textareaRef.value;
+		const el = textareaEl();
 		if (el === null) return;
 		el.focus();
 		el.setSelectionRange(text.length, text.length);
@@ -213,7 +219,7 @@ function setDraft(text: string): void {
 }
 
 defineExpose({
-	focus: () => textareaRef.value?.focus(),
+	focus: () => textareaEl()?.focus(),
 	setDraft,
 });
 </script>
@@ -246,13 +252,15 @@ defineExpose({
 				>
 					<UIcon name="i-ph-squares-four" />
 					{{ block.type ? `${block.type} · ${block.path}` : block.path }}
-					<button
-						type="button"
+					<UButton
+						size="xs"
+						color="neutral"
+						variant="ghost"
 						:aria-label="t('dms_assistant.panel.composer.remove_block')"
 						@click="emit('removeBlock')"
 					>
 						<UIcon name="i-ph-x" />
-					</button>
+					</UButton>
 				</span>
 				<span
 					v-if="page && pageLabel && isPageIncluded"
@@ -261,13 +269,15 @@ defineExpose({
 				>
 					<UIcon name="i-ph-browser" />
 					{{ pageLabel }}
-					<button
-						type="button"
+					<UButton
+						size="xs"
+						color="neutral"
+						variant="ghost"
 						:aria-label="t('dms_assistant.panel.composer.remove_page')"
 						@click="isPageIncluded = false"
 					>
 						<UIcon name="i-ph-x" />
-					</button>
+					</UButton>
 				</span>
 				<span v-for="att in files.attachments.value" :key="att.id" class="att">
 					<img
@@ -279,15 +289,17 @@ defineExpose({
 					<UIcon v-else name="i-ph-file" />
 					<span class="att__name">{{ att.name }}</span>
 					<span class="att__size">{{ formatBytes(att.size) }}</span>
-					<button
-						type="button"
+					<UButton
+						size="xs"
+						color="neutral"
+						variant="ghost"
 						:aria-label="
 							t('dms_assistant.panel.composer.remove_file', { name: att.name })
 						"
 						@click="files.remove(att.id)"
 					>
 						<UIcon name="i-ph-x" />
-					</button>
+					</UButton>
 				</span>
 			</div>
 			<p v-if="files.error.value" class="cb-input__error" role="alert">
@@ -296,10 +308,13 @@ defineExpose({
 			<p v-if="files.isDragging.value" class="cb-input__drop">
 				{{ t("dms_assistant.panel.composer.drop_files") }}
 			</p>
-			<textarea
+			<UTextarea
 				ref="textareaRef"
 				v-model="draft"
-				rows="1"
+				variant="none"
+				size="sm"
+				class="cb-input__field"
+				:rows="1"
 				:placeholder="placeholder"
 				:aria-label="t('dms_assistant.panel.composer.aria')"
 				:disabled="isDisabled"
@@ -319,14 +334,16 @@ defineExpose({
 					:disabled="isDisabled"
 					:aria-label="t('dms_assistant.panel.composer.attach')"
 					:title="t('dms_assistant.panel.composer.attach')"
-					@click="fileInputRef?.click()"
+					@click="fileInputRef?.inputRef?.click()"
 				/>
 				<UDropdownMenu
 					:items="scopeItems"
 					:content="{ side: 'top', align: 'start' }"
 				>
-					<button
-						type="button"
+					<UButton
+						color="neutral"
+						variant="ghost"
+						size="xs"
 						class="cb-mode-btn"
 						:class="{ 'is-safe': mode.generationMode === 'safe' }"
 						:title="
@@ -338,17 +355,22 @@ defineExpose({
 						<UIcon :name="SCOPE_ICONS[mode.generationMode]" />
 						{{ t(`dms_assistant.common.scope.${mode.generationMode}`) }}
 						<UIcon name="i-ph-caret-down" />
-					</button>
+					</UButton>
 				</UDropdownMenu>
 				<UDropdownMenu
 					:items="modeItems"
 					:content="{ side: 'top', align: 'start' }"
 				>
-					<button type="button" class="cb-mode-btn">
+					<UButton
+						color="neutral"
+						variant="ghost"
+						size="xs"
+						class="cb-mode-btn"
+					>
 						<UIcon :name="modeLook.icon" />
 						{{ t(modeLook.labelKey) }}
 						<UIcon name="i-ph-caret-down" />
-					</button>
+					</UButton>
 				</UDropdownMenu>
 				<span class="cb-input__spacer" />
 				<UButton
@@ -382,7 +404,7 @@ defineExpose({
 				/>
 			</div>
 		</div>
-		<input
+		<UInput
 			ref="fileInputRef"
 			type="file"
 			multiple
@@ -421,12 +443,13 @@ defineExpose({
 
 <style scoped>
 .cb-composer {
-	padding: 10px 12px 12px;
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3)
+		calc(var(--spacing) * 3);
 }
 
 .cb-input {
 	border: 1px solid var(--ui-border-accented);
-	border-radius: 12px;
+	border-radius: var(--radius-lg);
 	background: var(--dms-bg-field);
 	transition:
 		border-color 150ms,
@@ -434,52 +457,53 @@ defineExpose({
 }
 
 .cb-input.is-focus {
-	border-color: var(--ai-line);
-	box-shadow: 0 0 0 3px var(--ai-tint);
+	border-color: var(--dms-assistant-line);
+	box-shadow: var(--dms-assistant-halo);
 }
 
 .cb-input.is-drop {
 	border-style: dashed;
-	border-color: var(--ai);
-	background: var(--ai-tint);
+	border-color: var(--ui-assistant);
+	background: var(--dms-assistant-tint);
 }
 
 .cb-input__chips {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
-	padding: 8px 8px 0;
+	gap: calc(var(--spacing) * 1.5);
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2) 0;
 }
 
 .att {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 	max-width: 100%;
 	height: 26px;
-	padding: 0 4px 0 6px;
+	padding: 0 calc(var(--spacing) * 1) 0 calc(var(--spacing) * 1.5);
 	border: 1px solid var(--ui-border);
-	border-radius: 7px;
+	border-radius: var(--radius-md);
 	background: var(--dms-surface-card);
-	font-size: 12px;
+	font-size: var(--text-xs);
 	color: var(--ui-text-toned);
 }
 
 .att > button {
+	font: inherit;
 	display: grid;
 	place-items: center;
 	width: 18px;
 	height: 18px;
 	padding: 0;
 	border: 0;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	background: transparent;
 	color: var(--ui-text-dimmed);
 	cursor: pointer;
 }
 
 .att > button:hover {
-	background: var(--ai-bg-hover);
+	background: var(--ui-bg-elevated);
 	color: var(--ui-text-highlighted);
 }
 
@@ -487,20 +511,20 @@ defineExpose({
 	border-color: var(--dms-accent-line);
 	background: var(--dms-accent-tint);
 	color: var(--dms-accent);
-	font: 500 11px var(--ai-font-mono);
+	font: 500 11px var(--font-mono);
 }
 
 .att.is-block {
-	border-color: var(--ai-line);
-	background: var(--ai-tint);
-	color: var(--ai);
-	font: 500 11px var(--ai-font-mono);
+	border-color: var(--dms-assistant-line);
+	background: var(--dms-assistant-tint);
+	color: var(--ui-assistant);
+	font: 500 11px var(--font-mono);
 }
 
 .att__thumb {
 	width: 18px;
 	height: 18px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	object-fit: cover;
 }
 
@@ -512,14 +536,14 @@ defineExpose({
 }
 
 .att__size {
-	font: 500 10.5px var(--ai-font-mono);
+	font: 500 10.5px var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
 .cb-input__error,
 .cb-input__drop {
-	margin: 6px 10px 0;
-	font-size: 12px;
+	margin: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5) 0;
+	font-size: var(--text-xs);
 }
 
 .cb-input__error {
@@ -527,35 +551,42 @@ defineExpose({
 }
 
 .cb-input__drop {
-	color: var(--ai);
-	font-weight: 600;
+	color: var(--ui-assistant);
+	font-weight: var(--font-weight-semibold);
 }
 
-.cb-input textarea {
+.cb-input__field {
+	display: flex;
+	width: 100%;
+}
+
+.cb-input__field :deep(textarea) {
 	display: block;
 	width: 100%;
 	min-height: 44px;
 	max-height: 160px;
-	padding: 10px 12px 4px;
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3)
+		calc(var(--spacing) * 1);
 	border: 0;
 	outline: 0;
 	resize: none;
 	background: transparent;
 	color: var(--ui-text-highlighted);
 	font: inherit;
-	font-size: 13.5px;
-	line-height: 1.5;
+	font-size: var(--text-sm);
+	line-height: var(--leading-normal);
 }
 
-.cb-input textarea::placeholder {
+.cb-input__field :deep(textarea)::placeholder {
 	color: var(--ui-text-dimmed);
 }
 
 .cb-input__bar {
 	display: flex;
 	align-items: center;
-	gap: 4px;
-	padding: 4px 6px 6px;
+	gap: calc(var(--spacing) * 1);
+	padding: calc(var(--spacing) * 1) calc(var(--spacing) * 1.5)
+		calc(var(--spacing) * 1.5);
 }
 
 .cb-input__spacer {
@@ -565,21 +596,21 @@ defineExpose({
 .cb-mode-btn {
 	display: inline-flex;
 	align-items: center;
-	gap: 5px;
+	gap: calc(var(--spacing) * 1.25);
 	height: 26px;
-	padding: 0 8px;
+	padding: 0 calc(var(--spacing) * 2);
 	border: 1px solid transparent;
-	border-radius: 7px;
+	border-radius: var(--radius-md);
 	background: transparent;
 	color: var(--ui-text-muted);
-	font-size: 12px;
-	font-weight: 550;
+	font-size: var(--text-xs);
+	font-weight: var(--font-weight-semibold);
 	white-space: nowrap;
 	cursor: pointer;
 }
 
 .cb-mode-btn:hover {
-	background: var(--ai-bg-hover);
+	background: var(--ui-bg-elevated);
 	color: var(--ui-text-highlighted);
 }
 
@@ -595,17 +626,17 @@ defineExpose({
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 4px 10px;
-	margin-top: 7px;
-	padding: 0 2px;
-	font: 500 10.5px var(--ai-font-mono);
+	gap: calc(var(--spacing) * 1) calc(var(--spacing) * 2.5);
+	margin-top: calc(var(--spacing) * 1.75);
+	padding: 0 calc(var(--spacing) * 0.5);
+	font: 500 10.5px var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
 .cb-composer__hint > span {
 	display: inline-flex;
 	align-items: center;
-	gap: 3px;
+	gap: calc(var(--spacing) * 0.75);
 }
 
 .cb-composer__usage {

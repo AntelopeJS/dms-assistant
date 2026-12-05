@@ -12,7 +12,7 @@ import type { v2 } from "./protocol/index.js";
 export const CODEX_USER_INPUT_METHOD = "item/tool/requestUserInput";
 
 /** What Codex reads as "the user gave no answer": the same shape as an empty reply. */
-export const DECLINED_USER_INPUT: v2.ToolRequestUserInputResponse = {
+const DECLINED_USER_INPUT: v2.ToolRequestUserInputResponse = {
   answers: {},
 };
 
@@ -37,7 +37,7 @@ type UserInputParams = z.infer<typeof userInputParamsSchema>;
 const cardQuestionsSchema = z.array(QuestionSchema).min(1).max(4);
 
 /** What the sidecar does with one `request_user_input` request. */
-export type UserInputVerdict =
+type UserInputVerdict =
   | {
       action: "ask";
       callId: string;
@@ -57,7 +57,7 @@ function declined(reason: string): UserInputVerdict {
  * show whole (a secret question, a question without 2-4 options, more than 4
  * questions, or params that do not parse) is declined rather than shown half.
  */
-export function decideUserInput(
+function decideUserInput(
   params: UserInputParams | undefined,
 ): UserInputVerdict {
   if (params === undefined) {
@@ -92,7 +92,7 @@ export function decideUserInput(
  * one the words `ask_user` gives the model. A cancelled or timed-out card
  * (`null`) declines the whole request.
  */
-export function userInputResponse(
+function userInputResponse(
   questionIds: readonly string[],
   reply: QuestionAnswers,
 ): v2.ToolRequestUserInputResponse {
@@ -109,7 +109,7 @@ export function userInputResponse(
   return { answers };
 }
 
-export interface UserInputDeps {
+interface UserInputDeps {
   conversationId: string;
   requestQuestion?: (req: QuestionRequest) => Promise<QuestionAnswers>;
 }

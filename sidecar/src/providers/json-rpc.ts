@@ -189,9 +189,11 @@ function trackRequest<S extends z.ZodType>(
 
 /**
  * A JSON-RPC client over the child's stdin and stdout. The stdout `close` event
- * is the only end-of-life the transport itself reports: the process watchdog
- * aborts with a better reason when it gets there first, and this one covers a
- * stream that closes while the child lingers.
+ * is the end-of-life the transport itself reports: the process watchdog aborts
+ * with a better reason when it gets there first, and this one covers a stream
+ * that closes while the child lingers. A write that races the child's exit
+ * fails on stdin with `EPIPE`, which aborts the client too: an `error` event
+ * nobody listens to takes the whole sidecar down.
  */
 export function createJsonRpcClient(
   stdin: Writable,
@@ -271,6 +273,7 @@ export function createJsonRpcClient(
     }
   }
 
+  stdin.on("error", (error) => abort(error));
   stdout.setEncoding("utf8");
   stdout.on("data", (chunk: string) => consume(chunk));
   stdout.on("close", () => abort(new Error(messages.transportClosed)));

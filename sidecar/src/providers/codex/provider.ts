@@ -8,6 +8,7 @@ import type {
   TurnInput,
 } from "../../agent/provider.js";
 import { ToolArgsSchema } from "../../agent/edit-targets.js";
+import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
 import type { RunnerEvent } from "../../agent/runner-events.js";
 import { createAgentSession } from "../../agent/session.js";
 import { TURN_IDLE_TIMEOUT_MS } from "../../constants/agent.js";
@@ -59,6 +60,7 @@ import {
   buildDenialReminder,
   buildDeveloperInstructions,
   buildDmsAccessEdit,
+  buildSystemPromptContext,
   buildTurnOverrides,
   isSafeMode,
 } from "./config.js";
@@ -122,6 +124,8 @@ interface CodexBackend {
   /** The access the app-server's DMS MCP runs with now. */
   dmsAccess: DmsMcpAccess;
   isSafeModeSkillIndexed: boolean;
+  /** The system prompt the app-server holds, null until a turn has sent one. */
+  sentSystemPrompt: string | null;
   denials: () => number;
   resumeApprovals: () => void;
 }
@@ -290,11 +294,15 @@ async function submitTurn(
       conversationId: backend.conversationId,
     },
   );
-  await backend.process.client.request(CODEX_TURN_START_METHOD, {
-    threadId: backend.threadId,
-    input: payload,
-    ...overrides,
-  });
+  const systemPrompt = await buildProjectSystemPrompt(backend.hostProjectRoot);
+  const turn = { threadId: backend.threadId, input: payload, ...overrides };
+  await backend.process.client.request(
+    CODEX_TURN_START_METHOD,
+    systemPrompt === backend.sentSystemPrompt
+      ? turn
+      : { ...turn, additionalContext: buildSystemPromptContext(systemPrompt) },
+  );
+  backend.sentSystemPrompt = systemPrompt;
 }
 
 /**
@@ -505,6 +513,7 @@ async function createProviderSession(
     hostProjectRoot: ctx.hostProjectRoot,
     dmsAccess: dmsMcpAccessFor(ctx.settings),
     isSafeModeSkillIndexed,
+    sentSystemPrompt: null,
     denials: () => permissions.consecutiveDenials(),
     resumeApprovals: () => permissions.resume(),
   };

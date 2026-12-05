@@ -240,6 +240,9 @@ export const CODEX_SKILLS_CONFIG_WRITE_METHOD = "skills/config/write";
 export const CODEX_CONFIG_BATCH_WRITE_METHOD = "config/batchWrite";
 /** Restarts the MCP servers of every loaded thread from the configuration as written, keeping the thread. */
 export const CODEX_MCP_SERVER_RELOAD_METHOD = "config/mcpServer/reload";
+
+/** The source key of the `turn/start` `additionalContext` entry that carries the DMS system prompt. */
+export const CODEX_SYSTEM_PROMPT_CONTEXT_KEY = "dms-assistant";
 export const CODEX_CLIENT_VERSION = "0.0.1";
 export const CODEX_CLIENT_TITLE = "dms-assistant";
 

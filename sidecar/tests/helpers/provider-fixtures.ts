@@ -132,6 +132,16 @@ const TRACED_REQUEST = z.object({
     .looseObject({
       extraRoots: z.array(z.string()).optional().catch(undefined),
       path: z.string().optional().catch(undefined),
+      additionalContext: z
+        .record(
+          z.string(),
+          z.looseObject({
+            kind: z.string(),
+            value: z.string(),
+          }),
+        )
+        .optional()
+        .catch(undefined),
       input: z
         .array(
           z.looseObject({

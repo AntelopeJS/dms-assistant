@@ -16,6 +16,7 @@ import {
   CODEX_MODEL_PROVIDER_ID,
   CODEX_MODEL_PROVIDER_NAME,
   CODEX_MODEL_PROVIDER_WIRE_API,
+  CODEX_SYSTEM_PROMPT_CONTEXT_KEY,
 } from "../../constants/codex.js";
 import {
   DMS_MCP_HIDDEN_TOOL_NAMES,
@@ -61,6 +62,25 @@ export interface CodexTurnOverrides {
   approvalPolicy: v2.AskForApproval;
   permissions: typeof CODEX_READ_ONLY_PROFILE;
   effort: string;
+}
+
+/**
+ * One entry of `turn/start`'s `additionalContext`. The experimental API accepts
+ * the field, which the generated protocol types leave out because their
+ * generator omits `--experimental`.
+ */
+export type CodexAdditionalContextEntry = {
+  kind: "application";
+  value: string;
+};
+
+/** The `additionalContext` that hands Codex the DMS system prompt. */
+export function buildSystemPromptContext(prompt: string) {
+  const entry = {
+    kind: "application",
+    value: prompt,
+  } satisfies CodexAdditionalContextEntry;
+  return { [CODEX_SYSTEM_PROMPT_CONTEXT_KEY]: entry };
 }
 
 /**

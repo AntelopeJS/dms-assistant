@@ -287,7 +287,7 @@
 			},
 			"thinking": {
 				"label": "Thinking",
-				"description": "How long the agent reasons before acting. More thinking is slower and uses more tokens.",
+				"description": "How long Claude Code reasons before acting. More thinking is slower and uses more tokens. It does not apply to Codex, which has its own Codex effort setting.",
 				"options": {
 					"off": "Off",
 					"low": "Low",
@@ -298,6 +298,16 @@
 			"claude_model": {
 				"label": "Claude model",
 				"description": "The model Claude Code runs on. Thinking sets its reasoning effort."
+			},
+			"codex_model": {
+				"label": "Codex model",
+				"description": "The model Codex runs on, from the list Codex itself offers. Left empty, Codex picks its default model.",
+				"placeholder": "Codex's default"
+			},
+			"codex_effort": {
+				"label": "Codex effort",
+				"description": "How much Codex reasons before acting, among the levels the chosen model accepts. Left empty, the model's default level applies.",
+				"placeholder": "The model's default"
 			},
 			"default_mode_claude": {
 				"label": "Default mode on Claude Code",

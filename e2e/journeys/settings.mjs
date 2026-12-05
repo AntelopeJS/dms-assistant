@@ -34,7 +34,7 @@ export const { journeys, integrationJourneys } = byRunner(
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
       const changes = [
-        ["provider", "codex"], ["defaultModeClaude", "plan"], ["defaultModeCodex", "acceptEdits"], ["thinking", "off"], ["claudeModel", "claude-test-model"], ["generationMode", "vibe"], ["allowLocalSkills", true],
+        ["provider", "codex"], ["defaultModeClaude", "plan"], ["defaultModeCodex", "acceptEdits"], ["thinking", "off"], ["claudeModel", "claude-test-model"], ["codexModel", "gpt-test-model"], ["codexEffort", "high"], ["generationMode", "vibe"], ["allowLocalSkills", true],
         ["alwaysAskDependencies", false], ["alwaysAskBlockRemoval", false], ["requestTimeoutMinutes", "30"], ["notifyRequests", false], ["checkpointRetentionDays", "90"],
       ];
       const expected = { ...DEFAULTS };
@@ -89,9 +89,9 @@ export const { journeys, integrationJourneys } = byRunner(
         return settings(ctx, label);
       };
       const modes = (/** @type {unknown} */ body) => [pick(body, "defaultModeClaude"), pick(body, "defaultModeCodex")];
-      const body = await startOn("read what the file holds", { thinking: "high", defaultModes: { claude: "acceptEdits", codex: "plan" }, generationMode: "vibe", claudeModel: "claude-from-file", allowLocalSkills: true, requestTimeoutMinutes: 30, checkpointRetentionDays: 7, notifyRequests: false, provider: "nobody", alwaysAskDependencies: "yes", unknownKey: 1 });
+      const body = await startOn("read what the file holds", { thinking: "high", defaultModes: { claude: "acceptEdits", codex: "plan" }, generationMode: "vibe", claudeModel: "claude-from-file", codexModel: "gpt-from-file", codexEffort: "xhigh", allowLocalSkills: true, requestTimeoutMinutes: 30, checkpointRetentionDays: 7, notifyRequests: false, provider: "nobody", alwaysAskDependencies: "yes", unknownKey: 1 });
       await ctx.verify("the file", [
-        same("the fields it holds", [pick(body, "thinking"), pick(body, "generationMode"), pick(body, "claudeModel"), pick(body, "allowLocalSkills"), pick(body, "requestTimeoutMinutes"), pick(body, "checkpointRetentionDays"), pick(body, "notifyRequests")], ["high", "vibe", "claude-from-file", true, "30", "7", false]),
+        same("the fields it holds", [pick(body, "thinking"), pick(body, "generationMode"), pick(body, "claudeModel"), pick(body, "codexModel"), pick(body, "codexEffort"), pick(body, "allowLocalSkills"), pick(body, "requestTimeoutMinutes"), pick(body, "checkpointRetentionDays"), pick(body, "notifyRequests")], ["high", "vibe", "claude-from-file", "gpt-from-file", "xhigh", true, "30", "7", false]),
         same("the default mode of each agent", modes(body), ["acceptEdits", "plan"]),
         same("an unknown provider keeps the default", pick(body, "provider"), "claude"),
         same("a value of the wrong type keeps the default", pick(body, "alwaysAskDependencies"), true),
@@ -136,6 +136,8 @@ export const { journeys, integrationJourneys } = byRunner(
         [{ checkpointRetentionDays: "180" }, /7\|30\|90/],
         [{ checkpointRetentionDays: 180 }, /7\|30\|90/],
         [{ claudeModel: "" }, /Too small/],
+        [{ codexModel: "" }, /Too small/],
+        [{ codexEffort: "" }, /Too small/],
       ];
       const checks = [];
       for (const [body, reason] of refused) {

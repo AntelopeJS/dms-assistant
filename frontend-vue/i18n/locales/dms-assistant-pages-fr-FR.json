@@ -287,7 +287,7 @@
 			},
 			"thinking": {
 				"label": "Réflexion",
-				"description": "Combien de temps l'agent réfléchit avant d'agir. Plus de réflexion est plus lent et consomme plus de tokens.",
+				"description": "Combien de temps Claude Code réfléchit avant d'agir. Plus de réflexion est plus lent et consomme plus de tokens. Ce réglage ne concerne pas Codex, qui a son propre réglage d'effort Codex.",
 				"options": {
 					"off": "Désactivée",
 					"low": "Faible",
@@ -298,6 +298,16 @@
 			"claude_model": {
 				"label": "Modèle Claude",
 				"description": "Le modèle sur lequel tourne Claude Code. La réflexion règle son niveau d'effort."
+			},
+			"codex_model": {
+				"label": "Modèle Codex",
+				"description": "Le modèle sur lequel tourne Codex, parmi la liste que Codex propose lui-même. Laissé vide, Codex choisit son modèle par défaut.",
+				"placeholder": "Défaut de Codex"
+			},
+			"codex_effort": {
+				"label": "Effort Codex",
+				"description": "Combien Codex réfléchit avant d'agir, parmi les niveaux que le modèle choisi accepte. Laissé vide, le niveau par défaut du modèle s'applique.",
+				"placeholder": "Défaut du modèle"
 			},
 			"default_mode_claude": {
 				"label": "Mode par défaut avec Claude Code",

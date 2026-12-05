@@ -1,18 +1,15 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
-import { readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import {
   CODEX_APP_SERVER_COMMAND,
   CODEX_BINARY_NAME,
   CODEX_CLIENT_ABORTED_MESSAGE,
-  CODEX_CONFIG_FILE_NAME,
   CODEX_EXITED_MESSAGE,
   CODEX_HOME_DIR_NAME,
   CODEX_HOME_ENV_VAR,
-  CODEX_HOME_REMOVAL_FAILED_MESSAGE,
-  CODEX_HOME_REMOVAL_RETRIES,
   CODEX_LOG_PREFIX,
   CODEX_MCP_TOKEN_ENV_VAR,
   CODEX_ORPHAN_POLL_MS,
@@ -28,7 +25,7 @@ import {
 } from "../../constants/codex.js";
 import { PLATFORM_LINUX } from "../../constants/native-binary.js";
 import { agentEnvironment } from "../../agent/project-secrets.js";
-import { safeDirSegment } from "../../state/safe-segment.js";
+import { codexHomeFor, prepareHome, removeHome, trackRelease } from "./home.js";
 import type { CodexClient, CodexClientHandlers } from "./client.js";
 import { createCodexClient } from "./client.js";
 import {
@@ -36,7 +33,10 @@ import {
   CHATGPT_TOKEN_URL_ENV,
 } from "../../constants/chatgpt.js";
 import { ACCESS_TOKEN_SECRET } from "./chatgpt/http.js";
-import { buildConfigToml } from "./config.js";
+import {
+  buildConfigToml,
+  type LoopbackModelProviderBaseUrl,
+} from "./config.js";
 import type { DmsMcpAccess } from "../../mcp/dms-server.js";
 import type { CodexInstallation } from "./resolve-binary.js";
 import {
@@ -59,10 +59,15 @@ export interface CodexProcessOptions {
   dmsAccess: DmsMcpAccess;
   /** The sidecar route the app-server's auth command reads its token from. */
   accessTokenUrl: string;
+  /** Left out, the app-server runs on the ChatGPT plan. */
+  modelProviderBaseUrl?: LoopbackModelProviderBaseUrl;
   handlers: CodexClientHandlers;
   /** How long each stop step waits for the app-server to exit. */
   stopGraces?: StopGraces;
-  /** Present for an Analyst conversation: the catalog its home reads models from. */
+  /**
+   * Present for an Analyst conversation: the catalog its home reads models
+   * from. Its home holds no copy of the project's instructions.
+   */
   analystCatalogPath?: string;
 }
 
@@ -71,23 +76,10 @@ export interface CodexProcess {
   codexHome: string;
   pid: number | undefined;
   /**
-   * Stops the app-server and removes its home, in that order: resolves once the
-   * process has exited and its files are gone. Never rejects.
+   * Stops the app-server: resolves once the process has exited. Its home stays,
+   * for the conversation's next session or `removeCodexHome`. Never rejects.
    */
   dispose: () => Promise<void>;
-}
-
-/**
- * The isolated home for one conversation. The id is reduced to a safe segment
- * because this directory is removed recursively, twice: a raw id would let the
- * client choose what gets deleted.
- */
-export function codexHomeFor(stateDir: string, conversationId: string): string {
-  return path.join(
-    stateDir,
-    CODEX_HOME_DIR_NAME,
-    safeDirSegment(conversationId),
-  );
 }
 
 function pidRegistryPath(stateDir: string): string {
@@ -231,12 +223,19 @@ async function stopOrphan(
   return { record, isStopped };
 }
 
-/** Removes every home under `<state>/codex-home/` but the survivors'. */
+/**
+ * Removes every home under `<state>/codex-home/` but the survivors' and the
+ * ones of the conversations whose saved session is Codex's.
+ */
 async function removeOrphanHomes(
   stateDir: string,
   survivors: readonly PidRecord[],
+  keptConversationIds: readonly string[],
 ): Promise<void> {
-  const kept = new Set(survivors.map((record) => record.home));
+  const kept = new Set([
+    ...survivors.map((record) => record.home),
+    ...keptConversationIds.map((id) => codexHomeFor(stateDir, id)),
+  ]);
   const homesRoot = path.join(stateDir, CODEX_HOME_DIR_NAME);
   const entries = await readdir(homesRoot).catch((): string[] => []);
   const orphanHomes = entries
@@ -264,11 +263,15 @@ async function forgetReaped(
 
 /**
  * Kills app-server processes left behind by a previous sidecar that did not exit
- * cleanly, then removes the homes they left: each holds the client's code. Resolves once both are done. A process that outlives its
- * termination stays recorded, and keeps its home, for the next start.
+ * cleanly, then removes every home but the ones of `keptConversationIds`, the
+ * conversations whose saved session is Codex's: each home holds the client's
+ * code, and only a saved thread makes it worth keeping. Resolves once both are
+ * done. A process that outlives its termination stays recorded, and keeps its
+ * home, for the next start.
  */
 export async function reapOrphanCodexProcesses(
   stateDir: string,
+  keptConversationIds: readonly string[],
   graces?: StopGraces,
 ): Promise<number[]> {
   const recorded = await readPidRegistry(stateDir);
@@ -280,7 +283,7 @@ export async function reapOrphanCodexProcesses(
     .filter((outcome) => !outcome.isStopped)
     .map((outcome) => outcome.record);
   await forgetReaped(stateDir, recorded, survivors);
-  await removeOrphanHomes(stateDir, survivors);
+  await removeOrphanHomes(stateDir, survivors, keptConversationIds);
   const killed = orphans.map((record) => record.pid);
   if (killed.length > 0) {
     console.warn(
@@ -323,34 +326,23 @@ function forgetPid(stateDir: string, pid: number): Promise<void> {
   );
 }
 
-const releasingHomes = new Map<string, Promise<void>>();
-
-function trackRelease(codexHome: string, release: Promise<void>): void {
-  releasingHomes.set(codexHome, release);
-  void release.then(() => {
-    if (releasingHomes.get(codexHome) === release) {
-      releasingHomes.delete(codexHome);
-    }
-  });
-}
-
-async function prepareCodexHome(options: CodexProcessOptions): Promise<string> {
-  const codexHome = codexHomeFor(options.stateDir, options.conversationId);
-  await releasingHomes.get(codexHome);
-  await rm(codexHome, { recursive: true, force: true });
-  mkdirSync(codexHome, { recursive: true });
-  await writeFile(
-    path.join(codexHome, CODEX_CONFIG_FILE_NAME),
+function prepareCodexHome(options: CodexProcessOptions): Promise<string> {
+  return prepareHome(
+    options.stateDir,
+    options.conversationId,
+    options.analystCatalogPath === undefined
+      ? options.hostProjectRoot
+      : undefined,
     buildConfigToml({
       mcpUrl: options.mcpUrl,
       hostProjectRoot: options.hostProjectRoot,
       moduleRoots: options.moduleRoots,
       dmsAccess: options.dmsAccess,
+      modelProviderBaseUrl: options.modelProviderBaseUrl,
       nodePath: process.execPath,
       analystCatalogPath: options.analystCatalogPath,
     }),
   );
-  return codexHome;
 }
 
 function spawnChild(
@@ -468,26 +460,6 @@ async function retireChild(
   return true;
 }
 
-/**
- * The whole home goes, not just sessions/: a fresh home already carries state,
- * logs, memories, goals and queue databases, all of which end up holding the
- * client's code.
- */
-async function removeHome(codexHome: string): Promise<void> {
-  try {
-    await rm(codexHome, {
-      recursive: true,
-      force: true,
-      ...CODEX_HOME_REMOVAL_RETRIES,
-    });
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    console.error(
-      `${CODEX_LOG_PREFIX} ${CODEX_HOME_REMOVAL_FAILED_MESSAGE} ${codexHome}: ${reason}`,
-    );
-  }
-}
-
 interface ProcessTeardown {
   stateDir: string;
   codexHome: string;
@@ -502,9 +474,7 @@ async function disposeProcess(teardown: ProcessTeardown): Promise<void> {
   teardown.client.abort(
     new Error(`${CODEX_LOG_PREFIX} ${CODEX_CLIENT_ABORTED_MESSAGE}`),
   );
-  if (await retireChild(teardown.stateDir, teardown.child, teardown.graces)) {
-    await removeHome(teardown.codexHome);
-  }
+  await retireChild(teardown.stateDir, teardown.child, teardown.graces);
 }
 
 /**

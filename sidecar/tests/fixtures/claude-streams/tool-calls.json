@@ -1,0 +1,4611 @@
+[
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_000",
+        "name": "Read",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-e5cfbc9e"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_0",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_000",
+          "name": "Read",
+          "input": {
+            "file_path": "src/pages/home.ts"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-349e079a"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_000",
+    "tool_name": "Read",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-64dcf76b"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_000",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3f42d0de"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_001",
+        "name": "Read",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-bbcc61c0"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_1",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_001",
+          "name": "Read",
+          "input": {
+            "file_path": "/project/src/pages/abs.ts",
+            "offset": 10,
+            "limit": 20
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-178a4126"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_001",
+    "tool_name": "Read",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-22b2971d"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_001",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3064a60a"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_002",
+        "name": "Write",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-fcd0fbdc"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_2",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_002",
+          "name": "Write",
+          "input": {
+            "file_path": "src/pages/new.ts",
+            "content": "export const a = 1;\n"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-5fc9a126"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_002",
+    "tool_name": "Write",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-ad047e1c"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_002",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-36b69b88"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_003",
+        "name": "Edit",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-448aa3be"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_3",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_003",
+          "name": "Edit",
+          "input": {
+            "file_path": "src/pages/home.ts",
+            "old_string": "const a = 1;",
+            "new_string": "const a = 2;"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-e1726d26"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_003",
+    "tool_name": "Edit",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-369fe126"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_003",
+          "content": "Error: failed",
+          "is_error": true
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-ea42f47b"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_004",
+        "name": "Edit",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-553e8913"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_4",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_004",
+          "name": "Edit",
+          "input": {
+            "file_path": "src/pages/home.ts",
+            "old_string": "x",
+            "new_string": "y",
+            "replace_all": true
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-fa52e28a"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_004",
+    "tool_name": "Edit",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-84ab5657"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_004",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-db952b4a"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_005",
+        "name": "MultiEdit",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-64931077"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_5",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_005",
+          "name": "MultiEdit",
+          "input": {
+            "file_path": "src/pages/home.ts",
+            "edits": [
+              {
+                "old_string": "a",
+                "new_string": "b"
+              },
+              {
+                "old_string": "c",
+                "new_string": "d",
+                "replace_all": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-1d810d45"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_005",
+    "tool_name": "MultiEdit",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6764843c"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_005",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-5d642c4f"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_006",
+        "name": "NotebookEdit",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3fab140b"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_6",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_006",
+          "name": "NotebookEdit",
+          "input": {
+            "notebook_path": "notes/analysis.ipynb",
+            "new_source": "print(1)",
+            "cell_id": "c1"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-aa0fd991"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_006",
+    "tool_name": "NotebookEdit",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-1663d507"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_006",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-650e43b2"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_007",
+        "name": "Edit",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-278ca2a9"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_7",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_007",
+          "name": "Edit",
+          "input": {
+            "file_path": "package.json",
+            "old_string": "\"dayjs\": \"1\"",
+            "new_string": "\"dayjs\": \"2\""
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-63485c43"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_007",
+    "tool_name": "Edit",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-0461e281"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_007",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-045786c6"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_008",
+        "name": "Write",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-308bb661"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_8",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_008",
+          "name": "Write",
+          "input": {
+            "file_path": ".git/hooks/pre-commit",
+            "content": "#!/bin/sh\n"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-509ff4c8"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_008",
+    "tool_name": "Write",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-93d46de7"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_008",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-2547dfcc"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_009",
+        "name": "Edit",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-8150b06f"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_9",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_009",
+          "name": "Edit",
+          "input": {
+            "file_path": "antelope.config.ts",
+            "old_string": "url: a",
+            "new_string": "url: b"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-5f1177f6"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_009",
+    "tool_name": "Edit",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-98587e8c"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_009",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6e378752"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_010",
+        "name": "Edit",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6e38f530"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_10",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_010",
+          "name": "Edit",
+          "input": {}
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-9497a929"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_010",
+    "tool_name": "Edit",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-f2552211"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_010",
+          "content": "Error: failed",
+          "is_error": true
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-c2071d49"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_011",
+        "name": "Bash",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-52b5b2c5"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_11",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_011",
+          "name": "Bash",
+          "input": {
+            "command": "pnpm add dayjs",
+            "description": "Add dayjs"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3b2c1157"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_011",
+    "tool_name": "Bash",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-439ca254"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_011",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-43f54a76"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_012",
+        "name": "Bash",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-69a170d3"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_12",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_012",
+          "name": "Bash",
+          "input": {
+            "command": "ls -la src"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-b578b93e"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_012",
+    "tool_name": "Bash",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-2eb095e4"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_012",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-8c259a2f"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_013",
+        "name": "Bash",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-ade64c1e"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_13",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_013",
+          "name": "Bash",
+          "input": {
+            "command": "cat .agents/skills/dms-pages/SKILL.md"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3a5b5837"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_013",
+    "tool_name": "Bash",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-ed90c6f4"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_013",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6873ad7f"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_014",
+        "name": "Bash",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-41a64588"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_14",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_014",
+          "name": "Bash",
+          "input": {
+            "command": "pnpm remove dayjs && pnpm test"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-9f02c36d"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_014",
+    "tool_name": "Bash",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-f658c651"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_014",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-11e492f1"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_015",
+        "name": "Glob",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-664aa703"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_15",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_015",
+          "name": "Glob",
+          "input": {
+            "pattern": "src/**/*.ts"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-0b7fb6f9"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_015",
+    "tool_name": "Glob",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-adb9b181"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_015",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-aa330019"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_016",
+        "name": "Glob",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-1863626b"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_16",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_016",
+          "name": "Glob",
+          "input": {
+            "pattern": "*.ts",
+            "path": "src/pages"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d79f6910"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_016",
+    "tool_name": "Glob",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-a8c10ece"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_016",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-fd64c104"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_017",
+        "name": "Grep",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-b21c8fcf"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_17",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_017",
+          "name": "Grep",
+          "input": {
+            "pattern": "TODO",
+            "path": "src",
+            "glob": "*.ts"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-b3475df8"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_017",
+    "tool_name": "Grep",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-66ce4acf"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_017",
+          "content": "Error: failed",
+          "is_error": true
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-aa3aa2ff"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_018",
+        "name": "Grep",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-75f2c572"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_18",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_018",
+          "name": "Grep",
+          "input": {
+            "pattern": "export const"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-334e59d9"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_018",
+    "tool_name": "Grep",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-49aad01e"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_018",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-efc2b92a"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_019",
+        "name": "LS",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6dda8197"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_19",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_019",
+          "name": "LS",
+          "input": {
+            "path": "src"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-12e6f521"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_019",
+    "tool_name": "LS",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-a81229ae"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_019",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-37b7dd1a"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_020",
+        "name": "NotebookRead",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-a522e475"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_20",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_020",
+          "name": "NotebookRead",
+          "input": {
+            "notebook_path": "notes/analysis.ipynb"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-b12d2c47"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_020",
+    "tool_name": "NotebookRead",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-4ceca2b1"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_020",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-0b4019ed"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_021",
+        "name": "WebFetch",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-364830e3"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_21",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_021",
+          "name": "WebFetch",
+          "input": {
+            "url": "https://example.com/docs/page",
+            "prompt": "Summarize"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d90fd1c8"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_021",
+    "tool_name": "WebFetch",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-7748cd30"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_021",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-b22e9e38"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_022",
+        "name": "WebFetch",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3ef8c9f7"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_22",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_022",
+          "name": "WebFetch",
+          "input": {
+            "url": "not a url",
+            "prompt": "Summarize"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-62754fdd"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_022",
+    "tool_name": "WebFetch",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-163aba95"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_022",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6ba88e3f"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_023",
+        "name": "WebSearch",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-51579659"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_23",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_023",
+          "name": "WebSearch",
+          "input": {
+            "query": "antelopejs dms blocks"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d15029d7"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_023",
+    "tool_name": "WebSearch",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-931fa426"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_023",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-943d93ac"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_024",
+        "name": "TodoWrite",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-9a506d3a"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_24",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_024",
+          "name": "TodoWrite",
+          "input": {
+            "todos": [
+              {
+                "content": "Do A",
+                "activeForm": "Doing A",
+                "status": "in_progress"
+              },
+              {
+                "content": "Do B",
+                "status": "pending"
+              },
+              {
+                "content": "",
+                "status": "completed"
+              },
+              {
+                "content": "Do C",
+                "activeForm": "Doing C",
+                "status": "blocked"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-feaa33e1"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_024",
+    "tool_name": "TodoWrite",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-9904dffb"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_024",
+          "content": "Error: failed",
+          "is_error": true
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-84cf87c6"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_025",
+        "name": "Task",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-8e57b327"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_25",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_025",
+          "name": "Task",
+          "input": {
+            "description": "Explore the pages",
+            "prompt": "Find every page",
+            "subagent_type": "Explore"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-c89a9984"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_025",
+    "tool_name": "Task",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3cec2af4"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_025",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-fefe9615"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_026",
+        "name": "Agent",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-919e86a7"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_26",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_026",
+          "name": "Agent",
+          "input": {
+            "description": "Explore the pages",
+            "prompt": "Find every page"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-49617a4c"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_026",
+    "tool_name": "Agent",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-e34a5877"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_026",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-ab94ac03"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_027",
+        "name": "ExitPlanMode",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-51481a33"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_27",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_027",
+          "name": "ExitPlanMode",
+          "input": {
+            "plan": "1. Do A\n2. Do B"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3b894b82"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_027",
+    "tool_name": "ExitPlanMode",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-22e8b090"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_027",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d1b79f91"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_028",
+        "name": "EnterPlanMode",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3a2b7f92"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_28",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_028",
+          "name": "EnterPlanMode",
+          "input": {}
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-1a05cbe3"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_028",
+    "tool_name": "EnterPlanMode",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3b1f3236"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_028",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-4e3d12de"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_029",
+        "name": "Skill",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d7270f44"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_29",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_029",
+          "name": "Skill",
+          "input": {
+            "skill": "dms-pages"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-fb9d96c5"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_029",
+    "tool_name": "Skill",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-8199175a"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_029",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-50a8ae55"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_030",
+        "name": "Skill",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-a6502eee"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_30",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_030",
+          "name": "Skill",
+          "input": {
+            "command": "dms-best-practices"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-e3f2682a"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_030",
+    "tool_name": "Skill",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-26390ec7"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_030",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-9bfd5cbc"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_031",
+        "name": "ToolSearch",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-f6083a97"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_31",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_031",
+          "name": "ToolSearch",
+          "input": {
+            "query": "select:mcp__dms-assistant__list_pages,mcp__dms__builder_add_block"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-638b021c"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_031",
+    "tool_name": "ToolSearch",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-b6bba246"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_031",
+          "content": "Error: failed",
+          "is_error": true
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-1c118792"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_032",
+        "name": "ToolSearch",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-28703006"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_32",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_032",
+          "name": "ToolSearch",
+          "input": {
+            "query": "page blocks",
+            "max_results": 5
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-69fd0e67"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_032",
+    "tool_name": "ToolSearch",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-2c1ab4db"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_032",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-9b0d1dbd"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_033",
+        "name": "AskUserQuestion",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-bebfcc13"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_33",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_033",
+          "name": "AskUserQuestion",
+          "input": {
+            "questions": [
+              {
+                "question": "Which?",
+                "header": "Pick",
+                "options": [
+                  {
+                    "label": "A",
+                    "description": "a"
+                  },
+                  {
+                    "label": "B",
+                    "description": "b"
+                  }
+                ],
+                "multiSelect": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d12397e9"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_033",
+    "tool_name": "AskUserQuestion",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-2472b497"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_033",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-a93c74b8"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_034",
+        "name": "PowerShell",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-2e905547"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_34",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_034",
+          "name": "PowerShell",
+          "input": {
+            "command": "Get-ChildItem"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-dde05eb4"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_034",
+    "tool_name": "PowerShell",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-137b09c0"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_034",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6078595d"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_035",
+        "name": "Monitor",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-858a31ed"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_35",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_035",
+          "name": "Monitor",
+          "input": {
+            "command": "pnpm dev"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-1cb6f7f2"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_035",
+    "tool_name": "Monitor",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-c2b240b7"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_035",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d1adea1f"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_036",
+        "name": "LSP",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-694422f4"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_36",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_036",
+          "name": "LSP",
+          "input": {
+            "operation": "hover",
+            "file_path": "src/a.ts"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-bd7a020b"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_036",
+    "tool_name": "LSP",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-da8d6e1d"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_036",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-2c57f697"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_037",
+        "name": "TaskCreate",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-2eadebb0"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_37",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_037",
+          "name": "TaskCreate",
+          "input": {
+            "subject": "Check build",
+            "description": "Run it"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-38631475"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_037",
+    "tool_name": "TaskCreate",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-ac5a7d75"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_037",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d5f2a083"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_038",
+        "name": "CronCreate",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3ac03a86"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_38",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_038",
+          "name": "CronCreate",
+          "input": {
+            "cron": "* * * * *",
+            "prompt": "x"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-cca55647"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_038",
+    "tool_name": "CronCreate",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-5bd12d5b"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_038",
+          "content": "Error: failed",
+          "is_error": true
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-a8b8b87f"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_039",
+        "name": "BashOutput",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-46a5276b"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_39",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_039",
+          "name": "BashOutput",
+          "input": {
+            "bash_id": "shell-1"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-79f28d2f"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_039",
+    "tool_name": "BashOutput",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-53e3f6d9"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_039",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6bc6cc83"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_040",
+        "name": "KillShell",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-2d09ca2a"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_40",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_040",
+          "name": "KillShell",
+          "input": {
+            "shell_id": "shell-1"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-aaed23d8"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_040",
+    "tool_name": "KillShell",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-c3a76e88"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_040",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-9e15e7ee"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_041",
+        "name": "SlashCommand",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-b600a7d7"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_41",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_041",
+          "name": "SlashCommand",
+          "input": {
+            "command": "/review"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-b629193c"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_041",
+    "tool_name": "SlashCommand",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-057da40a"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_041",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-ff85a099"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_042",
+        "name": "SomeFutureTool",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6fb1272a"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_42",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_042",
+          "name": "SomeFutureTool",
+          "input": {
+            "path": "src/a.ts"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-13b9dd07"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_042",
+    "tool_name": "SomeFutureTool",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3d963883"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_042",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-72ee7cb9"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_043",
+        "name": "mcp__dms-assistant__list_pages",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-4aec780b"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_43",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_043",
+          "name": "mcp__dms-assistant__list_pages",
+          "input": {}
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-11a06a53"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_043",
+    "tool_name": "mcp__dms-assistant__list_pages",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-f1b16555"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_043",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-4f16b75e"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_044",
+        "name": "mcp__dms-assistant__get_current_page",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-71b81b9e"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_44",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_044",
+          "name": "mcp__dms-assistant__get_current_page",
+          "input": {}
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-7ef48c80"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_044",
+    "tool_name": "mcp__dms-assistant__get_current_page",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-94018136"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_044",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-f2375c31"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_045",
+        "name": "mcp__dms-assistant__navigate_to_page",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-0d3078d6"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_45",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_045",
+          "name": "mcp__dms-assistant__navigate_to_page",
+          "input": {
+            "path": "/admin/orders"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3bb53f89"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_045",
+    "tool_name": "mcp__dms-assistant__navigate_to_page",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-aea0cd30"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_045",
+          "content": "Error: failed",
+          "is_error": true
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-a7f09265"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_046",
+        "name": "mcp__dms-assistant__ask_user",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-e04b87d2"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_46",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_046",
+          "name": "mcp__dms-assistant__ask_user",
+          "input": {
+            "questions": [
+              {
+                "question": "Which?",
+                "header": "Pick",
+                "options": [
+                  {
+                    "label": "A",
+                    "description": "a"
+                  },
+                  {
+                    "label": "B",
+                    "description": "b"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-60dda44e"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_046",
+    "tool_name": "mcp__dms-assistant__ask_user",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d169eaa3"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_046",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-ce0ef0ff"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_047",
+        "name": "mcp__dms-assistant__typecheck",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-a6aad373"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_47",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_047",
+          "name": "mcp__dms-assistant__typecheck",
+          "input": {}
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-645c9019"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_047",
+    "tool_name": "mcp__dms-assistant__typecheck",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6a183351"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_047",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-4781a893"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_048",
+        "name": "mcp__dms-assistant__query_logs",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-ee00cc5c"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_48",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_048",
+          "name": "mcp__dms-assistant__query_logs",
+          "input": {
+            "query": "error"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-cfb5b6da"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_048",
+    "tool_name": "mcp__dms-assistant__query_logs",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-772beead"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_048",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6a18cfa5"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_049",
+        "name": "mcp__dms-assistant__find_pages_using",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-e7c49bf5"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_49",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_049",
+          "name": "mcp__dms-assistant__find_pages_using",
+          "input": {
+            "component": "TopListCard"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6d7adfc1"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_049",
+    "tool_name": "mcp__dms-assistant__find_pages_using",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-4d07bf8f"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_049",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-4d62acda"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_050",
+        "name": "mcp__dms__builder_catalog",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-c709398e"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_50",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_050",
+          "name": "mcp__dms__builder_catalog",
+          "input": {}
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-028f5511"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_050",
+    "tool_name": "mcp__dms__builder_catalog",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-f1d45c68"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_050",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-ef121638"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_051",
+        "name": "mcp__dms__builder_add_block",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-913bf11f"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_51",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_051",
+          "name": "mcp__dms__builder_add_block",
+          "input": {
+            "pageRef": "Home",
+            "block": {
+              "type": "TopListCard",
+              "title": "Top customers"
+            }
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-fed53101"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_051",
+    "tool_name": "mcp__dms__builder_add_block",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-cd983944"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_051",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-92220542"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_052",
+        "name": "mcp__dms__builder_configure_block",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-021576bb"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_52",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_052",
+          "name": "mcp__dms__builder_configure_block",
+          "input": {
+            "pageRef": "Home",
+            "blockRef": "top"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-b2a35c45"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_052",
+    "tool_name": "mcp__dms__builder_configure_block",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-7d4bb99b"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_052",
+          "content": "Error: failed",
+          "is_error": true
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-ae7494c3"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_053",
+        "name": "mcp__dms__builder_remove_block",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-849df0af"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_53",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_053",
+          "name": "mcp__dms__builder_remove_block",
+          "input": {
+            "pageRef": "Home",
+            "blockRef": "top"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-da1863e1"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_053",
+    "tool_name": "mcp__dms__builder_remove_block",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6fd19862"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_053",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-40293beb"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_054",
+        "name": "mcp__dms__builder_move_block",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-63047499"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_54",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_054",
+          "name": "mcp__dms__builder_move_block",
+          "input": {
+            "pageRef": "Home",
+            "blockRef": "top",
+            "index": 0
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-abf4f511"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_054",
+    "tool_name": "mcp__dms__builder_move_block",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-a4bb26d8"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_054",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-caea498b"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_055",
+        "name": "mcp__dms__builder_delete_page",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-8c3d5dc4"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_55",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_055",
+          "name": "mcp__dms__builder_delete_page",
+          "input": {
+            "pageRef": "Old page"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d939453f"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_055",
+    "tool_name": "mcp__dms__builder_delete_page",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-11c7be89"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_055",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-156d65bb"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_056",
+        "name": "mcp__dms__builder_delete_resource",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-e4f8dbc0"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_56",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_056",
+          "name": "mcp__dms__builder_delete_resource",
+          "input": {
+            "ref": "orders"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-68580733"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_056",
+    "tool_name": "mcp__dms__builder_delete_resource",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-034b371f"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_056",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-6543a61c"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_057",
+        "name": "mcp__dms__builder_delete_resource",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-c9811f5f"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_57",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_057",
+          "name": "mcp__dms__builder_delete_resource",
+          "input": {
+            "ref": "orders",
+            "keepData": true
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-b9b3d62a"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_057",
+    "tool_name": "mcp__dms__builder_delete_resource",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d2d45f45"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_057",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-7d271a2c"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_058",
+        "name": "mcp__dms__builder_map_resources",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-da99daea"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_58",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_058",
+          "name": "mcp__dms__builder_map_resources",
+          "input": {
+            "connection": "main"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3967cd3d"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_058",
+    "tool_name": "mcp__dms__builder_map_resources",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d9324075"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_058",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-fe97583d"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_059",
+        "name": "mcp__dms__page_verify",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-4c078ad7"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_59",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_059",
+          "name": "mcp__dms__page_verify",
+          "input": {
+            "path": "/admin/orders"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-fa1a7291"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_059",
+    "tool_name": "mcp__dms__page_verify",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-cd8108f7"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_059",
+          "content": "Error: failed",
+          "is_error": true
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3bc43418"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_060",
+        "name": "mcp__dms__database_relations",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-2c380fb4"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_60",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_060",
+          "name": "mcp__dms__database_relations",
+          "input": {
+            "connection": "main"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-11eeba0c"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_060",
+    "tool_name": "mcp__dms__database_relations",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d9f06bc8"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_060",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-4696cd1d"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_061",
+        "name": "mcp__dms__mockup_write_spec",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3b0f9548"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_61",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_061",
+          "name": "mcp__dms__mockup_write_spec",
+          "input": {
+            "mockup": "crm"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-fb19f50d"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_061",
+    "tool_name": "mcp__dms__mockup_write_spec",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-78890d71"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_061",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-845aec0f"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_062",
+        "name": "mcp__dms__builder_shiny_new_tool",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-3b1e578f"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_62",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_062",
+          "name": "mcp__dms__builder_shiny_new_tool",
+          "input": {
+            "pageRef": "Home"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-c8a9b8ef"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_062",
+    "tool_name": "mcp__dms__builder_shiny_new_tool",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-30de5786"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_062",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-1788d3df"
+  },
+  {
+    "type": "stream_event",
+    "parent_tool_use_id": null,
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_063",
+        "name": "mcp__other-server__do_thing",
+        "input": {}
+      }
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-d6cfb1e3"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_63",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_063",
+          "name": "mcp__other-server__do_thing",
+          "input": {
+            "target": "x"
+          }
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-9f1a38bc"
+  },
+  {
+    "type": "tool_progress",
+    "tool_use_id": "toolu_063",
+    "tool_name": "mcp__other-server__do_thing",
+    "parent_tool_use_id": null,
+    "elapsed_time_seconds": 1,
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-59249221"
+  },
+  {
+    "type": "user",
+    "parent_tool_use_id": null,
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_063",
+          "content": "ok",
+          "is_error": false
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-7239bb68"
+  },
+  {
+    "type": "assistant",
+    "parent_tool_use_id": null,
+    "message": {
+      "id": "msg_end",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-recorded",
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Done."
+        }
+      ]
+    },
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-ff9bc8df"
+  },
+  {
+    "type": "result",
+    "subtype": "success",
+    "is_error": false,
+    "result": "Done.",
+    "duration_ms": 1,
+    "duration_api_ms": 1,
+    "num_turns": 1,
+    "total_cost_usd": 0,
+    "usage": {
+      "input_tokens": 1,
+      "output_tokens": 1,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0
+    },
+    "permission_denials": [],
+    "session_id": "recorded-tool-calls",
+    "uuid": "u-14ac2e00"
+  }
+]

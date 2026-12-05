@@ -5,6 +5,7 @@ import type { ChatMode, GenerationMode } from "./settings-types.js";
 import {
   EMPTY_TOKEN_USAGE,
   type ProviderName,
+  type SavedSession,
   type StoredConversation,
   type StoredConversationSummary,
   type StoredMessage,
@@ -74,6 +75,11 @@ export interface ConversationStore {
     timestampMs: number,
   ): void;
   setModes(conversationId: string, patch: ConversationModesPatch): void;
+  /**
+   * Records the agent session a provider opened for the conversation, replacing
+   * the one of another provider. A closed id drops it, like every write.
+   */
+  saveSession(conversationId: string, session: SavedSession): void;
   /**
    * Records `ownerId` as the conversation's owner, creating the conversation
    * when it is new. A conversation that already has an owner or messages keeps
@@ -257,6 +263,25 @@ function setModes(
   persistCache(state);
 }
 
+function saveSession(
+  state: CacheState,
+  conversationId: string,
+  session: SavedSession,
+): void {
+  const conversation = ensureConversation(state, conversationId);
+  if (conversation === null) return;
+  const saved = conversation.savedSession;
+  if (
+    saved?.provider === session.provider &&
+    saved.assistant === session.assistant &&
+    saved.id === session.id
+  ) {
+    return;
+  }
+  conversation.savedSession = { ...session };
+  persistCache(state);
+}
+
 function claimConversation(
   state: CacheState,
   conversationId: string,
@@ -377,6 +402,7 @@ export function createConversationStore(
     recordTurnUsage: (id, usage, timestampMs) =>
       recordTurnUsage(state, id, usage, timestampMs),
     setModes: (id, patch) => setModes(state, id, patch),
+    saveSession: (id, session) => saveSession(state, id, session),
     claim: (id, ownerId) => claimConversation(state, id, ownerId),
     list: (viewerId) => listConversations(state, viewerId),
     entries: () => listEntries(state),

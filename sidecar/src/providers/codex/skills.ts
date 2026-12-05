@@ -27,6 +27,7 @@ export const skillsListResponseSchema = z.object({
 
 export const threadStartResponseSchema = z.object({
   thread: z.object({ id: z.string() }),
+  model: z.string(),
 });
 
 export interface SkillNeutralizationInput {

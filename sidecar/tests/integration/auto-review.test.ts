@@ -156,7 +156,7 @@ function registerRefusalCases(): void {
       const page = ActivityPageSchema.parse(await response.json());
       expect(page.results).toEqual([
         expect.objectContaining({
-          tool: "Write",
+          tool: "write_file",
           allowedBy: "auto_denied",
           result: "denied",
         }),

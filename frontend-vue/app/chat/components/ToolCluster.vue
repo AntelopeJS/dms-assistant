@@ -113,7 +113,7 @@ const visible = computed<ToolView[]>(() =>
 const hiddenCount = computed(() => views.value.length - visible.value.length);
 
 function phrase(tool: ToolCallMessage): string {
-	const description = describeTool(tool.toolName, tool.args);
+	const description = describeTool(tool.item);
 	const verb = toolVerb(description, t);
 	return description.target === ""
 		? verb

@@ -4,7 +4,7 @@ import {
 	NEWLINE_HOTKEY_MODIFIER,
 	SEND_HOTKEY,
 } from "../constants/conversation";
-import { modesFor } from "../constants/modes";
+import { APPROVAL_MODES } from "../constants/modes";
 import { useChatI18n } from "../composables/useChatI18n";
 import { useComposerAttachments } from "../composables/useComposerAttachments";
 import type { CurrentPage } from "../types/conversation";
@@ -80,13 +80,12 @@ const MODE_LOOKS: Record<ApprovalMode, ModeLook> = {
 		icon: "i-ph-seal-check",
 		labelKey: "dms_assistant.common.mode.auto",
 		descriptionKey: "dms_assistant.panel.composer.mode_desc.auto",
+		codexDescriptionKey: "dms_assistant.panel.composer.mode_desc.auto_codex",
 	},
 	acceptEdits: {
 		icon: "i-ph-pencil-simple-line",
 		labelKey: "dms_assistant.common.mode.acceptEdits",
 		descriptionKey: "dms_assistant.panel.composer.mode_desc.acceptEdits",
-		codexDescriptionKey:
-			"dms_assistant.panel.composer.mode_desc.acceptEdits_codex",
 	},
 	plan: {
 		icon: "i-ph-list-checks",
@@ -184,7 +183,7 @@ const modeItems = computed(() => [
 			label: t("dms_assistant.panel.composer.mode_menu"),
 		},
 	],
-	modesFor(props.provider).map((mode) => ({
+	APPROVAL_MODES.map((mode) => ({
 		label: t(MODE_LOOKS[mode].labelKey),
 		description: t(modeDescriptionKey(MODE_LOOKS[mode])),
 		icon: MODE_LOOKS[mode].icon,

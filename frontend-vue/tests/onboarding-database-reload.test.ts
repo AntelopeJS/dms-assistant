@@ -3,11 +3,13 @@
  * @packageDocumentation
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
 import type { DatabaseConnect } from "../app/onboarding/connect-database";
 import {
 	CONNECT_MEMORY_LIMIT_MS,
 	type ConnectMemory,
 	connectMemory,
+	type RememberedConnection,
 } from "../app/onboarding/connect-memory";
 import type { ProjectConfigResult } from "../builder/app/runtime/database-types";
 import type { OpResult } from "../builder/app/runtime/types";
@@ -99,6 +101,58 @@ describe("a reload of the page while the connection loads", () => {
 		});
 		expect(fake.api.checkConnection).toHaveBeenCalledTimes(1);
 		expect(fake.configureProject).toHaveBeenCalledTimes(1);
+	});
+
+	it("follows the connection once the signed-in user loads after the popup opened (fails when the memory is read once at mount)", async () => {
+		vi.useFakeTimers();
+		const fake = fakeBuilder();
+		const owner = ref<string | null>("owner-1");
+		const memory = connectMemory(
+			() => window.sessionStorage,
+			() => owner.value,
+		);
+		void mountConnect(fake.api, memory).connect("postgres", URL);
+		await vi.advanceTimersByTimeAsync(10);
+
+		owner.value = null;
+		const resumed = reload(fake.api, memory);
+		expect(resumed.phase.value).toEqual({ kind: "form" });
+
+		owner.value = "owner-1";
+		await vi.advanceTimersByTimeAsync(0);
+		expect(resumed.phase.value).toEqual({
+			kind: "analysing",
+			connection: "shop",
+			module: "builder-db-shop-tables",
+		});
+	});
+
+	it("keeps the connection the owner started when a remembered connection arrives after it (fails when the late memory resumes over a started connect)", async () => {
+		vi.useFakeTimers();
+		const arrived = ref<RememberedConnection | null>(null);
+		const memory: ConnectMemory = {
+			read: () => arrived.value,
+			begin: () => "attempt",
+			write: () => undefined,
+			clear: () => undefined,
+		};
+		const fake = fakeBuilder();
+		const popup = mountConnect(fake.api, memory);
+		void popup.connect("postgres", "postgres://app:secret@db.example.com/crm");
+		await vi.advanceTimersByTimeAsync(10);
+		const started = popup.phase.value;
+
+		arrived.value = {
+			engine: "postgres",
+			connection: "shop",
+			module: "builder-db-shop-tables",
+			access: READER,
+			until: Date.now() + CONNECT_MEMORY_LIMIT_MS,
+		};
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(popup.phase.value).toEqual(started);
+		expect(popup.phase.value).toMatchObject({ connection: "crm" });
 	});
 
 	it("opens on the form once the analysis it followed is ready", async () => {

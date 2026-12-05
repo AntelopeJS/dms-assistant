@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { requestFor } from "../helpers/tool-items.js";
 import type { PermissionBus } from "../../src/agent/permission-bus.js";
 import {
   createQuestionBus,
@@ -98,12 +99,14 @@ describe("a provider-side call end", () => {
 
   it("settles the Builder permission its call was waiting on", async () => {
     const { services, permissionBus } = buildHarness();
-    const outcome = permissionBus.requestPermission({
-      conversationId: CONVERSATION_ID,
-      toolName: "mcp__dms-assistant__builder_delete_page",
-      args: { pageRef: "/p" },
-      callId: "call-delete",
-    });
+    const outcome = permissionBus.requestPermission(
+      requestFor(
+        CONVERSATION_ID,
+        "mcp__dms-assistant__builder_delete_page",
+        { pageRef: "/p" },
+        "call-delete",
+      ),
+    );
     await settle();
     handleTurnEvent(services, CONVERSATION_ID, {
       type: "tool_result",

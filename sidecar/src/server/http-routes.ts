@@ -26,6 +26,7 @@ import {
   type MetricSources,
 } from "../metrics/aggregate.js";
 import { KPI_METRICS, type KpiMetric } from "../metrics/types.js";
+import type { CodexModelOption } from "../providers/codex/model-catalog.js";
 import { getProviderAvailability } from "../providers/registry.js";
 import { buildSkillCatalog } from "../skills/build-catalog.js";
 import { enrichSkills, skillConflicts } from "../skills/skill-usage.js";
@@ -59,6 +60,8 @@ export interface ApiDeps {
   settingsStore: SettingsStore;
   settingsApplier: SettingsApplier;
   getSkillSources: () => SkillSource[];
+  /** Codex's model catalog; empty where no app-server can be started to read it. */
+  readCodexModels: () => Promise<CodexModelOption[]>;
   services: () => SidecarServices | undefined;
   port: number;
 }

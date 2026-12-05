@@ -442,7 +442,10 @@ async function main(): Promise<void> {
       os.homedir(),
     ),
   );
-  await reapOrphanProviders(stateDirFor(args.root));
+  await reapOrphanProviders(
+    stateDirFor(args.root),
+    conversationStore.entries(),
+  );
   const mcpHttpRegistry = createMcpHttpRegistry();
   const checkpoints = await startCheckpoints(
     args.root,
@@ -465,6 +468,11 @@ async function main(): Promise<void> {
         settingsStore.get().allowLocalSkills,
         os.homedir(),
       ),
+    codexCatalogHost: {
+      stateDir: stateDirFor(args.root),
+      hostProjectRoot: args.root,
+      moduleRoots: args.moduleRoots,
+    },
   });
   const ws = buildWsStack({
     args,

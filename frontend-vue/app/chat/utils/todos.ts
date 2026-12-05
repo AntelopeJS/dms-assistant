@@ -1,15 +1,10 @@
 import { z } from "zod";
-import {
-	MESSAGE_ROLES,
-	TODO_STATUS,
-	TODO_WRITE_TOOL_NAME,
-} from "../constants/conversation";
-import type { JsonValue } from "../types/json";
+import { MESSAGE_ROLES, TODO_STATUS } from "../constants/conversation";
 import type {
 	ConversationMessage,
 	ToolCallMessage,
 } from "../types/conversation";
-import { JSON_VALUE_SCHEMA } from "./json";
+import type { TodoStep } from "../types/tool-item";
 
 type TodoItemStatus = "pending" | "in_progress" | "completed";
 
@@ -37,33 +32,30 @@ const TODO_SCHEMA: z.ZodType<TodoItem> = z
 		activeForm: activeForm ?? content,
 	}));
 
-const TODO_WRITE_ARGS_SCHEMA = z.object({ todos: z.array(JSON_VALUE_SCHEMA) });
-
-function extractTodos(args: JsonValue | undefined): TodoItem[] {
-	const parsed = TODO_WRITE_ARGS_SCHEMA.safeParse(args);
-	if (!parsed.success) return [];
-	return parsed.data.todos.flatMap((item) => {
-		const todo = TODO_SCHEMA.safeParse(item);
+function extractTodos(steps: readonly TodoStep[]): TodoItem[] {
+	return steps.flatMap((step) => {
+		const todo = TODO_SCHEMA.safeParse(step);
 		return todo.success ? [todo.data] : [];
 	});
 }
 
-function todoWriteOf(message: ConversationMessage): ToolCallMessage | null {
-	return message.role === MESSAGE_ROLES.TOOL &&
-		message.toolName === TODO_WRITE_TOOL_NAME
+function todoCallOf(message: ConversationMessage): ToolCallMessage | null {
+	return message.role === MESSAGE_ROLES.TOOL && message.item.type === "todo"
 		? message
 		: null;
 }
 
-export function isTodoWrite(message: ConversationMessage): boolean {
-	return todoWriteOf(message) !== null;
+/** Whether a message updates the agent's steps, which the steps dock draws. */
+export function isTodoCall(message: ConversationMessage): boolean {
+	return todoCallOf(message) !== null;
 }
 
+/** The steps of the latest `todo` item. */
 export function latestTodos(messages: ConversationMessage[]): TodoItem[] {
 	for (let i = messages.length - 1; i >= 0; i--) {
-		const todoWrite = todoWriteOf(messages[i]);
-		if (todoWrite === null) continue;
-		return extractTodos(todoWrite.args);
+		const call = todoCallOf(messages[i]);
+		if (call === null || call.item.type !== "todo") continue;
+		return extractTodos(call.item.todos);
 	}
 	return [];
 }

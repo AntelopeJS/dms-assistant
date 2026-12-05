@@ -11,10 +11,7 @@ import {
 import { asTheCliReadsIt } from "../../agent/read-access.js";
 import { PRE_TOOL_USE_HOOK_EVENT } from "../../constants/claude.js";
 import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
-import {
-  SEARCH_TOOL_GLOB_KEYS,
-  SECRET_FILE_DENIED_MESSAGE,
-} from "../../constants/project-secrets.js";
+import { SECRET_FILE_DENIED_MESSAGE } from "../../constants/project-secrets.js";
 import type { SdkHooks } from "./safe-mode.js";
 
 const SECRET_FILE_DENIAL: SyncHookJSONOutput = {
@@ -28,6 +25,12 @@ const SECRET_FILE_DENIAL: SyncHookJSONOutput = {
 const NO_DECISION: SyncHookJSONOutput = { continue: true };
 
 const GREP_TOOL_NAME = "Grep";
+
+/** The search tools, mapped to the input that holds their file-name glob. */
+const SEARCH_TOOL_GLOB_KEYS: ReadonlyMap<string, "glob" | "pattern"> = new Map([
+  [GREP_TOOL_NAME, "glob"],
+  ["Glob", "pattern"],
+]);
 
 const optionalString = z.string().optional().catch(undefined);
 

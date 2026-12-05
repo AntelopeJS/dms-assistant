@@ -7,6 +7,7 @@
 import type { MockupBlock } from "../../runtime/assistant-prompt";
 import type { CHAT_ROLE, CLIENT_MESSAGE_TYPES } from "../constants/protocol";
 import type { JsonObject, JsonValue } from "./json";
+import type { ToolItem } from "./tool-item";
 
 export type ProviderName = "claude" | "codex";
 export type ApprovalMode = "normal" | "auto" | "acceptEdits" | "plan";
@@ -176,6 +177,7 @@ export interface AutoFixNotice {
 export interface PermissionExpiredNotice {
 	kind: "permission_expired";
 	toolName: string;
+	item: ToolItem;
 	summary: string;
 	timestampMs: number;
 }
@@ -237,6 +239,8 @@ export interface SnapshotMessage {
 	role: string;
 	content: string;
 	toolName?: string;
+	/** The call as an item: sent with `tool_use` messages. */
+	item?: ToolItem;
 	callId?: string;
 	status?: string;
 	attachments?: AttachmentMeta[];

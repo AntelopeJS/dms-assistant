@@ -4,7 +4,7 @@ import {
   DEBUG_COMMAND,
   DEBUG_MODELS_COMMAND,
   DEFAULT_VERSION,
-  MODEL_CATALOG,
+  DEBUG_MODEL_CATALOG,
   SCRIPT_ENV_VAR,
   VERSION_ARGUMENT,
   VERSION_ENV_VAR,
@@ -39,7 +39,7 @@ function printModels() {
     process.stderr.write(`mock-codex: unsupported debug ${process.argv[3]}\n`);
     process.exit(UNKNOWN_COMMAND_EXIT);
   }
-  process.stdout.write(`${JSON.stringify(MODEL_CATALOG)}\n`);
+  process.stdout.write(`${JSON.stringify(DEBUG_MODEL_CATALOG)}\n`);
 }
 
 const COMMANDS = new Map([

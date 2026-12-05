@@ -17,6 +17,7 @@ import {
   type SdkHooks,
 } from "../../src/providers/claude/safe-mode.js";
 import { withSecretFileGuard } from "../../src/providers/claude/secret-files.js";
+import { toolItemOfInput } from "../../src/providers/tool-items.js";
 import { createCodexPermissionHandler } from "../../src/providers/codex/permissions.js";
 import type {
   ChatMode,
@@ -161,7 +162,9 @@ async function readHooks(call: ClaudeCall): Promise<HookReading> {
 
 async function askPerson(call: ClaudeCall): Promise<Verdict> {
   const { project, tool, args } = call;
-  if (isAutoAllowedRead(tool, args, [project.root], project.root)) {
+  if (
+    isAutoAllowedRead(toolItemOfInput(tool, args), [project.root], project.root)
+  ) {
     return "silent";
   }
   const asked = askingBus(project, call.standing ?? "none");
@@ -169,6 +172,7 @@ async function askPerson(call: ClaudeCall): Promise<Verdict> {
     conversationId: CONVERSATION,
     toolName: tool,
     args,
+    item: toolItemOfInput(tool, args),
     callId: CALL,
   });
   if (asked.prompts() > 0) return "asks";

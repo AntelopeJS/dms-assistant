@@ -84,16 +84,15 @@ describe("conversation modes", () => {
     expect(modes.describe(OTHER_CONVERSATION_ID).mode).toBe("normal");
   });
 
-  it("asks first on Codex for a chat in Auto review, and is back in Auto review on Claude Code", () => {
+  it("keeps a chat in Auto review on Codex as on Claude Code (fails a reader that falls back to Ask first on one provider)", () => {
     const { modes, conversationStore, settings } = build();
     startChat(conversationStore, CONVERSATION_ID);
     modes.pinDefaults(CONVERSATION_ID);
     settings.set({ ...settings.get(), provider: "codex" });
-    expect(modes.describe(CONVERSATION_ID).mode).toBe("normal");
+    expect(modes.describe(CONVERSATION_ID).mode).toBe("auto");
     expect(modes.settingsFor(CONVERSATION_ID, settings.get()).mode).toBe(
-      "normal",
+      "auto",
     );
-    expect(conversationStore.get(CONVERSATION_ID)?.mode).toBe("auto");
     settings.set({ ...settings.get(), provider: "claude" });
     expect(modes.describe(CONVERSATION_ID).mode).toBe("auto");
   });

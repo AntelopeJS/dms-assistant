@@ -2,6 +2,71 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.5.2
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.5.1...v0.5.2)
+
+### 🩹 Fixes
+
+- **deps:** Update claude code and agent sdk ([#204](https://github.com/AntelopeJS/dms-assistant/pull/204))
+- **deps:** Update antelopejs packages ([#213](https://github.com/AntelopeJS/dms-assistant/pull/213))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.19 ([#194](https://github.com/AntelopeJS/dms-assistant/pull/194))
+
+### 🤖 CI
+
+- Name matrix jobs by OS and compute the runners once in select ([#211](https://github.com/AntelopeJS/dms-assistant/pull/211))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.5.1
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.5.0...v0.5.1)
+
+### 🩹 Fixes
+
+- **onboarding:** Follow a remembered connection once the signed-in user loads ([#201](https://github.com/AntelopeJS/dms-assistant/pull/201))
+- **deps:** Update claude code and agent sdk, and wait out pnpm's release age ([#203](https://github.com/AntelopeJS/dms-assistant/pull/203))
+- **lint:** Satisfy antelopejs(no-inherited-key-lookup) ([#206](https://github.com/AntelopeJS/dms-assistant/pull/206))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#198](https://github.com/AntelopeJS/dms-assistant/pull/198))
+
+### ✅ Tests
+
+- **onboarding:** Accept a finished analysis on reopen and cover the late-memory resume guard ([#205](https://github.com/AntelopeJS/dms-assistant/pull/205))
+
+### 🤖 CI
+
+- Drop the repo-local playground lockfile check ([#202](https://github.com/AntelopeJS/dms-assistant/pull/202))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.5.0
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.4.1...v0.5.0)
+
+### 🩹 Fixes
+
+- **deps:** Pin the e2e playground to the released dms-frontend 0.11.15 ([#196](https://github.com/AntelopeJS/dms-assistant/pull/196))
+- **deps:** Bump core, dms and tooling-configs and satisfy no-inherited-key-lookup ([#200](https://github.com/AntelopeJS/dms-assistant/pull/200))
+
+### 🏡 Chore
+
+- **deps:** Update node.js types ([#195](https://github.com/AntelopeJS/dms-assistant/pull/195))
+- **deps:** Update non-major dependencies ([#197](https://github.com/AntelopeJS/dms-assistant/pull/197))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.4.1
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.4.0...v0.4.1)

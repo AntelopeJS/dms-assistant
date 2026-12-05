@@ -49,7 +49,7 @@ import type {
   TurnAsker,
 } from "../mcp/types.js";
 import { createAssistantRunner } from "../agent/assistant-runner.js";
-import { providerModule } from "../providers/registry.js";
+import { discardSavedSessions, providerModule } from "../providers/registry.js";
 import type {
   ProviderHostRuntime,
   ProviderRuntime,
@@ -490,6 +490,12 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     heldCalls: createHeldCalls(),
     reloadHold: createReloadHold(),
     turns: createTurnRegistry(),
+    discardSessions: (conversationId, saved) =>
+      discardSavedSessions(
+        options.providerRuntime.stateDir,
+        conversationId,
+        saved,
+      ),
     askers: new Map(),
     viewers,
     turnActors: new Map(),

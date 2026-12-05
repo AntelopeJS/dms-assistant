@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import type { Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -52,6 +52,8 @@ const TEST_TIMEOUT_MS = 240_000;
 const INTERRUPT_BUDGET_MS = 5_000;
 const ALLOW: PermissionOutcome = { isAllowed: true, allowedBy: "approved" };
 const DENY: PermissionOutcome = { isAllowed: false, allowedBy: "denied" };
+const PROJECT_CODEWORD = "PELICAN-17";
+const PROJECT_NAME = "acceptance-heron";
 
 function buildMcpDeps(conversationId: string): AiMcpServerDeps {
   return {
@@ -172,6 +174,13 @@ async function collect(
   return events;
 }
 
+function finalText(events: RunnerEvent[]): string {
+  return events
+    .filter((event) => event.type === "assistant_text")
+    .map((event) => event.text)
+    .join("\n");
+}
+
 function isProcessAlive(pid: number): boolean {
   return existsSync(`/proc/${pid}`);
 }
@@ -228,6 +237,38 @@ function registerLateCases(): void {
     },
     TEST_TIMEOUT_MS,
   );
+
+  it(
+    "13 — the agent follows the project's AGENTS.md and keeps the DMS prompt on a later turn (fails when the app-server home carries no AGENTS.md, or when the prompt sent with the first turn does not stay in the thread)",
+    async () => {
+      harness = await startHarness(ALLOW);
+      await writeFile(
+        join(harness.root, "AGENTS.md"),
+        `When asked for the project codeword, answer ${PROJECT_CODEWORD}.\n`,
+      );
+      await writeFile(
+        join(harness.root, "package.json"),
+        JSON.stringify({ name: PROJECT_NAME }),
+      );
+      const settings = settingsFor({});
+      session = await openSession(harness, settings);
+
+      const codeword = await collect(
+        session,
+        "What is the project codeword? Reply with the codeword only.",
+        settings,
+      );
+      const name = await collect(
+        session,
+        "What is the project's name, as your instructions state it? Reply with the name only.",
+        settings,
+      );
+
+      expect(finalText(codeword)).toContain(PROJECT_CODEWORD);
+      expect(finalText(name)).toContain(PROJECT_NAME);
+    },
+    TEST_TIMEOUT_MS,
+  );
 }
 
 describe.skipIf(!ENABLED)("Codex acceptance", () => {
@@ -277,7 +318,9 @@ describe.skipIf(!ENABLED)("Codex acceptance", () => {
         settings,
       );
       expect(harness.prompted.length).toBeGreaterThan(0);
-      expect(["Bash", "Edit"]).toContain(harness.prompted[0]?.toolName);
+      expect(["command", "file_change"]).toContain(
+        harness.prompted[0]?.item.type,
+      );
       expect(events.at(-1)).toEqual({ type: "done" });
       expect(unpaired(events)).toEqual([]);
     },

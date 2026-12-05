@@ -1,4 +1,8 @@
-import type { query as RealQuery } from "@anthropic-ai/claude-agent-sdk";
+import type {
+  deleteSession as RealDeleteSession,
+  getSessionInfo as RealGetSessionInfo,
+  query as RealQuery,
+} from "@anthropic-ai/claude-agent-sdk";
 import {
   MOCK_CLAUDE_FLAG_ENABLED,
   MOCK_CLAUDE_FLAG_ENV,
@@ -8,6 +12,8 @@ import {
 
 export interface LoadedSdk {
   query: typeof RealQuery;
+  getSessionInfo: typeof RealGetSessionInfo;
+  deleteSession: typeof RealDeleteSession;
 }
 
 function isMockEnabled(): boolean {
@@ -20,6 +26,11 @@ export async function loadSdk(): Promise<LoadedSdk> {
     : REAL_SDK_PACKAGE;
   const opaque: string = specifier;
   const mod: unknown = await import(opaque);
-  // SAFETY: a computed import specifier is untyped, and both the agent SDK and the mock-claude fixture it can name export a `query` with the SDK's signature, the only member read here.
-  return { query: (mod as LoadedSdk).query };
+  // SAFETY: a computed import specifier is untyped, and both the agent SDK and the mock-claude fixture it can name export `query`, `getSessionInfo` and `deleteSession` with the SDK's signatures, the only members read here.
+  const sdk = mod as LoadedSdk;
+  return {
+    query: sdk.query,
+    getSessionInfo: sdk.getSessionInfo,
+    deleteSession: sdk.deleteSession,
+  };
 }

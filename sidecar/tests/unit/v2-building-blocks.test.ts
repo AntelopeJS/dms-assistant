@@ -5,6 +5,7 @@ import { buildAskUserTool } from "../../src/mcp/tools/ask-user.js";
 import { createChatSocketRegistry } from "../../src/server/chat-socket-registry.js";
 import { createPendingQueueStore } from "../../src/server/pending-queue.js";
 import { inspectBuild } from "../../src/server/safety-net.js";
+import { mcpCall } from "../helpers/tool-items.js";
 
 const CONVERSATION_ID = "conv-blocks";
 
@@ -19,14 +20,12 @@ describe("call ledger", () => {
     ledger.announce(
       CONVERSATION_ID,
       "toolu_1",
-      "mcp__dms-assistant__builder_delete_page",
-      { pageRef: "/a" },
+      mcpCall("mcp__dms-assistant__builder_delete_page", { pageRef: "/a" }),
     );
     ledger.announce(
       CONVERSATION_ID,
       "toolu_2",
-      "mcp__dms-assistant__builder_delete_page",
-      { pageRef: "/b" },
+      mcpCall("mcp__dms-assistant__builder_delete_page", { pageRef: "/b" }),
     );
     expect(
       ledger.claim(CONVERSATION_ID, "builder_delete_page", { pageRef: "/b" }),
@@ -36,6 +35,26 @@ describe("call ledger", () => {
     ).toBe("toolu_1");
     expect(
       ledger.claim(CONVERSATION_ID, "builder_delete_page", {}),
+    ).toBeUndefined();
+  });
+
+  it("claims a DMS tool by its own name, and leaves another server's tool of that name alone (fails a claim that ignores the server)", () => {
+    const ledger = createCallLedger();
+    ledger.announce(
+      CONVERSATION_ID,
+      "toolu_other",
+      mcpCall("mcp__other__builder_delete_page", { pageRef: "/a" }),
+    );
+    ledger.announce(
+      CONVERSATION_ID,
+      "toolu_dms",
+      mcpCall("mcp__dms__builder_delete_page", { pageRef: "/a" }),
+    );
+    expect(
+      ledger.claim(CONVERSATION_ID, "builder_delete_page", { pageRef: "/a" }),
+    ).toBe("toolu_dms");
+    expect(
+      ledger.claim(CONVERSATION_ID, "builder_delete_page", { pageRef: "/a" }),
     ).toBeUndefined();
   });
 });

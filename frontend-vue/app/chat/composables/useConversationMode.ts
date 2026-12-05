@@ -1,5 +1,4 @@
 import { computed, type ComputedRef, type Ref } from "vue";
-import { modeFor } from "../constants/modes";
 import { CLIENT_MESSAGE_TYPES } from "../constants/protocol";
 import type {
 	ApprovalMode,
@@ -46,11 +45,7 @@ function effectiveAssistant(
 }
 
 /**
- * The active chat's assistant, approval mode and scope: what the sidecar
- * says, or the current provider's default from the settings until it has. A
- * mode the provider does not have reads as Ask first. Changes apply at once
- * here and are sent for the sidecar to confirm. The Builder's settings change
- * only while the chat is in Builder.
+			assistant,
  */
 export function useConversationMode(
 	options: UseConversationModeOptions,
@@ -67,7 +62,6 @@ export function useConversationMode(
 		return {
 			...base,
 			assistant,
-			mode: modeFor(settings.value.provider, base.mode),
 			generationMode: effectiveScope(
 				base.generationMode,
 				settings.value.builderAvailable,

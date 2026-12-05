@@ -132,6 +132,16 @@ const TRACED_REQUEST = z.object({
     .looseObject({
       extraRoots: z.array(z.string()).optional().catch(undefined),
       path: z.string().optional().catch(undefined),
+      additionalContext: z
+        .record(
+          z.string(),
+          z.looseObject({
+            kind: z.string(),
+            value: z.string(),
+          }),
+        )
+        .optional()
+        .catch(undefined),
       input: z
         .array(
           z.looseObject({
@@ -141,6 +151,23 @@ const TRACED_REQUEST = z.object({
         )
         .optional()
         .catch(undefined),
+      collaborationMode: z
+        .object({
+          mode: z.string(),
+          settings: z.object({
+            model: z.string(),
+            reasoning_effort: z.string().nullable(),
+            developer_instructions: z.string().nullable(),
+          }),
+        })
+        .optional()
+        .catch(undefined),
+      model: z.string().optional().catch(undefined),
+      effort: z.string().optional().catch(undefined),
+      cursor: z.string().nullable().optional().catch(undefined),
+      threadId: z.string().optional().catch(undefined),
+      ephemeral: z.boolean().optional().catch(undefined),
+      excludeTurns: z.boolean().optional().catch(undefined),
     })
     .optional(),
   decision: z.unknown().optional(),
@@ -236,11 +263,15 @@ const TRACED_CLAUDE_ENTRY = z.object({
     .optional(),
   disallowedTools: z.array(z.string()).optional(),
   resume: z.string().optional(),
+  sessionId: z.string().optional(),
   allowedTools: z.array(z.string()).optional(),
+  settingSources: z.array(z.string()).optional(),
+  strictMcpConfig: z.boolean().optional(),
   settings: z
     .looseObject({
       disableSkillShellExecution: z.boolean().optional(),
       disableAllHooks: z.boolean().optional(),
+      autoMemoryEnabled: z.boolean().optional(),
       permissions: z
         .looseObject({ deny: z.array(z.string()).optional() })
         .optional(),
@@ -248,7 +279,6 @@ const TRACED_CLAUDE_ENTRY = z.object({
     .optional(),
   permissionMode: z.string().optional(),
   tools: z.array(z.string()).optional(),
-  strictMcpConfig: z.boolean().optional(),
   systemPrompt: z
     .union([z.string(), z.looseObject({ type: z.string() })])
     .optional(),

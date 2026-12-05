@@ -25,6 +25,13 @@ import type {
 	WireAttachment,
 } from "../types/protocol";
 import type { QuestionData } from "../types/question";
+import type {
+	FileChange,
+	FileEdit,
+	ReplaceStep,
+	TodoStep,
+	ToolItem,
+} from "../types/tool-item";
 import { JSON_VALUE_SCHEMA } from "./json";
 
 export const TOOL_OUTCOME_SCHEMA: z.ZodType<ToolOutcome> = z.enum([
@@ -153,6 +160,74 @@ export const PERMISSION_PREVIEW_SCHEMA: z.ZodType<PermissionPreview> =
 		HELD_TOOL_PREVIEW_SCHEMA,
 	]);
 
+const REPLACE_STEP_SCHEMA: z.ZodType<ReplaceStep> = z.object({
+	oldText: z.string(),
+	newText: z.string(),
+	replaceAll: z.boolean(),
+});
+
+const FILE_EDIT_SCHEMA: z.ZodType<FileEdit> = z.discriminatedUnion("type", [
+	z.object({ type: z.literal("write"), content: z.string() }),
+	z.object({ type: z.literal("replace"), steps: z.array(REPLACE_STEP_SCHEMA) }),
+	z.object({
+		type: z.literal("patch"),
+		kind: z.enum(["add", "delete", "update"]),
+		diff: z.string(),
+	}),
+	z.object({ type: z.literal("notebook") }),
+]);
+
+const FILE_CHANGE_SCHEMA: z.ZodType<FileChange> = z.object({
+	path: z.string(),
+	movePath: z.string().optional(),
+	edit: FILE_EDIT_SCHEMA,
+});
+
+const TODO_STEP_SCHEMA: z.ZodType<TodoStep> = z.object({
+	content: z.string(),
+	activeForm: z.string().optional(),
+	status: z.string(),
+});
+
+const ITEM_ARGS_SCHEMA = z.record(z.string(), JSON_VALUE_SCHEMA);
+
+/** A tool call as the sidecar describes it, whatever provider made it. */
+export const TOOL_ITEM_SCHEMA: z.ZodType<ToolItem> = z.discriminatedUnion(
+	"type",
+	[
+		z.object({ type: z.literal("command"), command: z.string() }),
+		z.object({
+			type: z.literal("file_change"),
+			changes: z.array(FILE_CHANGE_SCHEMA),
+		}),
+		z.object({ type: z.literal("file_read"), path: z.string() }),
+		z.object({
+			type: z.literal("file_search"),
+			scope: z.enum(["names", "contents", "folder"]),
+			pattern: z.string(),
+			path: z.string(),
+		}),
+		z.object({ type: z.literal("web_search"), query: z.string() }),
+		z.object({ type: z.literal("web_fetch"), url: z.string() }),
+		z.object({ type: z.literal("todo"), todos: z.array(TODO_STEP_SCHEMA) }),
+		z.object({ type: z.literal("plan"), plan: z.string() }),
+		z.object({ type: z.literal("subagent"), description: z.string() }),
+		z.object({ type: z.literal("skill"), name: z.string() }),
+		z.object({ type: z.literal("tool_search"), query: z.string() }),
+		z.object({
+			type: z.literal("mcp_tool"),
+			server: z.string(),
+			tool: z.string(),
+			args: ITEM_ARGS_SCHEMA,
+		}),
+		z.object({
+			type: z.literal("tool"),
+			name: z.string(),
+			args: ITEM_ARGS_SCHEMA,
+		}),
+	],
+);
+
 export const QUESTION_SCHEMA: z.ZodType<QuestionData> = z.object({
 	question: z.string(),
 	header: z.string(),
@@ -176,6 +251,7 @@ export const NOTICE_SCHEMA: z.ZodType<Notice> = z.discriminatedUnion("kind", [
 	z.object({
 		kind: z.literal("permission_expired"),
 		toolName: z.string(),
+		item: TOOL_ITEM_SCHEMA,
 		summary: z.string(),
 		timestampMs: z.number(),
 	}),
@@ -232,6 +308,7 @@ export const SNAPSHOT_MESSAGE_SCHEMA: z.ZodType<SnapshotMessage> = z.object({
 	role: z.string(),
 	content: z.string(),
 	toolName: z.string().optional(),
+	item: TOOL_ITEM_SCHEMA.optional(),
 	callId: z.string().optional(),
 	status: z.string().optional(),
 	attachments: z.array(ATTACHMENT_META_SCHEMA).optional(),

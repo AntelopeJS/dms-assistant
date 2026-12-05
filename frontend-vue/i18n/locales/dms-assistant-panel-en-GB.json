@@ -306,9 +306,9 @@
 				"mode_desc": {
 					"normal": "Asks before any edit, web request or command, read-only commands included.",
 					"acceptEdits": "Applies file edits, except dependency files, git hooks and project config files. Asks before every command and web request.",
-					"acceptEdits_codex": "With Codex, works as Ask first: asks before every file edit, dependency and git hook files included, and before any command that writes.",
 					"plan": "Reads and proposes a plan. Changes nothing.",
-					"auto": "A safety check approves routine file edits and web access. Shell commands, dependency files, git hooks, project config files and deletions still ask."
+					"auto": "A safety check approves routine file edits and web access. Shell commands, dependency files, git hooks, project config files and deletions still ask.",
+					"auto_codex": "With Codex, which has no safety check, applies file edits like Accept edits: dependency files, git hooks, project config files and files outside the project still ask, and so does every command."
 				},
 				"default_mode": "Default for new chats",
 				"hint_send": "send",
@@ -403,8 +403,6 @@
 			"edit_file": "Edit file",
 			"edit_notebook": "Edit notebook",
 			"run_command": "Run command",
-			"read_output": "Read command output",
-			"stop_command": "Stop command",
 			"find_files": "Find files",
 			"search_code": "Search code",
 			"list_folder": "List folder",
@@ -415,7 +413,6 @@
 			"propose_plan": "Propose a plan",
 			"ask_you": "Ask you",
 			"use_skill": "Use skill",
-			"run_slash_command": "Run slash command",
 			"read_current_page": "Read current page",
 			"open_page": "Open page",
 			"find_pages": "Find pages",

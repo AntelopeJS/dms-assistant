@@ -37,12 +37,19 @@ const GENERATION_CODEX_HOME = path.join(SIDECAR_ROOT, ".codex-home-generate");
  */
 const PROTOCOL_ROOTS = [
   "v2/AskForApproval",
+  "v2/ConfigBatchWriteParams",
+  "v2/ModelListParams",
+  "v2/ModelListResponse",
   "v2/SkillMetadata",
   "v2/SkillScope",
   "v2/SkillsConfigWriteParams",
   "v2/SkillsListEntry",
   "v2/SkillsListResponse",
+  "v2/ThreadStartParams",
   "v2/ThreadStartResponse",
+  "v2/ToolRequestUserInputParams",
+  "v2/ToolRequestUserInputResponse",
+  "v2/TurnStartParams",
   "v2/UserInput",
 ];
 
@@ -65,6 +72,14 @@ const MODULE_BY_NAMESPACE = {
  * the types that reference it, exactly as the generated tree had it.
  */
 const PUBLIC_NAMESPACES = [".", "v2"];
+
+/**
+ * Without it `generate-ts` leaves out the fields the app-server gates behind
+ * `capabilities.experimentalApi`: `additionalContext`, `permissions` and
+ * `collaborationMode` of `turn/start`, and `permissions` of `thread/start`.
+ * The sidecar sends them, so its types have to carry them.
+ */
+const EXPERIMENTAL_FLAG = "--experimental";
 
 const GENERATED_HEADER = [
   "// GENERATED CODE! DO NOT MODIFY BY HAND!",
@@ -469,10 +484,14 @@ function main() {
   rmSync(OUTPUT_DIR, { recursive: true, force: true });
   mkdirSync(OUTPUT_DIR, { recursive: true });
   mkdirSync(GENERATION_CODEX_HOME, { recursive: true });
-  execFileSync(binary, ["app-server", "generate-ts", "--out", OUTPUT_DIR], {
-    env: { ...process.env, CODEX_HOME: GENERATION_CODEX_HOME },
-    stdio: ["ignore", "inherit", "inherit"],
-  });
+  execFileSync(
+    binary,
+    ["app-server", "generate-ts", EXPERIMENTAL_FLAG, "--out", OUTPUT_DIR],
+    {
+      env: { ...process.env, CODEX_HOME: GENERATION_CODEX_HOME },
+      stdio: ["ignore", "inherit", "inherit"],
+    },
+  );
   rmSync(GENERATION_CODEX_HOME, { recursive: true, force: true });
 
   const emitted = listGeneratedFiles(OUTPUT_DIR).length;

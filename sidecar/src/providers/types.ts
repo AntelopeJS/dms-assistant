@@ -2,7 +2,7 @@ import type { AgentProvider, AgentProviderOptions } from "../agent/provider.js";
 import type { McpHttpRegistry } from "../mcp/http-binding.js";
 import type { AiMcpServerDeps } from "../mcp/types.js";
 import type { ProviderUnavailableCode } from "../constants/providers.js";
-import type { ProviderName } from "../state/types.js";
+import type { ProviderName, SavedSession } from "../state/types.js";
 
 /**
  * What the sidecar's own runtime offers a provider — whichever one it is.
@@ -25,6 +25,16 @@ export interface ProviderHostRuntime {
  */
 export interface ProviderRuntime extends ProviderHostRuntime {
   createMcpDeps: (conversationId: string) => AiMcpServerDeps;
+}
+
+/**
+ * What a provider needs to start a short-lived backend of its own, outside any
+ * conversation, such as the one that reads Codex's model catalog.
+ */
+export interface ProviderCatalogHost {
+  stateDir: string;
+  hostProjectRoot: string;
+  moduleRoots: readonly string[];
 }
 
 export interface ProviderAvailability {
@@ -66,7 +76,19 @@ export interface ProviderModule {
   checkAvailability(): ProviderAvailability;
   /**
    * Clears what a previous sidecar left running, before anything new starts.
-   * Omitted by a backend that leaves nothing behind.
+   * Omitted by a backend that leaves nothing behind. `resumable` holds the ids
+   * of the conversations whose saved session is this backend's: what they keep
+   * on disk is not an orphan.
    */
-  reapOrphans?(stateDir: string): Promise<void>;
+  reapOrphans?(stateDir: string, resumable: readonly string[]): Promise<void>;
+  /**
+   * Deletes what the backend keeps on disk for a deleted conversation. `saved`
+   * is the conversation's saved session, whichever backend's it is. Never
+   * rejects. Omitted by a backend that keeps nothing.
+   */
+  discardSession?(
+    stateDir: string,
+    conversationId: string,
+    saved: SavedSession | undefined,
+  ): Promise<void>;
 }

@@ -1,4 +1,5 @@
 import type { JsonValue } from "./json";
+import type { ToolItem } from "./tool-item";
 import type {
 	PermissionKind,
 	PermissionPreview,
@@ -11,6 +12,7 @@ export interface PermissionRequestData {
 	conversationId: string;
 	callId?: string;
 	toolName: string;
+	item: ToolItem;
 	args?: JsonValue;
 	summary: string;
 	kind: PermissionKind;
@@ -32,6 +34,7 @@ export interface ExpiredRequest {
 	requestId: string;
 	conversationId: string;
 	toolName: string;
+	item: ToolItem;
 	summary: string;
 	expiredAtMs: number;
 }

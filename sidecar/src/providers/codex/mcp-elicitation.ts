@@ -1,10 +1,15 @@
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
+import { isMutatingBuilderItem } from "../../agent/item-kinds.js";
 import type { ToolDecision } from "../../agent/provider.js";
-import { isMutatingBuilderTool } from "../../agent/tool-kinds.js";
+import {
+  itemArgs,
+  type McpToolItem,
+  mcpToolName,
+} from "../../agent/tool-items.js";
 import { isAutoAllowedMcpTool } from "../../constants/mcp.js";
 import { JsonValueSchema } from "../../protocol/json.js";
-import { type CodexMcpCall, mcpToolName } from "./adapter.js";
+import type { CodexMcpCall } from "./adapter.js";
 
 export const CODEX_MCP_ELICITATION_METHOD = "mcpServer/elicitation/request";
 
@@ -40,7 +45,7 @@ type ToolCallConsent = z.infer<typeof toolCallConsentSchema>;
 
 /** What the sidecar answers one elicitation with. */
 export type ElicitationVerdict =
-  | { action: "accept"; decision: ToolDecision }
+  | { action: "accept"; decision: ToolDecision; item: McpToolItem }
   | { action: "decline"; reason: string; decision?: ToolDecision };
 
 /** The call in flight on the consent's server whose arguments it carries. */
@@ -92,12 +97,19 @@ export function decideElicitation(
       decision: { callId: call.id, toolName, allowedBy: "blocked" },
     };
   }
+  const item: McpToolItem = {
+    type: "mcp_tool",
+    server: call.server,
+    tool: call.tool,
+    args: itemArgs(call.arguments),
+  };
   return {
     action: "accept",
     decision: {
       callId: call.id,
       toolName,
-      allowedBy: isMutatingBuilderTool(toolName) ? "builder_auto" : "read_auto",
+      allowedBy: isMutatingBuilderItem(item) ? "builder_auto" : "read_auto",
     },
+    item,
   };
 }

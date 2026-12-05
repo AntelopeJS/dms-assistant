@@ -108,10 +108,14 @@ function getPurifier(): Purifier {
 
 /**
  * The sanitized nodes themselves, never markup to parse again: what DOMPurify
- * checked is exactly what reaches the page.
+ * checked is exactly what reaches the page. Markup DOMPurify cannot parse
+ * renders as an empty fragment.
  */
 function sanitize(html: string): DocumentFragment {
-	return getPurifier().sanitize(html, SANITIZE_CONFIG);
+	return (
+		getPurifier().sanitize(html, SANITIZE_CONFIG) ??
+		globalThis.window.document.createDocumentFragment()
+	);
 }
 
 function normalize(source: string): string {

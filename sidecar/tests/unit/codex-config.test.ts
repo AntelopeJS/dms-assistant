@@ -17,7 +17,8 @@ import {
   buildDeveloperInstructions,
   buildTurnOverrides,
   type CodexConfigInput,
-  declinesEscalations,
+  type CodexModels,
+  escalationAnswer,
 } from "../../src/providers/codex/config.js";
 import {
   buildPermissionProfile,
@@ -36,6 +37,31 @@ const WORKSPACE = { hostProjectRoot: HOST_ROOT, moduleRoots: [MODULE_ROOT] };
 function settings(overrides: Partial<TurnSettings>): TurnSettings {
   return { ...TURN_SETTINGS, generationMode: "vibe", ...overrides };
 }
+
+const MODELS: CodexModels = {
+  startingModel: "alpha",
+  catalog: [
+    {
+      id: "alpha",
+      displayName: "Alpha",
+      description: "The model Codex starts on",
+      efforts: [{ effort: "low", description: "Fast" }],
+      defaultEffort: "low",
+      isDefault: true,
+    },
+    {
+      id: "beta",
+      displayName: "Beta",
+      description: "A model with more efforts",
+      efforts: [
+        { effort: "medium", description: "Balanced" },
+        { effort: "high", description: "Thorough" },
+      ],
+      defaultEffort: "medium",
+      isDefault: false,
+    },
+  ],
+};
 
 const CONFIG_INPUT: CodexConfigInput = {
   ...WORKSPACE,
@@ -61,7 +87,7 @@ describe("mode mapping", () => {
       withBuilder(() => {
         for (const mode of CHAT_MODES) {
           expect(
-            buildTurnOverrides(settings({ mode, generationMode })),
+            buildTurnOverrides(settings({ mode, generationMode }), MODELS),
           ).toMatchObject({
             approvalPolicy: "on-request",
             permissions: CODEX_READ_ONLY_PROFILE,
@@ -70,19 +96,6 @@ describe("mode mapping", () => {
       });
     },
   );
-
-  it.each(
-    SCOPES.flatMap((scope) =>
-      (["auto", "acceptEdits"] as const).map((mode) => [mode, scope] as const),
-    ),
-  )("runs %s exactly as Ask first in %s", (mode, generationMode) => {
-    withBuilder(() => {
-      const chosen = settings({ mode, generationMode });
-      const normal = settings({ mode: "normal", generationMode });
-      expect(buildTurnOverrides(chosen)).toEqual(buildTurnOverrides(normal));
-      expect(declinesEscalations(chosen)).toBe(declinesEscalations(normal));
-    });
-  });
 
   it("keeps every secret file unreadable, in the module roots too", () => {
     const profile = buildPermissionProfile(WORKSPACE);
@@ -94,43 +107,123 @@ describe("mode mapping", () => {
     expect(profile.extraWorkspaceRoots).toEqual([MODULE_ROOT]);
   });
 
-  it("asks before escalations in Ask first and Accept edits", () => {
-    expect(declinesEscalations(settings({ mode: "normal" }))).toBe(false);
-    expect(declinesEscalations(settings({ mode: "acceptEdits" }))).toBe(false);
-  });
-
-  it("declines every escalation in plan mode", () => {
-    expect(declinesEscalations(settings({ mode: "plan" }))).toBe(true);
-  });
-
-  it.each(CHAT_MODES)("declines every escalation in safe %s", (mode) => {
-    withBuilder(() => {
-      expect(
-        declinesEscalations(settings({ mode, generationMode: "safe" })),
-      ).toBe(true);
-    });
-  });
-
-  it("degrades safe mode to vibe when the Builder is absent", () => {
+  it("answers a file change by mode: Ask first asks, Accept edits and Auto approve, Plan declines (fails a table that asks in Accept edits, or one that approves in Plan)", () => {
     expect(
-      declinesEscalations(
+      CHAT_MODES.map((mode) =>
+        escalationAnswer("fileChange", settings({ mode })),
+      ),
+    ).toEqual(["ask", "approve", "approve", "decline"]);
+  });
+
+  it("answers a command by mode: Plan declines, every other mode asks (fails a table that approves a command in Accept edits or Auto)", () => {
+    expect(
+      CHAT_MODES.map((mode) => escalationAnswer("command", settings({ mode }))),
+    ).toEqual(["ask", "ask", "ask", "decline"]);
+  });
+
+  it.each(CHAT_MODES)(
+    "declines every escalation in safe %s (fails a table that lets a mode outrank safe mode)",
+    (mode) => {
+      withBuilder(() => {
+        const safe = settings({ mode, generationMode: "safe" });
+        expect(escalationAnswer("fileChange", safe)).toBe("decline");
+        expect(escalationAnswer("command", safe)).toBe("decline");
+      });
+    },
+  );
+
+  it("degrades safe mode to vibe when the Builder is absent (fails a table that declines in safe mode without the Builder)", () => {
+    expect(
+      escalationAnswer(
+        "fileChange",
         settings({ mode: "acceptEdits", generationMode: "safe" }),
       ),
-    ).toBe(false);
+    ).toBe("approve");
   });
 
-  it("translates the thinking level to a reasoning effort", () => {
-    expect(buildTurnOverrides(settings({ thinking: "off" })).effort).toBe(
-      "low",
-    );
-    expect(buildTurnOverrides(settings({ thinking: "high" })).effort).toBe(
-      "high",
-    );
+  it.each(CHAT_MODES)(
+    "runs every mode under the read-only profile and the on-request policy, whichever model is chosen (%s)",
+    (mode) => {
+      expect(buildTurnOverrides(settings({ mode }), MODELS)).toMatchObject({
+        approvalPolicy: "on-request",
+        permissions: CODEX_READ_ONLY_PROFILE,
+      });
+    },
+  );
+
+  it("sends Plan mode as Codex's plan collaboration mode and every other mode as its default one (fails an implementation that leaves Plan mode to the declines alone, or one that keeps the last mode sticky)", () => {
+    const modeOf = (mode: TurnSettings["mode"]) =>
+      buildTurnOverrides(settings({ mode }), MODELS).collaborationMode?.mode;
+    expect(CHAT_MODES.map(modeOf)).toEqual([
+      "default",
+      "default",
+      "default",
+      "plan",
+    ]);
+  });
+
+  it("names the starting model when none is chosen, and the chosen one otherwise (fails an implementation that lets the collaboration mode override the choice with Codex's own default)", () => {
+    const modelOf = (codexModel: string | null) =>
+      buildTurnOverrides(settings({ codexModel }), MODELS).collaborationMode
+        ?.settings.model;
+    expect(modelOf(null)).toBe("alpha");
+    expect(modelOf("beta")).toBe("beta");
+  });
+
+  it("falls back to the starting model when the chosen one is gone from the catalog (fails an implementation that sends a stored model Codex no longer lists, which fails every turn)", () => {
+    const mode = buildTurnOverrides(
+      settings({ codexModel: "retired", codexEffort: "high" }),
+      MODELS,
+    ).collaborationMode;
+    expect(mode?.settings.model).toBe("alpha");
+    expect(mode?.settings.reasoning_effort).toBe("low");
+  });
+
+  it("trusts the chosen model when the catalog is empty (fails an implementation that replaces the choice with the starting model when it could read no catalog)", () => {
+    const mode = buildTurnOverrides(
+      settings({ codexModel: "gamma", codexEffort: "high" }),
+      { startingModel: "alpha", catalog: [] },
+    ).collaborationMode;
+    expect(mode?.settings.model).toBe("gamma");
+    expect(mode?.settings.reasoning_effort).toBeNull();
+  });
+
+  it("sends the chosen effort when the model accepts it, the model's default otherwise (fails an implementation that sends the effort of another model)", () => {
+    const effortOf = (codexModel: string | null, codexEffort: string | null) =>
+      buildTurnOverrides(settings({ codexModel, codexEffort }), MODELS)
+        .collaborationMode?.settings.reasoning_effort;
+    expect(effortOf("beta", "high")).toBe("high");
+    expect(effortOf("alpha", "high")).toBe("low");
+    expect(effortOf("beta", null)).toBe("medium");
+  });
+
+  it("leaves Claude's thinking level out of Codex's effort (fails an implementation that still maps thinking to an effort)", () => {
+    const effort = (thinking: TurnSettings["thinking"]) =>
+      buildTurnOverrides(settings({ thinking, codexModel: "beta" }), MODELS)
+        .collaborationMode?.settings.reasoning_effort;
+    expect([effort("off"), effort("high")]).toEqual(["medium", "medium"]);
+  });
+
+  it("adds no developer instructions of its own to the collaboration mode (fails an implementation that replaces the thread's instructions with its own)", () => {
+    expect(
+      buildTurnOverrides(settings({}), MODELS).collaborationMode?.settings
+        .developer_instructions,
+    ).toBeNull();
   });
 });
 
 describe("config.toml", () => {
   const toml = buildConfigToml(CONFIG_INPUT);
+
+  it("points the model provider at the ChatGPT plan's endpoint unless a loopback one is given (fails a config that cannot be redirected to a fake endpoint, or one that redirects without being asked)", () => {
+    expect(toml).toContain('base_url = "https://api.openai.com/v1"');
+    const redirected = buildConfigToml({
+      ...CONFIG_INPUT,
+      modelProviderBaseUrl: "http://127.0.0.1:4555/v1",
+    });
+    expect(redirected).toContain('base_url = "http://127.0.0.1:4555/v1"');
+    expect(redirected).not.toContain("api.openai.com");
+  });
 
   it("declares the MCP server at process level", () => {
     expect(toml).toContain("[mcp_servers.dms-assistant]");
@@ -181,10 +274,9 @@ describe("config.toml", () => {
     expect(toml).not.toContain("bearer_token =");
   });
 
-  it("distrusts the host project and ignores its AGENTS.md", () => {
+  it("keeps the host project untrusted, so its instructions reach Codex only as the home's AGENTS.md (fails a trusted project, whose .codex layers can open the network and start MCP servers)", () => {
     expect(toml).toContain(`[projects.${JSON.stringify(HOST_ROOT)}]`);
     expect(toml).toContain('trust_level = "untrusted"');
-    expect(toml).toContain("project_doc_max_bytes = 0");
   });
 
   it("runs a thread that names no profile read-only, set before any table", () => {

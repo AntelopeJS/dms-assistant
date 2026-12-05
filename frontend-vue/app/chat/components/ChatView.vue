@@ -35,7 +35,6 @@ import { useQuestionQueue } from "../composables/useQuestionQueue";
 import { useQueueActions } from "../composables/useQueueActions";
 import { useRunClock } from "../composables/useRunClock";
 import { useSettings } from "../composables/useSettings";
-import { EXIT_PLAN_MODE_TOOL_NAME } from "../constants/conversation";
 import {
 	ACTIVITY_PAGE_PATH,
 	CHANGE_SET_QUERY_KEY,
@@ -59,7 +58,6 @@ import {
 } from "../utils/mockup-requests";
 import { isRunStalled, runElapsedMs } from "../utils/run-status";
 import { describeStatus, type StatusKind } from "../utils/status-label";
-import { bareToolName } from "../utils/tool-lexicon";
 import { latestTodos } from "../utils/todos";
 import { parseEvent, type WireEnvelope } from "../utils/wire-envelope";
 import ApprovalDock from "./ApprovalDock.vue";
@@ -351,7 +349,7 @@ function askAgainExpired(request: ExpiredRequest): void {
 function runPlan(): void {
 	mode.setMode("normal");
 	const planRequest = permissions.queue.value.find(
-		(request) => bareToolName(request.toolName) === EXIT_PLAN_MODE_TOOL_NAME,
+		(request) => request.item.type === "plan",
 	);
 	if (planRequest !== undefined) {
 		permissions.respond(planRequest.requestId, { decision: "allow_once" });

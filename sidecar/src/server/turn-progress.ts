@@ -1,6 +1,9 @@
+import { isDeepStrictEqual } from "node:util";
 import type { ActivityKind, RunnerEvent } from "../agent/runner-events.js";
 import { TURN_PROGRESS_HEARTBEAT_MS } from "../constants/timing.js";
 import { EVENT_TYPES, type RunProgressEventType } from "../protocol/events.js";
+import type { ToolItem } from "../protocol/tool-items.js";
+import { toolItemOf } from "../providers/tool-items.js";
 
 export interface TurnProgressOptions {
   conversationId: string;
@@ -18,6 +21,7 @@ export interface TurnProgress {
 interface CurrentActivity {
   kind: ActivityKind;
   detail?: string;
+  item?: ToolItem;
 }
 
 interface ProgressState {
@@ -41,15 +45,20 @@ function fromActivityEvent(
   current: CurrentActivity,
 ): CurrentActivity {
   if (event.type !== "activity") return current;
-  if (event.detail !== undefined)
-    return { kind: event.kind, detail: event.detail };
+  if (event.detail !== undefined || event.item !== undefined) {
+    return { kind: event.kind, detail: event.detail, item: event.item };
+  }
   if (event.kind === current.kind) return current;
   return { kind: event.kind };
 }
 
+/**
+ * The running tool, read from its name alone as the adapters report a tool's
+ * progress, so the progress of the same call reads as the same activity.
+ */
 function fromToolUse(event: RunnerEvent): CurrentActivity {
   if (event.type !== "tool_use") return INITIAL_ACTIVITY;
-  return { kind: "tool", detail: event.toolName };
+  return { kind: "tool", item: toolItemOf(event.toolName, {}) };
 }
 
 const ACTIVITY_DERIVERS: Partial<Record<RunnerEvent["type"], ActivityDeriver>> =
@@ -70,7 +79,11 @@ function deriveActivity(
 }
 
 function isSameActivity(a: CurrentActivity, b: CurrentActivity): boolean {
-  return a.kind === b.kind && a.detail === b.detail;
+  return (
+    a.kind === b.kind &&
+    a.detail === b.detail &&
+    isDeepStrictEqual(a.item, b.item)
+  );
 }
 
 function buildProgressEvent(state: ProgressState): RunProgressEventType {
@@ -83,6 +96,7 @@ function buildProgressEvent(state: ProgressState): RunProgressEventType {
     idleMs: nowMs - state.lastActivityAtMs,
   };
   if (state.current.detail !== undefined) event.detail = state.current.detail;
+  if (state.current.item !== undefined) event.item = state.current.item;
   return event;
 }
 

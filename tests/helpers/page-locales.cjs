@@ -56,4 +56,10 @@ function isTranslated(locale, key) {
   return z.string().safeParse(translate(locale, key)).success;
 }
 
-module.exports = { LocaleSchema, PAGE_LOCALES, isTranslated, readLocale };
+module.exports = {
+  LocaleSchema,
+  PAGE_LOCALES,
+  isTranslated,
+  readLocale,
+  translate,
+};

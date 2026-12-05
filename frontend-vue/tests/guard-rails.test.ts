@@ -181,6 +181,7 @@ describe("saving a guard rail from the Guard rails card", () => {
 		[0, "Plan only", { defaultModeClaude: "plan" }],
 		[1, "Plan only", { defaultModeCodex: "plan" }],
 		[1, "Accept edits", { defaultModeCodex: "acceptEdits" }],
+		[1, "Auto review", { defaultModeCodex: "auto" }],
 	])(
 		"saves the default mode of row %i, %s, on its own, with the assistant UI's header",
 		async (row, label, body) => {
@@ -250,31 +251,30 @@ describe("saving a guard rail from the Guard rails card", () => {
 });
 
 describe("what the Guard rails card shows", () => {
-	it("shows what each default mode does, Codex's Accept edits in its own words", async () => {
+	it("shows what each default mode does, Codex's Auto in its own words and its Accept edits as Claude Code's", async () => {
 		const card = await mountCard();
 		const modes = pages.dms_assistant.settings.mode;
 		expect(radioLabelled(card, 0, "Auto review").text()).toContain(
 			modes.auto.description,
 		);
+		expect(radioLabelled(card, 1, "Auto review").text()).toContain(
+			modes.auto.description_codex,
+		);
 		expect(radioLabelled(card, 0, "Accept edits").text()).toContain(
 			modes.acceptEdits.description,
 		);
 		expect(radioLabelled(card, 1, "Accept edits").text()).toContain(
-			modes.acceptEdits.description_codex,
+			modes.acceptEdits.description,
 		);
 	});
 
-	it("offers Auto review as a default on Claude Code only", async () => {
+	it("offers the same four default modes on Claude Code and on Codex (fails a card that keeps Auto review off Codex)", async () => {
 		const card = await mountCard();
 		const labels = (row: number) =>
 			radios(card, row).map((radio) => radio.find("b").text());
-		expect(labels(0)).toEqual([
-			"Ask first",
-			"Auto review",
-			"Accept edits",
-			"Plan only",
-		]);
-		expect(labels(1)).toEqual(["Ask first", "Accept edits", "Plan only"]);
+		const everyMode = ["Ask first", "Auto review", "Accept edits", "Plan only"];
+		expect(labels(0)).toEqual(everyMode);
+		expect(labels(1)).toEqual(everyMode);
 	});
 
 	it("shows deletions locked on, and never saves them", async () => {

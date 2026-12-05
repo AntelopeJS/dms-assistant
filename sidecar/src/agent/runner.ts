@@ -9,13 +9,13 @@ import type { AttachmentType, FocusBlockType } from "../protocol/messages.js";
 import type { CurrentPage } from "../state/host-state.js";
 import {
   type AppSettings,
-  modeForProvider,
   type TurnSettings,
 } from "../state/settings-types.js";
 import type { TokenUsage } from "../state/types.js";
 import { createDisposalTracker, type DisposalTracker } from "./disposals.js";
 import { prependHostContext } from "./host-context.js";
 import type { PermissionBus } from "./permission-bus.js";
+import type { QuestionAnswers, QuestionRequest } from "./question-bus.js";
 import type {
   AgentProvider,
   ProviderSession,
@@ -47,6 +47,7 @@ export interface RunnerContext extends ToolCallHooks {
   /** The mockup block the user asked about, stated in the host context. */
   focusBlock?: FocusBlockType;
   permissionBus?: PermissionBus;
+  requestQuestion?: (req: QuestionRequest) => Promise<QuestionAnswers>;
   /**
    * Built lazily: the server is consumed once, when the session opens, never
    * per turn. A provider that registers an HTTP endpoint would otherwise mint a
@@ -61,6 +62,10 @@ export interface RunnerContext extends ToolCallHooks {
   onModelUsed?: (model: string) => void;
   onModelFallback?: (fallback: { requested: string; used: string }) => void;
   onAutoRefused?: (model: string) => void;
+  /** See `ProviderSessionContext.savedSessionId`. */
+  savedSessionId?: string;
+  /** See `ProviderSessionContext.onSessionSaved`. */
+  onSessionSaved?: (id: string) => void;
 }
 
 export interface AgentRunner {
@@ -140,11 +145,7 @@ function onProviderDefaultMode(
   _conversationId: string,
   settings: AppSettings,
 ): TurnSettings {
-  const { provider, defaultModes } = settings;
-  return {
-    ...settings,
-    mode: modeForProvider(provider, defaultModes[provider]),
-  };
+  return { ...settings, mode: settings.defaultModes[settings.provider] };
 }
 
 function createSession(
@@ -157,6 +158,7 @@ function createSession(
     getCurrentPage: ctx.getCurrentPage,
     settings: settingsOf(manager, ctx.conversationId),
     permissionBus: ctx.permissionBus,
+    requestQuestion: ctx.requestQuestion,
     mcpServer: ctx.createMcpServer?.(),
     onToolDecision: ctx.onToolDecision,
     onToolAnnounced: ctx.onToolAnnounced,
@@ -167,6 +169,8 @@ function createSession(
     onModelUsed: ctx.onModelUsed,
     onModelFallback: ctx.onModelFallback,
     onAutoRefused: ctx.onAutoRefused,
+    savedSessionId: ctx.savedSessionId,
+    onSessionSaved: ctx.onSessionSaved,
     onDisposed: (disposal) => {
       manager.sessions.delete(ctx.conversationId);
       manager.disposals.track(disposal);

@@ -12,6 +12,7 @@ const PENDING: PendingRequest = {
   requestId: REQUEST_ID,
   toolName: "Bash",
   args: { command: "pnpm add dayjs" },
+  item: { type: "command", command: "pnpm add dayjs" },
   summary: "Run pnpm add dayjs",
   kind: "command",
   alwaysAsk: false,

@@ -25,6 +25,7 @@ const SETTINGS_PATH = "/settings";
 const READ_ONLY_SETTINGS = [
   "builderAvailable",
   "providers",
+  "codexModels",
   "alwaysAskDeletions",
   "defaults",
 ] as const;
@@ -42,6 +43,8 @@ const FREE_SETTINGS: ReadonlySet<string> = new Set([
   "provider",
   "thinking",
   "claudeModel",
+  "codexModel",
+  "codexEffort",
   "requestTimeoutMinutes",
   "notifyRequests",
   "checkpointRetentionDays",

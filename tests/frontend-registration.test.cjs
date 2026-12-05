@@ -8,6 +8,7 @@ const {
   PAGE_LOCALES,
   isTranslated,
   readLocale,
+  translate,
 } = require("./helpers/page-locales.cjs");
 
 /**
@@ -310,4 +311,42 @@ void test("scopes the audit log to the Activity period, the whole log by default
     await staticComponent(activity, "log").serialize(),
   );
   assert.equal(log.options.source.periodScope, "ai-activity");
+});
+
+const FilterItemsSchema = z.looseObject({
+  options: z.looseObject({
+    items: z.array(z.looseObject({ value: z.string(), label: z.string() })),
+  }),
+});
+
+const LogColumnsSchema = z.looseObject({
+  options: z.looseObject({
+    columns: z.array(
+      z.looseObject({
+        id: z.string(),
+        type: z.looseObject({
+          filterComponents: z.looseObject({ default: z.unknown() }),
+        }),
+      }),
+    ),
+  }),
+});
+
+void test("offers each action once in the Activity Tool filter, whichever provider ran it, in English and French", async () => {
+  const { pages } = loadPages();
+  const log = LogColumnsSchema.parse(
+    await staticComponent(findPage(pages, "activity"), "log").serialize(),
+  );
+  const column = log.options.columns.find(({ id }) => id === "tool");
+  assert.ok(column, "the log has a Tool column");
+  const { items } = FilterItemsSchema.parse(
+    column.type.filterComponents.default,
+  ).options;
+  assert.ok(items.length > 0);
+  for (const file of PAGE_LOCALES) {
+    const locale = readLocale(file);
+    const labels = items.map((item) => translate(locale, item.label));
+    const repeated = labels.filter((label, at) => labels.indexOf(label) !== at);
+    assert.deepEqual(repeated, [], file);
+  }
 });

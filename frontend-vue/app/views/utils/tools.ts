@@ -1,3 +1,5 @@
+import type { ToolItem } from "../../chat/types/tool-item";
+
 /** Where a tool acts, as the Activity eyebrow names it. */
 export type ToolSource = "builder" | "code" | "web" | "project" | "assistant";
 
@@ -5,20 +7,6 @@ const MCP_PREFIX = /^mcp__.+?__/;
 const WORD_BOUNDARY = /([a-z0-9])([A-Z])|[_-]+/g;
 const BUILDER_PREFIX = "builder_";
 
-const CODE_TOOLS = new Set([
-	"Bash",
-	"Edit",
-	"MultiEdit",
-	"Write",
-	"Read",
-	"Glob",
-	"Grep",
-	"LS",
-	"NotebookEdit",
-	"command_execution",
-	"file_change",
-]);
-const WEB_TOOLS = new Set(["WebFetch", "WebSearch", "web_search"]);
 const PROJECT_TOOLS = new Set(["typecheck", "navigate_to_page"]);
 
 const SOURCE_ICONS: Record<ToolSource, string> = {
@@ -50,24 +38,25 @@ export function readableToolName(tool: string): string {
 	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-interface SourceRule {
-	source: ToolSource;
-	matches: (name: string) => boolean;
+/** Where a call acts, read from the item the sidecar describes it with. */
+export function toolSource(item: ToolItem | undefined): ToolSource {
+	switch (item?.type) {
+		case "mcp_tool":
+			if (item.tool.startsWith(BUILDER_PREFIX)) return "builder";
+			return PROJECT_TOOLS.has(item.tool) ? "project" : "assistant";
+		case "command":
+		case "file_change":
+		case "file_read":
+		case "file_search":
+			return "code";
+		case "web_fetch":
+		case "web_search":
+			return "web";
+		default:
+			return "assistant";
+	}
 }
 
-const SOURCE_RULES: SourceRule[] = [
-	{ source: "builder", matches: (name) => name.startsWith(BUILDER_PREFIX) },
-	{ source: "code", matches: (name) => CODE_TOOLS.has(name) },
-	{ source: "web", matches: (name) => WEB_TOOLS.has(name) },
-	{ source: "project", matches: (name) => PROJECT_TOOLS.has(name) },
-];
-
-export function toolSource(tool: string): ToolSource {
-	const name = bareToolName(tool);
-	const rule = SOURCE_RULES.find((candidate) => candidate.matches(name));
-	return rule?.source ?? "assistant";
-}
-
-export function toolIcon(tool: string): string {
-	return SOURCE_ICONS[toolSource(tool)];
+export function toolIcon(item: ToolItem | undefined): string {
+	return SOURCE_ICONS[toolSource(item)];
 }

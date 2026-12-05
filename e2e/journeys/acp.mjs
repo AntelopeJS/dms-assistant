@@ -6,56 +6,11 @@ import { ai, check, freshSidecar, list, pageHas, pick, same, text, until, withEn
 import { projectRoot } from "../seed.mjs";
 import { ALLOW_EDIT, TURN_TIMEOUT_MS, openChat, send } from "./chat/panel.mjs";
 import { putSettings } from "./settings/helpers.mjs";
+import { AGENTS, ASK_NOTE, CLAUDE_FROM_THE_ENVIRONMENT, MOCK, NO_CREDENTIAL, NOTE, NOTES_FOLDER, NOTE_TEXT, agentCard, agentRadio, noteFile, openNewChat } from "./acp/agents.mjs";
 
 /** @typedef {import("../ai.mjs").Ctx} Ctx */
 /** @typedef {import("../ai.mjs").Tab} Tab */
 
-/** Every ACP agent runs against the stub of `sidecar/tests/fixtures/mock-acp`: its transcripts stand in for the CLIs and their sign-ins. */
-const MOCK = { MOCK_ACP: "1" };
-const CLAUDE_FROM_THE_ENVIRONMENT = { ANTHROPIC_API_KEY: "sk-ant-verify-not-a-key", ANTHROPIC_AUTH_TOKEN: "", CLAUDE_CODE_OAUTH_TOKEN: "" };
-const NO_CREDENTIAL = { ANTHROPIC_API_KEY: "", ANTHROPIC_AUTH_TOKEN: "", CLAUDE_CODE_OAUTH_TOKEN: "", XDG_CONFIG_HOME: "" };
-const NOTES_FOLDER = "notes";
-const NOTE = `${NOTES_FOLDER}/acp-note.md`;
-const NOTE_TEXT = "Written over ACP.";
-const ASK_NOTE = `Create the file ${NOTE} in the project with this exact content and nothing else: ${NOTE_TEXT}`;
-
-/**
- * The agents of the curated list, as the dashboard names them. `asks` is whether the agent's transcript asks the
- * owner before it writes: OpenCode's recorded turn asks nothing, as its default permissions allow edits.
- */
-const AGENTS = /** @type {const} */ ([
-  { name: "gemini", label: "Gemini CLI", asks: true, signIn: "gemini", npmPackage: "@google/gemini-cli" },
-  { name: "copilot", label: "GitHub Copilot CLI", asks: true, signIn: "copilot login", npmPackage: "@github/copilot" },
-  { name: "opencode", label: "OpenCode", asks: false, signIn: "opencode auth login", npmPackage: "opencode-ai" },
-]);
-
-/**
- * @param {string} label The agent's label
- * @returns {{ role: string, name: RegExp }} Its radio button on the Settings page, which starts with the label
- */
-const agentRadio = (label) => ({ role: "radio", name: new RegExp(`^${label}`) });
-
-/**
- * @param {string} label The agent's label
- * @returns {{ role: string, name: RegExp }} Its card in the onboarding, whose name may start with a badge such as Not installed
- */
-const agentCard = (label) => ({ role: "radio", name: new RegExp(label) });
-
-/**
- * Opens the chat of an account that has not opened it yet in this run, so the panel starts on a new conversation of
- * the provider the settings name now.
- *
- * @param {Ctx} ctx The journey
- * @param {string} account The account's name in the journey
- * @returns {Promise<Tab>} The tab, with the panel open
- */
-function openNewChat(ctx, account) {
-  ctx.addAccount(account, { ...ctx.state.accounts.admin });
-  return openChat(ctx, account);
-}
-
-/** @param {Ctx} ctx @returns {string} The note's absolute path */
-const noteFile = (ctx) => join(projectRoot(ctx), NOTE);
 
 /**
  * One turn on an ACP agent: the owner asks for the note in a new chat, allows the edit when the agent asks, and the

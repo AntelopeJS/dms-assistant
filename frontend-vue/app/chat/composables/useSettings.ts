@@ -2,7 +2,8 @@ import { type Ref, ref } from "vue";
 import { z } from "zod";
 import { SERVER_EVENT_TYPES } from "../constants/protocol";
 import { DEFAULT_SETTINGS } from "../constants/settings";
-import type { AppSettings, ProviderAvailability } from "../types/settings";
+import type { AppSettings, DefaultModes } from "../types/settings";
+import { parseProviderStatuses } from "../utils/providers";
 import { parseEvent, type WireEnvelope } from "../utils/wire-envelope";
 import {
 	APPROVAL_MODE_SCHEMA,
@@ -18,12 +19,6 @@ export interface UseSettingsResult {
 	settings: Ref<AppSettings>;
 }
 
-const PROVIDER_AVAILABILITY_SCHEMA: z.ZodType<ProviderAvailability> = z.object({
-	available: z.boolean(),
-	reason: z.string().optional(),
-	code: z.literal("codex_not_signed_in").optional(),
-});
-
 const SETTINGS_UPDATE_SCHEMA = z.object({
 	settings: z
 		.object({
@@ -31,6 +26,7 @@ const SETTINGS_UPDATE_SCHEMA = z.object({
 			defaultModes: z.object({
 				claude: APPROVAL_MODE_SCHEMA,
 				codex: APPROVAL_MODE_SCHEMA,
+				acp: APPROVAL_MODE_SCHEMA.exclude(["plan"]).optional().catch(undefined),
 			}),
 			thinking: z.enum(["off", "low", "medium", "high"]),
 			generationMode: SCOPE_SCHEMA,
@@ -41,23 +37,28 @@ const SETTINGS_UPDATE_SCHEMA = z.object({
 		.partial()
 		.optional(),
 	builderAvailable: z.boolean().optional(),
-	providers: z
-		.object({
-			claude: PROVIDER_AVAILABILITY_SCHEMA,
-			codex: PROVIDER_AVAILABILITY_SCHEMA,
-		})
-		.optional(),
+	providers: z.unknown().optional(),
 });
 
 type SettingsUpdateEvent = z.infer<typeof SETTINGS_UPDATE_SCHEMA>;
 
 /** The pushed settings over the defaults. */
 function readSettings(event: SettingsUpdateEvent): AppSettings {
+	const modes = event.settings?.defaultModes;
+	const defaultModes: DefaultModes = {
+		...DEFAULT_SETTINGS.defaultModes,
+		...modes,
+		acp: modes?.acp ?? DEFAULT_SETTINGS.defaultModes.acp,
+	};
 	return {
 		...DEFAULT_SETTINGS,
 		...event.settings,
+		defaultModes,
 		builderAvailable: event.builderAvailable ?? false,
-		providers: event.providers ?? DEFAULT_SETTINGS.providers,
+		providers:
+			event.providers === undefined
+				? DEFAULT_SETTINGS.providers
+				: parseProviderStatuses(event.providers),
 	};
 }
 

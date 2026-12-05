@@ -55,6 +55,7 @@ import {
 	type MockupRequest,
 	mockupRequestMessage,
 } from "../utils/mockup-requests";
+import { findProvider, providerDisplayName } from "../utils/providers";
 import { isRunStalled, runElapsedMs } from "../utils/run-status";
 import { describeStatus, type StatusKind } from "../utils/status-label";
 import { latestTodos } from "../utils/todos";
@@ -185,10 +186,13 @@ const outlinedBlock = computed(() =>
 	),
 );
 const agentName = computed(() =>
-	t(`dms_assistant.common.agent.${settings.value.provider}`),
+	providerDisplayName(t, settings.value.providers, settings.value.provider),
+);
+const providerStatus = computed(() =>
+	findProvider(settings.value.providers, settings.value.provider),
 );
 const providerProblem = computed(
-	() => settings.value.providers[settings.value.provider]?.available === false,
+	() => providerStatus.value?.available === false,
 );
 
 const title = computed(
@@ -552,8 +556,10 @@ onBeforeUnmount(() => {
 			<ProviderNotice
 				v-if="providerProblem"
 				:agent-name="agentName"
-				:reason="settings.providers[settings.provider]?.reason ?? ''"
-				:code="settings.providers[settings.provider]?.code"
+				:reason="providerStatus?.reason ?? ''"
+				:code="providerStatus?.code"
+				:sign-in-command="providerStatus?.signInCommand"
+				:npm-package="providerStatus?.npmPackage"
 				@open-settings="navigate(SETTINGS_PAGE_PATH)"
 			/>
 		</section>
@@ -597,6 +603,7 @@ onBeforeUnmount(() => {
 				:is-running="isRunning"
 				:mode="mode.current.value"
 				:provider="settings.provider"
+				:providers="settings.providers"
 				:builder-available="settings.builderAvailable"
 				:page="page"
 				:block="mockup.focusBlock.value"
@@ -615,6 +622,7 @@ onBeforeUnmount(() => {
 			:open="isDrawerOpen"
 			:conversations="list.conversations.value"
 			:active-id="activeId"
+			:providers="settings.providers"
 			:now-ms="nowMs"
 			@select="switchConversation"
 			@delete="deleteConversation"

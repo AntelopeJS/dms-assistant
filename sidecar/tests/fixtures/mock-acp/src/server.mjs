@@ -5,10 +5,13 @@ import {
   AGENT_REQUEST_PREFIX,
   AUTH_REQUIRED_CODE,
   CANCELLED_STOP_REASON,
+  COMPACT_ENABLED,
+  COMPACT_ENV,
   HISTORY_REPLAY_TEXT,
   METHOD_NOT_FOUND_CODE,
   SELECTED_OUTCOME,
   SESSION_ID_PREFIX,
+  STOP_REASON_ENV,
 } from "./constants.mjs";
 import { createTransport } from "./frames.mjs";
 import { turnFor, withCwd } from "./transcript.mjs";
@@ -158,6 +161,23 @@ async function playSteps(state, sessionId, steps) {
 }
 
 /**
+ * What the prompt answers: the recorded result, with the stop reason the
+ * environment asks for in its place.
+ *
+ * @param {{ result: Record<string, unknown> }} turn
+ */
+function resultOf(turn) {
+  const stopReason = process.env[STOP_REASON_ENV];
+  return stopReason === undefined
+    ? turn.result
+    : { ...turn.result, stopReason };
+}
+
+function cancelledResult() {
+  return { stopReason: CANCELLED_STOP_REASON };
+}
+
+/**
  * @param {State} state
  * @param {Frame & { id: number | string }} frame
  */
@@ -169,11 +189,13 @@ async function prompt(state, frame) {
   const text = params.prompt.map((block) => block.text ?? "").join("\n");
   const turn = turnFor(state.transcript, text);
   const isDone = await playSteps(state, params.sessionId, turn.steps);
-  reply(
-    state,
-    frame.id,
-    isDone ? turn.result : { stopReason: CANCELLED_STOP_REASON },
-  );
+  if (process.env[COMPACT_ENV] === COMPACT_ENABLED) {
+    notify(state, params.sessionId, {
+      sessionUpdate: "compaction_update",
+      status: "completed",
+    });
+  }
+  reply(state, frame.id, isDone ? resultOf(turn) : cancelledResult());
 }
 
 /**

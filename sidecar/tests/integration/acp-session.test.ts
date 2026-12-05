@@ -7,9 +7,12 @@ import {
   ACP_AGENTS,
   type AcpAgentName,
 } from "../../src/constants/acp-agents.js";
+import { ACP_STOP_REASON_MESSAGES } from "../../src/constants/acp.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
 import {
+  acpCompacts,
   acpSignedOut,
+  acpStopsWith,
   readAcpTrace,
   resetMockAcp,
   sentTo,
@@ -172,6 +175,34 @@ describe.each(ACP_AGENT_NAMES)("an ACP session on %s", (agent) => {
       expect(first?.[1]).toContain("First");
       expect(second).toHaveLength(1);
       expect(second?.[0]).toContain("Second");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "sends the project prompt again after the agent compacted the conversation, which is when it may have lost it",
+    async () => {
+      acpCompacts();
+      const session = await open(agent);
+      await runTurn(session, agent, "First");
+      await runTurn(session, agent, "Second");
+      const [first, second] = promptTexts(session.trace);
+      expect(first).toHaveLength(2);
+      expect(second).toHaveLength(2);
+      expect(second?.[0]).toBe(first?.[0]);
+      expect(second?.[1]).toContain("Second");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it.each(Object.entries(ACP_STOP_REASON_MESSAGES))(
+    "ends the turn with the agent's own reason when it stops on %s (fails a provider that reports every stop as a finished turn)",
+    async (stopReason, message) => {
+      acpStopsWith(stopReason);
+      const session = await open(agent);
+      const end = await runTurn(session, agent, "First");
+      expect(end.type).toBe("run_error");
+      expect(end.error).toBe(`${ACP_AGENTS[agent].label} ${message}`);
     },
     TEST_TIMEOUT_MS,
   );

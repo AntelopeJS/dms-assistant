@@ -89,9 +89,9 @@ export function mergeCall(
 
 /**
  * The server and tool of a call to one of the chat's own MCP servers, read
- * from the title an agent gives it. OpenCode names an MCP call
- * `<server>_<tool>`, recorded as `dms_echo_note`; `mcp_<server>_<tool>` is the
- * qualified form other agents use.
+ * from the title an agent gives it. The agent recorded in the transcripts
+ * names an MCP call `<server>_<tool>`, as `dms_echo_note`; `mcp_<server>_<tool>`
+ * is the qualified form other agents may use.
  */
 export function firstPartyMcpCall(
   title: string,

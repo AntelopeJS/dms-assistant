@@ -11,3 +11,6 @@ export const AGENT_REQUEST_PREFIX = "agent-";
 export const HISTORY_REPLAY_TEXT = "history replayed by session/load";
 export const CANCELLED_STOP_REASON = "cancelled";
 export const SELECTED_OUTCOME = "selected";
+export const STOP_REASON_ENV = "MOCK_ACP_STOP_REASON";
+export const COMPACT_ENV = "MOCK_ACP_COMPACT";
+export const COMPACT_ENABLED = "1";

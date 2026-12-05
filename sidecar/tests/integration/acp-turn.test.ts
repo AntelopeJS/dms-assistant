@@ -2,12 +2,17 @@ import { access, readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type WebSocket from "ws";
-import { ACP_AGENT_NAMES } from "../../src/constants/acp-agents.js";
+import { z } from "zod";
+import {
+  ACP_AGENT_NAMES,
+  type AcpAgentName,
+} from "../../src/constants/acp-agents.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
 import { ToolItemSchema } from "../../src/protocol/tool-items.js";
 import {
   ACP_NOTE_CONTENT,
   ACP_NOTE_PATH,
+  recordedTurns,
   resetMockAcp,
   useMockAcp,
   waitsForPermission,
@@ -29,6 +34,23 @@ const CONVERSATION_ID = "conv-acp-turn";
 const REQUEST = "Create the note";
 const WAIT_TIMEOUT_MS = 20_000;
 const TEST_TIMEOUT_MS = 40_000;
+
+const RecordedUsage = z.object({
+  usage: z.object({
+    totalTokens: z.number(),
+    cachedReadTokens: z.number().default(0),
+  }),
+});
+
+/** The tokens the agent's recorded turn reports, as the chat shows them: what the prompt's answer carries. */
+function recordedUsage(agent: AcpAgentName) {
+  const turn = recordedTurns(agent).at(-1);
+  const { usage } = RecordedUsage.parse(turn?.result);
+  return {
+    totalTokens: usage.totalTokens,
+    cacheReadTokens: usage.cachedReadTokens,
+  };
+}
 
 /** Every file of the project's work tree, as the shadow repository sees it: the project's own state is not one. */
 async function filesOf(root: string): Promise<string[]> {
@@ -58,7 +80,7 @@ interface Session {
 
 let session: Session | undefined;
 
-async function open(agent: (typeof ACP_AGENT_NAMES)[number]): Promise<Session> {
+async function open(agent: AcpAgentName): Promise<Session> {
   useMockAcp();
   const harness = await startWsHarness({ provider: agent, withProject: true });
   const client = await openChat(harness.port);
@@ -112,7 +134,8 @@ describe.each(ACP_AGENT_NAMES)("an ACP turn on %s", (agent) => {
       });
       expect(JSON.stringify(changeSet)).toContain(ACP_NOTE_PATH);
       await collector.next((e) => e.type === "run_done");
-      await collector.next((e) => e.type === "usage");
+      const usage = await collector.next((e) => e.type === "usage");
+      expect(usage).toMatchObject(recordedUsage(agent));
       expect(await readFile(note, "utf8")).toBe(ACP_NOTE_CONTENT);
       const sets = requireValue(
         harness.bridge.services,

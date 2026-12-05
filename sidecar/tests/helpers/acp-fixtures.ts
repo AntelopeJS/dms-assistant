@@ -41,6 +41,8 @@ export function resetMockAcp(): void {
   delete process.env[MOCK_ACP_SIGNED_OUT_ENV];
   delete process.env[MOCK_ACP_MISSING_ENV];
   delete process.env[MOCK_ACP_TRACE_ENV];
+  delete process.env[STOP_REASON_ENV];
+  delete process.env[COMPACT_ENV];
   forgetAcpSignIns();
 }
 
@@ -52,6 +54,19 @@ export function acpSignedOut(...agents: AcpAgentName[]): void {
 /** Makes those agents count as not installed. */
 export function acpMissing(...agents: AcpAgentName[]): void {
   process.env[MOCK_ACP_MISSING_ENV] = agents.join(MOCK_ACP_LIST_SEPARATOR);
+}
+
+const STOP_REASON_ENV = "MOCK_ACP_STOP_REASON";
+const COMPACT_ENV = "MOCK_ACP_COMPACT";
+
+/** Makes the stub end every turn with that stop reason in place of the recorded one. */
+export function acpStopsWith(stopReason: string): void {
+  process.env[STOP_REASON_ENV] = stopReason;
+}
+
+/** Makes the stub report the conversation compacted at the end of every turn. */
+export function acpCompacts(): void {
+  process.env[COMPACT_ENV] = MOCK_ACP_FLAG_ENABLED;
 }
 
 /** Makes the stub append every frame it receives and sends to the file. */

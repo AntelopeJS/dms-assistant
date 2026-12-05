@@ -247,6 +247,12 @@ export const CODEX_UNEXPECTED_REQUEST_MESSAGE =
   "the catalog reader takes no server request";
 export const CODEX_MODEL_LIST_FAILED_MESSAGE =
   "could not read the model catalog:";
+/**
+ * How long a failed read of the catalog is remembered before the next call
+ * reads again: each read starts an app-server that can wait on its handshake,
+ * and every field save of the settings page asks for the catalog.
+ */
+export const CODEX_CATALOG_RETRY_MS = 60_000;
 /** Restarts the MCP servers of every loaded thread from the configuration as written, keeping the thread. */
 export const CODEX_MCP_SERVER_RELOAD_METHOD = "config/mcpServer/reload";
 export const CODEX_SYSTEM_PROMPT_CONTEXT_KEY = "dms-assistant";

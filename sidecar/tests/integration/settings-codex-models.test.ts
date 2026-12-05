@@ -4,8 +4,9 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
-  MOCK_CODEX_VERSION_ENV,
+  CODEX_CATALOG_RETRY_MS,
   CODEX_HOME_DIR_NAME,
+  MOCK_CODEX_VERSION_ENV,
 } from "../../src/constants/codex.js";
 import { forgetCodexModels } from "../../src/providers/codex/module.js";
 import { createHttpServer } from "../../src/server/http.js";
@@ -49,6 +50,33 @@ const MOCK_MODELS = [
 
 const SettingsAnswer = z.looseObject({ codexModels: z.array(z.unknown()) });
 
+/** The sidecar's HTTP server over the mock Codex, on a free port, with Codex's catalog host in `directory`. */
+async function startSettingsServer(
+  directory: string,
+): Promise<{ port: number; stop: () => Promise<void> }> {
+  const started = await createHttpServer({
+    clientToken: CLIENT_TOKEN,
+    port: 0,
+    conversationStore: createConversationStore({
+      store: createStore({ filePath: join(directory, "state.json") }),
+    }),
+    settingsStore: createSettingsStore({
+      filePath: join(directory, "settings.json"),
+    }),
+    settingsApplier: { apply: () => {} },
+    getSkillSources: () => [],
+    codexCatalogHost: {
+      stateDir: join(directory, ".state"),
+      hostProjectRoot: directory,
+      moduleRoots: [],
+    },
+  });
+  return {
+    port: started.port,
+    stop: () => new Promise<void>((done) => started.server.close(() => done())),
+  };
+}
+
 describe("GET /settings codexModels", () => {
   let directory: string;
   let trace: string;
@@ -61,27 +89,9 @@ describe("GET /settings codexModels", () => {
     CODEX_FIXTURE.use("simple");
     traceCodexInto(trace);
     forgetCodexModels();
-    const settingsStore = createSettingsStore({
-      filePath: join(directory, "settings.json"),
-    });
-    const started = await createHttpServer({
-      clientToken: CLIENT_TOKEN,
-      port: 0,
-      conversationStore: createConversationStore({
-        store: createStore({ filePath: join(directory, "state.json") }),
-      }),
-      settingsStore,
-      settingsApplier: { apply: () => {} },
-      getSkillSources: () => [],
-      codexCatalogHost: {
-        stateDir: join(directory, ".state"),
-        hostProjectRoot: directory,
-        moduleRoots: [],
-      },
-    });
+    const started = await startSettingsServer(directory);
     port = started.port;
-    stop = () =>
-      new Promise<void>((done) => started.server.close(() => done()));
+    stop = started.stop;
   });
 
   afterEach(async () => {
@@ -90,6 +100,7 @@ describe("GET /settings codexModels", () => {
     forgetCodexModels();
     delete process.env[MOCK_CODEX_VERSION_ENV];
     CODEX_FIXTURE.reset();
+    vi.useRealTimers();
     vi.restoreAllMocks();
     await rm(directory, { recursive: true, force: true });
   });
@@ -140,16 +151,51 @@ describe("GET /settings codexModels", () => {
   );
 
   it(
-    "logs a failed read, answers an empty list, and reads again on the next request (fails a reader that remembers a failure for the life of the process)",
+    "starts one app-server for readers that arrive while the first read is in flight (fails a reader that starts one app-server per caller)",
+    async () => {
+      const answers = await Promise.all([
+        readSettings(),
+        readSettings(),
+        readSettings(),
+      ]);
+      expect(answers).toEqual([MOCK_MODELS, MOCK_MODELS, MOCK_MODELS]);
+      expect(listRequests()).toBe(1);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "logs a failed read and answers an empty list, without reading again before the retry window ends, and reads again after it (fails a reader that retries on every request, or one that remembers a failure for the life of the process)",
     async () => {
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.useFakeTimers({ toFake: ["Date"] });
       codexFailOn("model/list");
       expect(await readSettings()).toEqual([]);
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining("model catalog"),
       );
+      expect(listRequests()).toBe(1);
       delete process.env.MOCK_CODEX_FAIL_METHOD;
+
+      vi.advanceTimersByTime(CODEX_CATALOG_RETRY_MS - 1);
+      expect(await readSettings()).toEqual([]);
+      expect(listRequests()).toBe(1);
+
+      vi.advanceTimersByTime(1);
       expect(await readSettings()).toEqual(MOCK_MODELS);
+      expect(listRequests()).toBe(2);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "keeps readers that arrive during a failing read on its one answer (fails a reader that starts a second app-server for them)",
+    async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      codexFailOn("model/list");
+      const answers = await Promise.all([readSettings(), readSettings()]);
+      expect(answers).toEqual([[], []]);
+      expect(listRequests()).toBe(1);
     },
     TEST_TIMEOUT_MS,
   );

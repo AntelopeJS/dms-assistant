@@ -6,6 +6,7 @@ import {
 } from "../../constants/chatgpt.js";
 import {
   CODEX_CATALOG_PROCESS_ID,
+  CODEX_CATALOG_RETRY_MS,
   CODEX_CATALOG_TOKEN_BYTES,
   CODEX_LOG_PREFIX,
   CODEX_MODEL_LIST_FAILED_MESSAGE,
@@ -98,7 +99,13 @@ function warnIfApiKeySet(): void {
   console.warn(`${CODEX_LOG_PREFIX} ${OPENAI_API_KEY_IGNORED_WARNING}`);
 }
 
-let modelCatalog: Promise<CodexModelOption[]> | null = null;
+/** One read of the catalog: its answer, and when a later call may read again. */
+interface CatalogRead {
+  models: Promise<CodexModelOption[]>;
+  retryAt: number;
+}
+
+let catalogRead: CatalogRead | null = null;
 
 /** Starts the app-server that reads the catalog, and stops it once it has. */
 async function readCatalogFromAppServer(
@@ -132,21 +139,17 @@ async function readCatalogFromAppServer(
   }
 }
 
-/**
- * The models of Codex's own catalog, for the settings page. Read once per
- * process from a short-lived app-server: `model/list` answers without any
- * sign-in, and the catalog does not change under a running sidecar. Nothing is
- * started while the install is refused. A failed read is logged, answers no
- * models and is tried again on the next call.
- */
-export function readCodexModels(
+function startCatalogRead(
   host: ProviderCatalogHost,
   getMcpUrl: () => string,
-): Promise<CodexModelOption[]> {
-  if (!readInstallVerdict().available) return Promise.resolve([]);
-  modelCatalog ??= readCatalogFromAppServer(host, getMcpUrl).catch(
+): CatalogRead {
+  const read: CatalogRead = {
+    models: Promise.resolve([]),
+    retryAt: Number.POSITIVE_INFINITY,
+  };
+  read.models = readCatalogFromAppServer(host, getMcpUrl).catch(
     (error: unknown) => {
-      modelCatalog = null;
+      read.retryAt = Date.now() + CODEX_CATALOG_RETRY_MS;
       const reason = error instanceof Error ? error.message : String(error);
       console.warn(
         `${CODEX_LOG_PREFIX} ${CODEX_MODEL_LIST_FAILED_MESSAGE} ${reason}`,
@@ -154,12 +157,33 @@ export function readCodexModels(
       return [];
     },
   );
-  return modelCatalog;
+  return read;
+}
+
+/**
+ * The models of Codex's own catalog, for the settings page. Read once per
+ * process from a short-lived app-server: `model/list` answers without any
+ * sign-in, and the catalog does not change under a running sidecar. Callers
+ * that arrive during a read share it, and nothing is started while the
+ * install is refused. A failed read is logged and answers no models; it is
+ * tried again by the first call after `CODEX_CATALOG_RETRY_MS`, not before,
+ * because each read starts an app-server and the settings page asks on every
+ * field it saves.
+ */
+export function readCodexModels(
+  host: ProviderCatalogHost,
+  getMcpUrl: () => string,
+): Promise<CodexModelOption[]> {
+  if (!readInstallVerdict().available) return Promise.resolve([]);
+  if (catalogRead === null || Date.now() >= catalogRead.retryAt) {
+    catalogRead = startCatalogRead(host, getMcpUrl);
+  }
+  return catalogRead.models;
 }
 
 /** Drops what `readCodexModels` remembered, so the next call reads again. */
 export function forgetCodexModels(): void {
-  modelCatalog = null;
+  catalogRead = null;
 }
 
 export const codexModule: ProviderModule = {

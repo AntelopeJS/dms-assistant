@@ -5,7 +5,8 @@ import {
 } from "../../constants/acp.js";
 import type { AvailabilityContext } from "../types.js";
 import { currentLookup, resolveAcpLaunch } from "./cli.js";
-import { spawnAcpProcess } from "./process.js";
+import { applyLocalSkillsSwitch } from "./local-skills.js";
+import { type AcpProcess, spawnAcpProcess } from "./process.js";
 import {
   closeAgentSession,
   initializeAgent,
@@ -14,6 +15,12 @@ import {
 import { isAuthRequired, recordAcpSignIn } from "./sign-in.js";
 
 const NO_SERVER_REQUEST_MESSAGE = "a sign-in check takes no request";
+
+/** What a sign-in check starts the agent with: as a session does, so it sees the sign-in a session sees. */
+export interface AcpCheckContext extends AvailabilityContext {
+  /** The Machine-local skills setting. */
+  allowLocalSkills: boolean;
+}
 
 /**
  * Starts the agent and asks it for a session, which is how an agent says
@@ -25,25 +32,27 @@ const NO_SERVER_REQUEST_MESSAGE = "a sign-in check takes no request";
  */
 export async function checkAcpAgent(
   agent: AcpAgentName,
-  context: AvailabilityContext,
+  context: AcpCheckContext,
 ): Promise<void> {
-  const launch = resolveAcpLaunch(
+  const resolved = resolveAcpLaunch(
     agent,
     currentLookup(context.hostProjectRoot),
   );
-  if (launch === undefined) return;
+  if (resolved === undefined) return;
   const { label } = ACP_AGENTS[agent];
-  const agentProcess = spawnAcpProcess({
-    agent,
-    launch,
-    hostProjectRoot: context.hostProjectRoot,
-    handlers: {
-      onNotification: () => {},
-      onServerRequest: () =>
-        Promise.reject(new Error(NO_SERVER_REQUEST_MESSAGE)),
-    },
-  });
+  let agentProcess: AcpProcess | undefined;
   try {
+    const launch = await applyLocalSkillsSwitch(agent, resolved, context);
+    agentProcess = spawnAcpProcess({
+      agent,
+      launch,
+      hostProjectRoot: context.hostProjectRoot,
+      handlers: {
+        onNotification: () => {},
+        onServerRequest: () =>
+          Promise.reject(new Error(NO_SERVER_REQUEST_MESSAGE)),
+      },
+    });
     const capabilities = await initializeAgent(agentProcess.client, label);
     const opened = await openAgentSession(agentProcess.client, capabilities, {
       label,
@@ -64,6 +73,6 @@ export async function checkAcpAgent(
       `${ACP_LOG_PREFIX} ${label} ${ACP_CHECK_FAILED_MESSAGE} ${reason}`,
     );
   } finally {
-    await agentProcess.dispose();
+    await agentProcess?.dispose();
   }
 }

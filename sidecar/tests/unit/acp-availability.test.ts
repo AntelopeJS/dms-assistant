@@ -23,11 +23,12 @@ import {
 } from "../helpers/acp-fixtures.js";
 
 /** The project an agent is started in must exist: the process is spawned with it as its working directory. */
-let HOST = { hostProjectRoot: "" };
+let HOST = { hostProjectRoot: "", allowLocalSkills: false };
 
 beforeEach(async () => {
   HOST = {
     hostProjectRoot: await mkdtemp(path.join(tmpdir(), "dms-assistant-acp-")),
+    allowLocalSkills: false,
   };
 });
 

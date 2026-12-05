@@ -325,6 +325,12 @@ function onKeydown(event: KeyboardEvent): void {
 	outline: 1px solid var(--ui-border);
 }
 
+.cb-ask__page:focus-visible,
+.cb-ask__page.is-active:focus-visible {
+	outline: 2px solid var(--dms-assistant-line);
+	outline-offset: 1px;
+}
+
 .cb-ask__q {
 	font-size: var(--text-sm);
 	font-weight: var(--font-weight-semibold);

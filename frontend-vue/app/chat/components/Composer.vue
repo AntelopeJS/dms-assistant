@@ -90,8 +90,7 @@ const MODE_LOOKS: Record<ApprovalMode, ModeLook> = {
 		icon: "i-ph-pencil-simple-line",
 		labelKey: "dms_assistant.common.mode.acceptEdits",
 		descriptionKey: "dms_assistant.panel.composer.mode_desc.acceptEdits",
-		acpDescriptionKey:
-			"dms_assistant.panel.composer.mode_desc.acceptEdits_acp",
+		acpDescriptionKey: "dms_assistant.panel.composer.mode_desc.acceptEdits_acp",
 	},
 	plan: {
 		icon: "i-ph-list-checks",

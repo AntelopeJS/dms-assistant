@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { ToolArgsSchema } from "../agent/edit-targets.js";
 import {
   isMutatingBuilderItem,
   isReadOnlyItem,
@@ -214,11 +213,7 @@ function callRecord(input: RowInput, use: StoredMessage): ActivityRecord {
     timestampMs: use.timestampMs,
     tool: bareToolName(toolName),
     item,
-    target: activityTarget(
-      item,
-      ToolArgsSchema.parse(args),
-      input.sources.hostProjectRoot,
-    ),
+    target: activityTarget(item, input.sources.hostProjectRoot),
     agent: entry.conversation.provider ?? DEFAULT_PROVIDER_NAME,
     allowedBy,
     result: resultOf(result, allowedBy, isRunning),
@@ -253,11 +248,7 @@ function permissionOnlyRecord(input: RowInput, permission: StoredMessage) {
     timestampMs: permission.requestedAtMs ?? permission.timestampMs,
     tool: bareToolName(toolName),
     item,
-    target: activityTarget(
-      item,
-      ToolArgsSchema.parse(permission.args),
-      input.sources.hostProjectRoot,
-    ),
+    target: activityTarget(item, input.sources.hostProjectRoot),
     agent: entry.conversation.provider ?? DEFAULT_PROVIDER_NAME,
     allowedBy,
     result: RESULT_BY_ALLOWED.get(allowedBy) ?? "done",
@@ -329,11 +320,7 @@ function pendingRecord(
     timestampMs: request.createdAtMs,
     tool: bareToolName(request.toolName),
     item: request.item,
-    target: activityTarget(
-      request.item,
-      ToolArgsSchema.parse(request.args),
-      input.sources.hostProjectRoot,
-    ),
+    target: activityTarget(request.item, input.sources.hostProjectRoot),
     agent: input.entry.conversation.provider ?? DEFAULT_PROVIDER_NAME,
     allowedBy: "approved",
     result: "pending",

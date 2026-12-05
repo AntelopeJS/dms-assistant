@@ -61,7 +61,9 @@ function skillFileRead(command: string, names: readonly string[]) {
 }
 
 function usedSkill(item: ToolItem, names: readonly string[]) {
-  if (item.type === "skill") return bareSkillName(item.name);
+  if (item.type === "skill") {
+    return item.name === "" ? undefined : bareSkillName(item.name);
+  }
   if (item.type === "command") return skillFileRead(item.command, names);
   return undefined;
 }

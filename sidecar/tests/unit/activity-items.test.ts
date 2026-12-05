@@ -6,6 +6,7 @@ import {
   toActivityRow,
 } from "../../src/audit/activity.js";
 import { diffFromArgs } from "../../src/audit/activity-query.js";
+import { activityTarget } from "../../src/audit/activity-target.js";
 import type { JsonValue } from "../../src/protocol/json.js";
 import type { ConversationEntry } from "../../src/state/conversations.js";
 import type { ChangeSetRecord, StoredMessage } from "../../src/state/types.js";
@@ -214,6 +215,35 @@ describe("the item of an activity row no tool call made", () => {
     const row = only(recordsOf([], { pending: [request] }));
     expect(row.item).toEqual({ type: "command", command: "pnpm add dayjs" });
     expect(row.result).toBe("pending");
+  });
+});
+
+describe("the target an activity row names", () => {
+  const ROOT = "/project";
+
+  it("is read off the item, whatever its provider named the arguments (fails a target read from Claude's argument names)", () => {
+    expect(
+      activityTarget({ type: "command", command: "pnpm test" }, ROOT),
+    ).toBe("pnpm test");
+    expect(
+      activityTarget({ type: "file_read", path: "/project/src/a.ts" }, ROOT),
+    ).toBe("src/a.ts");
+    expect(
+      activityTarget(
+        { type: "file_search", scope: "contents", pattern: "TODO", path: "" },
+        ROOT,
+      ),
+    ).toBe("TODO");
+  });
+
+  it("is the first argument of an MCP tool that names a page, a table or a path (fails an MCP call drawn with no target)", () => {
+    const item = {
+      type: "mcp_tool",
+      server: "dms",
+      tool: "builder_delete_page",
+      args: { pageRef: "/orders" },
+    } as const;
+    expect(activityTarget(item, ROOT)).toBe("/orders");
   });
 });
 

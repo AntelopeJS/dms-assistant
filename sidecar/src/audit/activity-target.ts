@@ -1,15 +1,12 @@
 import { isAbsolute } from "node:path";
-import {
-  projectRelative,
-  readStringArg,
-  type ToolArgs,
-} from "../agent/edit-targets.js";
+import { projectRelative, readStringArg } from "../agent/edit-targets.js";
 import { editedPaths } from "../agent/item-kinds.js";
 import { type JsonValue, JsonValueSchema } from "../protocol/json.js";
 import type { ToolItem } from "../protocol/tool-items.js";
+import type { ItemArgs } from "../agent/tool-items.js";
 import { toolItemOf } from "../providers/tool-items.js";
 
-/** Argument keys naming what a call acts on, most telling first. */
+/** Argument keys naming what an MCP or generic tool acts on, most telling first. */
 const TARGET_KEYS: readonly string[] = [
   "file_path",
   "notebook_path",
@@ -51,22 +48,47 @@ function displayPath(value: string, root: string): string {
   return isAbsolute(value) ? projectRelative(root, value) : value;
 }
 
-/**
- * What a call acts on, in a few words: the first file it changes, else the
- * first argument of a command, a page or a URL that names it.
- */
-export function activityTarget(
-  item: ToolItem,
-  args: ToolArgs,
-  root: string,
-): string {
-  const [changed] = editedPaths(item);
-  if (changed !== undefined) return shorten(displayPath(changed, root));
-  for (const key of TARGET_KEYS) {
-    const value = readStringArg(args, key);
-    if (value !== undefined && value !== "") {
-      return shorten(displayPath(value, root));
-    }
+/** The first argument of an MCP or generic tool that names what it acts on. */
+function argumentTarget(args: ItemArgs): string {
+  return (
+    TARGET_KEYS.map((key) => readStringArg(args, key) ?? "").find(
+      (value) => value !== "",
+    ) ?? ""
+  );
+}
+
+function itemTarget(item: ToolItem): string {
+  switch (item.type) {
+    case "file_change":
+      return editedPaths(item)[0] ?? "";
+    case "command":
+      return item.command;
+    case "file_read":
+      return item.path;
+    case "file_search":
+      return item.path === "" ? item.pattern : item.path;
+    case "web_fetch":
+      return item.url;
+    case "web_search":
+    case "tool_search":
+      return item.query;
+    case "skill":
+      return item.name;
+    case "todo":
+    case "plan":
+    case "subagent":
+      return "";
+    case "mcp_tool":
+    case "tool":
+      return argumentTarget(item.args);
   }
-  return "";
+}
+
+/**
+ * What a call acts on, in a few words: the first file it changes, the
+ * command it runs, the file, folder, URL or query it reads, or the first
+ * argument of an MCP tool that names a page, a table or a path.
+ */
+export function activityTarget(item: ToolItem, root: string): string {
+  return shorten(displayPath(itemTarget(item), root));
 }

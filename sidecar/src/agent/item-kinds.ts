@@ -72,7 +72,7 @@ export function isMutatingBuilderItem(item: ToolItem): boolean {
 }
 
 /** Calls that move or remove a block of a page. */
-export const isBlockRemovalItem = callsOneOf(BUILDER_BLOCK_REMOVAL_TOOL_NAMES);
+const isBlockRemovalItem = callsOneOf(BUILDER_BLOCK_REMOVAL_TOOL_NAMES);
 
 /** Calls that read the running app: the dev watcher's reloads must have run before they do. */
 export const isLiveReadItem = callsOneOf(LIVE_READ_TOOL_NAMES);

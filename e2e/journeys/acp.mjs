@@ -291,6 +291,9 @@ export const { journeys, integrationJourneys } = byRunner(
 export const covers = [
   "sidecar/src/providers/acp/**",
   "sidecar/src/providers/json-rpc.ts",
+  "sidecar/src/providers/child-process.ts",
+  "sidecar/src/providers/event-stream.ts",
+  "sidecar/src/providers/stop.ts",
   "sidecar/src/state/keyed-record.ts",
   "sidecar/src/constants/acp.ts",
   "sidecar/src/constants/acp-agents.ts",

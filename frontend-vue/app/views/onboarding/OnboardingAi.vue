@@ -84,58 +84,41 @@ async function proceed(): Promise<void> {
 		:lede="t('dms_assistant.views.onboarding.ai.lede')"
 	>
 		<div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup">
-			<UButton
+			<DmsRadioRow
 				v-for="provider in PROVIDERS"
 				:key="provider"
-				color="neutral"
-				variant="link"
-				role="radio"
-				:aria-checked="view.choice === provider"
+				:model-value="view.choice ?? undefined"
+				:value="provider"
+				name="onboarding-ai-provider"
 				:data-provider="provider"
-				class="text-default hover:text-default focus-visible:ring-primary relative flex flex-col items-stretch gap-2.5 rounded-xl border p-4 text-left font-normal focus-visible:ring-2 focus-visible:outline-0"
-				:class="
-					view.choice === provider
-						? 'border-primary ring-primary bg-(--dms-accent-tint) ring-1 ring-inset'
-						: 'border-default hover:border-accented'
-				"
-				@click="onboarding.send({ type: 'choose', provider })"
+				@update:model-value="onboarding.send({ type: 'choose', provider })"
 			>
-				<UBadge
-					v-if="statusOf(provider) === 'signed-in'"
-					class="absolute top-3 right-3"
-					color="success"
-					variant="soft"
-					size="sm"
-					:label="t('dms_assistant.views.onboarding.ai.signed_in')"
-				/>
-				<UBadge
-					v-else-if="statusOf(provider) === 'expired'"
-					class="absolute top-3 right-3"
-					color="warning"
-					variant="soft"
-					size="sm"
-					:label="t('dms_assistant.views.onboarding.ai.expired')"
-				/>
-				<span
-					v-else
-					class="absolute top-3.5 right-3.5 size-4 rounded-full border"
-					:class="
-						view.choice === provider
-							? 'border-primary border-[5px]'
-							: 'border-accented'
-					"
-					aria-hidden="true"
-				/>
-				<span class="flex items-center gap-2.5">
+				<template #leading>
 					<ProviderMark :provider="provider" />
-					<span class="text-highlighted text-sm font-semibold">
+				</template>
+				<template #label>
+					<span class="flex items-center gap-2">
 						{{ providerName(provider) }}
+						<UBadge
+							v-if="statusOf(provider) === 'signed-in'"
+							color="success"
+							variant="soft"
+							size="sm"
+							:label="t('dms_assistant.views.onboarding.ai.signed_in')"
+						/>
+						<UBadge
+							v-else-if="statusOf(provider) === 'expired'"
+							color="warning"
+							variant="soft"
+							size="sm"
+							:label="t('dms_assistant.views.onboarding.ai.expired')"
+						/>
 					</span>
-				</span>
-				<span class="text-toned text-md">
+				</template>
+				<template #description>
 					{{ t(SUBSCRIPTIONS[provider]) }}
-				</span>
-			</UButton>
+				</template>
+			</DmsRadioRow>
 		</div>
 		<p
 			v-if="hint"

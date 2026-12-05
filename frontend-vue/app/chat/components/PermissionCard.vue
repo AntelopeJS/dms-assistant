@@ -300,8 +300,12 @@ onBeforeUnmount(() => emit("handle", null));
 
 .perm.is-focused {
 	border-color: var(--dms-warning-line);
-	box-shadow: none;
-	outline: 3px solid var(--dms-warning-tint);
+	color: var(--ui-warning);
+	box-shadow: var(--shadow-halo);
+}
+
+:where(.perm.is-focused) > * {
+	color: var(--ui-text);
 }
 
 .perm.is-danger {

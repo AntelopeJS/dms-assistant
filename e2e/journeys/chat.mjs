@@ -6,7 +6,7 @@ import { projectRoot, writeProjectFile } from "../seed.mjs";
 import { scriptedTurn, withMockClaude } from "./chat/mock-claude.mjs";
 import { putSettings } from "./settings/helpers.mjs";
 import { warmUp, withoutPopup } from "../dev-dashboard.mjs";
-import { ALLOW_EDIT, LAUNCHER, openChat, send, TURN_TIMEOUT_MS } from "./chat/panel.mjs";
+import { ALLOW_EDIT, COMPOSER, LAUNCHER, openChat, send, TURN_TIMEOUT_MS } from "./chat/panel.mjs";
 
 /** @typedef {import("../ai.mjs").Ctx} Ctx */
 /** @typedef {import("../ai.mjs").Tab} Tab */
@@ -90,28 +90,22 @@ async function approvedNoteTurn(ctx, file, after) {
 
 export const journeys = guarded([
   {
-    id: "a-production-dashboard-shows-no-assistant",
-    title: "the production dashboard of the run shows no Assistant launcher, no side panel and no palette assistant, whatever the shortcut, while the backend's sidecar runs and the pages work",
-    entryPoint: "the dashboard header, Ctrl+Shift+K, Ctrl+K, /ai/sidecar-info",
+    id: "a-production-dashboard-shows-the-assistant",
+    title: "the production dashboard of the run shows the owner the Assistant launcher, and Ctrl+Shift+K opens the side panel's composer, on every page",
+    entryPoint: "the dashboard header, Ctrl+Shift+K, /ai/sidecar-info",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
-      const status = await ai(ctx, "status", "GET", "/status");
+      const info = await ai(ctx, "sidecar info", "GET", "/sidecar-info");
       const tab = await ctx.tab();
       await tab.signIn("admin");
       for (const path of ["/home", "/modules/ai/settings", "/verify-plain"]) {
         await tab.goto(path);
-        await tab.page.waitForTimeout(3000);
+        await ctx.verify(`${path}`, [tab.visible({ role: "button", name: LAUNCHER, exact: true }, { timeoutMs: 30_000 })]);
         await tab.page.keyboard.press("Control+Shift+K");
-        await tab.page.waitForTimeout(1500);
-        const launcher = await tab.page.getByRole("button", { name: /^(Open |Close )?(the )?Assistant$/ }).count();
-        const panel = await tab.page.getByPlaceholder(/Ask|message/i).count();
-        const starters = await tab.page.getByText("Explain how this project is organised").count();
-        await ctx.verify(`${path}`, [check("no Assistant button in the header", launcher === 0, launcher), check("no composer after the shortcut", panel === 0, panel), check("no starter prompt", starters === 0, starters)]);
+        await ctx.verify(`${path}: the shortcut opens the composer`, [tab.visible(COMPOSER, { timeoutMs: 30_000 })]);
+        await tab.page.keyboard.press("Control+Shift+K");
       }
-      await tab.page.keyboard.press("Control+K");
-      await tab.page.waitForTimeout(1500);
-      await ctx.verify("the command palette", [pageHas(tab, "has no Assistant group", /Open the assistant|Review approvals/, false)]);
-      await ctx.verify("the backend side", [same("the sidecar runs for a probe all the same", text(status.body, "status"), "ready")]);
+      await ctx.verify("the backend side", [same("the sidecar is enabled", pick(info.body, "disabled"), false)]);
     },
   },
   {
@@ -294,6 +288,8 @@ export const covers = [
   "sidecar/src/agent/**",
   "sidecar/src/mcp/**",
   "sidecar/src/prompts/**",
+  "sidecar/src/server/mcp-server-cache.ts",
+  "sidecar/src/state/assistant-mode.ts",
   "sidecar/src/providers/claude/**",
   "sidecar/src/providers/registry.ts",
   "sidecar/src/providers/tool-items.ts",

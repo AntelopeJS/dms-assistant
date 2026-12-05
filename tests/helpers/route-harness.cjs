@@ -114,7 +114,7 @@ function loadControllers() {
     getSidecarPort: () => (sidecar.isDown ? null : sidecar.port),
     getSidecarClientToken: () => CLIENT_TOKEN,
     hasSidecarGivenUp: () => false,
-    isSidecarDisabled: async () => sidecar.isDisabled,
+    isSidecarDisabled: () => sidecar.isDisabled,
     isSidecarRunning: () => !sidecar.isDown,
     restartSidecar: async () => undefined,
   };

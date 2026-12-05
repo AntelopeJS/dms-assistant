@@ -194,6 +194,7 @@ function modeOf(
 		activeId: ref("c1"),
 		mode: ref(said),
 		settings: settingsOn(provider, overrides),
+		modes: () => ["builder", "analyst"],
 		send: () => true,
 	}).current.value;
 }
@@ -211,22 +212,32 @@ describe("the mode a chat starts on", () => {
 	});
 
 	it("reads Plan as Ask first and Safe as Code on an ACP agent, whatever it held (fails a chat that keeps the scope of the last provider)", () => {
-		expect(modeOf("zeta", { mode: "plan", generationMode: "safe" })).toEqual({
-			mode: "normal",
-			generationMode: "vibe",
-		});
+		expect(
+			modeOf("zeta", {
+				assistant: "builder",
+				mode: "plan",
+				generationMode: "safe",
+			}),
+		).toEqual({ assistant: "builder", mode: "normal", generationMode: "vibe" });
 		expect(
 			modeOf("zeta", null, {
 				generationMode: "safe",
 				defaultModes: { claude: "plan", codex: "plan", acp: "acceptEdits" },
 			}),
-		).toEqual({ mode: "acceptEdits", generationMode: "vibe" });
+		).toEqual({
+			assistant: "builder",
+			mode: "acceptEdits",
+			generationMode: "vibe",
+		});
 	});
 
 	it.each(["claude", "codex"])("keeps Plan and Safe on %s", (provider) => {
-		expect(modeOf(provider, { mode: "plan", generationMode: "safe" })).toEqual({
-			mode: "plan",
-			generationMode: "safe",
-		});
+		expect(
+			modeOf(provider, {
+				assistant: "builder",
+				mode: "plan",
+				generationMode: "safe",
+			}),
+		).toEqual({ assistant: "builder", mode: "plan", generationMode: "safe" });
 	});
 });

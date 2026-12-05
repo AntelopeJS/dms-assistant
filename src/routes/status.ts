@@ -46,11 +46,11 @@ interface ProcessState {
   disabled: boolean;
 }
 
-async function processState(): Promise<ProcessState> {
+function processState(): ProcessState {
   return {
     isRunning: isSidecarRunning(),
     hasGivenUp: hasSidecarGivenUp(),
-    disabled: await isSidecarDisabled(),
+    disabled: isSidecarDisabled(),
   };
 }
 
@@ -66,11 +66,11 @@ async function readStatus(viewer: User): Promise<AssistantStatus> {
     const response = await requestSidecar(path);
     const reported = SidecarStatus.safeParse(response.body);
     if (!response.isOk || !reported.success) {
-      return { status: OFFLINE_STATUS, ...(await processState()) };
+      return { status: OFFLINE_STATUS, ...processState() };
     }
-    return { ...reported.data, ...(await processState()) };
+    return { ...reported.data, ...processState() };
   } catch {
-    return { status: OFFLINE_STATUS, ...(await processState()) };
+    return { status: OFFLINE_STATUS, ...processState() };
   }
 }
 

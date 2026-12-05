@@ -23,7 +23,11 @@ import {
 beforeEach(() => setBuilderAvailable(true));
 afterEach(() => setBuilderAvailable(false));
 
-const PLAN_AND_SAFE = { mode: "plan", generationMode: "safe" } as const;
+const PLAN_AND_SAFE = {
+  mode: "plan",
+  generationMode: "safe",
+  assistant: "builder",
+} as const;
 
 function settingsFor(provider: ProviderName): AppSettings {
   return { ...DEFAULT_SETTINGS, provider };
@@ -43,6 +47,7 @@ describe.each(ACP_AGENT_NAMES)("effective modes on %s", (agent) => {
         conversationSettings(settingsFor(agent), {
           mode,
           generationMode: "vibe",
+          assistant: "builder",
         }),
       ).toMatchObject({ mode, generationMode: "vibe" });
     },
@@ -61,7 +66,7 @@ describe.each(NATIVE_PROVIDER_NAMES)("effective modes on %s", (provider) => {
   it("keeps Plan and Safe: only the second tier loses them (fails a table that takes Plan from Claude or Safe from Codex)", () => {
     expect(
       conversationSettings(settingsFor(provider), PLAN_AND_SAFE),
-    ).toMatchObject(PLAN_AND_SAFE);
+    ).toMatchObject({ mode: "plan", generationMode: "safe" });
   });
 
   it("starts a conversation in its own default mode, not the ACP one (fails a lookup that gives a native provider the ACP default)", () => {
@@ -95,6 +100,7 @@ function build(provider: ProviderName) {
   const modes = createConversationModes({
     conversationStore,
     settingsStore: settings,
+    defaultAssistant: "builder",
     onChanged: () => {},
   });
   return { modes, settings };
@@ -109,10 +115,12 @@ describe("the conversation's modes on the wire", () => {
       conversationId: "c1",
       mode: "normal",
       generationMode: "vibe",
+      assistant: "builder",
     });
     expect(modes.state("c1")).toEqual({
       mode: "normal",
       generationMode: "vibe",
+      assistant: "builder",
     });
     expect(modes.settingsFor("c1", settings.get())).toMatchObject({
       mode: wire.mode,

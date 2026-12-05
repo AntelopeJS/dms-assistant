@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
+import { readFileSync, rmSync, statSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { connect } from "node:net";
 import { guarded } from "../guard.mjs";
@@ -15,7 +15,6 @@ const READY = (/** @type {unknown} */ status) => text(status, "status") === "rea
 const IDLE_TIMEOUT_MS = 20_000;
 const IDLE_MARGIN_MS = 5000;
 const IDLE_EARLY_MS = 2000;
-const PRODUCTION_SETTLE_MS = 5000;
 
 export const { journeys, integrationJourneys } = byRunner(
   guarded([
@@ -264,25 +263,23 @@ export const { journeys, integrationJourneys } = byRunner(
     },
   },
   {
-    id: "a-production-start-runs-no-sidecar",
+    id: "a-production-start-runs-the-sidecar-for-analyst-only",
     tag: "@smoke",
-    title: "a production start (ajs project start, NODE_ENV unset) reports the sidecar disabled and not running, writes no sidecar.lock, and the Settings page shows the offline banner with no failed load and no error toast",
-    entryPoint: "ajs project start, GET /ai/sidecar-info, /ai/status, the Settings page",
+    title: "a production start (ajs project start, NODE_ENV unset) starts the sidecar without the development flag and offers the owner Analyst only",
+    entryPoint: "ajs project start, GET /ai/sidecar-info, /ai/status",
     backend: "production",
     async run(/** @type {Ctx} */ ctx) {
       await stopBackend(ctx);
       rmSync(sidecarPath(ctx), { recursive: true, force: true });
       await ctx.restartBackend();
       const info = await ai(ctx, "sidecar info", "GET", "/sidecar-info");
-      const status = await ai(ctx, "status", "GET", "/status");
-      await pause(PRODUCTION_SETTLE_MS);
-      await ctx.verify("no sidecar in production", [
-        same("the probe", [pick(info.body, "disabled"), pick(info.body, "isRunning")], [true, false]),
-        same("the status", [text(status.body, "status"), pick(status.body, "disabled"), pick(status.body, "isRunning")], ["offline", true, false]),
-        same("no sidecar.lock", existsSync(sidecarPath(ctx, "sidecar.lock")), false),
-        same("no sidecar folder, which a spawn creates before the sidecar runs", existsSync(sidecarPath(ctx)), false),
+      const ready = await statusIs(ctx, READY, 60_000);
+      const lock = sidecarLock(ctx);
+      await ctx.verify("the sidecar runs, for Analyst only", [
+        same("the probe", [pick(info.body, "disabled"), pick(info.body, "modes")], [false, ["analyst"]]),
+        same("the status", text(ready.status, "status"), "ready"),
+        check("a sidecar runs", lock !== null && alive(lock.pid), `pid ${lock?.pid}`),
       ]);
-      await ctx.verify("the Settings page", await settingsWithoutSidecar(ctx));
     },
   },
   ...mcpJsonJourneys,
@@ -298,6 +295,7 @@ export const covers = [
   "src/constants/project-mcp.ts",
   "src/routes/health.ts",
   "src/routes/sidecar-info.ts",
+  "src/runtime-mode.ts",
   "src/routes/status.ts",
   "src/routes/status-shapes.ts",
   "src/routes/banner.ts",

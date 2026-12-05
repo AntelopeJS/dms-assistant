@@ -295,6 +295,10 @@ function loadModule(dev) {
         },
       },
       "./logging/log-buffer": { startLogCapture() {} },
+      "./assistant/permission": {
+        registerAssistantPermission() {},
+        unregisterAssistantPermission() {},
+      },
       "./frontend-module": { frontendModule: () => ({}) },
       "./config": require("../dist/config.js"),
     },

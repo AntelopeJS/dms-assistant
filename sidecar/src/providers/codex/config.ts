@@ -7,6 +7,7 @@ import {
   CODEX_AUTH_REFRESH_INTERVAL_MS,
 } from "../../constants/chatgpt.js";
 import {
+  CODEX_ANALYST_DISABLED_FEATURES,
   CODEX_DENIAL_REMINDER_COUNT_TOKEN,
   CODEX_DENIAL_REMINDER_TEMPLATE,
   CODEX_DENIAL_REMINDER_THRESHOLD,
@@ -25,6 +26,8 @@ import {
 } from "../../constants/mcp.js";
 import { type DmsMcpAccess, dmsMcpLaunch } from "../../mcp/dms-server.js";
 import { SAFE_MODE_DENIED_MESSAGE } from "../../constants/settings.js";
+import { ANALYST_SYSTEM_PROMPT } from "../../prompts/analyst.js";
+import type { AssistantMode } from "../../state/assistant-mode.js";
 import type {
   AppSettings,
   ChatMode,
@@ -44,7 +47,9 @@ import type { CollaborationMode, ModeKind, v2 } from "./protocol/index.js";
  * nothing, so the sidecar would never see it, while every write under
  * read-only escalates. The escalation is where the sidecar answers, by the
  * chat mode (`ESCALATION_ANSWERS`), after the same checkpoint and secret-file
- * guard in every mode.
+ * guard in every mode. Analyst too: under `never` Codex fails every MCP tool
+ * call, its own included, instead of asking for consent; Analyst declines
+ * every escalation.
  */
 const CODEX_APPROVAL_POLICY: v2.AskForApproval = "on-request";
 
@@ -114,11 +119,15 @@ function modelOf(settings: TurnSettings, models: CodexModels): string {
 function buildCollaborationMode(
   settings: TurnSettings,
   models: CodexModels,
+  profile: AssistantMode,
 ): CollaborationMode {
   const model = modelOf(settings, models);
   const option = models.catalog.find((entry) => entry.id === model);
   return {
-    mode: COLLABORATION_MODE_BY_CHAT_MODE[settings.mode],
+    mode:
+      profile === "analyst"
+        ? "default"
+        : COLLABORATION_MODE_BY_CHAT_MODE[settings.mode],
     settings: {
       model,
       reasoning_effort: resolveCodexEffort(option, settings.codexEffort),
@@ -129,15 +138,17 @@ function buildCollaborationMode(
 
 /**
  * Overrides sent with every `turn/start`. They persist for subsequent turns,
- * but resending them is what makes a live settings change take effect.
+ * but resending them is what makes a live settings change take effect. The
+ * chat mode is Builder's: an Analyst turn runs in Codex's default mode.
  */
 export function buildTurnOverrides(
   settings: TurnSettings,
   models: CodexModels,
+  profile: AssistantMode = "builder",
 ): CodexTurnOverrides {
   return {
     ...CODEX_THREAD_POLICY,
-    collaborationMode: buildCollaborationMode(settings, models),
+    collaborationMode: buildCollaborationMode(settings, models, profile),
   };
 }
 
@@ -160,6 +171,25 @@ export interface CodexConfigInput extends CodexPermissionInput {
   dmsAccess: DmsMcpAccess;
   /** The Node binary the auth command runs on: the sidecar's own. */
   nodePath: string;
+  /** An Analyst home's model catalog (see analyst.ts); absent for Builder. */
+  analystCatalogPath?: string;
+}
+
+function analystTopLevelKeys(catalogPath: string | undefined): string[] {
+  if (catalogPath === undefined) return [];
+  return [
+    'web_search = "disabled"',
+    `model_catalog_json = ${tomlString(catalogPath)}`,
+  ];
+}
+
+function analystFeatures(catalogPath: string | undefined): string[] {
+  if (catalogPath === undefined) return [];
+  return [
+    "[features]",
+    ...CODEX_ANALYST_DISABLED_FEATURES.map((feature) => `${feature} = false`),
+    "",
+  ];
 }
 
 /**
@@ -195,6 +225,11 @@ function buildDmsMcpServerToml(
   ];
 }
 
+function builderDmsMcpServerToml(input: CodexConfigInput): string[] {
+  if (input.analystCatalogPath !== undefined) return [];
+  return [...buildDmsMcpServerToml(input.hostProjectRoot, input.dmsAccess), ""];
+}
+
 /**
  * `config.toml` for the isolated CODEX_HOME. The MCP server has to be declared
  * at process level: placed in `thread/start.config` it is silently ignored.
@@ -215,12 +250,18 @@ function buildDmsMcpServerToml(
  * The `untrusted` project entry keeps the host project's `.codex` layers out of
  * the session, and with them its own AGENTS.md, so the project's instructions
  * reach Codex as the home's AGENTS.md, which the process copies there.
+ *
+ * An Analyst home also switches off web search and every feature that adds a
+ * built-in tool, reads its models from the Analyst catalog, and declares no
+ * DMS MCP server, so the model is offered no tool but the chat MCP server's.
  */
 export function buildConfigToml(input: CodexConfigInput): string {
   return [
     `model_provider = ${tomlString(CODEX_MODEL_PROVIDER_ID)}`,
     `default_permissions = ${tomlString(CODEX_READ_ONLY_PROFILE)}`,
+    ...analystTopLevelKeys(input.analystCatalogPath),
     "",
+    ...analystFeatures(input.analystCatalogPath),
     `[model_providers.${CODEX_MODEL_PROVIDER_ID}]`,
     `name = ${tomlString(CODEX_MODEL_PROVIDER_NAME)}`,
     `base_url = ${tomlString(input.modelProviderBaseUrl ?? CODEX_MODEL_PROVIDER_BASE_URL)}`,
@@ -239,8 +280,7 @@ export function buildConfigToml(input: CodexConfigInput): string {
     `bearer_token_env_var = ${tomlString(CODEX_MCP_TOKEN_ENV_VAR)}`,
     `tool_timeout_sec = ${MCP_TOOL_TIMEOUT_SEC}`,
     "",
-    ...buildDmsMcpServerToml(input.hostProjectRoot, input.dmsAccess),
-    "",
+    ...builderDmsMcpServerToml(input),
     `[projects.${tomlString(path.resolve(input.hostProjectRoot))}]`,
     'trust_level = "untrusted"',
     "",
@@ -275,6 +315,20 @@ export function buildDeveloperInstructions(
   settings: AppSettings,
 ): string | undefined {
   return isSafeMode(settings) ? SAFE_MODE_DENIED_MESSAGE : undefined;
+}
+
+/**
+ * The instructions `thread/start` carries. Analyst replaces Codex's own coding
+ * instructions with its prompt; Builder keeps them and adds its developer
+ * instructions.
+ */
+export function buildThreadInstructions(
+  settings: AppSettings,
+  profile: AssistantMode = "builder",
+): { baseInstructions: string } | { developerInstructions?: string } {
+  if (profile === "analyst") return { baseInstructions: ANALYST_SYSTEM_PROMPT };
+  const developerInstructions = buildDeveloperInstructions(settings);
+  return developerInstructions === undefined ? {} : { developerInstructions };
 }
 
 /**

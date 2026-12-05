@@ -10,6 +10,7 @@ import { useComposerAttachments } from "../composables/useComposerAttachments";
 import type { CurrentPage } from "../types/conversation";
 import type {
 	ApprovalMode,
+	AssistantMode,
 	ConversationModeState,
 	ProviderName,
 	Scope,
@@ -35,6 +36,11 @@ interface Props {
 	/** The sidecar's providers: what tier the chat's one is, and what to call it. */
 	providers?: readonly ProviderStatus[];
 	builderAvailable: boolean;
+	/**
+	 * The assistant modes the user may pick between: the switch shows for more
+	 * than one, a read-only label of the chat's mode otherwise.
+	 */
+	assistantModes: readonly AssistantMode[];
 	page: CurrentPage | null;
 	/** The mockup block the next message is about, handed over by the mockup editor. */
 	block?: MockupBlock | null;
@@ -50,6 +56,7 @@ interface Emits {
 		includePage: boolean,
 	];
 	stop: [];
+	setAssistant: [assistant: AssistantMode];
 	setScope: [scope: Scope];
 	setMode: [mode: ApprovalMode];
 	openSettings: [];
@@ -98,6 +105,18 @@ const MODE_LOOKS: Record<ApprovalMode, ModeLook> = {
 		descriptionKey: "dms_assistant.panel.composer.mode_desc.plan",
 	},
 };
+const ASSISTANT_LOOKS: Record<AssistantMode, ModeLook> = {
+	builder: {
+		icon: "i-ph-hammer",
+		labelKey: "dms_assistant.panel.composer.assistant.builder",
+		descriptionKey: "dms_assistant.panel.composer.assistant.builder_desc",
+	},
+	analyst: {
+		icon: "i-ph-chart-bar",
+		labelKey: "dms_assistant.panel.composer.assistant.analyst",
+		descriptionKey: "dms_assistant.panel.composer.assistant.analyst_desc",
+	},
+};
 const SCOPE_ICONS: Record<Scope, string> = {
 	safe: "i-ph-shield-check",
 	vibe: "i-ph-code",
@@ -121,11 +140,31 @@ const isSendDisabled = computed(
 const modeLook = computed(
 	() => MODE_LOOKS[props.mode.mode] ?? MODE_LOOKS.normal,
 );
+const isBuilder = computed(() => props.mode.assistant === "builder");
+const assistantLook = computed(() => ASSISTANT_LOOKS[props.mode.assistant]);
 
 watch(
 	() => props.page?.path,
 	() => (isPageIncluded.value = true),
 );
+
+const assistantItems = computed(() => [
+	[
+		{
+			type: "label" as const,
+			label: t("dms_assistant.panel.composer.assistant.menu"),
+		},
+	],
+	props.assistantModes.map((assistant) => ({
+		label: t(ASSISTANT_LOOKS[assistant].labelKey),
+		description: t(ASSISTANT_LOOKS[assistant].descriptionKey),
+		icon: ASSISTANT_LOOKS[assistant].icon,
+		type: "checkbox" as const,
+		checked: props.mode.assistant === assistant,
+		disabled: props.isRunning,
+		onSelect: (): void => emit("setAssistant", assistant),
+	})),
+]);
 
 const isAcp = computed(() => isAcpProvider(props.providers, props.provider));
 
@@ -352,6 +391,30 @@ defineExpose({
 					@click="fileInputRef?.click()"
 				/>
 				<UDropdownMenu
+					v-if="assistantModes.length > 1"
+					:items="assistantItems"
+					:content="{ side: 'top', align: 'start' }"
+				>
+					<button
+						type="button"
+						class="cb-mode-btn composer-assistant"
+						:title="t(assistantLook.descriptionKey)"
+					>
+						<UIcon :name="assistantLook.icon" />
+						{{ t(assistantLook.labelKey) }}
+						<UIcon name="i-ph-caret-down" />
+					</button>
+				</UDropdownMenu>
+				<span
+					v-else
+					class="cb-mode-label composer-assistant-label"
+					:title="t(assistantLook.descriptionKey)"
+				>
+					<UIcon :name="assistantLook.icon" />
+					{{ t(assistantLook.labelKey) }}
+				</span>
+				<UDropdownMenu
+					v-if="isBuilder"
 					:items="scopeItems"
 					:content="{ side: 'top', align: 'start' }"
 				>
@@ -371,6 +434,7 @@ defineExpose({
 					</button>
 				</UDropdownMenu>
 				<UDropdownMenu
+					v-if="isBuilder"
 					:items="modeItems"
 					:content="{ side: 'top', align: 'start' }"
 				>
@@ -611,6 +675,18 @@ defineExpose({
 .cb-mode-btn:hover {
 	background: var(--ai-bg-hover);
 	color: var(--ui-text-highlighted);
+}
+
+.cb-mode-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 26px;
+	padding: 0 8px;
+	color: var(--ui-text-muted);
+	font-size: 12px;
+	font-weight: 550;
+	white-space: nowrap;
 }
 
 .cb-mode-btn.is-safe {

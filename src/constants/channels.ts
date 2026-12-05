@@ -57,3 +57,10 @@ export const CHANNEL_STATUS = {
 
 /** Close code sent to the sidecar when the browser side of a bridge goes away. */
 export const BRIDGE_CLOSE_CODE = 1001;
+
+/** The frame naming the signed-in user, which only the backend may send the sidecar. */
+export const ACTOR_FRAME_TYPE = "actor";
+/** The frame handing the sidecar a member token, which only the backend may send. */
+export const MEMBER_TOKEN_FRAME_TYPE = "member_token";
+/** The browser frames that start a turn: each gets a fresh member token first. */
+export const TURN_START_FRAME_TYPES = ["user_message", "retry_turn"] as const;

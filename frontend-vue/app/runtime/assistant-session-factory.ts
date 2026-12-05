@@ -2,6 +2,7 @@ import { readonly, type Ref } from "vue";
 import { OWNER_UI_HEADERS } from "../../builder/app/runtime/owner-ui";
 import type { ChatApi } from "../chat/composables/useChangeSetActions";
 import type { CurrentPage } from "../chat/types/conversation";
+import type { AssistantMode } from "../chat/types/protocol";
 import type { AssistantActivity } from "./assistant-activity";
 import type { AssistantSession, ChatPanelState } from "./assistant-session";
 import type { ChatTransportHub } from "./chat-transport";
@@ -24,6 +25,7 @@ export function jsonPost(body: string) {
 
 export interface SessionParts {
 	api: ChatApi;
+	modes: readonly AssistantMode[];
 	/** Asks the backend to restart the sidecar. */
 	restartBackend: () => Promise<void>;
 	controller: SidecarStatusController;
@@ -43,6 +45,7 @@ export function createSession(parts: SessionParts): AssistantSession {
 	const intents = createPanelIntents();
 	return {
 		status: parts.status,
+		modes: parts.modes,
 		chat: parts.chat.transport,
 		panel,
 		navigate: parts.navigate,

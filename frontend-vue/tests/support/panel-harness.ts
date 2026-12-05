@@ -10,6 +10,7 @@ import {
 	shallowRef,
 } from "vue";
 import type { ChatApi } from "../../app/chat/composables/useChangeSetActions";
+import type { CurrentPage } from "../../app/chat/types/conversation";
 import ChatPanel from "../../app/components/ChatPanel.vue";
 import {
 	ASSISTANT_SESSION_KEY,
@@ -82,7 +83,19 @@ export function createSidePanel(): ChatPanelState {
 	};
 }
 
-export function createHarness(): Harness {
+/** The modes an owner in development may run. */
+const OWNER_MODES: AssistantSession["modes"] = ["builder", "analyst"];
+
+/** The page on screen unless a test names another. */
+const SALES_PAGE: CurrentPage = {
+	path: "/sales/overview",
+	title: "Sales overview · DMS",
+};
+
+export function createHarness(
+	modes: AssistantSession["modes"] = OWNER_MODES,
+	page: CurrentPage = SALES_PAGE,
+): Harness {
 	let channelStatus: ChannelStatus = "connected";
 	const sent: SentMessage[] = [];
 	const hub = createChatTransport({
@@ -110,6 +123,7 @@ export function createHarness(): Harness {
 	const intents = createPanelIntents();
 	const session: AssistantSession = {
 		status: sidecarStatus,
+		modes,
 		chat: hub.transport,
 		panel,
 		navigate,
@@ -135,10 +149,7 @@ export function createHarness(): Harness {
 			storage: () => window.sessionStorage,
 			emit: dispatchMockupRun,
 		}),
-		currentPage: ref({
-			path: "/sales/overview",
-			title: "Sales overview · DMS",
-		}),
+		currentPage: ref(page),
 		api,
 		lastError,
 		restart,

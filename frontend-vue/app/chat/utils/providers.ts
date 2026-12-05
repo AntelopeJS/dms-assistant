@@ -148,6 +148,7 @@ export function effectiveModes(
 ): ConversationModeState {
 	if (!isAcp) return state;
 	return {
+		...state,
 		mode: state.mode === "plan" ? "normal" : state.mode,
 		generationMode: "vibe",
 	};

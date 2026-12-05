@@ -15,6 +15,7 @@ import { FIND_PAGES_TOOL_NAME } from "../../src/constants/pages.js";
 import { createAiMcpServer } from "../../src/mcp/sdk-binding.js";
 import type { ImportsScanner } from "../../src/pages/imports-scanner.js";
 import type { RegistryClient } from "../../src/pages/registry-client.js";
+import { INERT_DMS_DATA } from "../helpers/dms-data.js";
 
 function buildStubRegistry(): RegistryClient {
   return {
@@ -37,6 +38,7 @@ function buildDeps() {
     registry: buildStubRegistry(),
     scanner: buildStubScanner(),
     hostProjectRoot: "/tmp/host",
+    dmsData: INERT_DMS_DATA,
     sendToHost: () => {},
     waitForLanding: async () => null,
     conversationId: "conv-test",

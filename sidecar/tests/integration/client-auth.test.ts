@@ -13,6 +13,7 @@ import { createConversationStore } from "../../src/state/conversations.js";
 import { createHostState } from "../../src/state/host-state.js";
 import { createSettingsStore } from "../../src/state/settings-store.js";
 import { createStore } from "../../src/state/store.js";
+import { INERT_DMS_DATA } from "../helpers/dms-data.js";
 
 const CLIENT_TOKEN = "client-auth-regression-credential";
 const FOREIGN_ORIGIN = "https://attacker.invalid";
@@ -53,6 +54,7 @@ function buildContext(directory: string) {
       invalidate: () => {},
     },
     hostProjectRoot: directory,
+    dmsData: INERT_DMS_DATA,
   };
   return {
     clientToken: CLIENT_TOKEN,
@@ -81,7 +83,7 @@ async function startServer() {
     port: 0,
     getSkillSources: () => [],
   });
-  const sockets = attachWsServer(server, context);
+  const sockets = attachWsServer(server, { ...context, isDevelopment: true });
   return {
     port,
     settingsStore: context.settingsStore,

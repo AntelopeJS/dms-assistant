@@ -18,6 +18,11 @@ export type NativeProviderName = "claude" | "codex";
 export type ProviderName = string;
 export type ApprovalMode = "normal" | "auto" | "acceptEdits" | "plan";
 export type Scope = "safe" | "vibe";
+/**
+ * Who the assistant is in a conversation: Builder edits the project, Analyst
+ * answers questions about the data the signed-in user may see.
+ */
+export type AssistantMode = "builder" | "analyst";
 
 export type ToolOutcome =
 	"done" | "failed" | "denied" | "blocked" | "stopped" | "held";
@@ -210,6 +215,7 @@ export type Notice =
 	| AutoUnavailableNotice;
 
 export interface ConversationModeState {
+	assistant: AssistantMode;
 	mode: ApprovalMode;
 	generationMode: Scope;
 }
@@ -339,6 +345,7 @@ export interface QuestionResponseMessage extends ConversationRequest<
 export interface SetConversationModeMessage extends ConversationRequest<
 	typeof CLIENT_MESSAGE_TYPES.SET_CONVERSATION_MODE
 > {
+	assistant?: AssistantMode;
 	mode?: ApprovalMode;
 	generationMode?: Scope;
 }

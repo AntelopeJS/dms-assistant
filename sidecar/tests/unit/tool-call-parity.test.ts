@@ -294,6 +294,7 @@ function snapshotMessages(stored: StoredMessage[]) {
           conversationId: CONVERSATION_ID,
           mode: "normal",
           generationMode: "vibe",
+          assistant: "builder",
         }),
       },
     },

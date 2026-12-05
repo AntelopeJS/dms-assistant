@@ -18,8 +18,10 @@ import {
   REQUEST_TIMEOUT_MINUTES,
   THINKING_LEVELS,
 } from "../state/settings-types.js";
+import { ASSISTANT_MODES } from "../state/assistant-mode.js";
 import { PROVIDER_NAMES } from "../state/types.js";
 import { JsonValueSchema } from "./json.js";
+import { NoticeSchema } from "./notices.js";
 import { ProviderStatusMapSchema } from "./provider-status.js";
 import { ReloadHoldEvent } from "./reload-hold.js";
 import { ToolItemSchema } from "./tool-items.js";
@@ -143,49 +145,6 @@ export const SnapshotAttachmentMeta = z.object({
   size: z.number(),
 });
 
-export const AutoFixNoticeSchema = z.object({
-  kind: z.literal("autofix"),
-  attempt: z.number(),
-  maxAttempts: z.number(),
-  errors: z.array(z.string()),
-  timestampMs: z.number(),
-});
-
-export const PermissionExpiredNoticeSchema = z.object({
-  kind: z.literal("permission_expired"),
-  toolName: z.string(),
-  item: ToolItemSchema,
-  summary: z.string(),
-  timestampMs: z.number(),
-});
-
-export const QuestionSkippedNoticeSchema = z.object({
-  kind: z.literal("question_skipped"),
-  header: z.string(),
-  timestampMs: z.number(),
-});
-
-export const ModelFallbackNoticeSchema = z.object({
-  kind: z.literal("model_fallback"),
-  requestedModel: z.string(),
-  usedModel: z.string(),
-  timestampMs: z.number(),
-});
-
-export const AutoUnavailableNoticeSchema = z.object({
-  kind: z.literal("auto_unavailable"),
-  model: z.string(),
-  timestampMs: z.number(),
-});
-
-export const NoticeSchema = z.discriminatedUnion("kind", [
-  AutoFixNoticeSchema,
-  PermissionExpiredNoticeSchema,
-  QuestionSkippedNoticeSchema,
-  ModelFallbackNoticeSchema,
-  AutoUnavailableNoticeSchema,
-]);
-
 export const QuestionAnswerRecordSchema = z.object({
   header: z.string(),
   question: z.string(),
@@ -255,6 +214,7 @@ export const ConversationModeSchema = z.object({
   conversationId: z.string(),
   mode: z.enum(CHAT_MODES),
   generationMode: z.enum(GENERATION_MODES),
+  assistant: z.enum(ASSISTANT_MODES),
 });
 
 export const ConversationModeEvent = ConversationModeSchema.extend({
@@ -287,6 +247,7 @@ export const ConversationSummarySchema = z.object({
   pendingApprovals: z.number(),
   pendingQuestions: z.number(),
   generationMode: z.enum(GENERATION_MODES),
+  assistant: z.enum(ASSISTANT_MODES),
 });
 
 export const ConversationListEvent = z.object({
@@ -605,7 +566,6 @@ export type AskQuestionEventType = z.infer<typeof AskQuestionEvent>;
 export type QueueStateEventType = z.infer<typeof QueueStateEvent>;
 export type UserMessageEchoEventType = z.infer<typeof UserMessageEchoEvent>;
 export type ToolCallEndEventType = z.infer<typeof ToolCallEndEvent>;
-export type NoticeType = z.infer<typeof NoticeSchema>;
 export type SnapshotMessageType = z.infer<typeof ConversationSnapshotMessage>;
 export type DiffLineType = z.infer<typeof DiffLineSchema>;
 export type DiffHunkType = z.infer<typeof DiffHunkSchema>;

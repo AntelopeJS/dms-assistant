@@ -45,6 +45,12 @@ export interface ToolSurface {
   dmsAccess: DmsMcpAccess;
 }
 
+/**
+ * The surface of a query no flip of the settings changes: a rebuilt one, after
+ * an idle release, starts with the options the first one had.
+ */
+export const FIXED_TOOL_SURFACE = "fixed";
+
 /** The surface a query in these settings starts with. */
 export function toolSurfaceFor(settings: TurnSettings): ToolSurface {
   return {
@@ -67,7 +73,7 @@ export interface SurfaceBackend extends StreamBackend {
   /** The options the running query started with, the base of a rebuilt one. */
   options: Options;
   /** The surface the running query started with, which a flip of the settings can change. */
-  surface: ToolSurface;
+  surface: ToolSurface | typeof FIXED_TOOL_SURFACE;
   /** The idle release closed the query: the next turn starts one again. */
   isReleased: boolean;
   /** Where the DMS MCP launcher of a rebuilt query is found. */
@@ -96,27 +102,42 @@ export function releaseIdleQuery(backend: SurfaceBackend): void {
  * access. Called between turns, so nothing in flight is lost.
  */
 export function syncToolSurface(backend: SurfaceBackend): void {
+  if (backend.surface === FIXED_TOOL_SURFACE) {
+    if (backend.isReleased) restartQuery(backend, backend.options);
+    return;
+  }
   const settings = backend.live.settings;
   const surface = toolSurfaceFor(settings);
   if (!backend.isReleased && isSameToolSurface(surface, backend.surface))
     return;
-  const previous = backend.queue;
-  const queue = createInputQueue();
   const carried: Options = { ...backend.options };
   delete carried.effort;
-  const base = {
-    ...carried,
-    ...resolveModelOptions(settings),
-    permissionMode: resolvePermissionMode(settings),
-    disallowedTools: disallowedToolsFor(settings),
-    mcpServers: {
-      ...backend.options.mcpServers,
-      [DMS_MCP_SERVER_KEY]: dmsMcpServer(
-        backend.hostProjectRoot,
-        surface.dmsAccess,
-      ),
+  restartQuery(
+    backend,
+    {
+      ...carried,
+      ...resolveModelOptions(settings),
+      permissionMode: resolvePermissionMode(settings),
+      disallowedTools: disallowedToolsFor(settings),
+      mcpServers: {
+        ...backend.options.mcpServers,
+        [DMS_MCP_SERVER_KEY]: dmsMcpServer(
+          backend.hostProjectRoot,
+          surface.dmsAccess,
+        ),
+      },
     },
-  };
+    surface,
+  );
+}
+
+function restartQuery(
+  backend: SurfaceBackend,
+  base: Options,
+  surface: SurfaceBackend["surface"] = backend.surface,
+): void {
+  const previous = backend.queue;
+  const queue = createInputQueue();
   const options =
     backend.sessionId === null ? base : { ...base, resume: backend.sessionId };
   backend.output = backend.sdk.query({ prompt: queue.stream, options });

@@ -70,6 +70,11 @@ export interface CodexProcessOptions {
   handlers: JsonRpcHandlers;
   /** How long each stop step waits for the app-server to exit. */
   stopGraces?: StopGraces;
+  /**
+   * Present for an Analyst conversation: the catalog its home reads models
+   * from. Its home holds no copy of the project's instructions.
+   */
+  analystCatalogPath?: string;
 }
 
 export interface CodexProcess {
@@ -312,7 +317,9 @@ function prepareCodexHome(options: CodexProcessOptions): Promise<string> {
   return prepareHome(
     options.stateDir,
     options.conversationId,
-    options.hostProjectRoot,
+    options.analystCatalogPath === undefined
+      ? options.hostProjectRoot
+      : undefined,
     buildConfigToml({
       mcpUrl: options.mcpUrl,
       hostProjectRoot: options.hostProjectRoot,
@@ -320,6 +327,7 @@ function prepareCodexHome(options: CodexProcessOptions): Promise<string> {
       dmsAccess: options.dmsAccess,
       modelProviderBaseUrl: options.modelProviderBaseUrl,
       nodePath: process.execPath,
+      analystCatalogPath: options.analystCatalogPath,
     }),
   );
 }

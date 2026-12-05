@@ -7,6 +7,11 @@ export const MCP_TOOL_TITLES = {
   navigate_to_page: "Navigate to page",
   find_pages_using: "Find pages using a file",
   ask_user: "Ask the user",
+  data_list_pages: "List data pages",
+  data_describe_page: "Describe a data page",
+  data_read_rows: "Read table rows",
+  data_load: "Load a dataset",
+  data_compute: "Compute over datasets",
 } as const satisfies Readonly<Record<string, string>>;
 
 /** The snake_case name of an MCP tool dms-assistant serves. */

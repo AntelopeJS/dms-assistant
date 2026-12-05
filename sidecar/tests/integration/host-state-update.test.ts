@@ -17,6 +17,7 @@ import { attachWsServer } from "../../src/server/ws.js";
 import { createConversationStore } from "../../src/state/conversations.js";
 import { createHostState, type HostState } from "../../src/state/host-state.js";
 import { createStore } from "../../src/state/store.js";
+import { INERT_DMS_DATA } from "../helpers/dms-data.js";
 
 const ARBITRARY_PORT = 0;
 const CLIENT_TOKEN = "host-state-test-credential";
@@ -65,9 +66,11 @@ async function startTestServer(): Promise<ServerHandle> {
       invalidate: () => {},
     },
     hostProjectRoot: TEST_HOST_ROOT,
+    dmsData: INERT_DMS_DATA,
     sendToHost: hostSocketRegistry.send,
   };
   const ws = attachWsServer(server, {
+    isDevelopment: true,
     providerRuntime: {
       stateDir: join(tmpdir(), "dms-assistant-ws-stub"),
       mcpHttpRegistry: createMcpHttpRegistry(),

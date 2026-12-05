@@ -14,12 +14,13 @@ import {
   type WireMessage,
   type WsHarness,
   waitForHandled,
+  developmentOwner,
 } from "../helpers/ws-harness.js";
 
 const WAIT_MS = 5_000;
 const TEST_TIMEOUT_MS = WAIT_MS * 4;
-const CAMILLE = { userId: "u-camille", name: "Camille" };
-const DANA = { userId: "u-dana", name: "Dana" };
+const CAMILLE = developmentOwner("u-camille", "Camille");
+const DANA = developmentOwner("u-dana", "Dana");
 const CAMILLE_CONVERSATION = "conv-camille";
 const REFUSAL = "This conversation belongs to someone else.";
 const QUESTION = {

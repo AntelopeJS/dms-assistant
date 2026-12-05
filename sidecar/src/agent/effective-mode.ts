@@ -6,11 +6,13 @@ import type {
   GenerationMode,
   TurnSettings,
 } from "../state/settings-types.js";
+import type { AssistantMode } from "../state/assistant-mode.js";
 import { type ProviderName, providerTier } from "../state/types.js";
 
 export interface ConversationModeState {
   mode: ChatMode;
   generationMode: GenerationMode;
+  assistant: AssistantMode;
 }
 
 /** Which of the default modes a provider starts its conversations in. */
@@ -36,6 +38,7 @@ export function effectiveModes(
 ): ConversationModeState {
   if (providerTier(provider) === "native") return chosen;
   return {
+    ...chosen,
     mode: chosen.mode === "plan" ? "normal" : chosen.mode,
     generationMode:
       chosen.generationMode === "safe" ? "vibe" : chosen.generationMode,
@@ -53,5 +56,6 @@ export function conversationSettings(
   settings: AppSettings,
   chosen: ConversationModeState,
 ): TurnSettings {
-  return { ...settings, ...effectiveModes(settings.provider, chosen) };
+  const { mode, generationMode } = effectiveModes(settings.provider, chosen);
+  return { ...settings, mode, generationMode };
 }

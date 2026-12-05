@@ -184,6 +184,7 @@ describe("a Claude conversation across a sidecar restart", () => {
       expect(sessions.map((entry) => entry.resume)).toEqual([undefined]);
       expect(savedSessionOf(running)).toEqual({
         provider: "claude",
+        assistant: "builder",
         id: CLAUDE_SCRIPT_SESSION,
       });
     },
@@ -206,6 +207,7 @@ describe("a Claude conversation across a sidecar restart", () => {
       expect(sessions.map((entry) => entry.resume)).toEqual([undefined]);
       expect(savedSessionOf(running)).toEqual({
         provider: "claude",
+        assistant: "builder",
         id: CLAUDE_SCRIPT_SESSION,
       });
     },
@@ -233,6 +235,42 @@ describe("a Claude conversation across a sidecar restart", () => {
       ).toEqual([{ kind: "delete_session", sessionId: CLAUDE_SCRIPT_SESSION }]);
       expect(running.conversationStore.get(CONVERSATION)).toBeNull();
       expect(await storedConversation(running)).toBeUndefined();
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("a conversation that changes mode across a sidecar restart", () => {
+  it(
+    "opens a new session when the conversation moved to Analyst after its Builder session was saved (fails an Analyst turn that resumes Builder's session, or the reverse)",
+    async () => {
+      CLAUDE_FIXTURE.use("simple");
+      const trace = await armTrace("claude");
+      const first = await start(CLAUDE_FIXTURE);
+      await runTurn(first);
+      await first.stop();
+      const second = await start(CLAUDE_FIXTURE, { resumeDir: first.tmpDir });
+      const socket = await openChat(second.port);
+      sockets.push(socket);
+      sendHello(socket, CONVERSATION);
+      sendWire(socket, {
+        type: "set_conversation_mode",
+        conversationId: CONVERSATION,
+        assistant: "analyst",
+      });
+      await runTurn(second);
+
+      const sessions = readClaudeTrace(trace).filter(
+        (entry) => entry.kind === "session",
+      );
+      expect(sessions.map((entry) => entry.resume)).toEqual([
+        undefined,
+        undefined,
+      ]);
+      expect(savedSessionOf(second)).toMatchObject({
+        provider: "claude",
+        assistant: "analyst",
+      });
     },
     TEST_TIMEOUT_MS,
   );
@@ -292,6 +330,7 @@ describe("a Codex conversation across a sidecar restart", () => {
       ).toEqual(["thread/resume", "thread/start"]);
       expect(savedSessionOf(running)).toEqual({
         provider: "codex",
+        assistant: "builder",
         id: CODEX_THREAD,
       });
     },
@@ -315,6 +354,7 @@ describe("a Codex conversation across a sidecar restart", () => {
       ).toEqual(["thread/start"]);
       expect(savedSessionOf(running)).toEqual({
         provider: "codex",
+        assistant: "builder",
         id: CODEX_THREAD,
       });
     },

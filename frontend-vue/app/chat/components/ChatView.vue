@@ -45,10 +45,11 @@ import {
 } from "../constants/protocol";
 import type { ConversationSummary, CurrentPage } from "../types/conversation";
 import type { ExpiredRequest } from "../types/permission";
-import type { UserTurnExtras } from "../types/protocol";
+import type { AssistantMode, UserTurnExtras } from "../types/protocol";
 import type { QuestionReply } from "../types/question";
 import type { PendingAttachment } from "../utils/attachments";
 import { changingBlock } from "../utils/block-target";
+import { composerPlaceholderKey } from "../utils/composer-placeholder";
 import { formatTokens } from "../utils/format";
 import { newUuid } from "../utils/ids";
 import {
@@ -84,6 +85,8 @@ interface Props {
 	/** The sidecar is coming back up: the transcript stays, under a banner. */
 	isReviving: boolean;
 	api: ChatApi | null;
+	/** The assistant modes the signed-in user may run. */
+	modes: readonly AssistantMode[];
 }
 
 interface Emits {
@@ -139,6 +142,7 @@ const mode = useConversationMode({
 	activeId,
 	mode: conversation.mode,
 	settings,
+	modes: () => props.modes,
 	send: channel.send,
 });
 const queueActions = useQueueActions({
@@ -241,15 +245,16 @@ const usageLabel = computed<string>(() => {
 	});
 });
 
-const placeholder = computed<string>(() => {
-	if (!isConnected.value)
-		return t("dms_assistant.panel.composer.placeholder_offline");
-	if (questions.queue.value.length > 0)
-		return t("dms_assistant.panel.composer.placeholder_question");
-	if (isRunning.value)
-		return t("dms_assistant.panel.composer.placeholder_running");
-	return t("dms_assistant.panel.composer.placeholder_idle");
-});
+const placeholder = computed<string>(() =>
+	t(
+		composerPlaceholderKey({
+			isConnected: isConnected.value,
+			hasQuestion: questions.queue.value.length > 0,
+			isRunning: isRunning.value,
+			isBuilder: mode.isBuilder.value,
+		}),
+	),
+);
 
 const isEmpty = computed(
 	() => conversation.messages.value.length === 0 && !isRunning.value,
@@ -311,7 +316,9 @@ function submit(
 	attachments: PendingAttachment[],
 	includePage: boolean,
 ): void {
-	const extras: UserTurnExtras = { ...mockup.takeFocusBlock() };
+	const extras: UserTurnExtras = mode.isBuilder.value
+		? { ...mockup.takeFocusBlock() }
+		: {};
 	if (!includePage) extras.includePageContext = false;
 	sendUserMessage(content, attachments, extras);
 }
@@ -506,6 +513,7 @@ onBeforeUnmount(() => {
 			:status="status"
 			:status-label="statusLabel"
 			:rules="permissions.rules.value"
+			:has-builder="modes.includes('builder')"
 			@history="openDrawer"
 			@new-chat="newConversation"
 			@close="emit('close')"
@@ -528,6 +536,7 @@ onBeforeUnmount(() => {
 				v-if="isEmpty"
 				:page="page"
 				:scope="mode.current.value.generationMode"
+				:assistant="mode.current.value.assistant"
 				@suggest="setDraft"
 			/>
 			<MessageList
@@ -605,13 +614,15 @@ onBeforeUnmount(() => {
 				:provider="settings.provider"
 				:providers="settings.providers"
 				:builder-available="settings.builderAvailable"
+				:assistant-modes="modes"
 				:page="page"
-				:block="mockup.focusBlock.value"
+				:block="mode.isBuilder.value ? mockup.focusBlock.value : null"
 				:usage-label="usageLabel"
 				:placeholder="placeholder"
 				@submit="submit"
 				@remove-block="mockup.focusBlock.value = null"
 				@stop="stopTurn"
+				@set-assistant="mode.setAssistant"
 				@set-scope="mode.setScope"
 				@set-mode="mode.setMode"
 				@open-settings="navigate(SETTINGS_PAGE_PATH)"
@@ -622,6 +633,7 @@ onBeforeUnmount(() => {
 			:open="isDrawerOpen"
 			:conversations="list.conversations.value"
 			:active-id="activeId"
+			:shows-assistant="modes.length > 1"
 			:providers="settings.providers"
 			:now-ms="nowMs"
 			@select="switchConversation"

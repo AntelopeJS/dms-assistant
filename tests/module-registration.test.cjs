@@ -55,6 +55,10 @@ function loadModule(
       },
     },
     "./logging/log-buffer": { startLogCapture() {} },
+    "./assistant/permission": {
+      registerAssistantPermission() {},
+      unregisterAssistantPermission() {},
+    },
     "./frontend-module": require("../dist/frontend-module.js"),
     "node:path": path,
     zod: require("zod"),

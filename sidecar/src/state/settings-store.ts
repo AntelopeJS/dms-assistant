@@ -7,6 +7,7 @@ import {
 } from "../constants/settings.js";
 import { STATE_FILE_ENCODING, STATE_JSON_INDENT } from "../constants/state.js";
 import {
+  ACP_CHAT_MODES,
   type AppSettings,
   CHAT_MODES,
   CHECKPOINT_RETENTION_DAYS,
@@ -62,6 +63,7 @@ const StoredSettingsSchema = FlatSettingsSchema.extend({
     z.object({
       claude: lenient(z.enum(CHAT_MODES)),
       codex: lenient(z.enum(CHAT_MODES)),
+      acp: lenient(z.enum(ACP_CHAT_MODES)),
     }),
   ),
 });
@@ -73,7 +75,7 @@ const FLAT_SETTINGS_KEYS = FlatSettingsSchema.keyof().options;
 /**
  * Merges a partial update over `current`, keeping a field, or one provider's
  * default mode, from `current` whenever the update leaves it out or carries a
- * value it does not accept.
+ * value it does not accept: Plan, for the ACP agents, is one.
  */
 export function mergeSettings(
   current: AppSettings,
@@ -85,6 +87,7 @@ export function mergeSettings(
     defaultModes: {
       claude: accepted.defaultModes?.claude ?? current.defaultModes.claude,
       codex: accepted.defaultModes?.codex ?? current.defaultModes.codex,
+      acp: accepted.defaultModes?.acp ?? current.defaultModes.acp,
     },
   };
   for (const key of FLAT_SETTINGS_KEYS) {

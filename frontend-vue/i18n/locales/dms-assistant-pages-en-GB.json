@@ -244,7 +244,7 @@
 			},
 			"provider": {
 				"label": "Coding agent",
-				"description": "Runs on this machine, in the project folder. Your code only goes to the provider you pick; a failing agent never falls back to the other.",
+				"description": "Runs on this machine, in the project folder. Your code only goes to the provider you pick; a failing agent never falls back to another.",
 				"unavailable": "Not set up on this machine",
 				"codex_not_signed_in": "Sign in with ChatGPT below to run Codex on your ChatGPT plan.",
 				"claude": {
@@ -254,6 +254,9 @@
 				"codex": {
 					"label": "Codex",
 					"description": "OpenAI · runs on your ChatGPT plan, once signed in below"
+				},
+				"acp": {
+					"description": "Second tier: no Safe mode and no Plan mode, because it writes files itself. Each turn's edits land as one change set you can undo."
 				}
 			},
 			"chatgpt": {
@@ -316,16 +319,19 @@
 			"mode": {
 				"normal": {
 					"label": "Ask first",
-					"description": "Asks before any change outside the Builder and before every command, read-only ones included."
+					"description": "Asks before any change outside the Builder and before every command, read-only ones included.",
+					"description_acp": "Shows you each permission request the agent makes. The agent decides what to ask: one that asks nothing runs unasked."
 				},
 				"auto": {
 					"label": "Auto review",
 					"description": "A safety check approves routine file edits and web access. Shell commands, dependency files, git hooks, project config files and deletions still ask. Asks first on models or plans without it.",
-					"description_codex": "With Codex, which has no safety check, applies file edits like Accept edits: dependency files, git hooks, project config files and files outside the project still ask, and so does every command."
+					"description_codex": "With Codex, which has no safety check, applies file edits like Accept edits: dependency files, git hooks, project config files and files outside the project still ask, and so does every command.",
+					"description_acp": "Same as Accept edits on these agents."
 				},
 				"acceptEdits": {
 					"label": "Accept edits",
-					"description": "Applies file edits, except dependency files, git hooks and project config files. Asks for the rest, every command included."
+					"description": "Applies file edits, except dependency files, git hooks and project config files. Asks for the rest, every command included.",
+					"description_acp": "Applies the edits the agent asks to make, except dependency files, git hooks and project config files. Its other requests ask you."
 				},
 				"plan": {
 					"label": "Plan only",
@@ -390,6 +396,10 @@
 				"label": "Safe mode",
 				"description": "Only page and data edits through the DMS tools",
 				"builder_missing": "Needs the builder, which isn't running."
+			},
+			"default_mode_acp": {
+				"label": "Default mode on {agents}",
+				"description": "What these agents may do without asking you first. They write files themselves, so Plan only is not offered and Safe mode does not apply."
 			}
 		},
 		"status": {

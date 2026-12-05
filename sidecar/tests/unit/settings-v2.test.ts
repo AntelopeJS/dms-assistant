@@ -16,6 +16,7 @@ interface StoredFile {
 interface ModesBody {
   claude?: string;
   codex?: string;
+  acp?: string;
 }
 
 function storedModes(stored: StoredFile) {
@@ -43,14 +44,18 @@ describe("v2 settings", () => {
     expect(merged).toMatchObject({
       requestTimeoutMinutes: 15,
       checkpointRetentionDays: 30,
-      defaultModes: { claude: "auto", codex: "normal" },
+      defaultModes: { claude: "auto", codex: "normal", acp: "normal" },
     });
   });
 });
 
 describe("default mode per provider", () => {
   it("starts a fresh install in Auto review on Claude Code and Ask first on Codex", () => {
-    expect(storedModes({})).toEqual({ claude: "auto", codex: "normal" });
+    expect(storedModes({})).toEqual({
+      claude: "auto",
+      codex: "normal",
+      acp: "normal",
+    });
   });
 
   it.each(IGNORED_GLOBAL_MODES)(
@@ -64,32 +69,37 @@ describe("default mode per provider", () => {
     expect(storedModes({ defaultModes: { claude: "normal" } })).toEqual({
       claude: "normal",
       codex: "normal",
+      acp: "normal",
     });
   });
 
   it("reads Auto review as Codex's default from the file (fails a reader that still refuses it on Codex)", () => {
     expect(
       storedModes({ defaultModes: { claude: "plan", codex: "auto" } }),
-    ).toEqual({ claude: "plan", codex: "auto" });
+    ).toEqual({ claude: "plan", codex: "auto", acp: "normal" });
   });
 
   it("ignores a mode no provider has in the file and keeps the other provider's default", () => {
     expect(
       storedModes({ defaultModes: { claude: "plan", codex: "full-auto" } }),
-    ).toEqual({ claude: "plan", codex: "normal" });
+    ).toEqual({ claude: "plan", codex: "normal", acp: "normal" });
   });
 
   it("changes one provider's default without touching the other's", () => {
     const current = {
       ...DEFAULT_SETTINGS,
-      defaultModes: { claude: "acceptEdits", codex: "acceptEdits" },
+      defaultModes: {
+        claude: "acceptEdits",
+        codex: "acceptEdits",
+        acp: "acceptEdits",
+      },
     } as const;
     expect(
       mergeSettings(current, { defaultModes: { codex: "plan" } }).defaultModes,
-    ).toEqual({ claude: "acceptEdits", codex: "plan" });
+    ).toEqual({ claude: "acceptEdits", codex: "plan", acp: "acceptEdits" });
     expect(
       mergeSettings(current, { defaultModes: { claude: "auto" } }).defaultModes,
-    ).toEqual({ claude: "auto", codex: "acceptEdits" });
+    ).toEqual({ claude: "auto", codex: "acceptEdits", acp: "acceptEdits" });
   });
 
   it("takes Auto review as a default on both providers from the chat, and refuses a mode no provider has (fails a schema that keeps the Codex list short)", () => {

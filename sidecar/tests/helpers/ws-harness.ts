@@ -132,14 +132,21 @@ export function buildProviderRuntime(
  * availability error, which reads as a broken test rather than a missing
  * fixture. Say so here instead.
  */
-function assertProviderReachable(provider: ProviderName): void {
-  if (isProviderAvailable(provider)) return;
+function assertProviderReachable(
+  provider: ProviderName,
+  hostProjectRoot: string,
+): void {
+  if (isProviderAvailable(provider, { hostProjectRoot })) return;
   throw new Error(
     `harness asked for ${provider} but this install cannot drive it`,
   );
 }
 
-const ASK_FIRST_ON_BOTH: DefaultModes = { claude: "normal", codex: "normal" };
+const ASK_FIRST_EVERYWHERE: DefaultModes = {
+  claude: "normal",
+  codex: "normal",
+  acp: "normal",
+};
 
 const PROJECT_DIR = "project";
 const PROJECT_STATE_SEGMENTS = ["node_modules", ".cache", "dms-assistant"];
@@ -168,11 +175,11 @@ async function startProjectCheckpoints(root: string): Promise<Checkpoints> {
 export async function startWsHarness(
   options: HarnessOptions,
 ): Promise<WsHarness> {
-  assertProviderReachable(options.provider);
   const tmpDir =
     options.resumeDir ?? (await mkdtemp(join(tmpdir(), TMP_PREFIX)));
   const projectRoot =
     options.withProject === true ? join(tmpDir, PROJECT_DIR) : HOST_ROOT;
+  assertProviderReachable(options.provider, projectRoot);
   const checkpoints =
     options.withProject === true
       ? await startProjectCheckpoints(projectRoot)
@@ -193,7 +200,7 @@ export async function startWsHarness(
   const mcpHttpRegistry = createMcpHttpRegistry();
   const settingsStore = buildSettingsStore({
     ...DEFAULT_SETTINGS,
-    defaultModes: ASK_FIRST_ON_BOTH,
+    defaultModes: ASK_FIRST_EVERYWHERE,
     provider: options.provider,
     ...options.settings,
   });
@@ -204,6 +211,7 @@ export async function startWsHarness(
   const { server, port } = await createHttpServer({
     clientToken: CLIENT_TOKEN,
     port: ARBITRARY_PORT,
+    hostProjectRoot: projectRoot,
     mcpHttpRegistry,
     conversationStore,
     settingsStore,

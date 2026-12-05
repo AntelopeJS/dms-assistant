@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import type { CodexFileChange } from "../../src/providers/codex/adapter.js";
-import type { CodexServerRequest } from "../../src/providers/codex/client.js";
+import type { JsonRpcServerRequest } from "../../src/providers/json-rpc.js";
 import {
   CHAT_MODES,
   type ChatMode,
@@ -87,7 +87,7 @@ function editOf(changed: string, movePath?: string): CodexFileChange[] {
 /** Runs one request and reports what the handler did with it, and in what order. */
 async function observe(
   mode: ChatMode,
-  request: CodexServerRequest,
+  request: JsonRpcServerRequest,
   options: {
     changes?: CodexFileChange[];
     settings?: Partial<TurnSettings>;

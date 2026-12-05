@@ -1,31 +1,48 @@
 import type { Translate } from "../../chat/composables/useChatI18n";
+import { findProvider } from "../../chat/utils/providers";
 import type {
 	LoginSource,
 	ProviderLogin,
 	ProviderName,
+	ProviderStatus,
 } from "../../onboarding/contract";
 
 /** A login the sidecar found, working or not. */
-export type FoundLogin = Exclude<ProviderLogin, { status: "signed-out" }>;
+export type FoundLogin = Extract<
+	ProviderLogin,
+	{ status: "signed-in" | "expired" }
+>;
 
-/** The provider as the onboarding names it: `codex` is Codex. */
-export function providerName(provider: ProviderName): string {
+/** The login the sidecar found, if any: signed out and unchecked ones found none. */
+export function foundLogin(
+	login: ProviderLogin | undefined,
+): FoundLogin | undefined {
+	return login?.status === "signed-in" || login?.status === "expired"
+		? login
+		: undefined;
+}
+
+/** The provider as the onboarding names it: `codex` is Codex, an ACP agent its sidecar label. */
+export function providerName(
+	provider: ProviderName,
+	providers: readonly ProviderStatus[],
+): string {
 	switch (provider) {
 		case "claude":
 			return "Claude";
 		case "codex":
 			return "Codex";
+		default:
+			return findProvider(providers, provider)?.label ?? provider;
 	}
 }
 
 /** The account a provider's subscription belongs to. */
-function accountName(provider: ProviderName): string {
-	switch (provider) {
-		case "claude":
-			return "Claude";
-		case "codex":
-			return "ChatGPT";
-	}
+function accountName(
+	provider: ProviderName,
+	providers: readonly ProviderStatus[],
+): string {
+	return provider === "codex" ? "ChatGPT" : providerName(provider, providers);
 }
 
 function sourceKey(source: LoginSource): string {
@@ -38,6 +55,8 @@ function sourceKey(source: LoginSource): string {
 			return "dms_assistant.views.onboarding.login.source_claude_cli";
 		case "chatgpt":
 			return "dms_assistant.views.onboarding.login.source_chatgpt";
+		case "agent-cli":
+			return "dms_assistant.views.onboarding.login.source_agent_cli";
 	}
 }
 
@@ -52,10 +71,11 @@ export function planName(plan: string | undefined): string | undefined {
 export function loginTitle(
 	t: Translate,
 	provider: ProviderName,
+	providers: readonly ProviderStatus[],
 	login: FoundLogin,
 ): string {
 	const plan = login.status === "signed-in" ? planName(login.plan) : undefined;
-	const name = providerName(provider);
+	const name = providerName(provider, providers);
 	return plan === undefined
 		? name
 		: t("dms_assistant.views.onboarding.login.with_plan", { name, plan });
@@ -80,9 +100,10 @@ export function sourceText(t: Translate, source: LoginSource): string {
 /** "Claude Max · owner@example.com": the account the assistant now runs on. */
 export function accountSummary(
 	provider: ProviderName,
+	providers: readonly ProviderStatus[],
 	login: { email?: string; plan?: string },
 ): string {
-	const name = [accountName(provider), planName(login.plan)]
+	const name = [accountName(provider, providers), planName(login.plan)]
 		.filter((part) => part !== undefined)
 		.join(" ");
 	return login.email === undefined ? name : `${name} · ${login.email}`;

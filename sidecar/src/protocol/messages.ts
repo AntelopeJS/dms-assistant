@@ -5,6 +5,7 @@ import {
 } from "../constants/attachments.js";
 import { RULE_KINDS } from "../constants/audit.js";
 import {
+  ACP_CHAT_MODES,
   CHAT_MODES,
   CHECKPOINT_RETENTION_DAYS,
   GENERATION_MODES,
@@ -344,6 +345,7 @@ export const SettingsPatchFields = {
     .object({
       claude: z.enum(CHAT_MODES).optional(),
       codex: z.enum(CHAT_MODES).optional(),
+      acp: z.enum(ACP_CHAT_MODES).optional(),
     })
     .optional(),
   thinking: z.enum(THINKING_LEVELS).optional(),

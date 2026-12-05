@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { AgentRunner } from "../../src/agent/runner.js";
 import { createSwitchingRunner } from "../../src/agent/switching-runner.js";
 import { RUNNER_CLOSED_MESSAGE } from "../../src/constants/agent.js";
-import { PROVIDER_LABELS } from "../../src/constants/providers.js";
+import { providerLabel } from "../../src/constants/providers.js";
 import { DEFAULT_SETTINGS } from "../../src/constants/settings.js";
 import type { AppSettings } from "../../src/state/settings-types.js";
-import type { ProviderName } from "../../src/state/types.js";
+import { keyedRecord } from "../../src/state/keyed-record.js";
+import { PROVIDER_NAMES, type ProviderName } from "../../src/state/types.js";
 import { defer, flushCallbacks, watchSettle } from "../helpers/deferred.js";
 
 interface Trace {
@@ -35,7 +36,7 @@ function build(trace: Trace) {
     trace.built.push(name);
     return fakeRunner(name, trace);
   };
-  return { claude: factory("claude"), codex: factory("codex") };
+  return keyedRecord(PROVIDER_NAMES, factory);
 }
 
 function settingsFor(provider: ProviderName): AppSettings {
@@ -149,7 +150,7 @@ describe("switching runner", () => {
       settingsFor("codex"),
       CODEX_UNAVAILABLE,
     );
-    await expect(drain(runner)).rejects.toThrow(PROVIDER_LABELS.codex);
+    await expect(drain(runner)).rejects.toThrow(providerLabel("codex"));
   });
 
   it("still drives an available provider while another one is not", async () => {

@@ -7,6 +7,11 @@ import type {
 	Scope,
 } from "../types/protocol";
 import type { AppSettings } from "../types/settings";
+import {
+	defaultModeOf,
+	effectiveModes,
+	isAcpProvider,
+} from "../utils/providers";
 
 export interface UseConversationModeOptions {
 	activeId: Ref<string>;
@@ -29,7 +34,8 @@ function effectiveScope(scope: Scope, builderAvailable: boolean): Scope {
 
 /**
  * The active chat's approval mode and scope: what the sidecar says,
- * or the current provider's default from the settings until it has. Changes
+ * or the current provider's default from the settings until it has. On an ACP
+ * agent, which has no Plan mode and no Safe scope, they read as Ask first and Code. Changes
  * apply at once here and are sent for the sidecar to confirm.
  */
 export function useConversationMode(
@@ -37,16 +43,21 @@ export function useConversationMode(
 ): UseConversationModeResult {
 	const current = computed<ConversationModeState>(() => {
 		const { settings, mode } = options;
+		const { provider, providers, defaultModes } = settings.value;
 		const base: ConversationModeState = mode.value ?? {
-			mode: settings.value.defaultModes[settings.value.provider],
+			mode: defaultModeOf(defaultModes, provider),
 			generationMode: settings.value.generationMode,
 		};
-		return {
+		const scoped = {
 			...base,
 			generationMode: effectiveScope(
 				base.generationMode,
 				settings.value.builderAvailable,
 			),
+		};
+		return {
+			...scoped,
+			...effectiveModes(isAcpProvider(providers, provider), scoped),
 		};
 	});
 

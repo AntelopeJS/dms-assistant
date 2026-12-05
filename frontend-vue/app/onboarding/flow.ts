@@ -1,4 +1,4 @@
-import { type OnboardingState, PROVIDERS, type ProviderName } from "./contract";
+import { loginOf, type OnboardingState, type ProviderName } from "./contract";
 import type { OnboardingStep } from "./public";
 
 /** The ChatGPT sign-in: before it, waiting for the new tab, or pasting the address a remote browser could not load. */
@@ -11,6 +11,7 @@ export type OnboardingView =
 	| { kind: "ai"; choice: ProviderName | null }
 	| { kind: "claude" }
 	| { kind: "codex"; mode: CodexMode }
+	| { kind: "acp"; provider: ProviderName }
 	| { kind: "connected"; provider: ProviderName }
 	| { kind: "paths" }
 	| { kind: "continue" }
@@ -52,6 +53,7 @@ export const PROGRESS: Record<ViewKind, 0 | 1 | 2> = {
 	ai: 1,
 	claude: 1,
 	codex: 1,
+	acp: 1,
 	connected: 1,
 	paths: 2,
 	continue: 2,
@@ -70,19 +72,33 @@ export interface FirstViewInput {
 	step: OnboardingStep | null;
 }
 
+/** A login found working. Only the sidecar's own finding counts: an agent nobody has checked yet is not signed in. */
 function isSignedIn(state: OnboardingState, provider: ProviderName): boolean {
-	return state.logins[provider].status === "signed-in";
+	return loginOf(state, provider).status === "signed-in";
 }
 
-/** The login the assistant can run on: its provider's, else the other one that works. */
+/**
+ * Whether the assistant's own provider works. An ACP agent reads `unchecked` after every sidecar
+ * start, since its sign-in is the CLI's and only the agent can say whether it holds one: the agent
+ * the owner picked counts as working until a turn or a check finds it signed out, or the popup
+ * would reopen on every dashboard load. Another provider counts only once it was found signed in.
+ */
+function selectedWorks(state: OnboardingState): boolean {
+	const { status } = loginOf(state, state.provider);
+	return status === "signed-in" || status === "unchecked";
+}
+
+/** The login the assistant can run on: its provider's, else the first one the sidecar lists that works. */
 export function workingLogin(state: OnboardingState): ProviderName | null {
-	if (isSignedIn(state, state.provider)) return state.provider;
-	return PROVIDERS.find((provider) => isSignedIn(state, provider)) ?? null;
+	if (selectedWorks(state)) return state.provider;
+	return (
+		state.providers.find(({ name }) => isSignedIn(state, name))?.name ?? null
+	);
 }
 
 /** Onboarding is done once the assistant's login works and the project has content. */
 export function isDone(state: OnboardingState, hasContent: boolean): boolean {
-	return isSignedIn(state, state.provider) && hasContent;
+	return selectedWorks(state) && hasContent;
 }
 
 /**
@@ -98,13 +114,13 @@ export function firstFlow(input: FirstViewInput): OnboardingFlow {
 		landing: connect ? ("connect-database" as const) : ("start" as const),
 		start: input.hasContent ? ("continue" as const) : ("paths" as const),
 	};
-	const works = isSignedIn(state, state.provider);
+	const works = selectedWorks(state);
 	if (works && connect) return { ...base, view: { kind: "connect-database" } };
 	if (works && input.hasContent) return { ...base, view: { kind: "continue" } };
 	if (works)
 		return { ...base, view: { kind: "ready", provider: state.provider } };
 	const other = workingLogin(state);
-	if (connect || state.logins[state.provider].status === "expired") {
+	if (connect || loginOf(state, state.provider).status === "expired") {
 		return { ...base, view: { kind: "ai", choice: other ?? state.provider } };
 	}
 	if (other) return { ...base, view: { kind: "ready", provider: other } };
@@ -129,6 +145,18 @@ export function opensOnItsOwn(input: OpeningInput): boolean {
 	if (input.step !== null) return true;
 	if (input.dontShow) return false;
 	return !input.done || input.seenBootId !== input.bootId;
+}
+
+/** The view that signs in to a provider: Claude and Codex have their own, every ACP agent shares one. */
+function signInView(provider: ProviderName): OnboardingView {
+	switch (provider) {
+		case "claude":
+			return { kind: "claude" };
+		case "codex":
+			return { kind: "codex", mode: "idle" };
+		default:
+			return { kind: "acp", provider };
+	}
 }
 
 function go(flow: OnboardingFlow, view: OnboardingView): OnboardingFlow {
@@ -166,12 +194,7 @@ export function transition(
 				? { ...flow, view: { kind: "ai", choice: event.provider } }
 				: flow;
 		case "sign-in":
-			return go(
-				flow,
-				event.provider === "claude"
-					? { kind: "claude" }
-					: { kind: "codex", mode: "idle" },
-			);
+			return go(flow, signInView(event.provider));
 		case "codex":
 			return flow.view.kind === "codex"
 				? { ...flow, view: { kind: "codex", mode: event.mode } }

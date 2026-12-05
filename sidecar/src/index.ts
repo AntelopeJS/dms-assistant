@@ -455,6 +455,7 @@ async function main(): Promise<void> {
     clientToken,
     mcpHttpRegistry,
     port: args.port,
+    hostProjectRoot: args.root,
     buildId: args.buildId,
     onHealthCheck: idleController.touch,
     conversationStore,

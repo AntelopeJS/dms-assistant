@@ -7,6 +7,7 @@ import type {
   ProviderSessionContext,
   TurnInput,
 } from "../../agent/provider.js";
+import { isSafeMode } from "../../agent/approval-decisions.js";
 import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
 import type { RunnerEvent } from "../../agent/runner-events.js";
 import { createAgentSession } from "../../agent/session.js";
@@ -42,7 +43,7 @@ import type { AppSettings, TurnSettings } from "../../state/settings-types.js";
 import { createCodexAdapter } from "./adapter.js";
 import { readAccountStatus } from "./chatgpt/credentials.js";
 import { buildCodexTurnInput } from "./attachments.js";
-import type { CodexClientHandlers, CodexNotification } from "./client.js";
+import type { JsonRpcHandlers, JsonRpcNotification } from "../json-rpc.js";
 import {
   buildDenialReminder,
   buildDmsAccessEdit,
@@ -50,15 +51,14 @@ import {
   buildTurnOverrides,
   type CodexModels,
   type LoopbackModelProviderBaseUrl,
-  isSafeMode,
 } from "./config.js";
 import { HANDSHAKE, initializeCodexClient } from "./handshake.js";
-import { createRunnerEventStream } from "./event-stream.js";
+import { createRunnerEventStream } from "../event-stream.js";
 import { type CodexModelOption, listCodexModels } from "./model-catalog.js";
 import { createCodexPermissionHandler } from "./permissions.js";
 import { type CodexProcess, spawnCodexProcess } from "./process.js";
 import type { v2 } from "./protocol/index.js";
-import type { StopGraces } from "./stop.js";
+import type { StopGraces } from "../stop.js";
 import {
   describeVersionMismatch,
   isCodexInstallationUsable,
@@ -277,7 +277,7 @@ function interruptTurn(backend: CodexBackend): void {
 
 function trackTurnId(
   backendRef: BackendRef,
-  notification: CodexNotification,
+  notification: JsonRpcNotification,
 ): void {
   if (notification.method !== CODEX_TURN_STARTED_NOTIFICATION) return;
   const params = turnStartedSchema.safeParse(notification.params);
@@ -297,7 +297,7 @@ function announceToolCall(ctx: ProviderSessionContext, event: RunnerEvent) {
  */
 function reportTokenUsage(
   ctx: ProviderSessionContext,
-  notification: CodexNotification,
+  notification: JsonRpcNotification,
 ): void {
   if (notification.method !== CODEX_TOKEN_USAGE_NOTIFICATION) return;
   if (ctx.onTokenUsage === undefined) return;
@@ -391,7 +391,7 @@ async function handshake(
 async function openCodexProcess(
   options: CodexProviderOptions,
   ctx: ProviderSessionContext,
-  handlers: CodexClientHandlers,
+  handlers: JsonRpcHandlers,
 ): Promise<OpenedCodexProcess> {
   const installation = assertUsableInstallation();
   if (!readAccountStatus().isSignedIn) {

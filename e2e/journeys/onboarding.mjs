@@ -55,7 +55,7 @@ export const { journeys, integrationJourneys } = byRunner(
       await freshSidecar(ctx);
       const codex = await ai(ctx, "choose Codex", "POST", "/onboarding/provider", { body: { provider: "codex" } });
       const saved = await ai(ctx, "settings", "GET", "/settings");
-      const refused = await ai(ctx, "choose a provider that does not exist", "POST", "/onboarding/provider", { body: { provider: "gemini" } });
+      const refused = await ai(ctx, "choose a provider that does not exist", "POST", "/onboarding/provider", { body: { provider: "no-such-agent" } });
       const after = await ai(ctx, "settings after the refusal", "GET", "/settings");
       const back = await ai(ctx, "choose Claude Code", "POST", "/onboarding/provider", { body: { provider: "claude" } });
       await ctx.verify("the provider", [

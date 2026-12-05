@@ -5,9 +5,9 @@ import path from "node:path";
 import { z } from "zod";
 import {
   CODEX_APP_SERVER_COMMAND,
+  CODEX_APP_SERVER_LABEL,
   CODEX_BINARY_NAME,
   CODEX_CLIENT_ABORTED_MESSAGE,
-  CODEX_EXITED_MESSAGE,
   CODEX_HOME_DIR_NAME,
   CODEX_HOME_ENV_VAR,
   CODEX_LOG_PREFIX,
@@ -17,8 +17,7 @@ import {
   CODEX_PID_RELEASE_FAILED_MESSAGE,
   CODEX_PID_TOKEN,
   CODEX_PROC_CMDLINE,
-  CODEX_SPAWN_FAILED_MESSAGE,
-  CODEX_STDERR_TAIL_BYTES,
+  CODEX_JSON_RPC_MESSAGES,
   CODEX_STRICT_CONFIG_FLAG,
   CODEX_SURVIVED_STOP_MESSAGE,
   PROCESS_QUERY_BY_PLATFORM,
@@ -26,8 +25,15 @@ import {
 import { PLATFORM_LINUX } from "../../constants/native-binary.js";
 import { agentEnvironment } from "../../agent/project-secrets.js";
 import { codexHomeFor, prepareHome, removeHome, trackRelease } from "./home.js";
-import type { CodexClient, CodexClientHandlers } from "./client.js";
-import { createCodexClient } from "./client.js";
+import {
+  drainStderr,
+  exitsWithin,
+  hasExited,
+  watchChild,
+  type Watchdog,
+} from "../child-process.js";
+import type { JsonRpcClient, JsonRpcHandlers } from "../json-rpc.js";
+import { createJsonRpcClient } from "../json-rpc.js";
 import {
   CHATGPT_TOKEN_SECRET_ENV,
   CHATGPT_TOKEN_URL_ENV,
@@ -45,7 +51,7 @@ import {
   type StopGraces,
   type StoppedWithin,
   sweepProcessTree,
-} from "./stop.js";
+} from "../stop.js";
 
 export interface CodexProcessOptions {
   conversationId: string;
@@ -61,13 +67,13 @@ export interface CodexProcessOptions {
   accessTokenUrl: string;
   /** Left out, the app-server runs on the ChatGPT plan. */
   modelProviderBaseUrl?: LoopbackModelProviderBaseUrl;
-  handlers: CodexClientHandlers;
+  handlers: JsonRpcHandlers;
   /** How long each stop step waits for the app-server to exit. */
   stopGraces?: StopGraces;
 }
 
 export interface CodexProcess {
-  client: CodexClient;
+  client: JsonRpcClient;
   codexHome: string;
   pid: number | undefined;
   /**
@@ -171,25 +177,6 @@ function orphanGoneWithin(pid: number): StoppedWithin {
     }
     return true;
   };
-}
-
-function hasExited(child: ChildProcess): boolean {
-  return child.exitCode !== null || child.signalCode !== null;
-}
-
-function exitsWithin(child: ChildProcess, waitMs: number): Promise<boolean> {
-  if (hasExited(child)) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const onExit = (): void => {
-      clearTimeout(timer);
-      resolve(true);
-    };
-    const timer = setTimeout(() => {
-      child.off("exit", onExit);
-      resolve(false);
-    }, waitMs);
-    child.once("exit", onExit);
-  });
 }
 
 async function stopChild(
@@ -362,74 +349,6 @@ function spawnChild(
   );
 }
 
-interface StderrTail {
-  read: () => string;
-}
-
-/**
- * Drained whatever happens: an unread stderr pipe fills at 64 KiB and blocks
- * the child itself. What it said is kept, bounded, because it is the only
- * account of why a binary that died on startup did so.
- */
-function drainStderr(child: ChildProcess): StderrTail {
-  let tail = "";
-  child.stderr?.setEncoding("utf8");
-  child.stderr?.on("data", (chunk: string) => {
-    tail = `${tail}${chunk}`.slice(-CODEX_STDERR_TAIL_BYTES);
-  });
-  return { read: () => tail.trim() };
-}
-
-function describeExit(code: number | null, signal: string | null): string {
-  const cause = signal === null ? `code ${String(code)}` : `signal ${signal}`;
-  return `${CODEX_EXITED_MESSAGE} (${cause})`;
-}
-
-interface Watchdog {
-  /** Runs on the child's death, unless the session already disposed of it. */
-  arm: (client: CodexClient) => void;
-  markDisposed: () => void;
-}
-
-/**
- * Turns the child's death into a failed request. `spawn` reports a missing or
- * unusable binary through an `error` event with no listener — which takes the
- * whole sidecar down — and an exit settles nothing at all, leaving the
- * handshake awaiting an answer no one will send.
- */
-function watchChild(child: ChildProcess, stderr: StderrTail): Watchdog {
-  let pendingReason: Error | null = null;
-  let disposed = false;
-  let target: CodexClient | null = null;
-
-  function fail(message: string): void {
-    if (disposed) return;
-    const detail = stderr.read();
-    const reason = new Error(detail === "" ? message : `${message}: ${detail}`);
-    console.error(`${CODEX_LOG_PREFIX} ${reason.message}`);
-    if (target === null) {
-      pendingReason = reason;
-      return;
-    }
-    target.abort(reason);
-  }
-
-  child.on("error", (error) =>
-    fail(`${CODEX_SPAWN_FAILED_MESSAGE}: ${error.message}`),
-  );
-  child.on("exit", (code, signal) => fail(describeExit(code, signal)));
-
-  return {
-    arm: (client) => {
-      target = client;
-      if (pendingReason !== null) client.abort(pendingReason);
-    },
-    markDisposed: () => {
-      disposed = true;
-    },
-  };
-}
-
 async function retireChild(
   stateDir: string,
   child: ChildProcess,
@@ -455,7 +374,7 @@ async function retireChild(
 interface ProcessTeardown {
   stateDir: string;
   codexHome: string;
-  client: CodexClient;
+  client: JsonRpcClient;
   watchdog: Watchdog;
   child: ChildProcess;
   graces: StopGraces | undefined;
@@ -518,12 +437,21 @@ export async function spawnCodexProcess(
 ): Promise<CodexProcess> {
   const codexHome = await prepareCodexHome(options);
   const child = spawnChild(options, codexHome);
-  const watchdog = watchChild(child, drainStderr(child));
+  const watchdog = watchChild(
+    child,
+    { label: CODEX_APP_SERVER_LABEL, logPrefix: CODEX_LOG_PREFIX },
+    drainStderr(child),
+  );
   sweepOnExit(child);
   if (child.stdin === null || child.stdout === null) {
     throw new Error(`${CODEX_LOG_PREFIX} failed to open app-server pipes`);
   }
-  const client = createCodexClient(child.stdin, child.stdout, options.handlers);
+  const client = createJsonRpcClient(
+    child.stdin,
+    child.stdout,
+    options.handlers,
+    CODEX_JSON_RPC_MESSAGES,
+  );
   watchdog.arm(client);
   const spawned = buildCodexProcess({
     stateDir: options.stateDir,

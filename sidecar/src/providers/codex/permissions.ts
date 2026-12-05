@@ -1,16 +1,16 @@
 import { z } from "zod";
+import {
+  asksPerson,
+  decideEscalation,
+  type EditRoots,
+  type EscalationKind,
+} from "../../agent/approval-decisions.js";
 import type { PermissionBus } from "../../agent/permission-bus.js";
 import type {
   QuestionAnswers,
   QuestionRequest,
 } from "../../agent/question-bus.js";
-import {
-  asksBeforeBlockRemoval,
-  editedPaths,
-  isLiveReadItem,
-  isMutatingItem,
-} from "../../agent/item-kinds.js";
-import { isAlwaysAsk } from "../../agent/permission-preview.js";
+import { isLiveReadItem, isMutatingItem } from "../../agent/item-kinds.js";
 import type { ToolDecision } from "../../agent/provider.js";
 import {
   CODEX_APPROVAL_DECISIONS,
@@ -19,21 +19,15 @@ import {
   CODEX_LOG_PREFIX,
   CODEX_UNKNOWN_APPROVAL_METHOD,
 } from "../../constants/codex.js";
-import { reachesSecretFile } from "../../agent/project-secrets.js";
 import { resolveReadRoots } from "../../agent/read-access.js";
-import { writesUnder } from "../../agent/write-target.js";
 import type { McpToolItem } from "../../agent/tool-items.js";
 import type { JsonValue } from "../../protocol/json.js";
 import type { ToolItem } from "../../protocol/tool-items.js";
 import type { TurnSettings } from "../../state/settings-types.js";
 import { toolItemOf } from "../tool-items.js";
 import type { CodexFileChange, CodexMcpCall } from "./adapter.js";
-import type { CodexServerRequest } from "./client.js";
-import { type EscalationKind, escalationAnswer } from "./config.js";
-import {
-  createPatchDirectories,
-  type PatchRoots,
-} from "./patch-directories.js";
+import type { JsonRpcServerRequest } from "../json-rpc.js";
+import { createPatchDirectories } from "./patch-directories.js";
 import type { v2 } from "./protocol/index.js";
 import { CODEX_TOOL_NAMES } from "./tool-items.js";
 import {
@@ -86,26 +80,12 @@ export interface CodexPermissionDeps {
 }
 
 export interface CodexPermissionHandler {
-  handle(request: CodexServerRequest): Promise<CodexServerRequestResponse>;
+  handle(request: JsonRpcServerRequest): Promise<CodexServerRequestResponse>;
   /** Declines everything still pending, used when a turn is interrupted. */
   cancelPending(): void;
   /** Lifts that refusal for the next turn, which the user is entitled to. */
   resume(): void;
   consecutiveDenials(): number;
-}
-
-/**
- * Whether a patch writes `.env` or a variant, a rename's destination
- * included: those stay closed to the agent, as Claude's hook keeps them.
- */
-async function writesSecretFile(
-  item: ToolItem,
-  projectRoot: string,
-): Promise<boolean> {
-  const reached = await Promise.all(
-    editedPaths(item).map((path) => reachesSecretFile(path, projectRoot)),
-  );
-  return reached.includes(true);
 }
 
 /** What the app-server asks approval for, as Codex names it. */
@@ -175,13 +155,6 @@ function pendingMcpCall(
   return deps.getPendingMcpCalls().find((pending) => pending.id === callId);
 }
 
-function asksPerson(deps: CodexPermissionDeps, item: McpToolItem): boolean {
-  return (
-    asksBeforeBlockRemoval(item, deps.getSettings()) ||
-    deps.isHeldCall?.(item) === true
-  );
-}
-
 async function beforeLiveReadOf(
   deps: CodexPermissionDeps,
   item: ToolItem,
@@ -219,7 +192,9 @@ async function answerElicitation(
     return DECLINED_ELICITATION;
   }
   const { decision, item } = verdict;
-  if (asksPerson(deps, item)) return askBeforeMcpCall(deps, decision, item);
+  if (asksPerson(item, deps.getSettings(), deps.isHeldCall)) {
+    return askBeforeMcpCall(deps, decision, item);
+  }
   deps.onToolDecision?.(decision);
   if (isMutatingItem(item)) await deps.beforeMutation?.();
   await beforeLiveReadOf(deps, item);
@@ -254,7 +229,7 @@ function describeFileChange(
 
 function subjectDescriber(
   deps: CodexPermissionDeps,
-  request: CodexServerRequest,
+  request: JsonRpcServerRequest,
 ): (() => ApprovalSubject) | undefined {
   switch (request.method) {
     case CODEX_COMMAND_APPROVAL_METHOD:
@@ -271,41 +246,6 @@ function subjectDescriber(
     default:
       return undefined;
   }
-}
-
-/**
- * Whether the subject asks the person in every mode, as on Claude's Accept
- * edits: a file that makes git run code, a project config file, and a
- * dependency file while that ask is on.
- */
-function asksInEveryMode(
-  deps: CodexPermissionDeps,
-  subject: ApprovalSubject,
-): boolean {
-  const { alwaysAskDependencies, alwaysAskBlockRemoval } = deps.getSettings();
-  return isAlwaysAsk({
-    item: subject.item,
-    hostProjectRoot: deps.hostProjectRoot,
-    alwaysAskDependencies,
-    alwaysAskBlockRemoval,
-  });
-}
-
-/**
- * Whether the patch names at least one file and every file it writes, a
- * rename's destination included, lands under the project or one of its local
- * modules once links are followed. An edit anywhere else, or one the handler
- * cannot see, is the person's to allow in every mode.
- */
-function staysInRoots(
-  item: ToolItem,
-  { hostProjectRoot, roots }: PatchRoots,
-): boolean {
-  const paths = editedPaths(item);
-  return (
-    paths.length > 0 &&
-    paths.every((path) => writesUnder(path, hostProjectRoot, roots))
-  );
 }
 
 /**
@@ -327,7 +267,7 @@ export function createCodexPermissionHandler(
 ): CodexPermissionHandler {
   let denials = 0;
   let cancelled = false;
-  const patchRoots = {
+  const patchRoots: EditRoots = {
     hostProjectRoot: deps.hostProjectRoot,
     roots: resolveReadRoots(deps.hostProjectRoot, deps.moduleRoots),
   };
@@ -400,21 +340,14 @@ export function createCodexPermissionHandler(
       }
       if (cancelled) return decline();
       const subject = describe();
-      const answer = escalationAnswer(subject.kind, deps.getSettings());
-      if (
-        answer === "decline" ||
-        (await writesSecretFile(subject.item, deps.hostProjectRoot))
-      ) {
-        return block(subject);
-      }
-      if (
-        answer === "approve" &&
-        !asksInEveryMode(deps, subject) &&
-        staysInRoots(subject.item, patchRoots)
-      ) {
-        return approve(subject);
-      }
-      return ask(subject);
+      const decision = await decideEscalation(
+        subject.kind,
+        subject.item,
+        deps.getSettings(),
+        patchRoots,
+      );
+      if (decision === "block") return block(subject);
+      return decision === "approve" ? approve(subject) : ask(subject);
     },
     cancelPending: () => {
       cancelled = true;

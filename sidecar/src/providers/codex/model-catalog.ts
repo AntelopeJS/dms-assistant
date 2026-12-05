@@ -3,7 +3,7 @@ import {
   CODEX_MODEL_LIST_MAX_PAGES,
   CODEX_MODEL_LIST_METHOD,
 } from "../../constants/codex.js";
-import type { CodexClient } from "./client.js";
+import type { JsonRpcClient } from "../json-rpc.js";
 import { HANDSHAKE } from "./handshake.js";
 import type { v2 } from "./protocol/index.js";
 
@@ -73,7 +73,7 @@ function toOption(model: z.output<typeof wireModelSchema>): CodexModelOption {
 type ModelListPage = z.output<typeof modelListResponseSchema>;
 
 function readPage(
-  client: Pick<CodexClient, "requestDecoded">,
+  client: Pick<JsonRpcClient, "requestDecoded">,
   cursor: string | null,
 ): Promise<ModelListPage> {
   const params = { cursor } satisfies v2.ModelListParams;
@@ -90,7 +90,7 @@ function readPage(
  * ones left out. Follows the cursor to the last page.
  */
 export async function listCodexModels(
-  client: Pick<CodexClient, "requestDecoded">,
+  client: Pick<JsonRpcClient, "requestDecoded">,
 ): Promise<CodexModelOption[]> {
   const listed: CodexModelOption[] = [];
   let cursor: string | null = null;

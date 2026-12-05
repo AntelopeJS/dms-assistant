@@ -9,7 +9,13 @@ import type { CHAT_ROLE, CLIENT_MESSAGE_TYPES } from "../constants/protocol";
 import type { JsonObject, JsonValue } from "./json";
 import type { ToolItem } from "./tool-item";
 
-export type ProviderName = "claude" | "codex";
+/** The providers the chat has its own interface for. */
+export type NativeProviderName = "claude" | "codex";
+/**
+ * A provider's name as the sidecar lists it: a native one, or the name of an
+ * ACP agent, which the dashboard only reads from the sidecar's statuses.
+ */
+export type ProviderName = string;
 export type ApprovalMode = "normal" | "auto" | "acceptEdits" | "plan";
 export type Scope = "safe" | "vibe";
 

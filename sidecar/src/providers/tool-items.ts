@@ -5,6 +5,7 @@ import {
 } from "../agent/tool-items.js";
 import { type JsonValue, JsonValueSchema } from "../protocol/json.js";
 import type { ToolItem } from "../protocol/tool-items.js";
+import { acpToolItem } from "./acp/tool-items.js";
 import { claudeToolItem } from "./claude/tool-items.js";
 import { codexToolItem } from "./codex/tool-items.js";
 
@@ -21,6 +22,7 @@ export function toolItemOf(name: string, args: JsonValue): ToolItem {
     bareFirstPartyToolItem(name, args) ??
     claudeToolItem(name, args) ??
     codexToolItem(name, args) ??
+    acpToolItem(name, args) ??
     genericToolItem(name, args)
   );
 }

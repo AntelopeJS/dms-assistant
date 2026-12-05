@@ -6,12 +6,12 @@ import {
   CODEX_TERMINATE_GRACE_MS,
   WINDOWS_PLATFORM,
   WINDOWS_TREE_KILL,
-} from "../../constants/codex.js";
+} from "../constants/codex.js";
 
 const execFileAsync = promisify(execFile);
 
 /**
- * Windows has no signals: `process.kill` terminates the app-server and leaves
+ * Windows has no signals: `process.kill` terminates the child and leaves
  * whatever it spawned behind, so the tree is killed through taskkill instead.
  */
 async function terminateWindows(pid: number): Promise<void> {
@@ -33,14 +33,14 @@ function signalGroup(pid: number, signal: NodeJS.Signals): boolean {
 }
 
 /**
- * Signals the app-server's process group, which takes whatever it started with
+ * Signals the child's process group, which takes whatever it started with
  * it.
  */
 function signalTree(pid: number, signal: NodeJS.Signals): void {
   signalGroup(pid, signal);
 }
 
-/** Kills what is left of an app-server's group once its leader is gone. */
+/** Kills what is left of a child's group once its leader is gone. */
 function sweepGroup(pid: number): void {
   signalGroup(pid, "SIGKILL");
 }
@@ -55,10 +55,10 @@ interface StopPlan {
   sweep: (pid: number) => void;
 }
 
-/** Whether the app-server is gone within that wait, once signalled. */
+/** Whether the child is gone within that wait, once signalled. */
 export type StoppedWithin = (waitMs: number) => Promise<boolean>;
 
-/** How long each stop step waits for the app-server to be gone. */
+/** How long each stop step waits for the child to be gone. */
 export interface StopGraces {
   terminateMs: number;
   killMs: number;
@@ -102,7 +102,7 @@ function platformStopPlan(graces: StopGraces): StopPlan {
 }
 
 /**
- * Kills whatever is left of a stopped app-server's process tree. Nothing to do
+ * Kills whatever is left of a stopped child's process tree. Nothing to do
  * on Windows, where the tree went down with it.
  */
 export function sweepProcessTree(pid: number): void {
@@ -110,7 +110,7 @@ export function sweepProcessTree(pid: number): void {
 }
 
 /**
- * Signals an app-server through each of the platform's steps until it is gone,
+ * Signals a child through each of the platform's steps until it is gone,
  * then sweeps what it left behind. Resolves false when it outlived them all.
  */
 export async function runStopSteps(

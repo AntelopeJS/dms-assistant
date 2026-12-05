@@ -50,10 +50,16 @@ function refused(response: SidecarResponse): HTTPResult {
   } satisfies ErrorBody);
 }
 
+/** The route's own answer to a sidecar refusal, by the refusal's status. */
+export type RefusalAnswers = ReadonlyMap<number, () => HTTPResult>;
+
+const NO_REFUSAL_ANSWERS: RefusalAnswers = new Map();
+
 /**
  * Forwards a request to the sidecar and turns its answer into the route's,
- * after reading it with `schema`. A refusal keeps its status with
- * `{ message }`; a body that fails `schema` answers 502; an unreachable sidecar answers 503, so
+ * after reading it with `schema`. A refusal answers the route's own answer
+ * for its status in `refusals`, else keeps its status with `{ message }`; a
+ * body that fails `schema` answers 502; an unreachable sidecar answers 503, so
  * tables show their error state and an instant save says "Not saved".
  */
 export async function relay<T, Answer>(
@@ -61,6 +67,7 @@ export async function relay<T, Answer>(
   schema: z.ZodType<T>,
   toAnswer: BodyToAnswer<T, Answer>,
   request: SidecarRequest = {},
+  refusals: RefusalAnswers = NO_REFUSAL_ANSWERS,
 ): Promise<Answer | HTTPResult> {
   let response: SidecarResponse;
   try {
@@ -68,7 +75,9 @@ export async function relay<T, Answer>(
   } catch {
     return assistantUnavailable();
   }
-  if (!response.isOk) return refused(response);
+  if (!response.isOk) {
+    return refusals.get(response.status)?.() ?? refused(response);
+  }
   const parsed = schema.safeParse(response.body);
   return parsed.success ? toAnswer(parsed.data) : badGateway();
 }

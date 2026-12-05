@@ -9,9 +9,9 @@ import {
   TOOL_OUTCOMES,
   TYPECHECK_OUTCOMES,
 } from "../constants/audit.js";
-import { PROVIDER_UNAVAILABLE_CODES } from "../constants/providers.js";
 import { DEFAULT_SETTINGS } from "../constants/settings.js";
 import {
+  ACP_CHAT_MODES,
   CHAT_MODES,
   CHECKPOINT_RETENTION_DAYS,
   GENERATION_MODES,
@@ -20,6 +20,7 @@ import {
 } from "../state/settings-types.js";
 import { PROVIDER_NAMES } from "../state/types.js";
 import { JsonValueSchema } from "./json.js";
+import { ProviderStatusMapSchema } from "./provider-status.js";
 import { ReloadHoldEvent } from "./reload-hold.js";
 import { ToolItemSchema } from "./tool-items.js";
 import {
@@ -298,6 +299,7 @@ export const AppSettingsSchema = z.object({
   defaultModes: z.object({
     claude: z.enum(CHAT_MODES),
     codex: z.enum(CHAT_MODES),
+    acp: z.enum(ACP_CHAT_MODES).default(DEFAULT_SETTINGS.defaultModes.acp),
   }),
   thinking: z.enum(THINKING_LEVELS),
   claudeModel: z.string().default(DEFAULT_SETTINGS.claudeModel),
@@ -320,21 +322,6 @@ export const AppSettingsSchema = z.object({
     .default(DEFAULT_SETTINGS.checkpointRetentionDays),
 });
 
-export const ProviderAvailabilitySchema = z.object({
-  available: z.boolean(),
-  reason: z.string().optional(),
-  code: z.enum(PROVIDER_UNAVAILABLE_CODES).optional(),
-});
-
-/**
- * Read-only capability, like builderAvailable: which backends this install can
- * actually drive, so a frontend greys out the ones it cannot offer.
- */
-export const ProviderAvailabilityMapSchema = z.record(
-  z.enum(PROVIDER_NAMES),
-  ProviderAvailabilitySchema,
-);
-
 /**
  * Server -> chat: the current settings. `builderAvailable` is a read-only
  * capability, not a persisted setting: whether the Builder interface is
@@ -344,7 +331,7 @@ export const SettingsUpdateEvent = z.object({
   type: z.literal(EVENT_TYPES.SETTINGS_UPDATE),
   settings: AppSettingsSchema,
   builderAvailable: z.boolean().default(false),
-  providers: ProviderAvailabilityMapSchema.optional(),
+  providers: ProviderStatusMapSchema.optional(),
 });
 
 export const DiffLineSchema = z.object({

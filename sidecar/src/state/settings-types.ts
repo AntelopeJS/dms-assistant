@@ -15,8 +15,26 @@ import type { ProviderName } from "./types.js";
 export const CHAT_MODES = ["normal", "auto", "acceptEdits", "plan"] as const;
 export type ChatMode = (typeof CHAT_MODES)[number];
 
-/** The mode a new conversation starts in, per provider. */
-export type DefaultModes = Record<ProviderName, ChatMode>;
+/**
+ * The approval modes an ACP agent runs under. The agent edits files itself and
+ * the chat cannot hold it to a plan, so Plan is not one of them.
+ */
+export const ACP_CHAT_MODES = [
+  "normal",
+  "auto",
+  "acceptEdits",
+] as const satisfies readonly ChatMode[];
+export type AcpChatMode = (typeof ACP_CHAT_MODES)[number];
+
+/**
+ * The mode a new conversation starts in. Claude and Codex each have one, and
+ * the ACP agents share the third: a mode chosen for one is chosen for all.
+ */
+export interface DefaultModes {
+  claude: ChatMode;
+  codex: ChatMode;
+  acp: AcpChatMode;
+}
 
 export const THINKING_LEVELS = ["off", "low", "medium", "high"] as const;
 export type ThinkingLevel = (typeof THINKING_LEVELS)[number];

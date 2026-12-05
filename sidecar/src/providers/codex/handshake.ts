@@ -7,13 +7,13 @@ import {
   CODEX_INITIALIZE_METHOD,
   CODEX_INITIALIZED_METHOD,
 } from "../../constants/codex.js";
-import type { CodexClient, CodexRequestOptions } from "./client.js";
+import type { JsonRpcClient, JsonRpcRequestOptions } from "../json-rpc.js";
 
 /**
  * Bounded because the handshake requests run before the session, and its idle
  * timeout, exists.
  */
-export const HANDSHAKE: CodexRequestOptions = {
+export const HANDSHAKE: JsonRpcRequestOptions = {
   timeoutMs: CODEX_HANDSHAKE_TIMEOUT_MS,
 };
 
@@ -30,7 +30,7 @@ function clientInfo() {
 
 /** The opening of every app-server connection: `initialize`, then `initialized`. */
 export async function initializeCodexClient(
-  client: CodexClient,
+  client: JsonRpcClient,
 ): Promise<void> {
   await client.request(CODEX_INITIALIZE_METHOD, clientInfo(), HANDSHAKE);
   client.notify(CODEX_INITIALIZED_METHOD, {});

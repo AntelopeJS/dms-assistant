@@ -77,7 +77,7 @@ export const { journeys, integrationJourneys } = byRunner(
       await ctx.verify("the list", [
         same("44 records", all.total, 44),
         same("a page holds 25", all.rows.length, 25),
-        same("newest first: the last call, then the one before", all.tools.slice(0, 2), ["Glob", "Grep"]),
+        same("newest first: the last call, then the one before", all.tools.slice(0, 2), ["find_files", "search_code"]),
         same("offset 25 gives the other 19, the oldest last", (await log(ctx, "?offset=25")).rows.map((row) => text(row, "conversationTitle")), ["Edge reads", "Edge reads", "Edge reads", "Edge reads", "Edge reads", "Edge reads", "Edge reads", "Edge reads", "Edge reads", "Explain the project", "Explain the project", "Explain the project", "Edge reads", "Edge reads", "Edge reads", "Edge reads", "Edge reads", "Old question", "Old question"]),
         same("limit 10", (await log(ctx, "?limit=10")).rows.length, 10),
         same("limit 1000 is capped by the sidecar, not refused", (await log(ctx, "?limit=1000")).rows.length, 44),
@@ -88,19 +88,20 @@ export const { journeys, integrationJourneys } = byRunner(
       const denied = await log(ctx, "?filter_category=is:denied");
       const failed = await log(ctx, "?filter_category=is:failed");
       await ctx.verify("the tabs", [
-        same("Changed files: the writes and Builder operations that succeeded", [changed.total, sorted(changed.tools)], [6, ["Edit", "Edit", "Write", "builder_add_block", "builder_add_block", "builder_delete_page"]]),
-        same("Asked you: every call that needed an approval, whatever the answer", [asked.total, sorted(asked.tools)], [8, ["Bash", "Bash", "Bash", "Edit", "Edit", "Edit", "Write", "builder_delete_page"]]),
-        same("Denied or blocked: denied, blocked and expired", [denied.total, sorted(denied.tools), sorted(denied.rows.map((row) => text(row, "allowedBy")))], [4, ["Bash", "Bash", "Edit", "Edit"], ["blocked", "denied", "denied", "expired"]]),
-        same("Failed", [failed.total, failed.tools, text(failed.rows[0], "target")], [1, ["Bash"], "pnpm lint"]),
+        same("Changed files: the writes and Builder operations that succeeded", [changed.total, sorted(changed.tools)], [6, ["builder_add_block", "builder_add_block", "builder_delete_page", "edit_file", "edit_file", "write_file"]]),
+        same("Asked you: every call that needed an approval, whatever the answer", [asked.total, sorted(asked.tools)], [8, ["builder_delete_page", "edit_file", "edit_file", "edit_file", "run_command", "run_command", "run_command", "write_file"]]),
+        same("Denied or blocked: denied, blocked and expired", [denied.total, sorted(denied.tools), sorted(denied.rows.map((row) => text(row, "allowedBy")))], [4, ["edit_file", "edit_file", "run_command", "run_command"], ["blocked", "denied", "denied", "expired"]]),
+        same("Failed", [failed.total, failed.tools, text(failed.rows[0], "target")], [1, ["run_command"], "pnpm lint"]),
       ]);
       await ctx.verify("the filters", [
-        same("tool Bash", (await log(ctx, "?filter_tool=is:Bash")).total, 6),
-        same("tool Skill", (await log(ctx, "?filter_tool=is:Skill")).total, 11),
-        same("tool List folder", (await log(ctx, "?filter_tool=is:LS")).total, 10),
+        same("tool Run command", (await log(ctx, "?filter_tool=is:run_command")).total, 6),
+        same("tool Use skill", (await log(ctx, "?filter_tool=is:use_skill")).total, 11),
+        same("tool Read file holds Claude's reads and Codex's alike", [...new Set((await log(ctx, "?filter_tool=is:read_file&limit=200")).rows.map((row) => text(row, "agent")))].sort(), ["claude", "codex"]),
+        same("tool List folder", (await log(ctx, "?filter_tool=is:list_folder")).total, 10),
         same("agent Codex", (await log(ctx, "?filter_agent=is:codex")).total, 3),
         same("agent Claude Code", (await log(ctx, "?filter_agent=is:claude")).total, 41),
         same("Read-only hidden", (await log(ctx, "?filter_isReadOnly=is:false")).total, 14),
-        same("a tab and a tool together", (await log(ctx, "?filter_category=is:asked&filter_tool=is:Edit")).total, 3),
+        same("a tab and a tool together", (await log(ctx, "?filter_category=is:asked&filter_tool=is:edit_file")).total, 3),
       ]);
       await ctx.verify("the search", [
         same("over the target, any case", (await log(ctx, "?search=PNPM")).total, 5),
@@ -115,7 +116,7 @@ export const { journeys, integrationJourneys } = byRunner(
       await ctx.verify("a deletion's target", [
         same("is the page, in the error tone", [text(deletion, "target"), pick(deletion, "actionDetail", "text"), pick(deletion, "actionDetail", "tone")], ["/orders", "/orders", "error"]),
         same("another command is not", [pick(command, "actionDetail", "text"), pick(command, "actionDetail", "tone")], ["rm -rf dist", undefined]),
-        same("nor an edit", pick(all.rows.find((row) => text(row, "tool") === "Edit"), "actionDetail", "tone"), undefined),
+        same("nor an edit", pick(all.rows.find((row) => text(row, "tool") === "edit_file"), "actionDetail", "tone"), undefined),
       ]);
       const iso = (/** @type {number} */ ms) => new Date(ms).toISOString();
       await ctx.verify("the periods", [
@@ -198,7 +199,7 @@ export const { journeys, integrationJourneys } = byRunner(
       await ctx.verify("the panel", [
         pageHas(tab, "its title", /Action detail/),
         pageHas(tab, "its position among the rows", /2 \/ 44\s*K\s*J/),
-        pageHas(tab, "its group and target", /Code · [^\n]*\s*Grep · total/i),
+        pageHas(tab, "its group and target", /Code · [^\n]*\s*Search code · total/i),
         pageHas(tab, "Allowed and Result", /Allowed\s*Read-only, automatic\s*Result\s*Done/i),
         pageHas(tab, "its arguments", /Arguments\s*pattern\s*total/i),
         pageHas(tab, "its trail", /Decision trail\s*[^\n]*Requested\s*[^\n]*Allowed automatically \(read-only\)\s*[^\n]*Done/i),
@@ -209,7 +210,7 @@ export const { journeys, integrationJourneys } = byRunner(
       await tab.press("j");
       await ctx.verify("J goes to the next row", [pageHas(tab, "3 of 44", /3 \/ 44/), pageHas(tab, "the panel is still open", /Action detail/)]);
       await tab.press("k");
-      await ctx.verify("K goes back", [pageHas(tab, "2 of 44", /2 \/ 44/), pageHas(tab, "the first row", /Grep · total/)]);
+      await ctx.verify("K goes back", [pageHas(tab, "2 of 44", /2 \/ 44/), pageHas(tab, "the first row", /Search code · total/)]);
       await tab.goto(`/modules/ai/activity?record=${encodeURIComponent("conv-new:call-11")}`);
       await ctx.verify("a link opens a row", [
         pageHas(tab, "the write", /Write · src\/notes\/a\.txt|Edit file · src\/notes\/a\.txt|Write file · src\/notes\/a\.txt/),

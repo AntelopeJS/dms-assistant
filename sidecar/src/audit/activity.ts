@@ -5,7 +5,6 @@ import {
   permissionKindOf,
 } from "../agent/item-kinds.js";
 import type { PendingRequest } from "../agent/permission-bus.js";
-import { bareToolName } from "../agent/tool-items.js";
 import type {
   ActivityCategory,
   ActivityResult,
@@ -23,6 +22,7 @@ import {
   type StoredMessage,
 } from "../state/types.js";
 import { activityTarget, parseArgs } from "./activity-target.js";
+import { activityTool } from "./activity-tool.js";
 
 export const UNDO_TOOL_NAME = "UndoChangeSet";
 export const REDO_TOOL_NAME = "RedoChangeSet";
@@ -36,7 +36,7 @@ const STATE_CHANGE_TOOL: Partial<Record<ChangeSetState, string>> = {
 export interface ActivityRow {
   id: string;
   timestampMs: number;
-  /** The bare name the provider called the tool; `item` says what the call does. */
+  /** What the call does, the same whichever provider made it; the undo and redo rows name their own. */
   tool: string;
   /** What the call does, read from its provider's name and arguments; absent on undo and redo rows. */
   item?: ToolItem;
@@ -211,7 +211,7 @@ function callRecord(input: RowInput, use: StoredMessage): ActivityRecord {
   const record: ActivityRecord = {
     id: `${entry.id}:${callId}`,
     timestampMs: use.timestampMs,
-    tool: bareToolName(toolName),
+    tool: activityTool(item),
     item,
     target: activityTarget(item, input.sources.hostProjectRoot),
     agent: entry.conversation.provider ?? DEFAULT_PROVIDER_NAME,
@@ -246,7 +246,7 @@ function permissionOnlyRecord(input: RowInput, permission: StoredMessage) {
   const record: ActivityRecord = {
     id: `${entry.id}:${permission.requestId === undefined ? (permission.callId ?? permission.timestampMs) : requestKey(permission.requestId)}`,
     timestampMs: permission.requestedAtMs ?? permission.timestampMs,
-    tool: bareToolName(toolName),
+    tool: activityTool(item),
     item,
     target: activityTarget(item, input.sources.hostProjectRoot),
     agent: entry.conversation.provider ?? DEFAULT_PROVIDER_NAME,
@@ -318,7 +318,7 @@ function pendingRecord(
   const base: ActivityRecord = existing ?? {
     id: pendingRowId(input.entry.id, request),
     timestampMs: request.createdAtMs,
-    tool: bareToolName(request.toolName),
+    tool: activityTool(request.item),
     item: request.item,
     target: activityTarget(request.item, input.sources.hostProjectRoot),
     agent: input.entry.conversation.provider ?? DEFAULT_PROVIDER_NAME,

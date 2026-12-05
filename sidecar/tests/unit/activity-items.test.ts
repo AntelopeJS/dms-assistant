@@ -5,7 +5,7 @@ import {
   buildActivityRecords,
   toActivityRow,
 } from "../../src/audit/activity.js";
-import { diffFromArgs } from "../../src/audit/activity-query.js";
+import { diffFromArgs, queryActivity } from "../../src/audit/activity-query.js";
 import { activityTarget } from "../../src/audit/activity-target.js";
 import type { JsonValue } from "../../src/protocol/json.js";
 import type { ConversationEntry } from "../../src/state/conversations.js";
@@ -74,7 +74,7 @@ function only(records: ActivityRecord[]): ActivityRecord {
 }
 
 describe("the item of an activity row", () => {
-  it("is what a stored call does, beside the bare name the provider gave it (fails a row that keeps only one of them)", () => {
+  it("is what a stored call does, and the row names the action (fails a row that keeps no item)", () => {
     const row = toActivityRow(
       only(
         recordsOf(
@@ -86,7 +86,7 @@ describe("the item of an activity row", () => {
         ),
       ),
     );
-    expect(row.tool).toBe("Edit");
+    expect(row.tool).toBe("edit_file");
     expect(row.item).toEqual({
       type: "file_change",
       changes: [
@@ -102,11 +102,11 @@ describe("the item of an activity row", () => {
     expect(row).not.toHaveProperty("args");
   });
 
-  it("reads a Codex call by Codex's own name, which the row shows as it is (fails a row that renames a Codex call to a Claude one)", () => {
+  it("reads a Codex call by Codex's own name (fails a Codex call read as an unknown tool)", () => {
     const row = only(
       recordsOf(call("c1", "commandExecution", { command: "pnpm build" })),
     );
-    expect(row.tool).toBe("commandExecution");
+    expect(row.tool).toBe("run_command");
     expect(row.item).toEqual({ type: "command", command: "pnpm build" });
     expect(row.target).toBe("pnpm build");
     expect(row.kind).toBe("command");
@@ -119,7 +119,7 @@ describe("the item of an activity row", () => {
       ),
     );
     expect([row.tool, row.target, row.kind]).toEqual([
-      "fileChange",
+      "edit_file",
       "src/a.ts",
       "edit",
     ]);
@@ -286,5 +286,66 @@ describe("the edit an activity record shows when no change set holds its diff", 
       diffOf("fileChange", { path: "src/a.ts", kind: "update" }),
     ).toBeUndefined();
     expect(diffOf("Bash", { command: "echo", content: "x" })).toBeUndefined();
+  });
+});
+
+describe("the tool an activity row names", () => {
+  function conversationOf(
+    id: string,
+    provider: "claude" | "codex",
+    messages: StoredMessage[],
+  ): ConversationEntry {
+    return {
+      id,
+      title: id,
+      conversation: {
+        createdAtMs: NOW,
+        updatedAtMs: NOW,
+        provider,
+        messages,
+      },
+    };
+  }
+
+  it("is the same for one action whichever provider ran it, so one Tool filter value lists both (fails a row named by its provider's tool name)", () => {
+    const records = buildActivityRecords({
+      entries: [
+        conversationOf("claude-run", "claude", [
+          ...call("b1", "Bash", { command: "pnpm lint" }),
+          ...call("e1", "Edit", {
+            file_path: `${ROOT}/src/a.ts`,
+            old_string: "a",
+            new_string: "b",
+          }),
+        ]),
+        conversationOf("codex-run", "codex", [
+          ...call("x1", "commandExecution", { command: "pnpm lint" }),
+          ...call("f1", "fileChange", {
+            path: `${ROOT}/src/a.ts`,
+            kind: "update",
+          }),
+        ]),
+      ],
+      changeSets: [],
+      pending: [],
+      running: new Set(),
+      hostProjectRoot: ROOT,
+    });
+    const tools = (agent: string) =>
+      records
+        .filter((record) => record.agent === agent)
+        .map((record) => record.tool)
+        .sort();
+    expect(tools("codex")).toEqual(tools("claude"));
+    const filtered = queryActivity(records, {
+      offset: 0,
+      limit: 10,
+      hideReadOnly: false,
+      tool: "run_command",
+    });
+    expect(filtered.results.map((row) => row.agent).sort()).toEqual([
+      "claude",
+      "codex",
+    ]);
   });
 });

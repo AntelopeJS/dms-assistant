@@ -1,6 +1,13 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
-import { readdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  copyFile,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import {
@@ -11,6 +18,7 @@ import {
   CODEX_EXITED_MESSAGE,
   CODEX_HOME_DIR_NAME,
   CODEX_HOME_ENV_VAR,
+  CODEX_HOME_INSTRUCTIONS_FILE_NAME,
   CODEX_HOME_REMOVAL_FAILED_MESSAGE,
   CODEX_HOME_REMOVAL_RETRIES,
   CODEX_LOG_PREFIX,
@@ -19,6 +27,7 @@ import {
   CODEX_PID_REGISTRY_FILE,
   CODEX_PID_RELEASE_FAILED_MESSAGE,
   CODEX_PID_TOKEN,
+  CODEX_PROJECT_INSTRUCTION_FILE_NAMES,
   CODEX_PROC_CMDLINE,
   CODEX_SPAWN_FAILED_MESSAGE,
   CODEX_STDERR_TAIL_BYTES,
@@ -332,6 +341,29 @@ function trackRelease(codexHome: string, release: Promise<void>): void {
   });
 }
 
+async function isFile(file: string): Promise<boolean> {
+  return stat(file).then(
+    (info) => info.isFile(),
+    () => false,
+  );
+}
+
+async function copyProjectInstructions(
+  hostProjectRoot: string,
+  codexHome: string,
+): Promise<void> {
+  for (const name of CODEX_PROJECT_INSTRUCTION_FILE_NAMES) {
+    const source = path.join(hostProjectRoot, name);
+    if (await isFile(source)) {
+      await copyFile(
+        source,
+        path.join(codexHome, CODEX_HOME_INSTRUCTIONS_FILE_NAME),
+      );
+      return;
+    }
+  }
+}
+
 async function prepareCodexHome(options: CodexProcessOptions): Promise<string> {
   const codexHome = codexHomeFor(options.stateDir, options.conversationId);
   await releasingHomes.get(codexHome);
@@ -347,6 +379,7 @@ async function prepareCodexHome(options: CodexProcessOptions): Promise<string> {
       nodePath: process.execPath,
     }),
   );
+  await copyProjectInstructions(options.hostProjectRoot, codexHome);
   return codexHome;
 }
 

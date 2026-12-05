@@ -36,21 +36,20 @@ import {
   createAgentSession,
   type SessionControls,
 } from "../../agent/session.js";
-import { buildSystemPrompt } from "../../agent/system-prompt.js";
+import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
 import {
   IDLE_PROCESS_RELEASE_MS,
   TURN_IDLE_TIMEOUT_MS,
 } from "../../constants/agent.js";
 import {
   SDK_INCLUDE_PARTIAL_MESSAGES,
-  SDK_SETTING_SOURCES_ISOLATED,
+  SDK_SETTING_SOURCES_PROJECT,
   SKILL_PLUGIN_WRAPPER_DIR,
   SYSTEM_PROMPT_PRESET_NAME,
   SYSTEM_PROMPT_PRESET_TYPE,
 } from "../../constants/claude.js";
 import { STATE_DIR_SEGMENTS } from "../../constants/paths.js";
 import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
-import { readProjectInfo } from "../../host/project-info.js";
 import { JsonValueSchema } from "../../protocol/json.js";
 import type { AiMcpServer } from "../../mcp/types.js";
 import {
@@ -103,6 +102,7 @@ interface PromptOptions {
     append: string;
   };
   settingSources: SettingSource[];
+  strictMcpConfig: true;
   settings: typeof SDK_SESSION_SETTINGS;
   allowedTools: string[];
   includePartialMessages: boolean;
@@ -151,7 +151,8 @@ function buildBasePromptOptions(input: PromptOptionsInput): PromptOptions {
       preset: SYSTEM_PROMPT_PRESET_NAME,
       append: input.systemPrompt,
     },
-    settingSources: SDK_SETTING_SOURCES_ISOLATED,
+    settingSources: SDK_SETTING_SOURCES_PROJECT,
+    strictMcpConfig: true,
     settings: SDK_SESSION_SETTINGS,
     allowedTools: [...SDK_SEARCH_TOOL_RULES],
     includePartialMessages: SDK_INCLUDE_PARTIAL_MESSAGES,
@@ -168,8 +169,7 @@ function buildBasePromptOptions(input: PromptOptionsInput): PromptOptions {
 
 /**
  * Layers the optional permission callback, MCP server and skill loadout onto
- * the base options. `settingSources` stays `[]` (isolation): skills load via
- * local plugins plus an explicit allowlist, never the host's settings sources.
+ * the base options. Skills load via local plugins plus an explicit allowlist.
  */
 function buildPromptOptions(input: PromptOptionsInput): PromptOptions {
   const base = buildBasePromptOptions(input);
@@ -370,17 +370,6 @@ async function loadSharedSdk(config: ProviderConfig): Promise<LoadedSdk> {
   return config.sdk;
 }
 
-async function buildSessionPrompt(
-  ctx: ProviderSessionContext,
-): Promise<string> {
-  const projectInfo = await readProjectInfo(ctx.hostProjectRoot);
-  return buildSystemPrompt({
-    hostProjectRoot: ctx.hostProjectRoot,
-    name: projectInfo.name,
-    antelopeModules: projectInfo.antelopeModules,
-  });
-}
-
 function buildUserMessage(content: TurnContent): SDKUserMessage {
   return {
     type: "user",
@@ -473,7 +462,7 @@ async function buildSessionOptions(
     ...skillSources.map((s) => s.dir),
   ]);
   return buildPromptOptions({
-    systemPrompt: await buildSessionPrompt(ctx),
+    systemPrompt: await buildProjectSystemPrompt(ctx.hostProjectRoot),
     hooks: buildSafeModeHooks({
       getSettings: () => live.settings,
       readRoots,

@@ -124,7 +124,6 @@ interface CodexBackend {
   /** The access the app-server's DMS MCP runs with now. */
   dmsAccess: DmsMcpAccess;
   isSafeModeSkillIndexed: boolean;
-  /** The system prompt the app-server holds, null until a turn has sent one. */
   sentSystemPrompt: string | null;
   denials: () => number;
   resumeApprovals: () => void;

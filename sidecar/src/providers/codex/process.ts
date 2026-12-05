@@ -348,11 +348,6 @@ async function isFile(file: string): Promise<boolean> {
   );
 }
 
-/**
- * Copies the host project's instructions, the first of
- * `CODEX_PROJECT_INSTRUCTION_FILE_NAMES` that exists, into the home as its
- * AGENTS.md. Writes nothing when the project has none.
- */
 async function copyProjectInstructions(
   hostProjectRoot: string,
   codexHome: string,

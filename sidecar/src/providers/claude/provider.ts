@@ -169,11 +169,7 @@ function buildBasePromptOptions(input: PromptOptionsInput): PromptOptions {
 
 /**
  * Layers the optional permission callback, MCP server and skill loadout onto
- * the base options. `settingSources` is the project's only, so its settings and
- * CLAUDE.md load; the user's and local settings, hooks and memory stay out.
- * `strictMcpConfig` leaves every MCP server but the two passed here out,
- * including the ones the project's `.mcp.json` names. Skills load via local
- * plugins plus an explicit allowlist.
+ * the base options. Skills load via local plugins plus an explicit allowlist.
  */
 function buildPromptOptions(input: PromptOptionsInput): PromptOptions {
   const base = buildBasePromptOptions(input);

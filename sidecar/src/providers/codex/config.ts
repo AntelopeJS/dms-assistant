@@ -64,23 +64,10 @@ export interface CodexTurnOverrides {
   effort: string;
 }
 
-/**
- * One entry of `turn/start`'s `additionalContext`. The experimental API accepts
- * the field, which the generated protocol types leave out because their
- * generator omits `--experimental`.
- */
-export type CodexAdditionalContextEntry = {
-  kind: "application";
-  value: string;
-};
-
-/** The `additionalContext` that hands Codex the DMS system prompt. */
 export function buildSystemPromptContext(prompt: string) {
-  const entry = {
-    kind: "application",
-    value: prompt,
-  } satisfies CodexAdditionalContextEntry;
-  return { [CODEX_SYSTEM_PROMPT_CONTEXT_KEY]: entry };
+  return {
+    [CODEX_SYSTEM_PROMPT_CONTEXT_KEY]: { kind: "application", value: prompt },
+  };
 }
 
 /**
@@ -167,16 +154,12 @@ function buildDmsMcpServerToml(
  * call after 60 s by default, while ask_user waits on the user and a builder
  * mapping runs for much longer.
  *
- * The project's instructions reach Codex as the home's AGENTS.md, which the
- * process copies there: an untrusted project loads none of its own, and a
- * trusted one would let its `.codex` layers open the network and start MCP
- * servers, so the `untrusted` project entry stays. `project_doc_max_bytes = 0`
- * keeps a Codex that loads the project's instructions natively from loading
- * them twice.
+ * The `untrusted` project entry keeps the host project's `.codex` layers out of
+ * the session, and with them its own AGENTS.md, so the project's instructions
+ * reach Codex as the home's AGENTS.md, which the process copies there.
  */
 export function buildConfigToml(input: CodexConfigInput): string {
   return [
-    "project_doc_max_bytes = 0",
     `model_provider = ${tomlString(CODEX_MODEL_PROVIDER_ID)}`,
     `default_permissions = ${tomlString(CODEX_READ_ONLY_PROFILE)}`,
     "",

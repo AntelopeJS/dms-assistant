@@ -181,10 +181,9 @@ describe("config.toml", () => {
     expect(toml).not.toContain("bearer_token =");
   });
 
-  it("keeps the host project untrusted and its own project docs off, so its instructions reach Codex only as the home's AGENTS.md (fails a trusted project, whose .codex layers can open the network and start MCP servers, or project docs that load the instructions a second time)", () => {
+  it("keeps the host project untrusted, so its instructions reach Codex only as the home's AGENTS.md (fails a trusted project, whose .codex layers can open the network and start MCP servers)", () => {
     expect(toml).toContain(`[projects.${JSON.stringify(HOST_ROOT)}]`);
     expect(toml).toContain('trust_level = "untrusted"');
-    expect(toml).toContain("project_doc_max_bytes = 0");
   });
 
   it("runs a thread that names no profile read-only, set before any table", () => {

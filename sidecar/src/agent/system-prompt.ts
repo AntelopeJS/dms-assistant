@@ -45,8 +45,7 @@ export function buildSystemPrompt(opts: SystemPromptOptions): string {
 
 /**
  * The DMS system prompt for the project at `hostProjectRoot`, with its name and
- * Antelope modules read from disk, so a project that changes between turns
- * yields a different prompt.
+ * Antelope modules read from disk on each call.
  */
 export async function buildProjectSystemPrompt(
   hostProjectRoot: string,

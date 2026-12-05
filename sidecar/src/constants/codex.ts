@@ -60,15 +60,7 @@ export const CODEX_MCP_TOKEN_ENV_VAR = "DMS_ASSISTANT_MCP_TOKEN";
 export const CODEX_HOME_ENV_VAR = "CODEX_HOME";
 export const CODEX_HOME_DIR_NAME = "codex-home";
 export const CODEX_CONFIG_FILE_NAME = "config.toml";
-
-/** The file of the app-server's home that Codex loads as the project's instructions. */
 export const CODEX_HOME_INSTRUCTIONS_FILE_NAME = "AGENTS.md";
-
-/**
- * The host project's instruction files in the order Codex's home takes them:
- * the first one that exists is copied, so a project with both gives Codex its
- * AGENTS.md.
- */
 export const CODEX_PROJECT_INSTRUCTION_FILE_NAMES = [
   "AGENTS.md",
   "CLAUDE.md",
@@ -240,8 +232,6 @@ export const CODEX_SKILLS_CONFIG_WRITE_METHOD = "skills/config/write";
 export const CODEX_CONFIG_BATCH_WRITE_METHOD = "config/batchWrite";
 /** Restarts the MCP servers of every loaded thread from the configuration as written, keeping the thread. */
 export const CODEX_MCP_SERVER_RELOAD_METHOD = "config/mcpServer/reload";
-
-/** The source key of the `turn/start` `additionalContext` entry that carries the DMS system prompt. */
 export const CODEX_SYSTEM_PROMPT_CONTEXT_KEY = "dms-assistant";
 export const CODEX_CLIENT_VERSION = "0.0.1";
 export const CODEX_CLIENT_TITLE = "dms-assistant";

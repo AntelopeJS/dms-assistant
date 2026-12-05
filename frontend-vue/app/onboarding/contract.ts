@@ -9,7 +9,7 @@ export type LoginSource =
 
 /**
  * One provider's login as the sidecar sees it. `unchecked`: nobody has run or checked the agent
- * since the sidecar started, so it counts as not signed in.
+ * since the sidecar started, so it counts as signed in only for the provider the assistant runs on.
  */
 export type ProviderLogin =
 	| { status: "signed-out" }

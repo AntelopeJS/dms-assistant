@@ -72,14 +72,25 @@ export interface FirstViewInput {
 	step: OnboardingStep | null;
 }
 
-/** Only a login found working counts: an agent nobody has checked yet is not signed in. */
+/** A login found working. Only the sidecar's own finding counts: an agent nobody has checked yet is not signed in. */
 function isSignedIn(state: OnboardingState, provider: ProviderName): boolean {
 	return loginOf(state, provider).status === "signed-in";
 }
 
+/**
+ * Whether the assistant's own provider works. An ACP agent reads `unchecked` after every sidecar
+ * start, since its sign-in is the CLI's and only the agent can say whether it holds one: the agent
+ * the owner picked counts as working until a turn or a check finds it signed out, or the popup
+ * would reopen on every dashboard load. Another provider counts only once it was found signed in.
+ */
+function selectedWorks(state: OnboardingState): boolean {
+	const { status } = loginOf(state, state.provider);
+	return status === "signed-in" || status === "unchecked";
+}
+
 /** The login the assistant can run on: its provider's, else the first one the sidecar lists that works. */
 export function workingLogin(state: OnboardingState): ProviderName | null {
-	if (isSignedIn(state, state.provider)) return state.provider;
+	if (selectedWorks(state)) return state.provider;
 	return (
 		state.providers.find(({ name }) => isSignedIn(state, name))?.name ?? null
 	);
@@ -87,7 +98,7 @@ export function workingLogin(state: OnboardingState): ProviderName | null {
 
 /** Onboarding is done once the assistant's login works and the project has content. */
 export function isDone(state: OnboardingState, hasContent: boolean): boolean {
-	return isSignedIn(state, state.provider) && hasContent;
+	return selectedWorks(state) && hasContent;
 }
 
 /**
@@ -103,7 +114,7 @@ export function firstFlow(input: FirstViewInput): OnboardingFlow {
 		landing: connect ? ("connect-database" as const) : ("start" as const),
 		start: input.hasContent ? ("continue" as const) : ("paths" as const),
 	};
-	const works = isSignedIn(state, state.provider);
+	const works = selectedWorks(state);
 	if (works && connect) return { ...base, view: { kind: "connect-database" } };
 	if (works && input.hasContent) return { ...base, view: { kind: "continue" } };
 	if (works)

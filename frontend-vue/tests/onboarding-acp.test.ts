@@ -138,18 +138,31 @@ describe("the onboarding state an ACP-aware sidecar sends", () => {
 });
 
 describe("the flow around an ACP agent", () => {
-	it("treats an unchecked or signed-out agent as not signed in: the popup opens on the welcome (fails a flow that reads unchecked as working)", () => {
-		for (const login of [UNCHECKED, { status: "signed-out" as const }]) {
-			const state = withAgents({ zeta: login }, { provider: "zeta" });
-			expect(workingLogin(state)).toBeNull();
-			const flow = firstFlow({
-				state,
-				hasContent: false,
-				canConnectDatabase: true,
-				step: null,
-			});
-			expect(flow.view).toEqual({ kind: "welcome" });
-		}
+	it("treats a signed-out agent as not signed in: the popup opens on the welcome (fails a flow that reads signed-out as working)", () => {
+		const state = withAgents(
+			{ zeta: { status: "signed-out" } },
+			{ provider: "zeta" },
+		);
+		expect(workingLogin(state)).toBeNull();
+		const flow = firstFlow({
+			state,
+			hasContent: false,
+			canConnectDatabase: true,
+			step: null,
+		});
+		expect(flow.view).toEqual({ kind: "welcome" });
+	});
+
+	it("treats an unchecked agent as not signed in unless it is the assistant's own: the popup opens on the welcome (fails a flow that offers an unchecked agent as the login found)", () => {
+		const state = withAgents({}, { provider: "claude" });
+		expect(workingLogin(state)).toBeNull();
+		const flow = firstFlow({
+			state,
+			hasContent: false,
+			canConnectDatabase: true,
+			step: null,
+		});
+		expect(flow.view).toEqual({ kind: "welcome" });
 	});
 
 	it("finds a signed-in agent as the working login when the assistant's own provider is not signed in", () => {

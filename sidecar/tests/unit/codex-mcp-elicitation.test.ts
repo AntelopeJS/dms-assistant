@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { ToolCallSubject } from "../../src/agent/held-calls.js";
 import type { ToolDecision } from "../../src/agent/provider.js";
+import type { McpToolItem } from "../../src/agent/tool-items.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { createCodexAdapter } from "../../src/providers/codex/adapter.js";
 import { createCodexPermissionHandler } from "../../src/providers/codex/permissions.js";
@@ -31,7 +31,7 @@ function setup(
   settings: TurnSettings,
   calls: StartedCall[],
   beforeMutation?: () => Promise<void>,
-  isHeldCall?: (call: ToolCallSubject) => boolean,
+  isHeldCall?: (call: McpToolItem) => boolean,
   beforeLiveRead?: () => Promise<void>,
 ) {
   const adapter = createCodexAdapter();
@@ -337,8 +337,9 @@ describe("a DMS MCP call the chat holds", () => {
 });
 
 describe("the repeat of a call the DMS holds", () => {
-  const isHeldCall = (call: ToolCallSubject) =>
-    call.toolName === "mcp__dms__builder_delete_page" &&
+  const isHeldCall = (call: McpToolItem) =>
+    call.server === "dms" &&
+    call.tool === "builder_delete_page" &&
     isDeepStrictEqual(call.args, DELETE_CALL.arguments);
 
   it.each([

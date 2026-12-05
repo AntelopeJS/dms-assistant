@@ -20,6 +20,7 @@ const TOOL_USE: RunnerEvent = {
   callId: "call-1",
   toolName: "Bash",
   args: { command: "pnpm install" },
+  item: { type: "command", command: "pnpm install" },
 };
 const TOOL_RESULT: RunnerEvent = {
   type: "tool_result",

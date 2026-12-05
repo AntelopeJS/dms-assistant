@@ -1,6 +1,5 @@
 import { readFile, stat } from "node:fs/promises";
 import { dirname } from "node:path";
-import { z } from "zod";
 import type { PermissionKind } from "../constants/audit.js";
 import type { BUILDER_TOOL_NAMES } from "../constants/builder.js";
 import type {
@@ -13,12 +12,17 @@ import type {
 } from "../protocol/events.js";
 import { JsonValueSchema } from "../protocol/json.js";
 import type { PermissionRuleType } from "../protocol/messages.js";
+import type {
+  FileEdit,
+  ReplaceStep,
+  ToolItem,
+  ToolItemOf,
+} from "../protocol/tool-items.js";
 import {
   commandRulePrefix,
   detectDependencyChange,
 } from "./command-analysis.js";
 import {
-  editTargetPaths,
   projectRelative,
   readStringArg,
   resolveInProject,
@@ -31,14 +35,12 @@ import {
   isProjectConfigFile,
 } from "./always-ask-files.js";
 import type { HoldMatch } from "./held-calls.js";
-import { type DiffStats, diffTexts, parseUnifiedDiff } from "./line-diff.js";
 import {
-  bareToolName,
-  isBlockRemovalTool,
-  isBashTool,
-  isEditTool,
+  asksBeforeBlockRemoval,
+  editedPaths,
   permissionKindOf,
-} from "./tool-kinds.js";
+} from "./item-kinds.js";
+import { type DiffStats, diffTexts, parseUnifiedDiff } from "./line-diff.js";
 
 /**
  * Files above this size are not read for a preview: the card would not show
@@ -46,12 +48,6 @@ import {
  */
 const MAX_PREVIEW_FILE_BYTES = 2 * 1024 * 1024;
 const FILE_ENCODING = "utf8";
-const WEB_FETCH_TOOL_NAME = "WebFetch";
-const CODEX_ADDED_KIND = "add";
-const CODEX_DELETED_KIND = "delete";
-/** Argument keys of a Codex file change, set by its permission handler. */
-export const CODEX_CHANGE_KIND_ARG = "change_kind";
-export const CODEX_CHANGE_DIFF_ARG = "diff";
 const DELETION_TARGET_KEYS: readonly string[] = [
   "pageRef",
   "ref",
@@ -70,12 +66,17 @@ export interface RequestDescription {
   ruleOptions: PermissionRuleType[];
 }
 
-export interface DescribeOptions {
-  toolName: string;
-  args: unknown;
+/** What decides whether a request asks the person in every mode. */
+export interface AlwaysAskSubject {
+  item: ToolItem;
   hostProjectRoot: string;
   alwaysAskDependencies: boolean;
   alwaysAskBlockRemoval: boolean;
+}
+
+export interface DescribeOptions extends AlwaysAskSubject {
+  /** The call's own arguments, which the generic card lists. */
+  args: unknown;
   /** Set when the DMS holds the call, or another call to its tool. */
   held?: HoldMatch;
 }
@@ -109,106 +110,99 @@ function replaceOnce(
   return text.replace(oldString, () => newString);
 }
 
-const EditStepSchema = z
-  .object({
-    old_string: z.string().catch(""),
-    new_string: z.string().catch(""),
-    replace_all: z.boolean().catch(false),
-  })
-  .catch({ old_string: "", new_string: "", replace_all: false });
-
-type EditStep = z.infer<typeof EditStepSchema>;
-
-const EditStepListSchema = z.array(EditStepSchema).catch([]);
-
-function applyEditStep(text: string | null, step: EditStep): string | null {
+function applyReplaceStep(
+  text: string | null,
+  step: ReplaceStep,
+): string | null {
   if (text === null) return null;
-  return replaceOnce(text, step.old_string, step.new_string, step.replace_all);
-}
-
-function editSteps(toolName: string, args: ToolArgs): EditStep[] {
-  if (bareToolName(toolName) !== "MultiEdit") {
-    return [EditStepSchema.parse(args)];
-  }
-  return EditStepListSchema.parse(args.edits);
+  return replaceOnce(text, step.oldText, step.newText, step.replaceAll);
 }
 
 /**
- * The diff an Edit / MultiEdit / Write would make to `current`. When the text
- * to replace is not in the file (or there is no file yet), the first step's
- * replacement is shown on its own rather than nothing.
+ * The diff replacing text would make to `current`. When the text to replace is
+ * not in the file (or there is no file yet), the first step's replacement is
+ * shown on its own rather than nothing.
  */
-function plannedDiff(
-  toolName: string,
-  args: ToolArgs,
+function replacementDiff(
+  steps: readonly ReplaceStep[],
   current: string | null,
 ): DiffStats {
-  const content = readStringArg(args, "content");
-  if (content !== undefined) return diffTexts(current ?? "", content);
-  const steps = editSteps(toolName, args);
-  const edited = steps.reduce(applyEditStep, current);
+  const edited = steps.reduce(applyReplaceStep, current);
   if (edited !== null && current !== null) return diffTexts(current, edited);
   const fallback = steps[0];
-  return diffTexts(fallback?.old_string ?? "", fallback?.new_string ?? "");
+  return diffTexts(fallback?.oldText ?? "", fallback?.newText ?? "");
 }
 
-const CODEX_DIFF_BY_KIND = new Map<
-  string,
-  (diff: string, current: string | null) => DiffStats
->([
-  [CODEX_ADDED_KIND, (diff) => diffTexts("", diff)],
-  [CODEX_DELETED_KIND, (diff, current) => diffTexts(current ?? diff, "")],
-]);
+function patchDiff(
+  edit: Extract<FileEdit, { type: "patch" }>,
+  current: string | null,
+): DiffStats {
+  switch (edit.kind) {
+    case "add":
+      return diffTexts("", edit.diff);
+    case "delete":
+      return diffTexts(current ?? edit.diff, "");
+    case "update":
+      return parseUnifiedDiff(edit.diff);
+  }
+}
 
-function codexDiff(args: ToolArgs, current: string | null): DiffStats {
-  const diff = readString(args, CODEX_CHANGE_DIFF_ARG);
-  const kind = readString(args, CODEX_CHANGE_KIND_ARG);
-  const byKind = CODEX_DIFF_BY_KIND.get(kind);
-  return byKind === undefined ? parseUnifiedDiff(diff) : byKind(diff, current);
+/** The diff an edit would make to `current`. */
+function plannedDiff(edit: FileEdit, current: string | null): DiffStats {
+  switch (edit.type) {
+    case "write":
+      return diffTexts(current ?? "", edit.content);
+    case "replace":
+      return replacementDiff(edit.steps, current);
+    case "patch":
+      return patchDiff(edit, current);
+    case "notebook":
+      return diffTexts("", "");
+  }
 }
 
 async function diffPreview(
   options: ParsedOptions,
+  item: ToolItemOf<"file_change">,
 ): Promise<DiffPreviewType | null> {
-  const [target] = editTargetPaths(options.args);
-  if (target === undefined) return null;
-  const path = resolveInProject(options.hostProjectRoot, target);
+  const [change] = item.changes;
+  if (change === undefined || change.path === "") return null;
+  const path = resolveInProject(options.hostProjectRoot, change.path);
   const current = await readCurrent(path);
-  const isCodex = CODEX_CHANGE_KIND_ARG in options.args;
-  const stats = isCodex
-    ? codexDiff(options.args, current)
-    : plannedDiff(options.toolName, options.args, current);
-  const kind = readString(options.args, CODEX_CHANGE_KIND_ARG);
+  const isAdded = change.edit.type === "patch" && change.edit.kind === "add";
   return {
     type: "diff",
     path,
     relativePath: projectRelative(options.hostProjectRoot, path),
-    isNewFile: current === null || kind === CODEX_ADDED_KIND,
-    ...stats,
+    isNewFile: current === null || isAdded,
+    ...plannedDiff(change.edit, current),
   };
 }
 
-function commandPreview(options: ParsedOptions): CommandPreviewType {
-  const command = readString(options.args, "command");
-  const change = detectDependencyChange(command);
+function commandPreview(
+  options: ParsedOptions,
+  item: ToolItemOf<"command">,
+): CommandPreviewType {
+  const change = detectDependencyChange(item.command);
   const preview: CommandPreviewType = {
     type: "command",
-    command,
+    command: item.command,
     cwd: options.hostProjectRoot,
   };
   if (change === null) return preview;
   return { ...preview, effect: change.effect, touches: change.touches };
 }
 
-function destructivePreview(options: ParsedOptions): DestructivePreviewType {
-  const operation = bareToolName(options.toolName);
+function destructivePreview(
+  item: ToolItemOf<"mcp_tool">,
+): DestructivePreviewType {
+  const operation = item.tool;
   const key = DELETION_TARGET_KEYS.find(
-    (candidate) => readString(options.args, candidate) !== "",
+    (candidate) => readString(item.args, candidate) !== "",
   );
-  const target = key === undefined ? "" : readString(options.args, key);
+  const target = key === undefined ? "" : readString(item.args, key);
   const deletesData =
-    operation === DATA_DELETING_TOOL_NAME &&
-    options.args[KEEP_DATA_ARG] !== true;
+    operation === DATA_DELETING_TOOL_NAME && item.args[KEEP_DATA_ARG] !== true;
   if (!deletesData) {
     return {
       type: "destructive",
@@ -226,11 +220,13 @@ function destructivePreview(options: ParsedOptions): DestructivePreviewType {
   };
 }
 
-function webPreview(options: ParsedOptions): PermissionPreviewType {
-  const url = readString(options.args, "url");
-  const host = hostOf(url);
+function webPreview(
+  options: ParsedOptions,
+  item: ToolItemOf<"web_fetch">,
+): PermissionPreviewType {
+  const host = hostOf(item.url);
   if (host === null) return genericPreview(options);
-  return { type: "web", url, host };
+  return { type: "web", url: item.url, host };
 }
 
 function genericPreview(options: ParsedOptions): PermissionPreviewType {
@@ -239,9 +235,10 @@ function genericPreview(options: ParsedOptions): PermissionPreviewType {
 
 function heldPreview(
   options: ParsedOptions,
+  item: ToolItemOf<"mcp_tool">,
   held: HoldMatch,
 ): HeldPreviewType | HeldToolPreviewType {
-  const operation = bareToolName(options.toolName);
+  const operation = item.tool;
   if (held.match === "same_tool") {
     return { type: "held_tool", operation, args: options.args };
   }
@@ -266,29 +263,41 @@ type PreviewBuilder = (
 
 const PREVIEW_BY_KIND: Record<PermissionKind, PreviewBuilder> = {
   edit: async (options) =>
-    (await diffPreview(options)) ?? genericPreview(options),
-  command: async (options) => commandPreview(options),
-  web: async (options) => webPreview(options),
-  destructive: async (options) => destructivePreview(options),
+    options.item.type === "file_change"
+      ? ((await diffPreview(options, options.item)) ?? genericPreview(options))
+      : genericPreview(options),
+  command: async (options) =>
+    options.item.type === "command"
+      ? commandPreview(options, options.item)
+      : genericPreview(options),
+  web: async (options) =>
+    options.item.type === "web_fetch"
+      ? webPreview(options, options.item)
+      : genericPreview(options),
+  destructive: async (options) =>
+    options.item.type === "mcp_tool"
+      ? destructivePreview(options.item)
+      : genericPreview(options),
   builder: async (options) =>
-    options.held === undefined
+    options.held === undefined || options.item.type !== "mcp_tool"
       ? genericPreview(options)
-      : heldPreview(options, options.held),
+      : heldPreview(options, options.item, options.held),
   other: async (options) => genericPreview(options),
 };
 
-function editedPaths(options: ParsedOptions): string[] {
-  if (!isEditTool(options.toolName)) return [];
-  return editTargetPaths(options.args).map((target) =>
-    resolveInProject(options.hostProjectRoot, target),
+/** Every file the call writes, resolved against the project. */
+function resolvedEditedPaths(subject: AlwaysAskSubject): string[] {
+  return editedPaths(subject.item).map((target) =>
+    resolveInProject(subject.hostProjectRoot, target),
   );
 }
 
-function isDependencyChange(options: ParsedOptions): boolean {
-  if (isBashTool(options.toolName)) {
-    return detectDependencyChange(readString(options.args, "command")) !== null;
+function isDependencyChange(subject: AlwaysAskSubject): boolean {
+  const { item } = subject;
+  if (item.type === "command") {
+    return detectDependencyChange(item.command) !== null;
   }
-  return editedPaths(options).some(isDependencyFile);
+  return resolvedEditedPaths(subject).some(isDependencyFile);
 }
 
 /**
@@ -298,22 +307,18 @@ function isDependencyChange(options: ParsedOptions): boolean {
  * a block removal and a dependency change by command or by editing a
  * dependency file.
  */
-export function isAlwaysAsk(options: ParsedOptions): boolean {
-  if (options.alwaysAskBlockRemoval && isBlockRemovalTool(options.toolName)) {
-    return true;
-  }
+export function isAlwaysAsk(subject: AlwaysAskSubject): boolean {
+  if (asksBeforeBlockRemoval(subject.item, subject)) return true;
   return (
-    editedPaths(options).some(
+    resolvedEditedPaths(subject).some(
       (path) => isGitHookFile(path) || isProjectConfigFile(path),
     ) ||
-    (options.alwaysAskDependencies && isDependencyChange(options))
+    (subject.alwaysAskDependencies && isDependencyChange(subject))
   );
 }
 
 function editRuleOptions(options: ParsedOptions): PermissionRuleType[] {
-  const targets = editTargetPaths(options.args).map((target) =>
-    resolveInProject(options.hostProjectRoot, target),
-  );
+  const targets = resolvedEditedPaths(options);
   const [first] = targets;
   if (first === undefined) return [];
   const relativeOf = (path: string): string =>
@@ -328,24 +333,29 @@ function editRuleOptions(options: ParsedOptions): PermissionRuleType[] {
   return [...fileRules, ...directoryRules];
 }
 
-function commandRuleOptions(options: ParsedOptions): PermissionRuleType[] {
-  const prefix = commandRulePrefix(readString(options.args, "command"));
+function commandRuleOptions(item: ToolItemOf<"command">): PermissionRuleType[] {
+  const prefix = commandRulePrefix(item.command);
   return prefix === null ? [] : [{ kind: "command", value: prefix }];
 }
 
-function webRuleOptions(options: ParsedOptions): PermissionRuleType[] {
-  if (bareToolName(options.toolName) !== WEB_FETCH_TOOL_NAME) return [];
-  const host = hostOf(readString(options.args, "url"));
+function webRuleOptions(item: ToolItemOf<"web_fetch">): PermissionRuleType[] {
+  const host = hostOf(item.url);
   return host === null ? [] : [{ kind: "domain", value: host }];
 }
 
-const RULE_OPTIONS_BY_KIND: Partial<
-  Record<PermissionKind, (options: ParsedOptions) => PermissionRuleType[]>
-> = {
-  edit: editRuleOptions,
-  command: commandRuleOptions,
-  web: webRuleOptions,
-};
+function ruleOptionsOf(options: ParsedOptions): PermissionRuleType[] {
+  const { item } = options;
+  switch (item.type) {
+    case "file_change":
+      return editRuleOptions(options);
+    case "command":
+      return commandRuleOptions(item);
+    case "web_fetch":
+      return webRuleOptions(item);
+    default:
+      return [];
+  }
+}
 
 /**
  * Everything the approval card shows about one request: what kind it is, the
@@ -356,11 +366,9 @@ export async function describeRequest(
   described: DescribeOptions,
 ): Promise<RequestDescription> {
   const options = { ...described, args: ToolArgsSchema.parse(described.args) };
-  const kind = permissionKindOf(options.toolName);
+  const kind = permissionKindOf(options.item);
   const alwaysAsk = isAlwaysAsk(options);
   const preview = await PREVIEW_BY_KIND[kind](options);
-  const ruleOptions = alwaysAsk
-    ? []
-    : (RULE_OPTIONS_BY_KIND[kind]?.(options) ?? []);
+  const ruleOptions = alwaysAsk ? [] : ruleOptionsOf(options);
   return { kind, alwaysAsk, preview, ruleOptions };
 }

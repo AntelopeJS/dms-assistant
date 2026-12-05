@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type WebSocket from "ws";
-import { EDIT_TOOL_NAMES } from "../../src/agent/edit-tracker.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
+import { ToolItemSchema } from "../../src/protocol/tool-items.js";
 import {
   PROVIDER_FIXTURES,
   type ProviderFixture,
@@ -99,7 +99,7 @@ function registerStreamingCases(fixture: ProviderFixture): void {
   );
 
   it(
-    "2 — a file edit surfaces as an Edit carrying the path the host animates",
+    "2 — a file edit surfaces as a file change carrying the path the host animates",
     async () => {
       fixture.use("edit");
       const connection = await connect(fixture);
@@ -107,14 +107,13 @@ function registerStreamingCases(fixture: ProviderFixture): void {
       sendUserMessage(socket, CONVERSATION_ID, "update the page");
       approveEveryPrompt(connection);
       await collector.next(isTerminalEvent);
-      const edits = collector.events.filter(
-        (e) =>
-          e.type === "tool_call_start" &&
-          EDIT_TOOL_NAMES.has(String(e.toolName)),
+      const edits = collector.events.flatMap((e) =>
+        e.type === "tool_call_start" ? [ToolItemSchema.parse(e.item)] : [],
       );
-      expect(edits).not.toHaveLength(0);
-      for (const edit of edits) {
-        expect(edit.args).toHaveProperty("file_path", expect.any(String));
+      const changes = edits.filter((item) => item.type === "file_change");
+      expect(changes).not.toHaveLength(0);
+      for (const change of changes) {
+        expect(change.changes[0]?.path).toEqual(expect.any(String));
       }
     },
     TEST_TIMEOUT_MS,
@@ -129,7 +128,9 @@ function registerStreamingCases(fixture: ProviderFixture): void {
       const prompt = await collector.next(
         (e) => e.type === "permission_request",
       );
-      expect(["Bash", "Edit"]).toContain(prompt.toolName);
+      expect(["command", "file_change"]).toContain(
+        ToolItemSchema.parse(prompt.item).type,
+      );
       answerPermission(socket, prompt, PERMISSION_DECISIONS.DENY);
       const done = await collector.next(isTerminalEvent);
       expect(done.type).toBe("run_done");
@@ -234,7 +235,9 @@ function registerFollowUpCases(fixture: ProviderFixture): void {
           collector.events.filter((x) => x.type === "permission_request")
             .length === 2,
       );
-      expect(["Bash", "Edit"]).toContain(prompt.toolName);
+      expect(["command", "file_change"]).toContain(
+        ToolItemSchema.parse(prompt.item).type,
+      );
     },
     TEST_TIMEOUT_MS,
   );

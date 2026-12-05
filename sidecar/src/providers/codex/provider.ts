@@ -7,7 +7,6 @@ import type {
   ProviderSessionContext,
   TurnInput,
 } from "../../agent/provider.js";
-import { ToolArgsSchema } from "../../agent/edit-targets.js";
 import type { RunnerEvent } from "../../agent/runner-events.js";
 import { createAgentSession } from "../../agent/session.js";
 import { TURN_IDLE_TIMEOUT_MS } from "../../constants/agent.js";
@@ -41,7 +40,6 @@ import {
   CHATGPT_ACCESS_TOKEN_PATH,
   CHATGPT_NOT_SIGNED_IN_MESSAGE,
 } from "../../constants/chatgpt.js";
-import { MCP_TOOL_NAME_PREFIX } from "../../constants/mcp.js";
 import { type DmsMcpAccess, dmsMcpAccessFor } from "../../mcp/dms-server.js";
 import type { McpHttpRegistry } from "../../mcp/http-binding.js";
 import type { AiMcpServerDeps } from "../../mcp/types.js";
@@ -326,13 +324,8 @@ function trackTurnId(
 }
 
 function announceToolCall(ctx: ProviderSessionContext, event: RunnerEvent) {
-  if (event.type !== "tool_use") return;
-  if (!event.toolName.startsWith(MCP_TOOL_NAME_PREFIX)) return;
-  ctx.onToolAnnounced?.(
-    event.callId,
-    event.toolName,
-    ToolArgsSchema.parse(event.args),
-  );
+  if (event.type !== "tool_use" || event.item.type !== "mcp_tool") return;
+  ctx.onToolAnnounced?.(event.callId, event.item);
 }
 
 /**

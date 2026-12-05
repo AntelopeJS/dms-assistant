@@ -5,8 +5,8 @@ import type {
   RunnerToolUse,
 } from "../../src/agent/runner-events.js";
 import { MCP_TOOL_NAME_PREFIX } from "../../src/constants/mcp.js";
-import { TOOL_LEXICON } from "../../src/constants/tool-lexicon.js";
 import { createCodexAdapter } from "../../src/providers/codex/adapter.js";
+import { CODEX_TOOL_NAMES } from "../../src/providers/codex/tool-items.js";
 import { readNotifications } from "../helpers/codex-dumps.js";
 
 function replay(name: string): RunnerEvent[] {
@@ -49,19 +49,21 @@ describe("pairing across every recorded turn", () => {
   });
 });
 
-describe("normalization to the Claude display vocabulary", () => {
-  it("turns a file change into an Edit carrying file_path", () => {
-    const edits = toolUses(replay("recette-2-file-edit.jsonl")).filter(
-      (e) => e.toolName === TOOL_LEXICON.EDIT,
+describe("the calls Codex reports under its own names", () => {
+  it("reports a file change as a fileChange carrying the path and kind of the change (fails an adapter that renames it to a Claude Edit)", () => {
+    const changes = toolUses(replay("recette-2-file-edit.jsonl")).filter(
+      (e) => e.toolName === CODEX_TOOL_NAMES.FILE_CHANGE,
     );
-    expect(edits.length).toBeGreaterThan(0);
-    expect(edits[0]?.args).toHaveProperty("file_path", expect.any(String));
+    expect(changes.length).toBeGreaterThan(0);
+    expect(changes[0]?.args).toHaveProperty("path", expect.any(String));
+    expect(changes[0]?.args).toHaveProperty("kind", expect.any(String));
+    expect(changes[0]?.args).not.toHaveProperty("file_path");
   });
 
-  it("turns a command execution into a Bash carrying command", () => {
+  it("reports a command execution as a commandExecution carrying the command (fails an adapter that renames it to a Claude Bash)", () => {
     const commands = toolUses(
       replay("q1b-readonly-command-no-write.jsonl"),
-    ).filter((e) => e.toolName === TOOL_LEXICON.BASH);
+    ).filter((e) => e.toolName === CODEX_TOOL_NAMES.COMMAND);
     expect(commands.length).toBeGreaterThan(0);
     expect(commands[0]?.args).toHaveProperty("command", expect.any(String));
   });
@@ -100,12 +102,12 @@ describe("turn completion", () => {
     expect(events.some((e) => e.type === "tool_use")).toBe(true);
   });
 
-  it("produces no TodoWrite, because Codex emits no plan events", () => {
+  it("produces no plan call, because that dump holds no plan events", () => {
     const events = replay("recette-plan-todo.jsonl");
-    const todos = events.filter(
-      (e) => e.type === "tool_use" && e.toolName === TOOL_LEXICON.TODO_WRITE,
+    const plans = events.filter(
+      (e) => e.type === "tool_use" && e.toolName === CODEX_TOOL_NAMES.PLAN,
     );
-    expect(todos).toEqual([]);
+    expect(plans).toEqual([]);
   });
 });
 
@@ -126,7 +128,13 @@ describe("synthesized events", () => {
     expect(events[0]?.type).toBe("tool_use");
     expect(events[1]?.type).toBe("tool_result");
     expect(events[0]).toMatchObject({
-      args: { todos: [{ status: "in_progress" }, { status: "pending" }] },
+      toolName: CODEX_TOOL_NAMES.PLAN,
+      args: {
+        plan: [
+          { step: "first", status: "inProgress" },
+          { step: "second", status: "pending" },
+        ],
+      },
     });
   });
 

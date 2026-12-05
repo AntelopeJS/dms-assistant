@@ -9,9 +9,9 @@ import {
   SDK_PERMISSION_BEHAVIOR,
 } from "../../src/constants/permissions.js";
 import type { PermissionDecisionValue } from "../../src/protocol/messages.js";
-import { BASH_COMMAND_ARG } from "../../src/constants/tool-lexicon.js";
 import { bridgeCanUseTool } from "../../src/providers/claude/provider.js";
 import { createCodexPermissionHandler } from "../../src/providers/codex/permissions.js";
+import { CODEX_TOOL_NAMES } from "../../src/providers/codex/tool-items.js";
 import { PROVIDER_NAMES, type ProviderName } from "../../src/state/types.js";
 import {
   createTestBus,
@@ -21,8 +21,12 @@ import {
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
 const CONVERSATION = "conv-parity";
-const TOOL_NAME = "Bash";
 const COMMAND = "rm -rf build";
+/** What each provider calls the command, and so what its prompt names. */
+const COMMAND_TOOL_NAME: Record<ProviderName, string> = {
+  claude: "Bash",
+  codex: CODEX_TOOL_NAMES.COMMAND,
+};
 const PROMPT_TIMEOUT_MS = 200;
 
 /** Asks the provider's own permission binding, and says whether it allowed. */
@@ -30,9 +34,12 @@ type AskThroughBinding = (bus: PermissionBus) => Promise<boolean>;
 
 const BINDINGS: Record<ProviderName, AskThroughBinding> = {
   claude: async (bus) => {
-    const result = await bridgeCanUseTool(bus, CONVERSATION, TOOL_NAME, {
-      command: COMMAND,
-    });
+    const result = await bridgeCanUseTool(
+      bus,
+      CONVERSATION,
+      COMMAND_TOOL_NAME.claude,
+      { command: COMMAND },
+    );
     return result.behavior === SDK_PERMISSION_BEHAVIOR.ALLOW;
   },
   codex: async (bus) => {
@@ -79,8 +86,9 @@ describe.each(PROVIDER_NAMES)("permission parity on %s", (provider) => {
     const t = createTestBus({ timeoutMs: PROMPT_TIMEOUT_MS });
     const allowed = await askAndAnswer(ask, t, PERMISSION_DECISIONS.ALLOW_ONCE);
     expect(t.prompts).toHaveLength(1);
-    expect(t.prompts[0]?.toolName).toBe(TOOL_NAME);
-    expect(t.prompts[0]?.args).toMatchObject({ [BASH_COMMAND_ARG]: COMMAND });
+    expect(t.prompts[0]?.toolName).toBe(COMMAND_TOOL_NAME[provider]);
+    expect(t.prompts[0]?.args).toMatchObject({ command: COMMAND });
+    expect(t.prompts[0]?.item).toEqual({ type: "command", command: COMMAND });
     expect(allowed).toBe(true);
   });
 

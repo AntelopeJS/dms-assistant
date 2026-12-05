@@ -80,14 +80,37 @@ void test("reads the names from the table, so a new agent is caught without a ch
   assert.ok(output.includes(`src/a.ts:1: "kappa"`), output);
 });
 
-void test("does not scan the sidecar or the tests, where the table and its tests name the agents", () => {
+void test("scans the sidecar's sources but not the table itself, so the table is the one place that names an agent (fails a rule that skips the sidecar or flags the table)", () => {
   const root = repository({
     [TABLE]: MADE_UP_TABLE,
     "sidecar/src/providers/acp.ts": `export const zeta = "zeta";`,
+  });
+  const { status, output } = check(root);
+  assert.equal(status, 1);
+  assert.ok(output.includes(`sidecar/src/providers/acp.ts:1: "zeta"`), output);
+  assert.ok(!output.includes(`${TABLE}:`), output);
+});
+
+void test("does not scan the tests, where the table's tests name the agents", () => {
+  const root = repository({
+    [TABLE]: MADE_UP_TABLE,
     "frontend-vue/tests/a.test.ts": `const agent = "omega";`,
     "tests/b.test.cjs": `const agent = "zeta";`,
+    "sidecar/tests/c.test.ts": `const agent = "zeta";`,
   });
   assert.deepEqual(check(root), { status: 0, output: "" });
+});
+
+void test("flags a name that ends a word or starts a camel-case one, not a longer lowercase word (fails a substring match, which flags openCodex for an agent named opencode)", () => {
+  const root = repository({
+    [TABLE]: MADE_UP_TABLE,
+    "src/a.ts": `export const zetabyte = 1;\nexport const zetaCli = 2;\nexport const ZETA_HOME = 3;\n`,
+  });
+  const { status, output } = check(root);
+  assert.equal(status, 1);
+  assert.ok(!output.includes(`src/a.ts:1:`), output);
+  assert.ok(output.includes(`src/a.ts:2: "zeta"`), output);
+  assert.ok(output.includes(`src/a.ts:3: "zeta"`), output);
 });
 
 void test("reports a clear error naming the table while it does not exist yet", () => {

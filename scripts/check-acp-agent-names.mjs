@@ -10,10 +10,16 @@ const TABLE_NAMES = "ACP_AGENT_NAMES";
 
 /**
  * The dashboard and the backend module read the ACP agents from the sidecar,
- * so a fourth agent is one entry of the sidecar's table and no change here.
- * Only the table and its tests name an agent.
+ * and the sidecar reads them from its table, so a fourth agent is one entry of
+ * the table and no change anywhere else. Only the table and the tests name an
+ * agent.
  */
-const SCANNED_FOLDERS = ["frontend-vue/app", "frontend-vue/i18n", "src"];
+const SCANNED_FOLDERS = [
+  "frontend-vue/app",
+  "frontend-vue/i18n",
+  "src",
+  "sidecar/src",
+];
 const TEXT_EXTENSIONS = [
   ".ts",
   ".vue",
@@ -87,12 +93,21 @@ function agentNames(tablePath) {
 }
 
 /**
- * Any case, anywhere in a line: an identifier such as `geminiCli` names an agent as much as a word does.
+ * Any case, anywhere in a line, up to the end of a word: an identifier such as `geminiCli` names an agent as much as
+ * a word does, while `openCodex` names Codex.
  * @param {string} name
  * @returns {RegExp}
  */
 function patternOf(name) {
-  return new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+  const anyCase = name
+    .split("")
+    .map((char) =>
+      /[a-z]/i.test(char)
+        ? `[${char.toLowerCase()}${char.toUpperCase()}]`
+        : char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    )
+    .join("");
+  return new RegExp(`${anyCase}(?![a-z])`);
 }
 
 /**
@@ -113,6 +128,7 @@ export function findings(root) {
   }));
   return SCANNED_FOLDERS.filter((folder) => existsSync(join(root, folder)))
     .flatMap((folder) => textFiles(join(root, folder)))
+    .filter((file) => file !== tablePath)
     .flatMap((file) =>
       readFileSync(file, "utf8")
         .split("\n")

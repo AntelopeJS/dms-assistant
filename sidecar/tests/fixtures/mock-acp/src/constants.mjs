@@ -18,3 +18,6 @@ export const LATE_UPDATE_ENV = "MOCK_ACP_LATE_UPDATE";
 export const LATE_UPDATE_DELAY_MS = 20;
 export const LATE_PING_ID = "agent-late-ping";
 export const LATE_PING_METHOD = "ping";
+export const MCP_CLIENT_NAME = "mock-acp";
+export const MCP_CLIENT_VERSION = "0.0.0";
+export const HTTP_SERVER_TYPE = "http";

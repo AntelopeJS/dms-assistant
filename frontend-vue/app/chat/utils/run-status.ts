@@ -30,12 +30,13 @@ function describeDetail(
 	progress: RunProgress,
 	translate: (key: string) => string,
 ): string {
+	if (TOOL_DETAIL_ACTIVITIES.includes(progress.activity)) {
+		return progress.item === undefined
+			? ""
+			: `${DETAIL_SEPARATOR}${toolVerb(describeTool(progress.item), translate)}`;
+	}
 	if (progress.detail === undefined || progress.detail === "") return "";
-	const namesTool = TOOL_DETAIL_ACTIVITIES.includes(progress.activity);
-	const detail = namesTool
-		? toolVerb(describeTool(progress.detail, null), translate)
-		: progress.detail;
-	return `${DETAIL_SEPARATOR}${detail}`;
+	return `${DETAIL_SEPARATOR}${progress.detail}`;
 }
 
 /** The line a running turn shows: what the agent is doing, and on what. */

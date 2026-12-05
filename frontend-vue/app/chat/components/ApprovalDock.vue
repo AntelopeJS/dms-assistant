@@ -66,7 +66,7 @@ const denyAllLabel = computed(() =>
 );
 
 function expiredVerb(request: ExpiredRequest): string {
-	return toolVerb(describeTool(request.toolName, null), t);
+	return toolVerb(describeTool(request.item), t);
 }
 
 function isTyping(): boolean {

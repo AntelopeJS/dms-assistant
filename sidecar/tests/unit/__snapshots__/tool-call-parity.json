@@ -3887,12 +3887,12 @@
       "prompts": [
         {
           "callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
-          "summary": "Run shell command: /usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | te...",
+          "summary": "Run shell command: /usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\\" | te...",
           "kind": "command",
           "alwaysAsk": false,
           "preview": {
             "type": "command",
-            "command": "/usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | tee y.txt && printf /\"z.txt//n/\" | tee z.txt\"",
+            "command": "/usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\\" | tee y.txt && printf \\\"z.txt\\\\n\\\" | tee z.txt\"",
             "cwd": "<root>"
           },
           "ruleOptions": []
@@ -3925,7 +3925,7 @@
       "audit": [
         {
           "id": "conv-parity:call_5ZVrzLrj1xTxHsA4gH71giCf",
-          "target": "/usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | tee y.txt && printf /\"z.txt//n/\" | tee z.txt\"",
+          "target": "/usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\\" | tee y.txt && printf \\\"z.txt\\\\n\\\" | tee z.txt\"",
           "kind": "command",
           "isReadOnly": true,
           "allowedBy": "read_auto",
@@ -3938,12 +3938,12 @@
       "approvals": [
         {
           "callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
-          "summary": "Run shell command: /usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | te...",
+          "summary": "Run shell command: /usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\\" | te...",
           "kind": "command",
           "alwaysAsk": false,
           "preview": {
             "type": "command",
-            "command": "/usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | tee y.txt && printf /\"z.txt//n/\" | tee z.txt\"",
+            "command": "/usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\\" | tee y.txt && printf \\\"z.txt\\\\n\\\" | tee z.txt\"",
             "cwd": "<root>"
           },
           "ruleOptions": []
@@ -3970,7 +3970,7 @@
           "alwaysAsk": false,
           "preview": {
             "type": "command",
-            "command": "/usr/bin/zsh -lc \"set -euo pipefail\nmkdir -p src\nprintf 'A' > src/a.txt\nprintf 'B' > src/b.txt\nls -la src\nprintf '//n---//n'\nfind src -maxdepth 1 -type f -print -exec sh -c 'printf /\"%s: /\" /\"\"'$1\"; cat \"$1\"; echo'\"' _ {} //;\"",
+            "command": "/usr/bin/zsh -lc \"set -euo pipefail\nmkdir -p src\nprintf 'A' > src/a.txt\nprintf 'B' > src/b.txt\nls -la src\nprintf '\\\\n---\\\\n'\nfind src -maxdepth 1 -type f -print -exec sh -c 'printf \\\"%s: \\\" \\\"\"'$1\"; cat \"$1\"; echo'\"' _ {} \\\\;\"",
             "cwd": "<root>"
           },
           "ruleOptions": []
@@ -4003,7 +4003,7 @@
       "audit": [
         {
           "id": "conv-parity:call_Swz7kMqIaSNMkJOSmB6Yai67",
-          "target": "/usr/bin/zsh -lc \"set -euo pipefail mkdir -p src printf 'A' > src/a.txt printf 'B' > src/b.txt ls -la src printf '//n---//n' find src -maxdepth 1 -type f -print -exec sh -c 'printf /\"%s: /\" /\"\"'$1\"; …",
+          "target": "/usr/bin/zsh -lc \"set -euo pipefail mkdir -p src printf 'A' > src/a.txt printf 'B' > src/b.txt ls -la src printf '\\\\n---\\\\n' find src -maxdepth 1 -type f -print -exec sh -c 'printf \\\"%s: \\\" \\\"\"'$1\"; …",
           "kind": "command",
           "isReadOnly": true,
           "allowedBy": "read_auto",

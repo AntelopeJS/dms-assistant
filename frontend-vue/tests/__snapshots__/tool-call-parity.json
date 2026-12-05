@@ -61,7 +61,7 @@
 				"callId": "toolu_007",
 				"verb": "dms_assistant.tools.edit_file",
 				"icon": "i-ph-pencil-simple-line",
-				"target": "",
+				"target": "package.json",
 				"isReadOnly": false,
 				"isSteps": false
 			},
@@ -1516,7 +1516,7 @@
 					"callId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
 					"verb": "dms_assistant.tools.run_command",
 					"icon": "i-ph-terminal-window",
-					"target": "",
+					"target": "/usr/bin/zsh -lc \"printf '%s ' hello > hello.txt\"",
 					"isReadOnly": false,
 					"isSteps": false
 				}
@@ -1591,7 +1591,7 @@
 					"callId": "call_7N1LuwvUWugmJ9UZUdFU9EfI",
 					"verb": "dms_assistant.tools.run_command",
 					"icon": "i-ph-terminal-window",
-					"target": "",
+					"target": "/usr/bin/zsh -lc \"cd <HOST_PROJECT_ROOT> && ls -la && echo '--- readme.…",
 					"isReadOnly": false,
 					"isSteps": false
 				}
@@ -1662,7 +1662,7 @@
 					"callId": "call_CBU5Bnf8BVBBUCMF0hQGTbOu",
 					"verb": "dms_assistant.tools.run_command",
 					"icon": "i-ph-terminal-window",
-					"target": "",
+					"target": "/usr/bin/zsh -lc \"ls -la && test -f note.txt && sed -n '1,200p' note.tx…",
 					"isReadOnly": false,
 					"isSteps": false
 				},
@@ -1678,7 +1678,7 @@
 					"callId": "call_ctAJvIR85fVtuTJU279FT9WT",
 					"verb": "dms_assistant.tools.run_command",
 					"icon": "i-ph-terminal-window",
-					"target": "",
+					"target": "/usr/bin/zsh -lc \"sed -n '1,200p' note.txt\"",
 					"isReadOnly": false,
 					"isSteps": false
 				}
@@ -1840,7 +1840,7 @@
 					"callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
 					"verb": "dms_assistant.tools.run_command",
 					"icon": "i-ph-terminal-window",
-					"target": "",
+					"target": "/usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\…",
 					"isReadOnly": false,
 					"isSteps": false
 				}
@@ -1889,7 +1889,7 @@
 					"callId": "call_Swz7kMqIaSNMkJOSmB6Yai67",
 					"verb": "dms_assistant.tools.run_command",
 					"icon": "i-ph-terminal-window",
-					"target": "",
+					"target": "/usr/bin/zsh -lc \"set -euo pipefail mkdir -p src printf 'A' > src/a.txt…",
 					"isReadOnly": false,
 					"isSteps": false
 				}

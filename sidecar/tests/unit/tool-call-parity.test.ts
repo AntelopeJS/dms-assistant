@@ -377,10 +377,19 @@ async function wireReport(root: string) {
   };
 }
 
+/** A path under the project folder, as the report's JSON text spells it. */
+const ROOT_PATH = /<root>[^\s"']*/g;
+const ESCAPED_BACKSLASH = "\\\\";
+
+/**
+ * The report with the project folder named `<root>` and the paths under it
+ * written with `/`, so the snapshot reads the same on every platform. Only
+ * those paths change: a backslash inside an argument stays as it is.
+ */
 function withoutRoot(report: string, root: string): string {
   return report
     .replaceAll(JSON.stringify(root).slice(1, -1), "<root>")
-    .replaceAll("\\\\", "/");
+    .replace(ROOT_PATH, (path) => path.replaceAll(ESCAPED_BACKSLASH, "/"));
 }
 
 describe("tool call parity", () => {

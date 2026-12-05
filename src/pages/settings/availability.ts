@@ -237,20 +237,68 @@ function withAgentChoices(
   const declared = OPTIONS_WITH_ITEMS.safeParse(entry.component.options ?? {});
   const items = declared.success ? (declared.data.items ?? []) : [];
   const known = new Set(items.map((item) => item.value));
-  const agents = Object.entries(capabilities.providers ?? {}).flatMap(
-    ([name, status]): SelectItem[] =>
-      status === undefined || status.tier === "native" || known.has(name)
+  const agents = acpAgents(capabilities).flatMap(
+    ({ name, label }): SelectItem[] =>
+      known.has(name)
         ? []
         : [
             {
               value: name,
-              label: status.label ?? name,
+              label,
               description: ACP_AGENT_DESCRIPTION,
               icon: agentEntry(name).icon,
             },
           ],
   );
   return withItems(entry, PROVIDER_FIELD_ID, [...items, ...agents]);
+}
+
+interface AcpAgent {
+  name: string;
+  label: string;
+}
+
+/** The ACP agents the sidecar lists, in its order. */
+function acpAgents(capabilities: SidecarCapabilities): AcpAgent[] {
+  return Object.entries(capabilities.providers ?? {}).flatMap(
+    ([name, status]) =>
+      status === undefined || status.tier === "native"
+        ? []
+        : [{ name, label: status.label ?? name }],
+  );
+}
+
+const PROVIDER_VALUES = z.object({
+  properties: z.object({
+    [PROVIDER_FIELD_ID]: z.object({
+      type: z.literal("string"),
+      enum: z.array(z.string()),
+    }),
+  }),
+});
+
+/**
+ * The form's schema accepting every ACP agent the field offers: the declared
+ * select pins the provider to the native values, and the form refuses a value
+ * its schema does not list before it saves.
+ */
+function withAgentValues(
+  schema: FormPropsSerialized["schema"],
+  capabilities: SidecarCapabilities,
+): FormPropsSerialized["schema"] {
+  const declared = PROVIDER_VALUES.safeParse(schema);
+  if (!declared.success) return schema;
+  const provider = declared.data.properties[PROVIDER_FIELD_ID];
+  const added = acpAgents(capabilities)
+    .map(({ name }) => name)
+    .filter((name) => !provider.enum.includes(name));
+  return {
+    ...schema,
+    properties: {
+      ...schema?.properties,
+      [PROVIDER_FIELD_ID]: { ...provider, enum: [...provider.enum, ...added] },
+    },
+  };
 }
 
 const DEFAULT_VALUE: z.ZodType<DefaultValue> = z.lazy(() =>
@@ -322,5 +370,9 @@ export async function applySidecarSettings(
       ),
     ),
   );
-  return { ...options, fields };
+  return {
+    ...options,
+    fields,
+    schema: withAgentValues(options.schema, capabilities),
+  };
 }

@@ -101,6 +101,34 @@ void test("offers the native agents as declared, then each ACP agent the sidecar
   assert.equal(zeta.label, "Zeta Agent");
 });
 
+void test("lets the form save each ACP agent it offers: the schema the form checks a value against lists them after the native agents (fails a filter that adds the choices but leaves the declared enum, so picking an agent reads 'This value isn't valid')", async () => {
+  reset();
+  answer("GET", "/settings", 200, { providers: PROVIDERS });
+  const options = await harness.routes.applySidecarSettings(new Set(), {
+    fields: [],
+    schema: {
+      type: "object",
+      properties: {
+        provider: { type: "string", enum: ["claude", "codex"] },
+        thinking: { type: "string", enum: ["off", "low"] },
+      },
+    },
+  });
+  const schema = z
+    .object({
+      properties: z.object({
+        provider: z.object({ type: z.string(), enum: z.array(z.string()) }),
+        thinking: z.object({ enum: z.array(z.string()) }),
+      }),
+    })
+    .parse(options.schema);
+  assert.deepEqual(schema.properties.provider, {
+    type: "string",
+    enum: ["claude", "codex", "zeta", "omega", "sigma"],
+  });
+  assert.deepEqual(schema.properties.thinking.enum, ["off", "low"]);
+});
+
 void test("gives every ACP agent one shared translated description and the fallback icon, never disabled while it can run", async () => {
   const items = await agentChoices({ providers: PROVIDERS });
   const zeta = items.find(({ value }) => value === "zeta");

@@ -80,7 +80,8 @@ const style = computed(() =>
 	z-index: 30;
 	border-radius: var(--radius-lg);
 	outline: 2px solid var(--ui-assistant);
-	box-shadow: var(--dms-assistant-halo);
+	color: var(--ui-assistant);
+	box-shadow: var(--shadow-halo-lg);
 	pointer-events: none;
 	transition:
 		top 160ms ease,

@@ -458,7 +458,12 @@ defineExpose({
 
 .cb-input.is-focus {
 	border-color: var(--dms-assistant-line);
-	box-shadow: var(--dms-assistant-halo);
+	color: var(--ui-assistant);
+	box-shadow: var(--shadow-halo-sm);
+}
+
+:where(.cb-input.is-focus) > * {
+	color: var(--ui-text);
 }
 
 .cb-input.is-drop {

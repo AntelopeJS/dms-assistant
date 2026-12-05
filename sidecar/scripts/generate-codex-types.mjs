@@ -47,6 +47,8 @@ const PROTOCOL_ROOTS = [
   "v2/SkillsListResponse",
   "v2/ThreadStartParams",
   "v2/ThreadStartResponse",
+  "v2/ToolRequestUserInputParams",
+  "v2/ToolRequestUserInputResponse",
   "v2/TurnStartParams",
   "v2/UserInput",
 ];

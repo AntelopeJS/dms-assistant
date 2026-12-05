@@ -5,6 +5,7 @@ import type {
   ProviderSessionContext,
   TurnInput,
 } from "../../agent/provider.js";
+import { isLiveReadItem } from "../../agent/item-kinds.js";
 import type { RunnerEvent } from "../../agent/runner-events.js";
 import { createAgentSession } from "../../agent/session.js";
 import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
@@ -94,6 +95,24 @@ function announceMcpCalls(
     if (event.type !== "tool_use" || event.item.type !== "mcp_tool") continue;
     ctx.onToolAnnounced?.(event.callId, event.item);
   }
+}
+
+/**
+ * The agent runs a call without waiting on the chat, so the reloads the turn
+ * holds are released as soon as it names one that reads the running app,
+ * before the call runs, and not only when it asks permission for it.
+ */
+function releaseForLiveReads(
+  ctx: ProviderSessionContext,
+  events: readonly RunnerEvent[],
+): void {
+  const readsLiveApp = events.some(
+    (event) =>
+      (event.type === "tool_use" || event.type === "activity") &&
+      event.item !== undefined &&
+      isLiveReadItem(event.item),
+  );
+  if (readsLiveApp) void ctx.beforeLiveRead?.();
 }
 
 /**
@@ -319,6 +338,7 @@ function updateHandler(
     }
     const events = adapter.handleUpdate(parsed.update);
     announceMcpCalls(ctx, events);
+    releaseForLiveReads(ctx, events);
     push(events);
   };
 }

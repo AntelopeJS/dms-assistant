@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type WebSocket from "ws";
 import { z } from "zod";
 import {
@@ -20,6 +20,7 @@ import {
   useMockAcp,
   waitsForPermission,
 } from "../helpers/acp-fixtures.js";
+import { startFakeReloadHost } from "../helpers/fake-reload-host.js";
 import {
   answerPermission,
   callApi,
@@ -36,6 +37,8 @@ import {
 const CONVERSATION_ID = "conv-acp-session";
 const WAIT_TIMEOUT_MS = 20_000;
 const TEST_TIMEOUT_MS = 40_000;
+/** How long the held reloads may take to be released once the agent names a call that reads the app. */
+const RELEASE_TIMEOUT_MS = 2_000;
 const HISTORY_TEXT = "history replayed by session/load";
 /** The id the stub gives the first session it opens: the one a restarted sidecar must ask to reopen. */
 const FIRST_SESSION_ID = "acp-session-1";
@@ -276,6 +279,29 @@ describe.each(ACP_AGENT_NAMES.filter(waitsForPermission))(
     );
   },
 );
+
+describe("a call that reads the running app on an ACP agent", () => {
+  it(
+    "releases the reloads the turn holds as soon as the agent names the call, before it runs (fails a provider that releases them only when the agent asks permission for the call)",
+    async () => {
+      const session = await open("gemini");
+      const host = await startFakeReloadHost(session.harness.port);
+      const { client, collector } = session;
+      const seen = new Set(collector.events);
+      sendUserMessage(client, CONVERSATION_ID, "Verify the page");
+      const prompt = await collector.next(
+        (e) => e.type === "permission_request" && !seen.has(e),
+      );
+      await vi.waitFor(() => expect(host.watcher.held).toBe(false), {
+        timeout: RELEASE_TIMEOUT_MS,
+      });
+      answerPermission(client, prompt, PERMISSION_DECISIONS.ALLOW_ONCE);
+      await turnEnd(session, seen);
+      host.socket.close();
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
 
 describe("a sign-in check of an ACP agent", () => {
   it("tells the open chats what it found, so a greyed-out agent is not offered until it is signed in (fails a check that updates only the route's answer)", async () => {

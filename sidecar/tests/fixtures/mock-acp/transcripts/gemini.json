@@ -1,6 +1,6 @@
 {
   "agent": "gemini",
-  "provenance": "initialize is the answer recorded from gemini 0.72.0. Its sign-in is not reachable on the host or in CI, so the turn is written to the ACP v1 schema: the edit waits on a session/request_permission, and the stub writes the file only when the answer allows.",
+  "provenance": "initialize is the answer recorded from gemini 0.72.0. Its sign-in is not reachable on the host or in CI, so its turns are written to the ACP v1 schema: the edit waits on a session/request_permission, and the stub writes the file only when the answer allows; the turn matched by 'Verify the page' names a call that reads the running app, then waits on a command's permission request.",
   "signedOutMessage": "Gemini API key is missing or not configured.",
   "initialize": {
     "protocolVersion": 1,
@@ -57,6 +57,74 @@
   },
   "sessionNew": {},
   "turns": [
+    {
+      "match": "Verify the page",
+      "steps": [
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "gemini-verify-1",
+            "title": "mcp_dms_page_verify",
+            "kind": "other",
+            "status": "pending",
+            "rawInput": {}
+          }
+        },
+        {
+          "permission": {
+            "toolCall": {
+              "toolCallId": "gemini-shell-1",
+              "title": "Shell",
+              "kind": "execute",
+              "status": "pending",
+              "rawInput": {
+                "command": "true"
+              }
+            },
+            "options": [
+              {
+                "optionId": "proceed_once",
+                "name": "Allow once",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "cancel",
+                "name": "Reject",
+                "kind": "reject_once"
+              }
+            ],
+            "allowed": [
+              {
+                "update": {
+                  "sessionUpdate": "tool_call_update",
+                  "toolCallId": "gemini-shell-1",
+                  "status": "completed"
+                }
+              }
+            ],
+            "refused": [
+              {
+                "update": {
+                  "sessionUpdate": "tool_call_update",
+                  "toolCallId": "gemini-shell-1",
+                  "status": "failed"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "gemini-verify-1",
+            "status": "completed"
+          }
+        }
+      ],
+      "result": {
+        "stopReason": "end_turn"
+      }
+    },
     {
       "match": "",
       "steps": [

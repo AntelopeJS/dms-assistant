@@ -262,3 +262,33 @@ export function buildSettingsUpdateEvent(
     }),
   };
 }
+
+function providerStatusesKey(
+  services: Pick<SidecarServices, "hostProjectRoot">,
+): string {
+  return JSON.stringify(
+    getProviderStatuses({ hostProjectRoot: services.hostProjectRoot }),
+  );
+}
+
+/**
+ * Runs `task`, then tells every open chat the providers' statuses when the
+ * task changed them, as a turn that finds its ACP agent signed out does, so
+ * no chat goes on offering an agent that cannot run.
+ */
+export async function broadcastingStatusChanges<T>(
+  services: Pick<
+    SidecarServices,
+    "settingsStore" | "hostProjectRoot" | "chatSocketRegistry"
+  >,
+  task: () => Promise<T>,
+): Promise<T> {
+  const before = providerStatusesKey(services);
+  try {
+    return await task();
+  } finally {
+    if (providerStatusesKey(services) !== before) {
+      services.chatSocketRegistry.broadcast(buildSettingsUpdateEvent(services));
+    }
+  }
+}

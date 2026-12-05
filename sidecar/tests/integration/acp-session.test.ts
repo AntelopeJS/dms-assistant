@@ -321,3 +321,23 @@ describe("a sign-in check of an ACP agent", () => {
     expect(update.type).toBe("settings_update");
   });
 });
+
+describe("a turn on a signed-out ACP agent", () => {
+  it(
+    "tells the open chats that the agent cannot run, so the chat greys it out at once (fails a turn that records the sign-out without telling the chats)",
+    async () => {
+      acpSignedOut("gemini");
+      const session = await open("gemini");
+      const seen = new Set(session.collector.events);
+      sendUserMessage(session.client, CONVERSATION_ID, "Create the note");
+      const update = await session.collector.next(
+        (e) =>
+          e.type === "settings_update" &&
+          !seen.has(e) &&
+          JSON.stringify(e.providers).includes("acp_not_signed_in"),
+      );
+      expect(update.type).toBe("settings_update");
+    },
+    TEST_TIMEOUT_MS,
+  );
+});

@@ -206,8 +206,8 @@ async function onboardingStates(ctx) {
 }
 
 /**
- * A chat on a signed-out agent: the first turn fails in the chat with the sign-in reason and writes nothing, and
- * the next time the panel reads the statuses, the agent reads as unable to run, with no fallback.
+ * A chat on a signed-out agent: the first turn fails in the chat with the sign-in reason and writes nothing, the
+ * open chat then reads the agent as unable to run, and so does a chat opened afterwards, with no fallback.
  */
 async function signedOutChat(/** @type {Ctx} */ ctx) {
   await withEnv(ctx, { ...MOCK, MOCK_ACP_SIGNED_OUT: "gemini" }, async () => {
@@ -221,6 +221,7 @@ async function signedOutChat(/** @type {Ctx} */ ctx) {
       pageHas(tab, "the reason names the agent and the command", /Run `gemini` in a terminal to sign in to Gemini CLI, then check again\./),
       same("nothing was written", existsSync(file), false),
     ]);
+    await ctx.verify("the open chat greys the agent out at once", [tab.shows(/Gemini CLI can't run\./, { timeoutMs: 10_000 })]);
     const settings = await ai(ctx, "settings", "GET", "/settings");
     await ctx.verify("the settings agree", [same("Gemini CLI is unavailable, signed out", [pick(settings.body, "providers", "gemini", "available"), pick(settings.body, "providers", "gemini", "code")], [false, "acp_not_signed_in"])]);
     const reopened = await openNewChat(ctx, "admin-again");

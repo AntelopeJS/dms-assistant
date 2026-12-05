@@ -142,13 +142,17 @@ function buildDmsMcpServerToml(
  * restarting it, even in the middle of a turn.
  *
  * Top-level keys come first: in TOML every key after a table header belongs to
- * that table, and --strict-config rejects the misplacement outright. The host
- * project's AGENTS.md is not ours to inject, hence `project_doc_max_bytes = 0`.
+ * that table, and --strict-config rejects the misplacement outright.
  * `tool_timeout_sec` is raised on both MCP servers because Codex abandons a tool
  * call after 60 s by default, while ask_user waits on the user and a builder
- * mapping runs for much longer. The `untrusted` project entry keeps the host
- * project's own .codex layers out of the session, mirroring
- * `settingSources: []` on the Claude path.
+ * mapping runs for much longer.
+ *
+ * The project's instructions reach Codex as the home's AGENTS.md, which the
+ * process copies there: an untrusted project loads none of its own, and a
+ * trusted one would let its `.codex` layers open the network and start MCP
+ * servers, so the `untrusted` project entry stays. `project_doc_max_bytes = 0`
+ * keeps a Codex that loads the project's instructions natively from loading
+ * them twice.
  */
 export function buildConfigToml(input: CodexConfigInput): string {
   return [

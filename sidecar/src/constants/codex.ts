@@ -61,6 +61,19 @@ export const CODEX_HOME_ENV_VAR = "CODEX_HOME";
 export const CODEX_HOME_DIR_NAME = "codex-home";
 export const CODEX_CONFIG_FILE_NAME = "config.toml";
 
+/** The file of the app-server's home that Codex loads as the project's instructions. */
+export const CODEX_HOME_INSTRUCTIONS_FILE_NAME = "AGENTS.md";
+
+/**
+ * The host project's instruction files in the order Codex's home takes them:
+ * the first one that exists is copied, so a project with both gives Codex its
+ * AGENTS.md.
+ */
+export const CODEX_PROJECT_INSTRUCTION_FILE_NAMES = [
+  "AGENTS.md",
+  "CLAUDE.md",
+] as const;
+
 /**
  * The model provider every app-server runs on: the user's ChatGPT plan, through
  * the Responses API, with the bearer token coming from an auth command rather

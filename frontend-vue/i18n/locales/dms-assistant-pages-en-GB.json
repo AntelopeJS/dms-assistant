@@ -325,7 +325,7 @@
 				"auto": {
 					"label": "Auto review",
 					"description": "A safety check approves routine file edits and web access. Shell commands, dependency files, git hooks, project config files and deletions still ask. Asks first on models or plans without it.",
-					"description_codex": "With Codex, which has no safety check, applies file edits like Accept edits: dependency files, git hooks and project config files still ask, and so does every command."
+					"description_codex": "With Codex, which has no safety check, applies file edits like Accept edits: dependency files, git hooks, project config files and files outside the project still ask, and so does every command."
 				},
 				"acceptEdits": {
 					"label": "Accept edits",

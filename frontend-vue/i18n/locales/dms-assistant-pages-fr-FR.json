@@ -325,7 +325,7 @@
 				"auto": {
 					"label": "Revue automatique",
 					"description": "Un contrôle de sécurité approuve les modifications de fichiers courantes et l'accès au web. Les commandes shell, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord. Sur un modèle ou une offre qui ne la permet pas, l'assistant demande avant d'agir.",
-					"description_codex": "Avec Codex, qui n'a pas de contrôle de sécurité, applique les modifications de fichiers comme Accepter les modifications : les fichiers de dépendances, les hooks git et les fichiers de configuration du projet demandent encore, ainsi que chaque commande."
+					"description_codex": "Avec Codex, qui n'a pas de contrôle de sécurité, applique les modifications de fichiers comme Accepter les modifications : les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les fichiers hors du projet demandent encore, ainsi que chaque commande."
 				},
 				"acceptEdits": {
 					"label": "Accepter les modifications",

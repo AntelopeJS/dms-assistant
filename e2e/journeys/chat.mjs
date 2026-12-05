@@ -6,6 +6,7 @@ import { projectRoot, writeProjectFile } from "../seed.mjs";
 import { scriptedTurn, withMockClaude } from "./chat/mock-claude.mjs";
 import { putSettings } from "./settings/helpers.mjs";
 import { warmUp, withoutPopup } from "../dev-dashboard.mjs";
+import { stripJourneys } from "./chat/strip.mjs";
 
 /** @typedef {import("../ai.mjs").Ctx} Ctx */
 /** @typedef {import("../ai.mjs").Tab} Tab */
@@ -178,6 +179,7 @@ export const journeys = guarded([
       ]);
     },
   },
+  ...stripJourneys,
   {
     id: "a-message-sent-from-the-panel-gets-the-reply-claude-streams-and-its-token-count",
     title: "on the development dashboard the owner opens the chat panel from the assistant strip and sends a message; the panel shows the message, then the reply Claude (the fake provider) streams for the turn, once and whole, and the tokens the turn reported",

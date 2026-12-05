@@ -1,5 +1,6 @@
 import { createAssistantRunner } from "../agent/assistant-runner.js";
 import type { ConversationModes } from "../agent/conversation-modes.js";
+import { groundAnalystTurn } from "../agent/host-context.js";
 import type { AgentProviderOptions } from "../agent/provider.js";
 import {
   type AgentRunner,
@@ -99,15 +100,14 @@ function analystSettings(
   return { ...settings, mode: "normal" };
 }
 
-function keepMessage(message: string): string {
-  return message;
-}
-
-/** Analyst's profile: its own session setup on either provider, no host context. */
+/**
+ * Analyst's profile: its own session setup on either provider, and a host
+ * context of the page alone (path and title) while the page chip is kept.
+ */
 const ANALYST_PROFILE: RunnerProfile = {
   mode: "analyst",
   resolveSettings: analystSettings,
-  ground: keepMessage,
+  ground: groundAnalystTurn,
 };
 
 /**

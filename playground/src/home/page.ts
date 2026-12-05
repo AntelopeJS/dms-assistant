@@ -1,3 +1,5 @@
+import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
+import type { ComponentFilterContext } from "@antelopejs/interface-dms/component";
 import {
   PageController,
   pagesCategory,
@@ -5,7 +7,10 @@ import {
 } from "@antelopejs/interface-dms/page";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { Form } from "@antelopejs/interface-dms/base/form-schema";
-import { NavCardGrid } from "@antelopejs/interface-dms/base/nav-card-grid";
+import {
+  NavCardGrid,
+  type NavCardGridProps,
+} from "@antelopejs/interface-dms/base/nav-card-grid";
 
 const ASSISTANT_PATH = "/modules/ai";
 const ASSISTANT_COLUMNS = 3;
@@ -31,6 +36,36 @@ const ASSISTANT_PAGES = [
   },
 ];
 
+const ANALYST_ONLY_EMPTY = {
+  title: "Ask the assistant about your data",
+  description:
+    "Open it from the header or with Ctrl+Shift+K. Its settings, changes and activity are the Builder's.",
+};
+
+/**
+ * Whether the viewer may run the Builder, as the module decides it: an owner,
+ * in development.
+ */
+async function mayRunBuilder(
+  context: ComponentFilterContext,
+): Promise<boolean> {
+  if (context.user?.owner !== true) return false;
+  const { dev } = await GetRuntimeInfo();
+  return dev;
+}
+
+/**
+ * The Assistant cards a viewer is shown: Settings, Changes and Activity serve
+ * the Builder alone, so a viewer without it gets none of them.
+ */
+async function assistantCardsFor(
+  options: NavCardGridProps,
+  context: ComponentFilterContext,
+): Promise<NavCardGridProps> {
+  if (await mayRunBuilder(context)) return options;
+  return { ...options, items: [], empty: ANALYST_ONLY_EMPTY };
+}
+
 @RegisterPage()
 export class HomePage extends PageController("home", {
   displayName: "Home",
@@ -48,11 +83,15 @@ export class HomePage extends PageController("home", {
       iconTone: "secondary",
       to: `${ASSISTANT_PATH}/${page.id}`,
     })),
-  }).meta({
-    name: "$dms_assistant.module.title",
-    description: "$dms_assistant.module.description",
-    icon: "i-ph-sparkle",
-  });
+  })
+    .meta({
+      name: "$dms_assistant.module.title",
+      description: "$dms_assistant.module.description",
+      icon: "i-ph-sparkle",
+    })
+    .onFilter((_permissions, options, _permissionId, context) =>
+      assistantCardsFor(options, context),
+    );
 
   static contactForm = Form({
     title: "Contact Us",

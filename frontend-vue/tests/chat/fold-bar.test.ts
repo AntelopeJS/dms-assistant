@@ -4,7 +4,8 @@
  */
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nextTick, ref } from "vue";
+import { createApp, nextTick, ref } from "vue";
+import { mountFoldBar } from "../../app/runtime/fold-bar";
 import FoldBar from "../../app/chat/components/FoldBar.vue";
 import {
 	CHAT_I18N_KEY,
@@ -81,5 +82,26 @@ describe("the assistant's strip, for assistive technology", () => {
 		expect(
 			mountStrip(false).get("button").attributes("aria-controls"),
 		).toBeUndefined();
+	});
+
+	it("mounts before the DMS's overlay layer, so its menus paint above the strip (fails when the strip is appended after them)", () => {
+		const overlays = document.createElement("div");
+		document.body.append(overlays);
+		const stop = mountFoldBar(
+			createApp({}),
+			{
+				isOpen: ref(false),
+				open: () => undefined,
+				close: () => undefined,
+				toggle: () => undefined,
+			},
+			ref<LauncherState>("connected"),
+		);
+		const host = document.querySelector("[data-dms-side-rail]")?.parentElement;
+		expect(host?.compareDocumentPosition(overlays)).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING,
+		);
+		stop();
+		overlays.remove();
 	});
 });

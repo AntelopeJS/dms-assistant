@@ -61,7 +61,7 @@ const label = computed(() => launcherLabel(t, props.state.value));
 	top: var(--dms-side-panel-top, 0px);
 	right: 0;
 	bottom: 0;
-	z-index: 40;
+	z-index: 0;
 	width: v-bind("STRIP_WIDTH");
 	border-left: 1px solid var(--ui-border);
 	background: var(--dms-bg-sidebar, var(--ui-bg));

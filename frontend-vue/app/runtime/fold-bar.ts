@@ -6,7 +6,9 @@ import type { ChatPanelState } from "./assistant-session";
 /**
  * Draws the panel's strip on the page, outside the side panel the DMS owns,
  * with the app's context so it reaches its components and i18n. The strip stays
- * drawn while the panel is open.
+ * drawn while the panel is open. The strip sits first in the body at z-index 0,
+ * so the DMS's overlay layer (menus, popovers, tooltips), which comes later in
+ * the body, paints above it.
  */
 export function mountFoldBar(
 	app: App,
@@ -14,7 +16,7 @@ export function mountFoldBar(
 	state: Readonly<Ref<LauncherState>>,
 ): () => void {
 	const host = document.createElement("div");
-	document.body.append(host);
+	document.body.prepend(host);
 	const bar = h(FoldBar, {
 		isOpen: panel.isOpen,
 		state,

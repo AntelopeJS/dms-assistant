@@ -1,0 +1,212 @@
+{
+  "agent": "gemini",
+  "provenance": "initialize is the answer recorded from gemini 0.72.0. Its sign-in is not reachable on the host or in CI, so the turn is written to the ACP v1 schema: the edit waits on a session/request_permission, and the stub writes the file only when the answer allows.",
+  "signedOutMessage": "Gemini API key is missing or not configured.",
+  "initialize": {
+    "protocolVersion": 1,
+    "authMethods": [
+      {
+        "id": "oauth-personal",
+        "name": "Log in with Google",
+        "description": "Log in with your Google account"
+      },
+      {
+        "id": "gemini-api-key",
+        "name": "Gemini API key",
+        "description": "Use an API key with Gemini Developer API",
+        "_meta": {
+          "api-key": {
+            "provider": "google"
+          }
+        }
+      },
+      {
+        "id": "vertex-ai",
+        "name": "Vertex AI",
+        "description": "Use an API key with Vertex AI GenAI API"
+      },
+      {
+        "id": "gateway",
+        "name": "AI API Gateway",
+        "description": "Use a custom AI API Gateway",
+        "_meta": {
+          "gateway": {
+            "protocol": "google",
+            "restartRequired": "false"
+          }
+        }
+      }
+    ],
+    "agentInfo": {
+      "name": "gemini-cli",
+      "title": "Gemini CLI",
+      "version": "0.72.0"
+    },
+    "agentCapabilities": {
+      "loadSession": true,
+      "promptCapabilities": {
+        "image": true,
+        "audio": true,
+        "embeddedContext": true
+      },
+      "mcpCapabilities": {
+        "http": true,
+        "sse": true
+      }
+    }
+  },
+  "sessionNew": {},
+  "turns": [
+    {
+      "match": "",
+      "steps": [
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "content": {
+              "type": "text",
+              "text": "I will write the note."
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "gemini-write-1",
+            "title": "Writing to notes/acp-note.md",
+            "kind": "edit",
+            "status": "pending",
+            "locations": [
+              {
+                "path": "{{cwd}}/notes/acp-note.md"
+              }
+            ],
+            "content": [
+              {
+                "type": "diff",
+                "path": "{{cwd}}/notes/acp-note.md",
+                "oldText": null,
+                "newText": "Written over ACP."
+              }
+            ]
+          }
+        },
+        {
+          "permission": {
+            "toolCall": {
+              "toolCallId": "gemini-write-1",
+              "title": "Writing to notes/acp-note.md",
+              "kind": "edit",
+              "status": "pending",
+              "locations": [
+                {
+                  "path": "{{cwd}}/notes/acp-note.md"
+                }
+              ],
+              "content": [
+                {
+                  "type": "diff",
+                  "path": "{{cwd}}/notes/acp-note.md",
+                  "oldText": null,
+                  "newText": "Written over ACP."
+                }
+              ]
+            },
+            "options": [
+              {
+                "optionId": "proceed_once",
+                "name": "Allow once",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "proceed_always",
+                "name": "Allow for this session",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "cancel",
+                "name": "Reject",
+                "kind": "reject_once"
+              }
+            ],
+            "allowed": [
+              {
+                "update": {
+                  "sessionUpdate": "tool_call_update",
+                  "toolCallId": "gemini-write-1",
+                  "status": "in_progress"
+                }
+              },
+              {
+                "write": {
+                  "path": "notes/acp-note.md",
+                  "content": "Written over ACP."
+                }
+              },
+              {
+                "update": {
+                  "sessionUpdate": "tool_call_update",
+                  "toolCallId": "gemini-write-1",
+                  "status": "completed",
+                  "content": [
+                    {
+                      "type": "diff",
+                      "path": "{{cwd}}/notes/acp-note.md",
+                      "oldText": null,
+                      "newText": "Written over ACP."
+                    }
+                  ]
+                }
+              },
+              {
+                "update": {
+                  "sessionUpdate": "agent_message_chunk",
+                  "content": {
+                    "type": "text",
+                    "text": "Created notes/acp-note.md."
+                  }
+                }
+              }
+            ],
+            "refused": [
+              {
+                "update": {
+                  "sessionUpdate": "tool_call_update",
+                  "toolCallId": "gemini-write-1",
+                  "status": "failed",
+                  "content": [
+                    {
+                      "type": "content",
+                      "content": {
+                        "type": "text",
+                        "text": "The edit was rejected."
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "update": {
+                  "sessionUpdate": "agent_message_chunk",
+                  "content": {
+                    "type": "text",
+                    "text": "I did not write the file."
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "result": {
+        "stopReason": "end_turn",
+        "usage": {
+          "inputTokens": 412,
+          "outputTokens": 36,
+          "totalTokens": 448,
+          "cachedReadTokens": 0
+        }
+      }
+    }
+  ]
+}

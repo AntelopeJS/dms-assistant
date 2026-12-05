@@ -1,0 +1,13 @@
+export const JSONRPC_VERSION = "2.0";
+export const LINE_SEPARATOR = "\n";
+export const CWD_PLACEHOLDER = "{{cwd}}";
+export const AUTH_REQUIRED_CODE = -32000;
+export const METHOD_NOT_FOUND_CODE = -32601;
+export const SIGNED_OUT_ENV = "MOCK_ACP_SIGNED_OUT";
+export const TRACE_ENV = "MOCK_ACP_TRACE";
+export const LIST_SEPARATOR = ",";
+export const SESSION_ID_PREFIX = "acp-session-";
+export const AGENT_REQUEST_PREFIX = "agent-";
+export const HISTORY_REPLAY_TEXT = "history replayed by session/load";
+export const CANCELLED_STOP_REASON = "cancelled";
+export const SELECTED_OUTCOME = "selected";

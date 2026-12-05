@@ -97,13 +97,7 @@ export function actionPreviewRows(
 		name: dmsLabel(line.label, t),
 		value: line.count === undefined ? "" : String(line.count),
 	}));
-	return [
-		...rowsLine(preview, t),
-		...changes,
-		...fields,
-		...values,
-		...impact,
-	];
+	return [...rowsLine(preview, t), ...changes, ...fields, ...values, ...impact];
 }
 
 /** Whether the card wears the danger tone: the DMS marked the action destructive or its dialog red. */

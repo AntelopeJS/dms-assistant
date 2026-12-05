@@ -33,6 +33,7 @@ import {
 	type TypedMessage,
 } from "../../app/runtime/typed-message";
 import { CHAT_I18N_KEY } from "../../app/chat/composables/useChatI18n";
+import { followAnalystActions } from "../../app/runtime/dashboard-actions";
 import { createTestI18n } from "./i18n";
 import { PANEL_STUBS } from "./stubs";
 import type { SidecarStatus } from "../../app/runtime/sidecar-status";
@@ -150,6 +151,7 @@ export function createHarness(
 			emit: dispatchMockupRun,
 		}),
 		currentPage: ref(page),
+		canAct: followAnalystActions(hub.transport).canAct,
 		api,
 		lastError,
 		restart,

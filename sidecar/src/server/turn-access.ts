@@ -32,6 +32,7 @@ export async function refreshAnalystTools(
   await mirror.refresh();
   const credential = services.turnCredentials.get(conversationId);
   const needed = mirror.neededScope();
+  credential?.noteCanAct(needed === "read-write");
   if (credential === undefined || credential.scope === needed) return;
   if (await credential.request(needed)) await mirror.refresh();
 }

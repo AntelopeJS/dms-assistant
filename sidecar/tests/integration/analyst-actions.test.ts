@@ -297,6 +297,16 @@ describe("a dashboard action the DMS asks an Analyst user to confirm", () => {
       answer(ada.client, card, "allow_once");
       expect((await turnEnd(ada, "c-confirm")).type).toBe("run_done");
       expect(answers).toEqual([{ action: "accept" }]);
+      expect(
+        ada.collector.events.filter((e) => e.type === "dashboard_data_changed"),
+      ).toEqual([
+        {
+          type: "dashboard_data_changed",
+          conversationId: "c-confirm",
+          page: "/sales",
+          table: "content",
+        },
+      ]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -327,6 +337,9 @@ describe("a dashboard action the DMS asks an Analyst user to confirm", () => {
       answer(ada.client, card, "deny_all");
       await turnEnd(ada, "c-stop");
       expect(answers).toEqual([{ action: "decline" }]);
+      expect(
+        ada.collector.events.some((e) => e.type === "dashboard_data_changed"),
+      ).toBe(false);
     },
     TEST_TIMEOUT_MS,
   );

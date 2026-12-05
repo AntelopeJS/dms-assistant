@@ -102,7 +102,8 @@
 				},
 				"title_analyst": "Que voulez-vous savoir ?",
 				"title_page_analyst": "Que voulez-vous savoir sur {page} ?",
-				"text_analyst": "Je réponds aux questions sur vos données, telles que vous les voyez. Je ne lis que ce que vous pouvez lire, et je ne modifie rien."
+				"text_analyst": "Je réponds aux questions sur vos données, telles que vous les voyez. Je ne lis que ce que vous pouvez lire, et je ne modifie rien.",
+				"text_analyst_act": "Je réponds aux questions sur vos données, telles que vous les voyez, et je peux proposer des modifications. Je ne lis que ce que vous pouvez lire, et une modification ne s'applique qu'une fois que vous la confirmez."
 			},
 			"tool": {
 				"using": "En cours",

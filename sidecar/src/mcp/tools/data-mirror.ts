@@ -24,6 +24,11 @@ export interface DataToolMirrorDeps {
     asker: TurnAsker,
     callId: string | undefined,
   ) => Promise<DmsElicitationAnswer>;
+  /**
+   * Called once a call the user confirmed a question of returned without
+   * error, with that question: what the DMS asked them, and then did.
+   */
+  onConfirmedCall?: (request: DmsElicitation) => void;
   /** The provider's id for a call the handler is about to relay, claimed by tool name and arguments. */
   claimCallId?: (
     toolName: string,
@@ -104,12 +109,20 @@ export function createDataToolMirror(deps: DataToolMirrorDeps): DataToolMirror {
     const token = asker?.memberToken;
     if (asker === undefined || token === undefined) return NO_TOKEN_ANSWER;
     const callId = deps.claimCallId?.(name, args);
-    return deps.client.callTool(name, args, {
+    let confirmed: DmsElicitation | undefined;
+    const result = await deps.client.callTool(name, args, {
       token,
       sessionId: deps.conversationId,
-      onElicitation: (request) =>
-        deps.answerElicitation(request, asker, callId),
+      onElicitation: async (request) => {
+        const answer = await deps.answerElicitation(request, asker, callId);
+        if (answer.action === "accept") confirmed = request;
+        return answer;
+      },
     });
+    if (confirmed !== undefined && result.isError !== true) {
+      deps.onConfirmedCall?.(confirmed);
+    }
+    return result;
   };
 
   const register = (server: McpServer, tool: DmsListedTool): Registered =>

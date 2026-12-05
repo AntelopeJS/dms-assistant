@@ -18,6 +18,18 @@ describe("a socket's member credential", () => {
     expect(credential.token).toBe("dmsm_3");
   });
 
+  it("tells the chat whether Analyst may act only when that changes (fails a credential that never tells it, so the empty chat keeps saying Analyst changes nothing)", () => {
+    const sent: string[] = [];
+    const credential = createMemberCredential((frame) => sent.push(frame));
+    credential.noteCanAct(true);
+    credential.noteCanAct(true);
+    credential.noteCanAct(false);
+    expect(sent).toEqual([
+      JSON.stringify({ type: "analyst_actions", canAct: true }),
+      JSON.stringify({ type: "analyst_actions", canAct: false }),
+    ]);
+  });
+
   it("gives up when no token of the scope comes in time, and reads a token sent without a scope as read-only (fails a credential that waits forever, holding the turn)", async () => {
     const credential = createMemberCredential(() => undefined, SHORT_WAIT_MS);
     credential.receive("dmsm_1", undefined);

@@ -166,6 +166,7 @@ export function openBridge(options: BridgeOptions): ChannelBridge {
   stream.onClose(teardown);
   relayFrames(socket, stream, credentials);
   socket.send(actorFrame(options.actor));
+  credentials.start();
   stream.send(
     CHANNEL_EVENTS.READY,
     JSON.stringify({ connectionId: bridge.id }),

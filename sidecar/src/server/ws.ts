@@ -352,6 +352,8 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     client: options.mcpDeps.dmsData,
     permissionBus: () => services(holder).permissionBus,
     askerOf: (conversationId) => askerOf(services(holder), conversationId),
+    notify: (conversationId, event) =>
+      services(holder).chatSocketRegistry.send(conversationId, event),
     claimCallId: (conversationId, toolName, args) =>
       services(holder).callLedger.claim(conversationId, toolName, args),
   });

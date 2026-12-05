@@ -33,6 +33,12 @@ interface TokenRequest {
 
 /** Hands the sidecar the member tokens one stream's turns read data with. */
 export interface CredentialRelay {
+  /**
+   * Sends the stream's first token, once the sidecar knows its user, so it
+   * learns before any turn whether the DMS serves them its action tools. It
+   * is not renewed until a turn starts.
+   */
+  start(): void;
   /** Sends a fresh token ahead of a browser frame that starts a turn. */
   beforeForward(message: Buffer): Promise<void>;
   /**
@@ -73,6 +79,7 @@ function tokenRequestOf(frame: string): TokenRequest | undefined {
 }
 
 const NO_RELAY: CredentialRelay = {
+  start: () => undefined,
   beforeForward: () => Promise.resolve(),
   fromSidecar: (frame) => tokenRequestOf(frame) !== undefined,
   close: () => undefined,
@@ -82,8 +89,9 @@ const NO_RELAY: CredentialRelay = {
 const LIVE_TOKENS = 2;
 
 /**
- * Issues a member token at the start of every turn and sends it to the
- * sidecar as a frame only the backend may send, with its scope, then a fresh
+ * Issues a member token when the stream opens and at the start of every turn,
+ * and sends it to the sidecar as a frame only the backend may send, with its
+ * scope, then a fresh
  * one before the last expires, until no turn has started for a token's
  * lifetime: the next turn issues one again. Tokens only read until the
  * sidecar asks for the scope the DMS's action tools need, and read again once
@@ -151,6 +159,9 @@ export function relayCredentials(
   }
 
   return {
+    start() {
+      void refresh();
+    },
     beforeForward(message) {
       if (!startsTurn(message)) return Promise.resolve();
       lastTurnAt = Date.now();

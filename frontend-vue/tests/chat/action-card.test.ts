@@ -83,9 +83,7 @@ function mountCard(preview: ActionPreview) {
 	return mount(PermissionCard, {
 		props: { request: requestOf(preview), isFocused: true },
 		global: {
-			plugins: [
-				(app) => app.provide(CHAT_I18N_KEY, createTestI18n(messages)),
-			],
+			plugins: [(app) => app.provide(CHAT_I18N_KEY, createTestI18n(messages))],
 			stubs: PANEL_STUBS,
 		},
 	});

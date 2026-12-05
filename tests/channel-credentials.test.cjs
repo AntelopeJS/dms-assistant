@@ -80,15 +80,17 @@ function scopeOf(text) {
 
 afterEach(closeEverything);
 
-void test("sends the sidecar a fresh member token ahead of every frame that starts a turn", async () => {
+void test("sends the sidecar a read-only member token when the stream opens, then a fresh one ahead of every frame that starts a turn (fails a relay that waits for a turn, so the chat cannot learn before it whether Analyst may act)", async () => {
   const sidecar = await startSidecar();
   const credentials = fakeCredentials();
   const { connectionId } = await openOn(sidecar, undefined, credentials);
+  await waitFor(() => sidecar.received.length === 1, "the first token");
   await post(connectionId, '{"type":"hello","role":"chat"}');
   await post(connectionId, '{"type":"user_message","content":"hi"}');
   await post(connectionId, '{"type":"retry_turn","conversationId":"c"}');
-  await waitFor(() => sidecar.received.length === 5, "five frames");
+  await waitFor(() => sidecar.received.length === 6, "six frames");
   assert.deepEqual(sidecar.received.map(typeOf), [
+    "member_token",
     "hello",
     "member_token",
     "user_message",
@@ -98,7 +100,8 @@ void test("sends the sidecar a fresh member token ahead of every frame that star
   const tokens = sidecar.received
     .filter((text) => typeOf(text) === "member_token")
     .map(tokenOf);
-  assert.deepEqual(tokens, ["dmsm_1", "dmsm_2"]);
+  assert.deepEqual(tokens, ["dmsm_1", "dmsm_2", "dmsm_3"]);
+  assert.deepEqual(credentials.scopes, ["read", "read", "read"]);
 });
 
 void test("drops a member token frame posted by the browser, even escaped", async () => {
@@ -112,7 +115,7 @@ void test("drops a member token frame posted by the browser, even escaped", asyn
     assert.equal((await post(connectionId, frame)).getStatus(), 204);
   }
   await delay(SETTLE_MS);
-  assert.deepEqual(sidecar.received, []);
+  assert.deepEqual(sidecar.received.map(tokenOf), ["dmsm_1"]);
 });
 
 void test("keeps the current token and the one it replaced live, revoking older ones, and revokes the rest on close", async () => {
@@ -125,11 +128,16 @@ void test("keeps the current token and the one it replaced live, revoking older 
       JSON.stringify({ type: "user_message", content }),
     );
   }
-  await waitFor(() => credentials.revoked.length === 1, "the oldest revoked");
-  assert.deepEqual(credentials.revoked, ["dmsm_1"]);
+  await waitFor(() => credentials.revoked.length === 2, "the oldest revoked");
+  assert.deepEqual(credentials.revoked, ["dmsm_1", "dmsm_2"]);
   opened.leave();
-  await waitFor(() => credentials.revoked.length === 3, "all revoked");
-  assert.deepEqual(credentials.revoked.sort(), ["dmsm_1", "dmsm_2", "dmsm_3"]);
+  await waitFor(() => credentials.revoked.length === 4, "all revoked");
+  assert.deepEqual(credentials.revoked.sort(), [
+    "dmsm_1",
+    "dmsm_2",
+    "dmsm_3",
+    "dmsm_4",
+  ]);
 });
 
 void test("sends a fresh token before the last expires, and stops once no turn has started for the idle time", async () => {
@@ -162,18 +170,19 @@ void test("issues read-only tokens until the sidecar asks for read-write, and re
   const credentials = fakeCredentials();
   const opened = await openOn(sidecar, undefined, credentials);
   await post(opened.connectionId, '{"type":"user_message","content":"hi"}');
-  await waitFor(() => sidecar.received.length === 2, "the turn");
+  await waitFor(() => sidecar.received.length === 3, "the turn");
   const [socket] = sidecar.sockets;
   assert.ok(socket);
   socket.send('{"type":"member_token_request","scope":"read-write"}');
-  await waitFor(() => credentials.issued.length === 2, "a read-write token");
+  await waitFor(() => credentials.issued.length === 3, "a read-write token");
   await post(opened.connectionId, '{"type":"user_message","content":"go"}');
-  await waitFor(() => credentials.issued.length === 3, "the next turn");
+  await waitFor(() => credentials.issued.length === 4, "the next turn");
   socket.send('{"type":"member_token_request","scope":"read"}');
   socket.send('{"type":"member_token_request","scope":"admin"}');
-  await waitFor(() => credentials.issued.length === 4, "a read token");
+  await waitFor(() => credentials.issued.length === 5, "a read token");
   await delay(SETTLE_MS);
   assert.deepEqual(credentials.scopes, [
+    "read",
     "read",
     "read-write",
     "read-write",

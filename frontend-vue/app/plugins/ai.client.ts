@@ -56,6 +56,10 @@ import {
 	STATUS_PATH,
 } from "../runtime/constants";
 import { installAssistantPromptListener } from "../runtime/assistant-prompt";
+import {
+	followAnalystActions,
+	installDashboardRefresh,
+} from "../runtime/dashboard-actions";
 import { isEmbedded } from "../runtime/embedding";
 import {
 	createHostCommandDispatcher,
@@ -337,6 +341,7 @@ function createRuntime(
 		isPanelOpen: panel.isOpen,
 	});
 	const currentPage = ref<CurrentPage | null>(null);
+	const analystActions = followAnalystActions(chat.transport);
 	const runs = createMockupRuns({
 		chat: chat.transport,
 		storage: () => window.sessionStorage,
@@ -356,6 +361,7 @@ function createRuntime(
 		activity,
 		launcher,
 		currentPage,
+		canAct: analystActions.canAct,
 		navigate,
 		runs,
 	});
@@ -364,6 +370,12 @@ function createRuntime(
 		installToggleShortcut({ onToggle: panel.toggle }),
 		followPanel({ panel, activity, holds }, client),
 		installHostState(client, currentPage, isHost),
+		analystActions.stop,
+		installDashboardRefresh({
+			chat: chat.transport,
+			currentPath: () => deps.router.currentRoute.value.path,
+			refreshPage: () => refreshPageBlocks(),
+		}),
 		sidecarStatus.stop,
 		activity.stop,
 		launcher.stop,

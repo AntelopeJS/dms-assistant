@@ -194,7 +194,10 @@ describe("an Analyst-only user's member token in production", () => {
       });
       expect(await runTurn(ada, "c-act")).toBe("run_done");
       expect(asked).toEqual(["read-write"]);
-      expect(listedWith).toEqual([READ_TOKEN, WRITE_TOKEN]);
+      expect(listedWith).toEqual([READ_TOKEN, READ_TOKEN, WRITE_TOKEN]);
+      expect(
+        ada.collector.events.filter((e) => e.type === "analyst_actions"),
+      ).toEqual([{ type: "analyst_actions", canAct: true }]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -213,6 +216,9 @@ describe("an Analyst-only user's member token in production", () => {
       });
       expect(await runTurn(ada, "c-read")).toBe("run_done");
       expect(asked).toEqual([]);
+      expect(
+        ada.collector.events.filter((e) => e.type === "analyst_actions"),
+      ).toEqual([{ type: "analyst_actions", canAct: false }]);
     },
     TEST_TIMEOUT_MS,
   );

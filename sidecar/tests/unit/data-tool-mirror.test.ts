@@ -288,3 +288,53 @@ describe("the mirror across servers and calls", () => {
     await client.close();
   });
 });
+
+describe("what a DMS tool mirror tells about actions", () => {
+  async function callConfirmed(
+    answer: "accept" | "decline",
+    isError: boolean,
+  ): Promise<string[]> {
+    const dms = fakeDms([LIST_PAGES, EXECUTE]);
+    dms.client.callTool = async (_name, _args, caller) => {
+      await caller.onElicitation?.({
+        message: "Archive?",
+        requestedSchema: { type: "object", properties: {} },
+      });
+      return { content: [{ type: "text", text: "{}" }], isError };
+    };
+    const ran: string[] = [];
+    const mirror = createDataToolMirror({
+      client: dms.client,
+      conversationId: "conv-1",
+      currentAsker: () => ADA,
+      answerElicitation: async () => ({ action: answer }),
+      onConfirmedCall: (request) => ran.push(request.message),
+    });
+    await mirror.refresh();
+    const server = bareServer();
+    mirror.attach(server);
+    const client = await connected(server);
+    await client.callTool({
+      name: "execute_action",
+      arguments: { proposalId: "p-1" },
+    });
+    await client.close();
+    return ran;
+  }
+
+  it("reports a call the member confirmed once it returned without error, and no other (fails a mirror that refreshes the dashboard for a declined or failed action)", async () => {
+    expect(await callConfirmed("accept", false)).toEqual(["Archive?"]);
+    expect(await callConfirmed("accept", true)).toEqual([]);
+    expect(await callConfirmed("decline", false)).toEqual([]);
+  });
+
+  it("needs a read-write token once the DMS lists list_actions, and a read one otherwise (fails a mirror that asks every member for write access)", async () => {
+    const dms = fakeDms([LIST_PAGES]);
+    const mirror = mirrorOf(dms);
+    await mirror.refresh();
+    expect(mirror.neededScope()).toBe("read");
+    dms.listing.tools = [LIST_PAGES, { ...LIST_PAGES, name: "list_actions" }];
+    await mirror.refresh();
+    expect(mirror.neededScope()).toBe("read-write");
+  });
+});

@@ -125,6 +125,7 @@ export const covers = [
   "src/assistant/permission.ts",
   "src/assistant/member-token.ts",
   "sidecar/src/server/backend-frames.ts",
+  "sidecar/src/server/member-credential.ts",
   "sidecar/src/server/access.ts",
   "sidecar/src/server/turn-access.ts",
   "sidecar/src/server/assistant-runners.ts",

@@ -69,6 +69,8 @@ export interface AssistantSession {
 	runs: MockupRuns;
 	/** The page the dashboard shows. */
 	currentPage: Readonly<Ref<CurrentPage | null>>;
+	/** Whether the user's Analyst may propose dashboard actions they confirm. */
+	canAct: Readonly<Ref<boolean>>;
 	/** The dashboard's authenticated requests, for the panel's own HTTP calls. */
 	api: ChatApi;
 	/** Why the sidecar last failed to start, when the backend knows. */

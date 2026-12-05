@@ -102,7 +102,8 @@
 				},
 				"title_analyst": "What would you like to know?",
 				"title_page_analyst": "What would you like to know about {page}?",
-				"text_analyst": "I answer questions about your data, as you see it. I read only what you may read, and change nothing."
+				"text_analyst": "I answer questions about your data, as you see it. I read only what you may read, and change nothing.",
+				"text_analyst_act": "I answer questions about your data, as you see it, and can propose changes. I read only what you may read, and a change runs only once you confirm it."
 			},
 			"tool": {
 				"using": "Working",

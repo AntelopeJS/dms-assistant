@@ -33,6 +33,7 @@ import {
 	QUEUED_ITEM_SCHEMA,
 	SCOPE_SCHEMA,
 	SNAPSHOT_MESSAGE_SCHEMA,
+	TOOL_ITEM_SCHEMA,
 	TOOL_OUTCOME_SCHEMA,
 } from "../utils/wire-schemas";
 import type { ConversationState } from "./useConversation";
@@ -42,6 +43,7 @@ const CHUNK_SCHEMA = z.object({ text: z.string() });
 const TOOL_START_SCHEMA = z.object({
 	callId: z.string(),
 	toolName: z.string(),
+	item: TOOL_ITEM_SCHEMA,
 	args: JSON_VALUE_SCHEMA.optional(),
 });
 
@@ -61,6 +63,7 @@ const RUN_ERROR_SCHEMA = z.object({
 
 const RUN_PROGRESS_SCHEMA = z.object({
 	activity: z.string(),
+	item: TOOL_ITEM_SCHEMA.optional(),
 	detail: z.string().optional(),
 	elapsedMs: z.number().default(0),
 	idleMs: z.number().default(0),
@@ -163,7 +166,12 @@ function startTool(state: ConversationState, event: ToolStartEvent): void {
 			state,
 			list.map((msg) =>
 				isCall(msg, event.callId)
-					? { ...msg, toolName: event.toolName, args: event.args }
+					? {
+							...msg,
+							toolName: event.toolName,
+							item: event.item,
+							args: event.args,
+						}
 					: msg,
 			),
 		);
@@ -174,6 +182,7 @@ function startTool(state: ConversationState, event: ToolStartEvent): void {
 		role: MESSAGE_ROLES.TOOL,
 		callId: event.callId,
 		toolName: event.toolName,
+		item: event.item,
 		args: event.args,
 		status: "pending",
 		timestampMs: state.callTimes.get(event.callId)?.startedAtMs ?? Date.now(),
@@ -260,6 +269,7 @@ function reportProgress(
 ): void {
 	state.progress.value = {
 		activity: toActivityKind(event.activity),
+		item: event.item,
 		detail: event.detail,
 		elapsedMs: event.elapsedMs,
 		idleMs: event.idleMs,

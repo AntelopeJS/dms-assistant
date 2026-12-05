@@ -181,6 +181,7 @@ describe("saving a guard rail from the Guard rails card", () => {
 		[0, "Plan only", { defaultModeClaude: "plan" }],
 		[1, "Plan only", { defaultModeCodex: "plan" }],
 		[1, "Accept edits", { defaultModeCodex: "acceptEdits" }],
+		[1, "Auto review", { defaultModeCodex: "auto" }],
 	])(
 		"saves the default mode of row %i, %s, on its own, with the assistant UI's header",
 		async (row, label, body) => {
@@ -250,31 +251,30 @@ describe("saving a guard rail from the Guard rails card", () => {
 });
 
 describe("what the Guard rails card shows", () => {
-	it("shows what each default mode does, Codex's Accept edits in its own words", async () => {
+	it("shows what each default mode does, Codex's Auto in its own words and its Accept edits as Claude Code's", async () => {
 		const card = await mountCard();
 		const modes = pages.dms_assistant.settings.mode;
 		expect(radioLabelled(card, 0, "Auto review").text()).toContain(
 			modes.auto.description,
 		);
+		expect(radioLabelled(card, 1, "Auto review").text()).toContain(
+			modes.auto.description_codex,
+		);
 		expect(radioLabelled(card, 0, "Accept edits").text()).toContain(
 			modes.acceptEdits.description,
 		);
 		expect(radioLabelled(card, 1, "Accept edits").text()).toContain(
-			modes.acceptEdits.description_codex,
+			modes.acceptEdits.description,
 		);
 	});
 
-	it("offers Auto review as a default on Claude Code only", async () => {
+	it("offers the same four default modes on Claude Code and on Codex (fails a card that keeps Auto review off Codex)", async () => {
 		const card = await mountCard();
 		const labels = (row: number) =>
 			radios(card, row).map((radio) => radio.find("b").text());
-		expect(labels(0)).toEqual([
-			"Ask first",
-			"Auto review",
-			"Accept edits",
-			"Plan only",
-		]);
-		expect(labels(1)).toEqual(["Ask first", "Accept edits", "Plan only"]);
+		const everyMode = ["Ask first", "Auto review", "Accept edits", "Plan only"];
+		expect(labels(0)).toEqual(everyMode);
+		expect(labels(1)).toEqual(everyMode);
 	});
 
 	it("shows deletions locked on, and never saves them", async () => {
@@ -380,5 +380,79 @@ describe("a save in flight, and a sidecar that does not answer", () => {
 		const card = await mountCard();
 		expect(card.find(".unavailable").text()).toBe("unavailable");
 		expect(card.findAll("[role=switch]")).toEqual([]);
+	});
+});
+
+/** The statuses of a sidecar that lists two made-up ACP agents after Claude and Codex. */
+const WITH_ACP_AGENTS = {
+	claude: { available: true, label: "Anthropic (Claude)", tier: "native" },
+	codex: { available: true, label: "OpenAI (Codex)", tier: "native" },
+	zeta: { available: true, label: "Zeta Agent", tier: "acp" },
+	omega: { available: false, label: "Omega", tier: "acp" },
+};
+
+describe("the default mode of the ACP agents", () => {
+	it("shows no third row while the sidecar lists no ACP agent, and for an older sidecar that sends no statuses (fails a card that always shows the row)", async () => {
+		for (const providers of [
+			undefined,
+			{
+				claude: { available: true },
+				codex: { available: true },
+			},
+		]) {
+			answer = { ...SETTINGS, providers };
+			const card = await mountCard();
+			expect(card.findAll("[role=radiogroup]")).toHaveLength(2);
+			card.unmount();
+		}
+	});
+
+	it("shows one row named after the agents the sidecar lists, in its order, without Plan only (fails a row that offers the plan option or hard-codes an agent)", async () => {
+		answer = {
+			...SETTINGS,
+			defaultModeAcp: "acceptEdits",
+			providers: WITH_ACP_AGENTS,
+		};
+		const card = await mountCard();
+		expect(card.findAll("[role=radiogroup]")).toHaveLength(3);
+		expect(card.text()).toContain("Default mode on Zeta Agent, Omega");
+		expect(radios(card, 2).map((radio) => radio.find("b").text())).toEqual([
+			"Ask first",
+			"Auto review",
+			"Accept edits",
+		]);
+		expect(checkedLabel(card, 2)).toBe("Accept edits");
+	});
+
+	it("words each mode of the ACP row by what the chat can do with an agent that asks only what it chooses to (fails a row that promises Claude Code's asks or safety check)", async () => {
+		answer = { ...SETTINGS, providers: WITH_ACP_AGENTS };
+		const card = await mountCard();
+		const { mode } = pages.dms_assistant.settings;
+		expect(radioLabelled(card, 2, "Ask first").text()).toContain(
+			mode.normal.description_acp,
+		);
+		expect(radioLabelled(card, 2, "Accept edits").text()).toContain(
+			mode.acceptEdits.description_acp,
+		);
+		expect(radioLabelled(card, 2, "Auto review").text()).toContain(
+			mode.auto.description_acp,
+		);
+		expect(radioLabelled(card, 0, "Ask first").text()).toContain(
+			mode.normal.description,
+		);
+	});
+
+	it("saves the pick on its own as defaultModeAcp, with the assistant UI's header (fails a row that saves the Claude or Codex default)", async () => {
+		answer = { ...SETTINGS, providers: WITH_ACP_AGENTS };
+		const card = await mountCard();
+		await radioLabelled(card, 2, "Accept edits").trigger("click");
+		expect(authFetch).toHaveBeenCalledExactlyOnceWith(SETTINGS_URL, {
+			method: "PUT",
+			body: JSON.stringify({ defaultModeAcp: "acceptEdits" }),
+			headers: {
+				"content-type": "application/json",
+				"x-dms-ui-assistant": "1",
+			},
+		});
 	});
 });

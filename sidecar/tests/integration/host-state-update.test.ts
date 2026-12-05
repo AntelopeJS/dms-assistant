@@ -44,6 +44,7 @@ async function startTestServer(): Promise<ServerHandle> {
   const conversationStore = createConversationStore({ store });
   await conversationStore.loadFromDisk();
   const { server, port } = await createHttpServer({
+    hostProjectRoot: process.cwd(),
     clientToken: CLIENT_TOKEN,
     port: ARBITRARY_PORT,
   });

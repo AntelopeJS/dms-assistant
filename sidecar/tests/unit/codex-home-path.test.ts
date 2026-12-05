@@ -1,7 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { CODEX_HOME_DIR_NAME } from "../../src/constants/codex.js";
-import { codexHomeFor } from "../../src/providers/codex/process.js";
+import { codexHomeFor } from "../../src/providers/codex/home.js";
 
 const STATE_DIR = path.resolve("/var/lib/dms-assistant");
 const HOME_ROOT = path.join(STATE_DIR, CODEX_HOME_DIR_NAME);

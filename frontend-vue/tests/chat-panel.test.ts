@@ -173,7 +173,10 @@ describe("a running turn shows what it is doing, and never spins forever", () =>
 		deliver(harness, {
 			type: "run_progress",
 			activity: "writing",
-			detail: "Write",
+			item: {
+				type: "file_change",
+				changes: [{ path: "a.ts", edit: { type: "write", content: "" } }],
+			},
 			elapsedMs: 72_000,
 			idleMs: 0,
 		});
@@ -207,7 +210,10 @@ describe("a running turn shows what it is doing, and never spins forever", () =>
 			deliver(harness, {
 				type: "run_progress",
 				activity: "tool",
-				detail: "Write",
+				item: {
+					type: "file_change",
+					changes: [{ path: "a.ts", edit: { type: "write", content: "" } }],
+				},
 				elapsedMs: (beat + 1) * 5_000,
 				idleMs: 0,
 			});

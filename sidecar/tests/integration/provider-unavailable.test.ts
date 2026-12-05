@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type WebSocket from "ws";
 import {
-  PROVIDER_LABELS,
+  providerLabel,
   PROVIDER_UNAVAILABLE_REASONS,
 } from "../../src/constants/providers.js";
 import { DEFAULT_SETTINGS } from "../../src/constants/settings.js";
@@ -59,7 +59,7 @@ describe("a selected provider that cannot run", () => {
       sendUserMessage(client, CONVERSATION, "build me a page");
 
       const failure = await collector.next(isRunError);
-      expect(failure.error).toContain(PROVIDER_LABELS.codex);
+      expect(failure.error).toContain(providerLabel("codex"));
       expect(failure.error).toContain(
         PROVIDER_UNAVAILABLE_REASONS.CODEX_NOT_SIGNED_IN,
       );

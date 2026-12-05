@@ -180,7 +180,8 @@
 					"source_env": "défini dans l’environnement",
 					"source_saved": "enregistré sur cette machine",
 					"source_claude_cli": "trouvé dans ~/.claude",
-					"source_chatgpt": "connecté avec ChatGPT"
+					"source_chatgpt": "connecté avec ChatGPT",
+					"source_agent_cli": "connecté avec la ligne de commande de l’agent"
 				},
 				"ready": {
 					"title": "Votre assistant est prêt",
@@ -202,7 +203,10 @@
 					"found_codex_plain": "Connexion ChatGPT trouvée sur cette machine. Nous l’utiliserons, aucune connexion nécessaire.",
 					"expired_claude": "Votre connexion Claude a expiré. Reconnectez-la pour continuer à l’utiliser.",
 					"expired_codex": "Votre connexion ChatGPT a expiré. Reconnectez-vous pour continuer à l’utiliser.",
-					"use": "Utiliser cette connexion"
+					"use": "Utiliser cette connexion",
+					"acp_text": "Second niveau : ni Mode MCP ni Plan seulement. Se connecte avec sa propre ligne de commande.",
+					"not_installed": "Non installé",
+					"found_acp": "{agent} est connecté sur cette machine. Nous l’utiliserons, aucune connexion nécessaire."
 				},
 				"claude": {
 					"title": "Connecter Claude",
@@ -234,7 +238,8 @@
 					"title_claude": "Claude est connecté",
 					"title_codex": "Codex est connecté",
 					"lede": "L’assistant est prêt. Dites-nous maintenant d’où vous partez.",
-					"next": "Choisir un point de départ"
+					"next": "Choisir un point de départ",
+					"title_acp": "{agent} est connecté"
 				},
 				"paths": {
 					"title": "D’où partez-vous ?",
@@ -302,6 +307,16 @@
 					"loading": "Lecture de l’analyse…",
 					"build": "Construire directement",
 					"mockup": "Générer une première maquette"
+				},
+				"acp": {
+					"title": "Se connecter à {agent}",
+					"lede": "{agent} se connecte avec son propre outil en ligne de commande. Faites-le dans un terminal sur la machine qui exécute le DMS, puis revenez vérifier.",
+					"install": "{agent} n’est pas installé sur cette machine. Installez le paquet npm {package}, puis vérifiez à nouveau.",
+					"sign_in": "Exécutez `{command}` dans un terminal et connectez-vous.",
+					"check": "Vérifier à nouveau",
+					"still_signed_out": "{agent} n’est pas encore connecté. Terminez la connexion dans le terminal, puis vérifiez à nouveau.",
+					"still_missing": "{agent} n’est toujours pas installé sur cette machine.",
+					"second_tier": "{agent} est un agent de second niveau : il n’a ni Mode MCP ni Plan seulement, car il écrit les fichiers lui-même. Chaque tour est enregistré comme un seul lot de modifications que vous pouvez annuler."
 				}
 			}
 		}

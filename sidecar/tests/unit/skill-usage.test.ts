@@ -14,6 +14,7 @@ function item(provenance: string, name: string) {
     tags: [],
     provenance,
     body: "",
+    dir: `/skills/${provenance}/${name}`,
   };
 }
 

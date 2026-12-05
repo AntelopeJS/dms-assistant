@@ -42,7 +42,7 @@ jobs:
           {"skill": "formal-change-sets"},
           {"skill": "formal-chat-ownership"},
           {"skill": "formal-connection-analysis"},
-          {"skill": "formal-conversation-deletion", "paths": ["sidecar/src/server/routing.ts", "sidecar/src/server/turns.ts", "sidecar/src/state/conversations.ts", "sidecar/src/state/store.ts"]},
+          {"skill": "formal-conversation-deletion", "paths": ["sidecar/src/server/routing.ts", "sidecar/src/server/services.ts", "sidecar/src/server/turns.ts", "sidecar/src/state/conversations.ts", "sidecar/src/state/store.ts"]},
           {"skill": "formal-stored-state-load"}
         ]
 
@@ -267,11 +267,23 @@ jobs:
         run: pnpm e2e:builder --shard="$SHARD" --reporter=blob
         env:
           PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report-builder
-      # The journeys that only the development dashboard serves.
+      # The journeys that only the development dashboard serves. Those that
+      # run a real Codex turn join the suite only with the ChatGPT sign-in in
+      # CODEX_ACCEPTANCE_AUTH, as the Codex acceptance suite does.
       - if: (success() || failure()) && env.E2E == 'all'
         run: pnpm e2e:dev --shard="$SHARD" --reporter=blob
         env:
           PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report-dev
+          CODEX_ACCEPTANCE_AUTH: ${{ secrets.CODEX_ACCEPTANCE_AUTH }}
+      - name: Report the Codex journeys left out without a ChatGPT sign-in
+        if: env.E2E == 'all' && matrix.shard == 1
+        env:
+          AUTH: ${{ secrets.CODEX_ACCEPTANCE_AUTH }}
+        run: |
+          if [[ -z "$AUTH" ]]; then
+            echo "::warning title=Codex journeys skipped::The CODEX_ACCEPTANCE_AUTH secret is not set, so the journeys that run a real Codex turn are not in the suite."
+            echo "Codex journeys skipped: the CODEX_ACCEPTANCE_AUTH secret is not set." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - if: always() && env.E2E == 'all'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -410,7 +422,6 @@ jobs:
   # it. A draft pull request fails it, so merge-when-green cannot merge on the
   # draft run.
   verdict:
-    if: ${{ !cancelled() }}
     needs:
       - ci
       - select
@@ -421,23 +432,18 @@ jobs:
       - integration
       - e2e-report
       - renovate-sync
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE) }}
-    timeout-minutes: 5
-    steps:
-      - if: >-
-          needs.select.result != 'success' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || needs.ci.result == 'skipped' || (needs.select.outputs.tests == 'true' && (needs.vitest.result == 'skipped' || needs.frontend-verify.result == 'skipped' || needs.installed-module.result == 'skipped')) || (needs.select.outputs.e2e != 'none' && needs.e2e.result == 'skipped') || (needs.select.outputs.e2e == 'all' && needs.integration.result == 'skipped')
-        run: exit 1
-      - if: needs.select.outputs.tier == 'draft'
-        run: |
-          echo "::error::Draft pull request: only lint and typecheck ran. Mark it ready for review to run the tests."
-          exit 1
+    if: ${{ !cancelled() }}
+    permissions: {}
+    uses: AntelopeJS/.github/.github/workflows/ci-verdict.yml@v2
+    with:
+      needs: ${{ toJSON(needs) }}
+      required: ${{ format('["ci"{0}{1}{2}{3}{4}]', (needs.select.outputs.tests == 'true') && ',"vitest"' || '', (needs.select.outputs.tests == 'true') && ',"frontend-verify"' || '', (needs.select.outputs.tests == 'true') && ',"installed-module"' || '', (needs.select.outputs.e2e != 'none') && ',"e2e"' || '', (needs.select.outputs.e2e == 'all') && ',"integration"' || '') }}
+      draft: ${{ needs.select.outputs.tier == 'draft' }}
   renovate-sync:
     if: >-
       github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: write
-      actions: write
-      statuses: write
     uses: AntelopeJS/.github/.github/workflows/ci-renovate-sync.yml@v2
     secrets:
       RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}

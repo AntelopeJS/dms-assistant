@@ -9,52 +9,90 @@ import type { DefaultValue } from "@antelopejs/interface-dms/base/types/form-val
 import { asFormValues, type SettingsBody } from "../../sidecar/settings-values";
 import { isSidecarDisabled } from "../../lifecycle/spawn-sidecar";
 import { isJsonBody, type JsonBody, readSidecar } from "../../sidecar";
-import { CODEX_PROVIDER, settingsText } from "./options";
+import { agentEntry } from "../../vocabulary";
+import { ACP_AGENT_DESCRIPTION, settingsText } from "./options";
 
 const SETTINGS_PATH = "/settings";
 
-interface ProviderAvailability {
+/** What the sidecar says of one provider: whether it can run, and what to call it. */
+interface ProviderStatus {
   available: boolean;
   reason?: string;
   code?: string;
+  /** The product name of an ACP agent, shown as it is in every language. */
+  label?: string;
+  tier?: string;
 }
 
-const REASON_TEXTS = new Map([
-  ["codex_not_signed_in", settingsText("provider", "codex_not_signed_in")],
-]);
+/**
+ * The reason a provider cannot be picked: Codex's has its own translated key,
+ * and every other is the sentence the sidecar words from the provider's entry.
+ */
+function reasonOf(status: ProviderStatus): string {
+  if (status.code === "codex_not_signed_in") {
+    return settingsText("provider", "codex_not_signed_in");
+  }
+  return status.reason ?? settingsText("provider", "unavailable");
+}
 
-function reasonOf(provider: ProviderAvailability): string {
-  const own =
-    provider.code === undefined ? undefined : REASON_TEXTS.get(provider.code);
-  return own ?? provider.reason ?? settingsText("provider", "unavailable");
+/** A model of Codex's own catalog, as the sidecar lists it. */
+interface CodexModel {
+  id: string;
+  displayName: string;
+  description: string;
+  efforts: { effort: string; description: string }[];
+  isDefault: boolean;
 }
 
 /** What the sidecar's settings say this install can do, and its defaults. */
 interface SidecarCapabilities {
-  providers?: Record<string, ProviderAvailability | undefined>;
+  providers?: Record<string, ProviderStatus | undefined>;
+  /** The models Codex offers, read from its own catalog; none where it cannot run. */
+  codexModels?: CodexModel[];
+  /** The model of Codex's catalog the settings hold, if one is chosen. */
+  codexModel?: string | null;
   /** The sidecar's `DEFAULT_SETTINGS`: the one source of the module defaults. */
   defaults?: SettingsBody;
 }
 
 const JSON_ANSWER = z.custom<JsonBody>(isJsonBody);
 
-const CAPABILITIES_ANSWER: z.ZodType<SidecarCapabilities> = z.looseObject({
-  providers: z
-    .record(
-      z.string(),
-      z
-        .looseObject({
-          available: z.boolean(),
-          reason: z.string().optional(),
-        })
-        .optional(),
-    )
-    .optional(),
-  defaults: z.record(z.string(), JSON_ANSWER).optional(),
+const OPTIONAL_TEXT = z.string().optional().catch(undefined);
+
+const PROVIDER_STATUS_ANSWER = z.looseObject({
+  available: z.boolean(),
+  reason: OPTIONAL_TEXT,
+  code: OPTIONAL_TEXT,
+  label: OPTIONAL_TEXT,
+  tier: OPTIONAL_TEXT,
 });
 
+const CAPABILITIES_ANSWER: z.ZodType<SidecarCapabilities> = z.looseObject({
+  providers: z.record(z.string(), PROVIDER_STATUS_ANSWER.optional()).optional(),
+  defaults: z.record(z.string(), JSON_ANSWER).optional(),
+  codexModel: z.string().nullable().optional().catch(undefined),
+  codexModels: z
+    .array(
+      z.looseObject({
+        id: z.string(),
+        displayName: z.string(),
+        description: z.string(),
+        efforts: z.array(
+          z.looseObject({ effort: z.string(), description: z.string() }),
+        ),
+        isDefault: z.boolean(),
+      }),
+    )
+    .optional()
+    .catch(undefined),
+});
+
+const DECLARED_ITEM = z.looseObject({ value: z.string() });
+
+type DeclaredItem = z.infer<typeof DECLARED_ITEM>;
+
 const OPTIONS_WITH_ITEMS = z.looseObject({
-  items: z.array(z.looseObject({ value: z.string() })).optional(),
+  items: z.array(DECLARED_ITEM).optional(),
 });
 
 /** An option turned off for this request, with why in place of its text. */
@@ -87,20 +125,163 @@ function lockField(
   return { ...entry, component: lockItems(entry.component, lock) };
 }
 
+/** The agent choices this install cannot run, each turned off with why. */
 function locksFor(capabilities: SidecarCapabilities): OptionLock[] {
-  const locks: OptionLock[] = [];
-  const providers = capabilities.providers ?? {};
-  const codex = Object.hasOwn(providers, CODEX_PROVIDER)
-    ? providers[CODEX_PROVIDER]
-    : undefined;
-  if (codex !== undefined && !codex.available) {
-    locks.push({
-      fieldId: "provider",
-      value: CODEX_PROVIDER,
-      reason: reasonOf(codex),
-    });
-  }
-  return locks;
+  return Object.entries(capabilities.providers ?? {}).flatMap(
+    ([name, status]) =>
+      status === undefined || status.available
+        ? []
+        : [
+            {
+              fieldId: PROVIDER_FIELD_ID,
+              value: name,
+              reason: reasonOf(status),
+            },
+          ],
+  );
+}
+
+/**
+ * The model whose efforts the form offers: the chosen one, else the catalog's
+ * default, which is what a turn runs on while none is chosen.
+ */
+function modelOfEfforts(
+  capabilities: SidecarCapabilities,
+): CodexModel | undefined {
+  const models = capabilities.codexModels ?? [];
+  return (
+    models.find((model) => model.id === capabilities.codexModel) ??
+    models.find((model) => model.isDefault)
+  );
+}
+
+function withItems(
+  entry: FormFieldOrGroupSerialized,
+  fieldId: string,
+  items: readonly (SelectItem | DeclaredItem)[],
+): FormFieldOrGroupSerialized {
+  if (!("component" in entry) || entry.id !== fieldId) return entry;
+  const options = entry.component.options ?? {};
+  return {
+    ...entry,
+    component: { ...entry.component, options: { ...options, items } },
+  };
+}
+
+interface SelectItem {
+  value: string;
+  label: string;
+  description: string;
+  icon?: string;
+}
+
+const PROVIDER_FIELD_ID = "provider";
+
+/** Each model of the catalog, named and described as the catalog does. */
+function modelItems(capabilities: SidecarCapabilities): SelectItem[] {
+  return (capabilities.codexModels ?? []).map((model) => ({
+    value: model.id,
+    label: model.displayName,
+    description: model.description,
+  }));
+}
+
+/** Each effort the model accepts, by its id, with the catalog's description. */
+function effortItems(capabilities: SidecarCapabilities): SelectItem[] {
+  return (modelOfEfforts(capabilities)?.efforts ?? []).map((entry) => ({
+    value: entry.effort,
+    label: entry.effort,
+    description: entry.description,
+  }));
+}
+
+/** The Codex model and effort choices, which only the sidecar's catalog knows. */
+function withCodexChoices(
+  entry: FormFieldOrGroupSerialized,
+  capabilities: SidecarCapabilities,
+): FormFieldOrGroupSerialized {
+  return withItems(
+    withItems(entry, "codexModel", modelItems(capabilities)),
+    "codexEffort",
+    effortItems(capabilities),
+  );
+}
+
+/**
+ * The ACP agents the sidecar lists, after the native choices the form declares:
+ * each with its own label as text, the one description they share, and the
+ * icon every agent the module does not name falls back to.
+ */
+function withAgentChoices(
+  entry: FormFieldOrGroupSerialized,
+  capabilities: SidecarCapabilities,
+): FormFieldOrGroupSerialized {
+  if (!("component" in entry) || entry.id !== PROVIDER_FIELD_ID) return entry;
+  const declared = OPTIONS_WITH_ITEMS.safeParse(entry.component.options ?? {});
+  const items = declared.success ? (declared.data.items ?? []) : [];
+  const known = new Set(items.map((item) => item.value));
+  const agents = acpAgents(capabilities).flatMap(
+    ({ name, label }): SelectItem[] =>
+      known.has(name)
+        ? []
+        : [
+            {
+              value: name,
+              label,
+              description: ACP_AGENT_DESCRIPTION,
+              icon: agentEntry(name).icon,
+            },
+          ],
+  );
+  return withItems(entry, PROVIDER_FIELD_ID, [...items, ...agents]);
+}
+
+interface AcpAgent {
+  name: string;
+  label: string;
+}
+
+/** The ACP agents the sidecar lists, in its order. */
+function acpAgents(capabilities: SidecarCapabilities): AcpAgent[] {
+  return Object.entries(capabilities.providers ?? {}).flatMap(
+    ([name, status]) =>
+      status === undefined || status.tier === "native"
+        ? []
+        : [{ name, label: status.label ?? name }],
+  );
+}
+
+const PROVIDER_VALUES = z.object({
+  properties: z.object({
+    [PROVIDER_FIELD_ID]: z.object({
+      type: z.literal("string"),
+      enum: z.array(z.string()),
+    }),
+  }),
+});
+
+/**
+ * The form's schema accepting every ACP agent the field offers: the declared
+ * select pins the provider to the native values, and the form refuses a value
+ * its schema does not list before it saves.
+ */
+function withAgentValues(
+  schema: FormPropsSerialized["schema"],
+  capabilities: SidecarCapabilities,
+): FormPropsSerialized["schema"] {
+  const declared = PROVIDER_VALUES.safeParse(schema);
+  if (!declared.success) return schema;
+  const provider = declared.data.properties[PROVIDER_FIELD_ID];
+  const added = acpAgents(capabilities)
+    .map(({ name }) => name)
+    .filter((name) => !provider.enum.includes(name));
+  return {
+    ...schema,
+    properties: {
+      ...schema?.properties,
+      [PROVIDER_FIELD_ID]: { ...provider, enum: [...provider.enum, ...added] },
+    },
+  };
 }
 
 const DEFAULT_VALUE: z.ZodType<DefaultValue> = z.lazy(() =>
@@ -146,8 +327,9 @@ function withoutSettings(options: FormPropsSerialized): FormPropsSerialized {
 
 /**
  * Per request, from the sidecar's settings: each field offers the sidecar's
- * default, and the agent choice this install cannot run is shown disabled,
- * saying why (Codex not set up). Where the sidecar is turned off, the form is
+ * default, the agent choice this install cannot run is shown disabled, saying
+ * why (Codex not set up), and the Codex model and effort offer what Codex's own
+ * catalog lists. Where the sidecar is turned off, the form is
  * served empty, so the page shows the offline banner and no failed load.
  */
 export async function applySidecarSettings(
@@ -165,8 +347,15 @@ export async function applySidecarSettings(
   const fields = options.fields.map((entry) =>
     locks.reduce(
       (current, lock) => lockField(current, lock),
-      withDefaults(entry, defaults),
+      withAgentChoices(
+        withCodexChoices(withDefaults(entry, defaults), capabilities),
+        capabilities,
+      ),
     ),
   );
-  return { ...options, fields };
+  return {
+    ...options,
+    fields,
+    schema: withAgentValues(options.schema, capabilities),
+  };
 }

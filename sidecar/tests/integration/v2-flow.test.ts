@@ -127,7 +127,7 @@ function registerChangeSetUndoCase(): void {
       );
       const activityId = requireValue(activity.results[0]?.id);
       expect(activity.results[0]).toMatchObject({
-        tool: "Edit",
+        tool: "edit_file",
         allowedBy: "approved",
         result: "done",
         changeSetId,
@@ -215,7 +215,7 @@ function registerAskingCases(): void {
         NODE_LIST,
       );
       expect(activity.results[0]).toMatchObject({
-        tool: "Bash",
+        tool: "run_command",
         allowedBy: "denied",
       });
     },

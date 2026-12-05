@@ -29,7 +29,7 @@ void test("translates the Activity table's query and keys each row by its id", a
   const page = await new harness.routes.AIActivityController().list(
     context(
       "offset=25&limit=25&search=vat&filter_category=is:changed" +
-        "&filter_isReadOnly=is:false&filter_tool=is:Bash&filter_agent=is_not:codex",
+        "&filter_isReadOnly=is:false&filter_tool=is:run_command&filter_agent=is_not:codex",
     ),
   );
   const [request] = sidecar.requests;
@@ -39,7 +39,7 @@ void test("translates the Activity table's query and keys each row by its id", a
     limit: "25",
     search: "vat",
     category: "changed",
-    tool: "Bash",
+    tool: "run_command",
     hideReadOnly: "true",
   });
   assert.equal(page.total, 1);

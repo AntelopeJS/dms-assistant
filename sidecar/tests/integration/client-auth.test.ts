@@ -162,9 +162,9 @@ describe("sidecar client authentication", () => {
     expect(server.settingsStore.get().defaultModes.claude).toBe("plan");
   });
 
-  it("refuses Auto review on Codex and merges a partial body", async () => {
+  it("refuses a mode no provider has and merges a partial body", async () => {
     const put = (body: SettingsBody) => putSettings(server.port, body);
-    const refused = await put({ defaultModes: { codex: "auto" } });
+    const refused = await put({ defaultModes: { codex: "full-auto" } });
     expect(refused.status).toBe(400);
     expect(await refused.json()).toHaveProperty("message");
     const merged = await put({

@@ -28,8 +28,11 @@ interface TraceEntry {
   mcpServers?: Record<string, TracedMcpServer>;
   disallowedTools?: string[];
   resume?: string;
+  sessionId?: string;
   allowedTools?: string[];
   settings?: Options["settings"];
+  settingSources?: Options["settingSources"];
+  strictMcpConfig?: Options["strictMcpConfig"];
 }
 
 interface TracedMcpServer {
@@ -73,5 +76,7 @@ export function traceOptions(options: Options | undefined): void {
     resume: options.resume,
     allowedTools: options.allowedTools,
     settings: options.settings,
+    settingSources: options.settingSources,
+    strictMcpConfig: options.strictMcpConfig,
   });
 }

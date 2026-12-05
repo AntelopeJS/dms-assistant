@@ -1,16 +1,3 @@
-import { readStringArg, type ToolArgs } from "./edit-targets.js";
-
-export const EDIT_TOOL_NAMES: ReadonlySet<string> = new Set([
-  "Edit",
-  "Write",
-  "MultiEdit",
-]);
-
-export function extractEditedFilePath(args: ToolArgs): string | undefined {
-  const value = readStringArg(args, "file_path");
-  return value !== undefined && value.length > 0 ? value : undefined;
-}
-
 export interface EditTracker {
   record(conversationId: string, filePath: string): void;
   getEditedFiles(conversationId: string): string[];

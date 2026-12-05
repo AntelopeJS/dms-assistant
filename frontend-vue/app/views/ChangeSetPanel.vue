@@ -53,6 +53,13 @@ const TYPECHECK_FACT_TONES: Record<TypecheckOutcome, Tone | undefined> = {
 	skipped: undefined,
 };
 
+/** Claude Code and Codex are worded here; any other agent is shown by the name the sidecar gave it. */
+function agentName(agent: string): string {
+	return agent === "claude" || agent === "codex"
+		? t(`dms_assistant.views.agent.${agent}`)
+		: agent;
+}
+
 function factsOf(set: ChangeSetSummary): Fact[] {
 	return [
 		{
@@ -63,7 +70,7 @@ function factsOf(set: ChangeSetSummary): Fact[] {
 		{
 			id: "agent",
 			label: t("dms_assistant.views.changes.agent_scope"),
-			value: `${t(`dms_assistant.views.agent.${set.agent}`)} · ${t(`dms_assistant.views.scope.${set.scope}`)}`,
+			value: `${agentName(set.agent)} · ${t(`dms_assistant.views.scope.${set.scope}`)}`,
 		},
 		{
 			id: "approvals",

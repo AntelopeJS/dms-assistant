@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
-import { query as mockQuery } from "../fixtures/mock-claude/index.js";
+import {
+  deleteSession,
+  getSessionInfo,
+  query as mockQuery,
+} from "../fixtures/mock-claude/index.js";
 import { createInputQueue } from "../../src/providers/claude/input-queue.js";
 import { createModelTrack } from "../../src/providers/claude/model-fallback.js";
 import { resolveModelOptions } from "../../src/providers/claude/config.js";
@@ -57,6 +61,8 @@ describe("the query a Claude session starts again", () => {
     const started: Options[] = [];
     const backend: SurfaceBackend = {
       sdk: {
+        getSessionInfo,
+        deleteSession,
         query: (params) => {
           started.push(params.options ?? {});
           return mockQuery(params);

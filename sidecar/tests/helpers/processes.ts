@@ -1,4 +1,4 @@
-import type { StopGraces } from "../../src/providers/codex/stop.js";
+import type { StopGraces } from "../../src/providers/stop.js";
 
 /**
  * The real graces only matter against a wedged app-server in the field; the

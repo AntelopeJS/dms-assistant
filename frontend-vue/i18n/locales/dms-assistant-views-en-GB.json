@@ -180,7 +180,8 @@
 					"source_env": "set in the environment",
 					"source_saved": "saved on this machine",
 					"source_claude_cli": "found in ~/.claude",
-					"source_chatgpt": "signed in with ChatGPT"
+					"source_chatgpt": "signed in with ChatGPT",
+					"source_agent_cli": "signed in with the agent’s own CLI"
 				},
 				"ready": {
 					"title": "Your assistant is ready",
@@ -202,7 +203,10 @@
 					"found_codex_plain": "Found a ChatGPT login on this machine. We’ll use it, no sign-in needed.",
 					"expired_claude": "Your Claude login has expired. Connect it again to keep using it.",
 					"expired_codex": "Your ChatGPT login has expired. Sign in again to keep using it.",
-					"use": "Use this login"
+					"use": "Use this login",
+					"acp_text": "Second tier: no MCP mode and no Plan mode. Signs in with its own CLI.",
+					"not_installed": "Not installed",
+					"found_acp": "{agent} is signed in on this machine. We’ll use it, no sign-in needed."
 				},
 				"claude": {
 					"title": "Connect Claude",
@@ -234,7 +238,8 @@
 					"title_claude": "Claude is connected",
 					"title_codex": "Codex is connected",
 					"lede": "The assistant is ready. Next, tell us where you start from.",
-					"next": "Choose a starting point"
+					"next": "Choose a starting point",
+					"title_acp": "{agent} is connected"
 				},
 				"paths": {
 					"title": "Where do you start from?",
@@ -302,6 +307,16 @@
 					"loading": "Reading the analysis…",
 					"build": "Build directly",
 					"mockup": "Generate a first mockup"
+				},
+				"acp": {
+					"title": "Sign in to {agent}",
+					"lede": "{agent} signs in with its own command line tool. Do it in a terminal on the machine running the DMS, then come back and check.",
+					"install": "{agent} is not installed on this machine. Install the npm package {package}, then check again.",
+					"sign_in": "Run `{command}` in a terminal and sign in.",
+					"check": "Check again",
+					"still_signed_out": "{agent} is not signed in yet. Finish signing in in the terminal, then check again.",
+					"still_missing": "{agent} is still not installed on this machine.",
+					"second_tier": "{agent} is a second-tier agent: it has no MCP mode and no Plan mode, because it writes files itself. Each turn’s edits land as one change set you can undo."
 				}
 			}
 		}

@@ -12,6 +12,7 @@ import type { AiMcpServer } from "../mcp/types.js";
 import type { ConversationStore } from "../state/conversations.js";
 import type { HostState } from "../state/host-state.js";
 import type { SettingsStore } from "../state/settings-store.js";
+import type { SavedSession } from "../state/types.js";
 import type { ChatSocketRegistry } from "./chat-socket-registry.js";
 import type {
   HostSocketRegistry,
@@ -56,6 +57,14 @@ export interface SidecarServices {
   /** Holds the dev watcher's module reloads while a turn writes. */
   reloadHold: ReloadHold;
   turns: TurnRegistry;
+  /**
+   * Deletes what the providers keep on disk for a deleted conversation, given
+   * the saved session it had. Never rejects.
+   */
+  discardSessions: (
+    conversationId: string,
+    saved: SavedSession | undefined,
+  ) => Promise<void>;
   /** Who asked for each conversation's latest request (from the actor frame). */
   askers: Map<string, string>;
   /**

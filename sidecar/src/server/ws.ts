@@ -47,7 +47,11 @@ import type {
   AiMcpServerDeps,
   AiMcpServerStaticDeps,
 } from "../mcp/types.js";
-import { providerModule } from "../providers/registry.js";
+import {
+  discardSavedSessions,
+  providerModule,
+  providerUnavailableReason,
+} from "../providers/registry.js";
 import type {
   ProviderHostRuntime,
   ProviderRuntime,
@@ -59,7 +63,8 @@ import type { ConversationStore } from "../state/conversations.js";
 import type { HostState } from "../state/host-state.js";
 import type { SettingsStore } from "../state/settings-store.js";
 import type { AppSettings } from "../state/settings-types.js";
-import type { ProviderName } from "../state/types.js";
+import { keyedRecord } from "../state/keyed-record.js";
+import { PROVIDER_NAMES, type ProviderName } from "../state/types.js";
 import {
   broadcastConversationList,
   sendConversationMode,
@@ -177,7 +182,7 @@ function buildRunnerFactories(
         ),
         { settings, resolveSettings },
       );
-  return { claude: factoryFor("claude"), codex: factoryFor("codex") };
+  return keyedRecord(PROVIDER_NAMES, factoryFor);
 }
 
 function buildRunner(
@@ -194,6 +199,10 @@ function buildRunner(
         services(holder).conversationModes.settingsFor(conversationId, global),
     ),
     settings,
+    (name) =>
+      providerUnavailableReason(name, {
+        hostProjectRoot: options.hostProjectRoot,
+      }),
   );
 }
 
@@ -431,6 +440,12 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     heldCalls: createHeldCalls(),
     reloadHold: createReloadHold(),
     turns: createTurnRegistry(),
+    discardSessions: (conversationId, saved) =>
+      discardSavedSessions(
+        options.providerRuntime.stateDir,
+        conversationId,
+        saved,
+      ),
     askers: new Map(),
     viewers,
   };

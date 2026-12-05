@@ -1,12 +1,15 @@
 /**
- * @fileoverview The chat's tool lexicon: every tool the agents call (Claude
- * built-ins, the Codex items the sidecar maps onto them, dms-assistant's MCP
- * tools and the Builder's) as a translated verb, an icon and a target read
- * from its arguments, so a row reads "Add block · Top customers · TopListCard"
- * rather than a tool name and a JSON blob.
+ * @fileoverview The chat's tool lexicon: every call the agents make, as the
+ * provider-neutral item the sidecar describes it with (a command, a file
+ * change, an MCP tool of dms-assistant, the Builder or the DMS…), drawn as a
+ * translated verb, an icon and a target, so a row reads "Add block · Top
+ * customers · TopListCard" rather than a tool name and a JSON blob. No
+ * provider's tool name appears here: a call no item type describes is a
+ * generic tool, drawn from its name and arguments.
  */
 import { z } from "zod";
 import type { JsonObject, JsonValue } from "../types/json";
+import type { ToolItem, ToolItemOf } from "../types/tool-item";
 
 const MCP_PREFIX = /^mcp__[^_]+(?:_[^_]+)*?__/;
 const WORD_BOUNDARY = /([a-z0-9])([A-Z])/g;
@@ -74,17 +77,9 @@ function baseName(path: string): string {
 	return trimmed.split(PATH_SEPARATOR).at(-1) ?? trimmed;
 }
 
-function fileOf(...keys: string[]): TargetReader {
-	const read = firstOf(...keys);
-	return (args) => baseName(read(args));
-}
-
-function quoted(...keys: string[]): TargetReader {
-	const read = firstOf(...keys);
-	return (args) => {
-		const value = read(args);
-		return value === "" ? "" : `“${value}”`;
-	};
+function quote(value: string): string {
+	const text = value.trim();
+	return text === "" ? "" : `“${text}”`;
 }
 
 function joined(...readers: TargetReader[]): TargetReader {
@@ -95,16 +90,14 @@ function joined(...readers: TargetReader[]): TargetReader {
 			.join(TARGET_SEPARATOR);
 }
 
-function hostOf(key: string): TargetReader {
-	return (args) => {
-		const url = readString(args, key);
-		try {
-			const parsed = new URL(url);
-			return `${parsed.host}${parsed.pathname === PATH_SEPARATOR ? "" : parsed.pathname}`;
-		} catch {
-			return url;
-		}
-	};
+function hostAndPath(value: string): string {
+	const url = value.trim();
+	try {
+		const parsed = new URL(url);
+		return `${parsed.host}${parsed.pathname === PATH_SEPARATOR ? "" : parsed.pathname}`;
+	} catch {
+		return url;
+	}
 }
 
 function countOf(key: string): TargetReader {
@@ -124,12 +117,14 @@ const TOOL_QUERY_PREFIX = /^select:/;
 const TOOL_LIST_SEPARATOR = ",";
 
 /** "select:mcp__dms-assistant__list_pages,…" → "list_pages, …". */
-const toolQuery: TargetReader = (args) =>
-	readString(args, "query")
+function toolQuery(query: string): string {
+	return query
+		.trim()
 		.replace(TOOL_QUERY_PREFIX, "")
 		.split(TOOL_LIST_SEPARATOR)
 		.map((name) => name.trim().replace(MCP_PREFIX, ""))
 		.join(", ");
+}
 
 const ICONS = {
 	READ: "i-ph-file-text",
@@ -176,30 +171,24 @@ function changing(
 	return { verb, icon, target };
 }
 
-const CLAUDE_TOOLS = {
-	Read: readOnly("read_file", ICONS.READ, fileOf("file_path")),
-	Write: changing("write_file", ICONS.EDIT, fileOf("file_path")),
-	Edit: changing("edit_file", ICONS.EDIT, fileOf("file_path")),
-	MultiEdit: changing("edit_file", ICONS.EDIT, fileOf("file_path")),
-	NotebookEdit: changing("edit_notebook", ICONS.EDIT, fileOf("notebook_path")),
-	Bash: changing("run_command", ICONS.COMMAND, firstOf("command")),
-	BashOutput: readOnly("read_output", ICONS.COMMAND, firstOf("bash_id")),
-	KillShell: changing("stop_command", ICONS.COMMAND, firstOf("shell_id")),
-	KillBash: changing("stop_command", ICONS.COMMAND, firstOf("shell_id")),
-	Glob: readOnly("find_files", ICONS.SEARCH, firstOf("pattern")),
-	Grep: readOnly("search_code", ICONS.SEARCH, quoted("pattern")),
-	LS: readOnly("list_folder", ICONS.FOLDER, firstOf("path")),
-	WebFetch: changing("fetch_url", ICONS.WEB, hostOf("url")),
-	WebSearch: readOnly("search_web", ICONS.WEB, quoted("query")),
-	TodoWrite: readOnly("update_steps", ICONS.STEPS, countOf("todos")),
-	Task: changing("delegate", ICONS.DELEGATE, firstOf("description")),
-	Agent: changing("delegate", ICONS.DELEGATE, firstOf("description")),
-	ExitPlanMode: readOnly("propose_plan", ICONS.PLAN, none),
-	AskUserQuestion: readOnly("ask_you", ICONS.ASK, countOf("questions")),
-	Skill: readOnly("use_skill", ICONS.SKILL, firstOf("skill", "command")),
-	SlashCommand: changing("run_slash_command", ICONS.SKILL, firstOf("command")),
-	ToolSearch: readOnly("search_tools", ICONS.SEARCH, toolQuery),
-};
+/** Every verb an item type draws as, by the kind of change it makes. */
+const ITEM_VERBS = {
+	READ_FILE: "read_file",
+	WRITE_FILE: "write_file",
+	EDIT_FILE: "edit_file",
+	EDIT_NOTEBOOK: "edit_notebook",
+	RUN_COMMAND: "run_command",
+	FIND_FILES: "find_files",
+	SEARCH_CODE: "search_code",
+	LIST_FOLDER: "list_folder",
+	FETCH_URL: "fetch_url",
+	SEARCH_WEB: "search_web",
+	UPDATE_STEPS: "update_steps",
+	DELEGATE: "delegate",
+	PROPOSE_PLAN: "propose_plan",
+	USE_SKILL: "use_skill",
+	SEARCH_TOOLS: "search_tools",
+} as const;
 
 const ASSISTANT_TOOLS = {
 	get_current_page: readOnly("read_current_page", ICONS.BROWSER, none),
@@ -211,6 +200,7 @@ const ASSISTANT_TOOLS = {
 	),
 	list_pages: readOnly("list_pages", ICONS.PAGE, none),
 	ask_user: readOnly("ask_you", ICONS.ASK, countOf("questions")),
+	load_skill: readOnly("read_skill_file", ICONS.SKILL, firstOf("file")),
 	typecheck: readOnly("typecheck", ICONS.CHECK, none),
 	query_logs: readOnly(
 		"read_logs",
@@ -381,7 +371,6 @@ const DMS_TOOLS = {
 
 const LEXICON: ReadonlyMap<string, ToolLexiconEntry> = new Map(
 	Object.entries({
-		...CLAUDE_TOOLS,
 		...ASSISTANT_TOOLS,
 		...BUILDER_TOOLS,
 		...DMS_TOOLS,
@@ -390,7 +379,10 @@ const LEXICON: ReadonlyMap<string, ToolLexiconEntry> = new Map(
 
 /** Every verb key the lexicon uses, so the locale files can be checked. */
 export const TOOL_VERB_KEYS: readonly string[] = [
-	...new Set([...LEXICON.values()].map((entry) => entry.verb)),
+	...new Set([
+		...Object.values(ITEM_VERBS),
+		...[...LEXICON.values()].map((entry) => entry.verb),
+	]),
 ];
 
 /** The tool's own name, without the `mcp__<server>__` an MCP tool carries. */
@@ -427,16 +419,109 @@ const GENERIC_TARGET = firstOf(
 	"pattern",
 );
 
+function changeVerb(item: ToolItemOf<"file_change">): string {
+	switch (item.changes.at(0)?.edit.type) {
+		case "write":
+			return ITEM_VERBS.WRITE_FILE;
+		case "notebook":
+			return ITEM_VERBS.EDIT_NOTEBOOK;
+		default:
+			return ITEM_VERBS.EDIT_FILE;
+	}
+}
+
+/** What an item that no lexicon table keys draws as; null for the others. */
+function builtinEntry(item: ToolItem): ToolLexiconEntry | null {
+	switch (item.type) {
+		case "file_read":
+			return readOnly(ITEM_VERBS.READ_FILE, ICONS.READ, () =>
+				baseName(item.path.trim()),
+			);
+		case "file_change":
+			return changing(changeVerb(item), ICONS.EDIT, () =>
+				baseName((item.changes.at(0)?.path ?? "").trim()),
+			);
+		case "command":
+			return changing(ITEM_VERBS.RUN_COMMAND, ICONS.COMMAND, () =>
+				item.command.trim(),
+			);
+		case "file_search":
+			return searchEntry(item);
+		case "web_fetch":
+			return changing(ITEM_VERBS.FETCH_URL, ICONS.WEB, () =>
+				hostAndPath(item.url),
+			);
+		case "web_search":
+			return readOnly(ITEM_VERBS.SEARCH_WEB, ICONS.WEB, () =>
+				quote(item.query),
+			);
+		case "todo":
+			return readOnly(ITEM_VERBS.UPDATE_STEPS, ICONS.STEPS, () =>
+				String(item.todos.length),
+			);
+		case "subagent":
+			return changing(ITEM_VERBS.DELEGATE, ICONS.DELEGATE, () =>
+				item.description.trim(),
+			);
+		case "plan":
+			return readOnly(ITEM_VERBS.PROPOSE_PLAN, ICONS.PLAN, none);
+		case "skill":
+			return readOnly(ITEM_VERBS.USE_SKILL, ICONS.SKILL, () =>
+				item.name.trim(),
+			);
+		case "tool_search":
+			return readOnly(ITEM_VERBS.SEARCH_TOOLS, ICONS.SEARCH, () =>
+				toolQuery(item.query),
+			);
+		default:
+			return null;
+	}
+}
+
+function searchEntry(item: ToolItemOf<"file_search">): ToolLexiconEntry {
+	switch (item.scope) {
+		case "names":
+			return readOnly(ITEM_VERBS.FIND_FILES, ICONS.SEARCH, () =>
+				item.pattern.trim(),
+			);
+		case "contents":
+			return readOnly(ITEM_VERBS.SEARCH_CODE, ICONS.SEARCH, () =>
+				quote(item.pattern),
+			);
+		case "folder":
+			return readOnly(ITEM_VERBS.LIST_FOLDER, ICONS.FOLDER, () =>
+				item.path.trim(),
+			);
+	}
+}
+
+/** The name and arguments of a call no item type describes further. */
+interface NamedCall {
+	name: string;
+	args: JsonObject;
+}
+
+function namedCall(item: ToolItem): NamedCall {
+	switch (item.type) {
+		case "mcp_tool":
+			return { name: item.tool, args: item.args };
+		case "tool":
+			return { name: item.name, args: item.args };
+		default:
+			return { name: "", args: {} };
+	}
+}
+
 /** What a call does and to what, in the lexicon's words. */
-export function describeTool(
-	toolName: string,
-	args: JsonValue | undefined,
-): ToolDescription {
-	const entry = LEXICON.get(bareToolName(toolName));
-	const target = shorten((entry?.target ?? GENERIC_TARGET)(argumentsOf(args)));
+export function describeTool(item: ToolItem): ToolDescription {
+	const builtin = builtinEntry(item);
+	const { name, args } = namedCall(item);
+	const entry =
+		builtin ?? (item.type === "mcp_tool" ? LEXICON.get(item.tool) : undefined);
+	const target = shorten((entry?.target ?? GENERIC_TARGET)(args));
 	return {
 		verbKey: entry?.verb ?? null,
-		fallbackVerb: readableToolName(toolName),
+		fallbackVerb: readableToolName(name),
 		icon: entry?.icon ?? DEFAULT_ICON,
 		target,
 		isReadOnly: entry?.isReadOnly === true,

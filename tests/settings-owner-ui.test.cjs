@@ -26,6 +26,7 @@ const MARKER = "1";
 const GUARD_RAIL_WRITES = [
   [{ defaultModeClaude: "auto" }, { defaultModes: { claude: "auto" } }],
   [{ defaultModeCodex: "plan" }, { defaultModes: { codex: "plan" } }],
+  [{ defaultModeAcp: "acceptEdits" }, { defaultModes: { acp: "acceptEdits" } }],
   [{ safeMode: false }, { generationMode: "vibe" }],
   [{ generationMode: "vibe" }, { generationMode: "vibe" }],
   [{ defaultModes: { claude: "auto" } }, { defaultModes: { claude: "auto" } }],
@@ -105,8 +106,11 @@ void test("refuses a key the module does not name as free", async () => {
 });
 
 const ChoicesSchema = z.object({
-  items: z.array(z.object({ value: z.string() })).min(1),
+  items: z.array(z.object({ value: z.string() })),
 });
+
+/** Where the model and effort choices come from: the sidecar's catalog, per request. */
+const CATALOG_CHOICE = "from-the-catalog";
 
 /**
  * A value the form's field saves: its first choice, text or a switched-on switch.
@@ -115,7 +119,8 @@ const ChoicesSchema = z.object({
  */
 function savedValue(field) {
   if (field.type instanceof DefaultDataTypes.SelectType) {
-    return ChoicesSchema.parse(field.type.options).items[0].value;
+    const [first] = ChoicesSchema.parse(field.type.options).items;
+    return first === undefined ? CATALOG_CHOICE : first.value;
   }
   if (field.type instanceof DefaultDataTypes.BooleanType) return true;
   return "claude-opus-5-5";
@@ -130,6 +135,8 @@ void test("saves every field the settings form has without the assistant UI's he
     [
       "provider",
       "claudeModel",
+      "codexModel",
+      "codexEffort",
       "thinking",
       "requestTimeoutMinutes",
       "notifyRequests",
@@ -147,4 +154,30 @@ void test("saves every field the settings form has without the assistant UI's he
       field.id,
     );
   }
+});
+
+void test("shows the Codex model and effort only while the agent is Codex, and leaves the Claude model always shown (fails a form that shows the Codex choices to a Claude Code setup)", () => {
+  const fields = SETTINGS_SECTIONS.flatMap((section) => section.fields);
+  const visibleWhen = Object.fromEntries(
+    fields.map((field) => [field.id, field.visibleWhen]),
+  );
+  assert.deepEqual(visibleWhen.codexModel, {
+    field: "provider",
+    in: ["codex"],
+  });
+  assert.deepEqual(visibleWhen.codexEffort, {
+    field: "provider",
+    in: ["codex"],
+  });
+  assert.equal(visibleWhen.claudeModel, undefined);
+});
+
+void test("orders the Codex model and effort after the Claude model, before Thinking", () => {
+  const ids = SETTINGS_SECTIONS.flatMap((section) => section.fields).map(
+    (field) => field.id,
+  );
+  assert.deepEqual(
+    ids.slice(ids.indexOf("claudeModel"), ids.indexOf("thinking") + 1),
+    ["claudeModel", "codexModel", "codexEffort", "thinking"],
+  );
 });

@@ -83,6 +83,6 @@ Move the sync commit forward only after you confirm the model describes the code
 | Model action | Code |
 | --- | --- |
 | `Admit`, `Claim`, `Visible`, `Admissible` | `runUserMessage`, `admit`, `refusalOf`, `noteAsker` (sidecar/src/server/routing.ts); `claimConversation`, `ensureConversation`, `isVisibleTo`, `closureOf` (sidecar/src/state/conversations.ts) |
-| `Begin`, `AutoFixBegin`, `TurnWrite` | `streamTurn`, `assertOpen` (sidecar/src/server/turns.ts); `appendToConversation` (conversations.ts) |
-| `Delete` | `handleDeleteConversation`, `forgetConversation` (routing.ts); `deleteConversation` (conversations.ts) |
+| `Begin`, `AutoFixBegin`, `TurnWrite` | `streamTurn`, `assertOpen` (sidecar/src/server/turns.ts); `appendToConversation`, `saveSession` (conversations.ts) |
+| `Delete` | `handleDeleteConversation`, `forgetConversation`, `discardSessions` (routing.ts, services.ts); `deleteConversation` (conversations.ts) |
 | `Restart` | `loadCacheFromDisk`, `snapshotState` (conversations.ts); `persistState`, `readStateFile` (sidecar/src/state/store.ts) |

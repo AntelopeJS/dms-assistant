@@ -1,6 +1,7 @@
 import { defineComponent, h, type PropType } from "vue";
 
 interface MenuItem {
+	type?: string;
 	label?: string;
 	description?: string;
 	onSelect?: () => void;
@@ -27,20 +28,22 @@ export const UDropdownMenu = defineComponent({
 				},
 				[
 					slots.default?.(),
-					...flat()
-						.filter((item) => item.onSelect !== undefined)
-						.map((item) =>
-							h(
-								"button",
-								{
-									class: "u-dropdown-item",
-									type: "button",
-									"data-description": item.description,
-									onClick: item.onSelect,
-								},
-								item.label,
-							),
-						),
+					...flat().map((item) =>
+						item.type === "label"
+							? h("p", { class: "u-dropdown-label" }, item.label)
+							: item.onSelect === undefined
+								? null
+								: h(
+										"button",
+										{
+											class: "u-dropdown-item",
+											type: "button",
+											"data-description": item.description,
+											onClick: item.onSelect,
+										},
+										item.label,
+									),
+					),
 				],
 			);
 	},

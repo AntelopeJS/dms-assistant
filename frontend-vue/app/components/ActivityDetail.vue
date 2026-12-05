@@ -54,7 +54,7 @@ const row = computed(() => props.rowData);
 const eyebrow = computed(() => {
 	const current = row.value;
 	if (!current) return "";
-	const source = t(`dms_assistant.views.source.${toolSource(current.tool)}`);
+	const source = t(`dms_assistant.views.source.${toolSource(current.item)}`);
 	return `${source} · ${moment(current.timestampMs, true)}`;
 });
 const heading = computed(() => {
@@ -92,7 +92,7 @@ function openConversation(): void {
 		<RowStepper v-if="props.navigation" :navigation="props.navigation" />
 
 		<header class="flex items-start gap-3">
-			<DmsIconWell :icon="toolIcon(row.tool)" tone="neutral" size="lg" />
+			<DmsIconWell :icon="toolIcon(row.item)" tone="neutral" size="lg" />
 			<div class="min-w-0 flex-1">
 				<p
 					class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"

@@ -1,25 +1,25 @@
 import type { ToolEntry } from "./types";
 
-const MCP_TOOL_PREFIXES = ["mcp__dms-assistant__", "mcp__dms__"] as const;
-
-/** The agents' built-in tools, by the name they are logged under. */
+/**
+ * The agents' built-in tools, by what the call does, the same for every
+ * provider, and the undo and redo of a change set.
+ */
 const BUILTIN_TOOLS = {
-  Read: { icon: "i-ph-file-text", source: "code" },
-  Write: { icon: "i-ph-file-plus", source: "code" },
-  Edit: { icon: "i-ph-pencil-simple-line", source: "code" },
-  MultiEdit: { icon: "i-ph-pencil-simple-line", source: "code" },
-  NotebookEdit: { icon: "i-ph-notebook", source: "code" },
-  Bash: { icon: "i-ph-terminal-window", source: "code" },
-  Glob: { icon: "i-ph-files", source: "code" },
-  Grep: { icon: "i-ph-magnifying-glass", source: "code" },
-  LS: { icon: "i-ph-folder-open", source: "code" },
-  WebFetch: { icon: "i-ph-globe", source: "web" },
-  WebSearch: { icon: "i-ph-globe-hemisphere-west", source: "web" },
-  TodoWrite: { icon: "i-ph-list-checks", source: "assistant" },
-  Task: { icon: "i-ph-users-three", source: "assistant" },
-  ExitPlanMode: { icon: "i-ph-list-checks", source: "assistant" },
-  ToolSearch: { icon: "i-ph-wrench", source: "assistant" },
-  Skill: { icon: "i-ph-books", source: "assistant" },
+  read_file: { icon: "i-ph-file-text", source: "code" },
+  write_file: { icon: "i-ph-file-plus", source: "code" },
+  edit_file: { icon: "i-ph-pencil-simple-line", source: "code" },
+  edit_notebook: { icon: "i-ph-notebook", source: "code" },
+  run_command: { icon: "i-ph-terminal-window", source: "code" },
+  find_files: { icon: "i-ph-files", source: "code" },
+  search_code: { icon: "i-ph-magnifying-glass", source: "code" },
+  list_folder: { icon: "i-ph-folder-open", source: "code" },
+  fetch_url: { icon: "i-ph-globe", source: "web" },
+  search_web: { icon: "i-ph-globe-hemisphere-west", source: "web" },
+  update_steps: { icon: "i-ph-list-checks", source: "assistant" },
+  delegate: { icon: "i-ph-users-three", source: "assistant" },
+  propose_plan: { icon: "i-ph-list-checks", source: "assistant" },
+  search_tools: { icon: "i-ph-wrench", source: "assistant" },
+  use_skill: { icon: "i-ph-books", source: "assistant" },
   AskUserQuestion: { icon: "i-ph-question", source: "assistant" },
   UndoChangeSet: { icon: "i-ph-arrow-counter-clockwise", source: "assistant" },
   RedoChangeSet: { icon: "i-ph-arrow-clockwise", source: "assistant" },
@@ -31,6 +31,7 @@ const MCP_TOOLS = {
   find_pages_using: { icon: "i-ph-magnifying-glass", source: "project" },
   list_pages: { icon: "i-ph-list", source: "project" },
   ask_user: { icon: "i-ph-question", source: "assistant" },
+  load_skill: { icon: "i-ph-books", source: "assistant" },
   typecheck: { icon: "i-ph-shield-check", source: "project" },
   query_logs: { icon: "i-ph-scroll", source: "project" },
   builder_catalog: { icon: "i-ph-books", source: "builder" },
@@ -90,7 +91,7 @@ const MCP_TOOLS = {
   },
 } satisfies Readonly<Record<string, ToolEntry>>;
 
-/** A tool as the activity log names it: by its bare name, which keys its label. */
+/** A tool as the activity log names it, by the name that keys its label. */
 export interface LoggedTool extends ToolEntry {
   name: string;
 }
@@ -103,15 +104,7 @@ export const LOGGED_TOOLS: readonly LoggedTool[] = Object.entries({
 
 const TOOLS_BY_NAME = new Map(LOGGED_TOOLS.map((tool) => [tool.name, tool]));
 
-/** The bare name of a tool, the MCP prefix the agent SDK adds removed. */
-export function bareToolName(value: string): string {
-  const prefix = MCP_TOOL_PREFIXES.find((candidate) =>
-    value.startsWith(candidate),
-  );
-  return prefix === undefined ? value : value.slice(prefix.length);
-}
-
-/** The known tool a logged name stands for, prefixed or not. */
-export function findLoggedTool(value: string): LoggedTool | undefined {
-  return TOOLS_BY_NAME.get(bareToolName(value));
+/** The known tool an activity row names. */
+export function findLoggedTool(name: string): LoggedTool | undefined {
+  return TOOLS_BY_NAME.get(name);
 }

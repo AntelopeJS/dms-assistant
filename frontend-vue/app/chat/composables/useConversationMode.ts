@@ -1,5 +1,4 @@
 import { computed, type ComputedRef, type Ref } from "vue";
-import { modeFor } from "../constants/modes";
 import { CLIENT_MESSAGE_TYPES } from "../constants/protocol";
 import type {
 	ApprovalMode,
@@ -8,6 +7,11 @@ import type {
 	Scope,
 } from "../types/protocol";
 import type { AppSettings } from "../types/settings";
+import {
+	defaultModeOf,
+	effectiveModes,
+	isAcpProvider,
+} from "../utils/providers";
 
 export interface UseConversationModeOptions {
 	activeId: Ref<string>;
@@ -30,26 +34,30 @@ function effectiveScope(scope: Scope, builderAvailable: boolean): Scope {
 
 /**
  * The active chat's approval mode and scope: what the sidecar says,
- * or the current provider's default from the settings until it has. A mode the
- * provider does not have reads as Ask first. Changes apply at once here and
- * are sent for the sidecar to confirm.
+ * or the current provider's default from the settings until it has. On an ACP
+ * agent, which has no Plan mode and no Safe scope, they read as Ask first and Code. Changes
+ * apply at once here and are sent for the sidecar to confirm.
  */
 export function useConversationMode(
 	options: UseConversationModeOptions,
 ): UseConversationModeResult {
 	const current = computed<ConversationModeState>(() => {
 		const { settings, mode } = options;
+		const { provider, providers, defaultModes } = settings.value;
 		const base: ConversationModeState = mode.value ?? {
-			mode: settings.value.defaultModes[settings.value.provider],
+			mode: defaultModeOf(defaultModes, provider),
 			generationMode: settings.value.generationMode,
 		};
-		return {
+		const scoped = {
 			...base,
-			mode: modeFor(settings.value.provider, base.mode),
 			generationMode: effectiveScope(
 				base.generationMode,
 				settings.value.builderAvailable,
 			),
+		};
+		return {
+			...scoped,
+			...effectiveModes(isAcpProvider(providers, provider), scoped),
 		};
 	});
 

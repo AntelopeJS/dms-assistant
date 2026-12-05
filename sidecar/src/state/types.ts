@@ -1,3 +1,4 @@
+import { ACP_AGENT_NAMES, isAcpAgentName } from "../constants/acp-agents.js";
 import type {
   AllowedBy,
   ChangeFileStatus,
@@ -142,14 +143,41 @@ export interface StoredMessage {
   decidedBy?: string;
 }
 
+/** Providers with a driver of their own; every other one is an ACP agent. */
+export const NATIVE_PROVIDER_NAMES = ["claude", "codex"] as const;
+export type NativeProviderName = (typeof NATIVE_PROVIDER_NAMES)[number];
+
 /**
  * Agent backends the sidecar can drive. Stored on a conversation so a replayed
- * transcript says which one produced it.
+ * transcript says which one produced it. The order is the one a dashboard
+ * lists them in.
  */
-export const PROVIDER_NAMES = ["claude", "codex"] as const;
+export const PROVIDER_NAMES = [
+  ...NATIVE_PROVIDER_NAMES,
+  ...ACP_AGENT_NAMES,
+] as const;
 export type ProviderName = (typeof PROVIDER_NAMES)[number];
 
+/**
+ * How a provider is driven: `native` has a driver of its own, `acp` is an
+ * agent the sidecar speaks to over the Agent Client Protocol. The second tier
+ * has no MCP mode and no Plan mode: the agent writes files itself.
+ */
+export const PROVIDER_TIERS = ["native", "acp"] as const;
+export type ProviderTier = (typeof PROVIDER_TIERS)[number];
+
+export function providerTier(name: ProviderName): ProviderTier {
+  return isAcpAgentName(name) ? "acp" : "native";
+}
+
 export const DEFAULT_PROVIDER_NAME: ProviderName = PROVIDER_NAMES[0];
+
+/** A conversation's agent session as its provider names it: what a session opened by a later sidecar resumes. */
+export interface SavedSession {
+  provider: ProviderName;
+  /** Claude: the CLI's session id. Codex: the app-server's thread id. An ACP agent: its session id. */
+  id: string;
+}
 
 /**
  * Tokens a conversation has cost so far, summed over its turns. Codex reports
@@ -215,6 +243,8 @@ export interface StoredConversation {
    * `isVisibleTo` for who may use it then.
    */
   ownerId?: string;
+  /** Absent until a provider names the session it opened for the conversation. */
+  savedSession?: SavedSession;
 }
 
 export interface StoredState {

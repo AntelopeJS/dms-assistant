@@ -103,7 +103,14 @@ describe("claude adapter: activity with nothing to show yet", () => {
       delta: { type: "input_json_delta", partial_json: '{"content":' },
     });
     expect(eventsOf(start)).toEqual([
-      { type: "activity", kind: "writing", detail: "Write" },
+      {
+        type: "activity",
+        kind: "writing",
+        item: {
+          type: "file_change",
+          changes: [{ path: "", edit: { type: "write", content: "" } }],
+        },
+      },
     ]);
     expect(eventsOf(delta)).toEqual([{ type: "activity", kind: "writing" }]);
   });
@@ -159,7 +166,11 @@ describe("claude adapter: activity with nothing to show yet", () => {
       { type: "activity", kind: "retrying", detail: "attempt 2 of 10" },
     ]);
     expect(eventsOf(progress)).toEqual([
-      { type: "activity", kind: "tool", detail: "Bash" },
+      {
+        type: "activity",
+        kind: "tool",
+        item: { type: "command", command: "" },
+      },
     ]);
   });
 });

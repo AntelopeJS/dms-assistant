@@ -7,10 +7,10 @@ import {
 } from "../constants/settings.js";
 import { STATE_FILE_ENCODING, STATE_JSON_INDENT } from "../constants/state.js";
 import {
+  ACP_CHAT_MODES,
   type AppSettings,
   CHAT_MODES,
   CHECKPOINT_RETENTION_DAYS,
-  CODEX_CHAT_MODES,
   GENERATION_MODES,
   REQUEST_TIMEOUT_MINUTES,
   THINKING_LEVELS,
@@ -47,6 +47,8 @@ const FlatSettingsSchema = z.object({
   provider: lenient(z.enum(PROVIDER_NAMES)),
   thinking: lenient(z.enum(THINKING_LEVELS)),
   claudeModel: lenient(z.string().trim().min(1)),
+  codexModel: lenient(z.string().trim().min(1).nullable()),
+  codexEffort: lenient(z.string().trim().min(1).nullable()),
   generationMode: lenient(z.enum(GENERATION_MODES)),
   allowLocalSkills: lenient(z.boolean()),
   alwaysAskDependencies: lenient(z.boolean()),
@@ -60,7 +62,8 @@ const StoredSettingsSchema = FlatSettingsSchema.extend({
   defaultModes: lenient(
     z.object({
       claude: lenient(z.enum(CHAT_MODES)),
-      codex: lenient(z.enum(CODEX_CHAT_MODES)),
+      codex: lenient(z.enum(CHAT_MODES)),
+      acp: lenient(z.enum(ACP_CHAT_MODES)),
     }),
   ),
 });
@@ -72,7 +75,7 @@ const FLAT_SETTINGS_KEYS = FlatSettingsSchema.keyof().options;
 /**
  * Merges a partial update over `current`, keeping a field, or one provider's
  * default mode, from `current` whenever the update leaves it out or carries a
- * value it does not accept.
+ * value it does not accept: Plan, for the ACP agents, is one.
  */
 export function mergeSettings(
   current: AppSettings,
@@ -84,6 +87,7 @@ export function mergeSettings(
     defaultModes: {
       claude: accepted.defaultModes?.claude ?? current.defaultModes.claude,
       codex: accepted.defaultModes?.codex ?? current.defaultModes.codex,
+      acp: accepted.defaultModes?.acp ?? current.defaultModes.acp,
     },
   };
   for (const key of FLAT_SETTINGS_KEYS) {

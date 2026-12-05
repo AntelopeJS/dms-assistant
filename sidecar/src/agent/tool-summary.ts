@@ -1,12 +1,9 @@
 import {
   SUMMARY_LABELS,
   SUMMARY_MAX_DETAIL_CHARS,
-  SUMMARY_TOOL_NAMES,
   SUMMARY_TRUNCATE_SUFFIX,
 } from "../constants/tool-summary.js";
-import { readStringArg, type ToolArgs } from "./edit-targets.js";
-
-type SummaryBuilder = (args: ToolArgs) => string;
+import type { ToolItem, ToolItemOf } from "../protocol/tool-items.js";
 
 function shorten(value: string): string {
   if (value.length <= SUMMARY_MAX_DETAIL_CHARS) return value;
@@ -14,59 +11,59 @@ function shorten(value: string): string {
   return `${value.slice(0, sliceEnd)}${SUMMARY_TRUNCATE_SUFFIX}`;
 }
 
-function readString(args: ToolArgs, key: string): string {
-  return readStringArg(args, key) ?? "";
-}
-
-function buildBashSummary(args: ToolArgs): string {
-  const command = readString(args, "command");
-  return `${SUMMARY_LABELS.BASH}: ${shorten(command)}`;
-}
-
-function buildPathSummary(label: string, args: ToolArgs): string {
-  const path = readString(args, "file_path");
+function pathSummary(label: string, path: string): string {
   const display = path.length > 0 ? path : SUMMARY_LABELS.UNKNOWN_PATH;
   return `${label}: ${shorten(display)}`;
 }
 
-function buildPatternSummary(label: string, args: ToolArgs): string {
-  const pattern = readString(args, "pattern");
-  return `${label}: ${shorten(pattern)}`;
+/** A write or an edit of the first file; a notebook edit has no label of its own. */
+function fileChangeSummary(
+  item: ToolItemOf<"file_change">,
+): string | undefined {
+  const [change] = item.changes;
+  if (change === undefined) return pathSummary(SUMMARY_LABELS.EDIT, "");
+  switch (change.edit.type) {
+    case "write":
+      return pathSummary(SUMMARY_LABELS.WRITE, change.path);
+    case "replace":
+    case "patch":
+      return pathSummary(SUMMARY_LABELS.EDIT, change.path);
+    case "notebook":
+      return undefined;
+  }
 }
 
-const SUMMARY_BUILDERS = new Map<string, SummaryBuilder>([
-  [SUMMARY_TOOL_NAMES.BASH, buildBashSummary],
-  [
-    SUMMARY_TOOL_NAMES.EDIT,
-    (args) => buildPathSummary(SUMMARY_LABELS.EDIT, args),
-  ],
-  [
-    SUMMARY_TOOL_NAMES.WRITE,
-    (args) => buildPathSummary(SUMMARY_LABELS.WRITE, args),
-  ],
-  [
-    SUMMARY_TOOL_NAMES.READ,
-    (args) => buildPathSummary(SUMMARY_LABELS.READ, args),
-  ],
-  [
-    SUMMARY_TOOL_NAMES.GLOB,
-    (args) => buildPatternSummary(SUMMARY_LABELS.GLOB, args),
-  ],
-  [
-    SUMMARY_TOOL_NAMES.GREP,
-    (args) => buildPatternSummary(SUMMARY_LABELS.GREP, args),
-  ],
-]);
-
-const FALLBACK_BUILDER: SummaryBuilder = () => "";
-
-function buildDetail(toolName: string, args: ToolArgs): string {
-  const builder = SUMMARY_BUILDERS.get(toolName) ?? FALLBACK_BUILDER;
-  return builder(args);
+function searchSummary(item: ToolItemOf<"file_search">): string | undefined {
+  switch (item.scope) {
+    case "names":
+      return `${SUMMARY_LABELS.GLOB}: ${shorten(item.pattern)}`;
+    case "contents":
+      return `${SUMMARY_LABELS.GREP}: ${shorten(item.pattern)}`;
+    case "folder":
+      return undefined;
+  }
 }
 
-export function buildToolSummary(toolName: string, args: ToolArgs): string {
-  const detail = buildDetail(toolName, args);
-  if (detail.length > 0) return detail;
-  return `${SUMMARY_LABELS.GENERIC_PREFIX}: ${toolName}`;
+function detailOf(item: ToolItem): string | undefined {
+  switch (item.type) {
+    case "command":
+      return `${SUMMARY_LABELS.BASH}: ${shorten(item.command)}`;
+    case "file_change":
+      return fileChangeSummary(item);
+    case "file_read":
+      return pathSummary(SUMMARY_LABELS.READ, item.path);
+    case "file_search":
+      return searchSummary(item);
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * The one line an approval card and the audit say about a call: the command,
+ * the file written, edited or read, or the pattern searched for. Any other
+ * call is named by the tool the provider called it.
+ */
+export function buildToolSummary(toolName: string, item: ToolItem): string {
+  return detailOf(item) ?? `${SUMMARY_LABELS.GENERIC_PREFIX}: ${toolName}`;
 }

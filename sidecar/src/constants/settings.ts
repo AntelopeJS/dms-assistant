@@ -8,9 +8,11 @@ export const DEFAULT_CLAUDE_MODEL = "claude-opus-5-5";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   provider: DEFAULT_PROVIDER_NAME,
-  defaultModes: { claude: "auto", codex: "normal" },
+  defaultModes: { claude: "auto", codex: "normal", acp: "normal" },
   thinking: "medium",
   claudeModel: DEFAULT_CLAUDE_MODEL,
+  codexModel: null,
+  codexEffort: null,
   generationMode: "vibe",
   allowLocalSkills: false,
   alwaysAskDependencies: true,

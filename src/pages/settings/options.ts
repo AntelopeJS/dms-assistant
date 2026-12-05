@@ -37,11 +37,16 @@ function labels(field: string, values: readonly string[]): VocabularyOption[] {
   }));
 }
 
-export const CODEX_PROVIDER = "codex";
+/** What every ACP agent shares as its description: the second tier, in the reader's language. */
+export const ACP_AGENT_DESCRIPTION = settingsText(
+  "provider",
+  "acp",
+  "description",
+);
 
 export const PROVIDER_OPTIONS = choices("provider", [
   { value: "claude", icon: "i-ph-robot" },
-  { value: CODEX_PROVIDER, icon: "i-ph-robot" },
+  { value: "codex", icon: "i-ph-robot" },
 ]);
 
 export const THINKING_OPTIONS = labels("thinking", [

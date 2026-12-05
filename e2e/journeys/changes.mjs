@@ -37,7 +37,7 @@ export const { journeys, integrationJourneys } = byRunner(
         pageHas(tab, "the scope filter", /All\s*MCP\s*Code/),
       ]);
       await tab.goto("/modules/ai/changes?set=nope");
-      await ctx.verify("a link to a set that does not exist", [pageHas(tab, "opens the list, not an error", /No changes yet/), pageHas(tab, "no server error", /Internal Server Error|500/, false)]);
+      await ctx.verify("a link to a set that does not exist", [pageHas(tab, "opens the list, not an error", /No changes yet/), pageHas(tab, "no server error", /Internal Server Error|\b500\b/, false)]);
     },
   },
   {

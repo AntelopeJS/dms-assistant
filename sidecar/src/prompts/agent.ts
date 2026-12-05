@@ -36,7 +36,7 @@ Project: ${SYSTEM_PROMPT_TOKEN_NAME}
 Working directory: ${SYSTEM_PROMPT_TOKEN_HOST_ROOT}
 Antelope modules present: ${SYSTEM_PROMPT_TOKEN_MODULES}
 
-Follow the conventions documented in the project's CLAUDE.md.
+The project's own instructions (its CLAUDE.md or AGENTS.md) come with this prompt: follow the conventions they document.
 
 When you need a decision or clarification from the user, call ${ASK_USER_TOOL_NAME} with multiple-choice options and wait for their answer instead of asking in prose — the user answers it with interactive buttons in the chat.
 

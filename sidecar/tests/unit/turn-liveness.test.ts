@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { RunnerEvent } from "../../src/agent/runner-events.js";
 import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
-import type { ProviderName } from "../../src/state/types.js";
+import type { NativeProviderName } from "../../src/state/types.js";
 import {
   CLAUDE_FIXTURE,
   CODEX_FIXTURE,
@@ -24,7 +24,7 @@ const CODEX_FRAME_DELAY_MS = "50";
 const TEST_TIMEOUT_MS = 30_000;
 
 interface SilentStepScenario {
-  name: ProviderName;
+  name: NativeProviderName;
   activity: string;
   select: () => void;
   reset: () => void;

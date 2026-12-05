@@ -10,7 +10,7 @@ import { createClaudeProvider } from "../../src/providers/claude/provider.js";
 import { createCodexProvider } from "../../src/providers/codex/provider.js";
 import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
 import type { AppSettings } from "../../src/state/settings-types.js";
-import type { ProviderName } from "../../src/state/types.js";
+import type { NativeProviderName } from "../../src/state/types.js";
 
 /**
  * No tool in these turns reaches MCP, so the binding is registered but never
@@ -89,7 +89,7 @@ function buildCodex(options: RunnerOptions): BuiltProvider {
 }
 
 function buildProvider(
-  name: ProviderName,
+  name: NativeProviderName,
   options: RunnerOptions,
 ): BuiltProvider {
   switch (name) {
@@ -105,7 +105,7 @@ function buildProvider(
 
 /** One runner on the named provider, with its mock already selected by the caller. */
 export function buildRunner(
-  name: ProviderName,
+  name: NativeProviderName,
   options: RunnerOptions,
 ): RunnerHandle {
   const built = buildProvider(name, options);

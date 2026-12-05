@@ -160,25 +160,25 @@
 				"held": "Held by the DMS"
 			},
 			"tools": {
-				"Read": "Read file",
-				"Write": "Write file",
-				"Edit": "Edit file",
-				"MultiEdit": "Edit file (several edits)",
-				"NotebookEdit": "Edit notebook",
-				"Bash": "Run command",
-				"Glob": "Find files",
-				"Grep": "Search code",
-				"LS": "List folder",
-				"WebFetch": "Fetch web page",
-				"WebSearch": "Search the web",
-				"TodoWrite": "Update steps",
-				"Task": "Run sub-agent",
-				"ExitPlanMode": "Propose plan",
+				"read_file": "Read file",
+				"write_file": "Write file",
+				"edit_file": "Edit file",
+				"edit_notebook": "Edit notebook",
+				"run_command": "Run command",
+				"find_files": "Find files",
+				"search_code": "Search code",
+				"list_folder": "List folder",
+				"fetch_url": "Fetch web page",
+				"search_web": "Search the web",
+				"update_steps": "Update steps",
+				"delegate": "Run sub-agent",
+				"propose_plan": "Propose plan",
 				"get_current_page": "Read current page",
 				"navigate_to_page": "Open page",
 				"find_pages_using": "Find pages using",
 				"list_pages": "List pages",
 				"ask_user": "Ask you",
+				"load_skill": "Load skill file",
 				"typecheck": "Typecheck",
 				"query_logs": "Read logs",
 				"builder_catalog": "Read block catalog",
@@ -211,8 +211,8 @@
 				"builder_remove_query": "Remove query",
 				"UndoChangeSet": "Undo change set",
 				"RedoChangeSet": "Redo change set",
-				"ToolSearch": "Load tools",
-				"Skill": "Use skill",
+				"search_tools": "Load tools",
+				"use_skill": "Use skill",
 				"AskUserQuestion": "Ask you (built-in)"
 			}
 		},
@@ -245,7 +245,7 @@
 			},
 			"provider": {
 				"label": "Coding agent",
-				"description": "Runs on this machine, in the project folder. Your code only goes to the provider you pick; a failing agent never falls back to the other.",
+				"description": "Runs on this machine, in the project folder. Your code only goes to the provider you pick; a failing agent never falls back to another.",
 				"unavailable": "Not set up on this machine",
 				"codex_not_signed_in": "Sign in with ChatGPT below to run Codex on your ChatGPT plan.",
 				"claude": {
@@ -255,6 +255,9 @@
 				"codex": {
 					"label": "Codex",
 					"description": "OpenAI · runs on your ChatGPT plan, once signed in below"
+				},
+				"acp": {
+					"description": "Second tier: no MCP mode and no Plan mode, because it writes files itself. Each turn's edits land as one change set you can undo."
 				}
 			},
 			"chatgpt": {
@@ -284,7 +287,7 @@
 			},
 			"thinking": {
 				"label": "Thinking",
-				"description": "How long the agent reasons before acting. More thinking is slower and uses more tokens.",
+				"description": "How long Claude Code reasons before acting. More thinking is slower and uses more tokens. It does not apply to Codex, which has its own Codex effort setting.",
 				"options": {
 					"off": "Off",
 					"low": "Low",
@@ -296,27 +299,40 @@
 				"label": "Claude model",
 				"description": "The model Claude Code runs on. Thinking sets its reasoning effort."
 			},
+			"codex_model": {
+				"label": "Codex model",
+				"description": "The model Codex runs on, from the list Codex itself offers. Left empty, Codex picks its default model.",
+				"placeholder": "Codex's default"
+			},
+			"codex_effort": {
+				"label": "Codex effort",
+				"description": "How much Codex reasons before acting, among the levels the chosen model accepts. Left empty, the model's default level applies.",
+				"placeholder": "The model's default"
+			},
 			"default_mode_claude": {
 				"label": "Default mode on Claude Code",
 				"description": "What Claude Code may do without asking you first. Auto review is the recommended default."
 			},
 			"default_mode_codex": {
 				"label": "Default mode on Codex",
-				"description": "What Codex may do without asking you first. Codex has no Auto review."
+				"description": "What Codex may do without asking you first. Codex has no safety check, so Auto review applies file edits like Accept edits."
 			},
 			"mode": {
 				"normal": {
 					"label": "Ask first",
-					"description": "Asks before any change outside the Builder and before every command, read-only ones included."
+					"description": "Asks before any change outside the Builder and before every command, read-only ones included.",
+					"description_acp": "Shows you each permission request the agent makes. The agent decides what to ask: one that asks nothing runs unasked."
 				},
 				"auto": {
 					"label": "Auto review",
-					"description": "A safety check approves routine file edits and web access. Shell commands, dependency files, git hooks, project config files and deletions still ask. Asks first on models or plans without it."
+					"description": "A safety check approves routine file edits and web access. Shell commands, dependency files, git hooks, project config files and deletions still ask. Asks first on models or plans without it.",
+					"description_codex": "With Codex, which has no safety check, applies file edits like Accept edits: dependency files, git hooks, project config files and files outside the project still ask, and so does every command.",
+					"description_acp": "Same as Accept edits on these agents."
 				},
 				"acceptEdits": {
 					"label": "Accept edits",
 					"description": "Applies file edits, except dependency files, git hooks and project config files. Asks for the rest, every command included.",
-					"description_codex": "With Codex, works as Ask first: asks before every file edit, dependency and git hook files included, and before any command that writes."
+					"description_acp": "Applies the edits the agent asks to make, except dependency files, git hooks and project config files. Its other requests ask you."
 				},
 				"plan": {
 					"label": "Plan only",
@@ -380,7 +396,11 @@
 			"safe_mode": {
 				"label": "MCP mode",
 				"description": "Only page and data edits through the DMS tools",
-				"builder_missing": "Needs the Builder, which isn't running."
+				"builder_missing": "Needs the builder, which isn't running."
+			},
+			"default_mode_acp": {
+				"label": "Default mode on {agents}",
+				"description": "What these agents may do without asking you first. They write files themselves, so Plan only is not offered and MCP mode does not apply."
 			}
 		},
 		"status": {
@@ -404,7 +424,9 @@
 			}
 		},
 		"errors": {
-			"outside_owner_ui": "This route answers the assistant's own UI only: send the {header} header."
+			"outside_owner_ui": "This route answers the assistant's own UI only: send the {header} header.",
+			"missing_token": "Missing token.",
+			"unknown_provider": "Unknown provider."
 		}
 	}
 }

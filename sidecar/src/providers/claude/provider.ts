@@ -23,45 +23,43 @@ import type {
   TurnInput,
 } from "../../agent/provider.js";
 import {
+  asksBeforeBlockRemoval,
+  isMutatingBuilderItem,
+} from "../../agent/item-kinds.js";
+import {
   isAutoAllowedRead,
   resolveReadRoots,
 } from "../../agent/read-access.js";
-import {
-  asksBeforeBlockRemoval,
-  isMutatingBuilderTool,
-} from "../../agent/tool-kinds.js";
 import type { RunnerEvent } from "../../agent/runner-events.js";
 import {
   type AgentSession,
   createAgentSession,
   type SessionControls,
 } from "../../agent/session.js";
-import { buildSystemPrompt } from "../../agent/system-prompt.js";
+import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
+import type { McpToolItem } from "../../agent/tool-items.js";
 import {
   IDLE_PROCESS_RELEASE_MS,
   TURN_IDLE_TIMEOUT_MS,
 } from "../../constants/agent.js";
 import {
   SDK_INCLUDE_PARTIAL_MESSAGES,
-  SDK_SETTING_SOURCES_ISOLATED,
+  SDK_SETTING_SOURCES_PROJECT,
   SKILL_PLUGIN_WRAPPER_DIR,
   SYSTEM_PROMPT_PRESET_NAME,
   SYSTEM_PROMPT_PRESET_TYPE,
 } from "../../constants/claude.js";
 import { STATE_DIR_SEGMENTS } from "../../constants/paths.js";
 import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
-import { readProjectInfo } from "../../host/project-info.js";
-import { JsonValueSchema } from "../../protocol/json.js";
+import type { ToolItem } from "../../protocol/tool-items.js";
 import type { AiMcpServer } from "../../mcp/types.js";
-import {
-  buildSkillCatalog,
-  firstOfEachName,
-} from "../../skills/build-catalog.js";
+import { loadedSkills } from "../../skills/build-catalog.js";
 import { ensurePluginWrapper } from "../../skills/plugin-wrapper.js";
 import { resolveSkillSources } from "../../skills/resolve-sources.js";
 import type { SkillSource } from "../../skills/types.js";
 import type { TurnSettings } from "../../state/settings-types.js";
 import { buildTurnContent, type TurnContent } from "./attachments.js";
+import { toolItemOfInput } from "../tool-items.js";
 import { isFirstPartyMcpTool } from "./tool-guard.js";
 import {
   disallowedToolsFor,
@@ -95,6 +93,7 @@ import {
 } from "./session-settings.js";
 import { type LiveSettings, toRunnerEvents } from "./session-stream.js";
 import { type LoadedSdk, loadSdk } from "./sdk-loader.js";
+import { resolveResumableSession } from "./saved-session.js";
 
 interface PromptOptions {
   systemPrompt: {
@@ -103,6 +102,7 @@ interface PromptOptions {
     append: string;
   };
   settingSources: SettingSource[];
+  strictMcpConfig: true;
   settings: typeof SDK_SESSION_SETTINGS;
   allowedTools: string[];
   includePartialMessages: boolean;
@@ -151,7 +151,8 @@ function buildBasePromptOptions(input: PromptOptionsInput): PromptOptions {
       preset: SYSTEM_PROMPT_PRESET_NAME,
       append: input.systemPrompt,
     },
-    settingSources: SDK_SETTING_SOURCES_ISOLATED,
+    settingSources: SDK_SETTING_SOURCES_PROJECT,
+    strictMcpConfig: true,
     settings: SDK_SESSION_SETTINGS,
     allowedTools: [...SDK_SEARCH_TOOL_RULES],
     includePartialMessages: SDK_INCLUDE_PARTIAL_MESSAGES,
@@ -168,8 +169,7 @@ function buildBasePromptOptions(input: PromptOptionsInput): PromptOptions {
 
 /**
  * Layers the optional permission callback, MCP server and skill loadout onto
- * the base options. `settingSources` stays `[]` (isolation): skills load via
- * local plugins plus an explicit allowlist, never the host's settings sources.
+ * the base options. Skills load via local plugins plus an explicit allowlist.
  */
 function buildPromptOptions(input: PromptOptionsInput): PromptOptions {
   const base = buildBasePromptOptions(input);
@@ -213,14 +213,14 @@ async function buildSkillLoadout(
   const wrappers = await Promise.all(
     sources.map((s) => ensurePluginWrapper(s, base)),
   );
-  const catalog = await buildSkillCatalog(sources);
-  if (catalog.items.length === 0) return undefined;
+  const skills = await loadedSkills(sources);
+  if (skills.length === 0) return undefined;
   return {
     plugins: wrappers.map((w) => ({
       type: "local" as const,
       path: w.pluginPath,
     })),
-    skills: firstOfEachName(catalog.items).map((i) => i.id),
+    skills: skills.map((skill) => skill.id),
   };
 }
 
@@ -261,6 +261,7 @@ export async function bridgeCanUseTool(
     conversationId,
     toolName,
     args: input,
+    item: toolItemOfInput(toolName, input),
     callId,
   });
   return outcome.isAllowed ? buildAllowResult(input) : buildDenyResult(outcome);
@@ -276,27 +277,20 @@ interface CanUseToolDeps {
 
 function allowAutomatically(
   deps: CanUseToolDeps,
-  toolName: string,
+  call: { toolName: string; item: ToolItem },
   input: ToolInput,
   callId: string,
 ): Promise<PermissionResult> {
-  const allowedBy = isMutatingBuilderTool(toolName)
-    ? "builder_auto"
-    : "read_auto";
+  const { toolName, item } = call;
+  const allowedBy = isMutatingBuilderItem(item) ? "builder_auto" : "read_auto";
   deps.ctx.onToolDecision?.({ callId, toolName, allowedBy });
   return Promise.resolve(buildAllowResult(input));
 }
 
-function asksPerson(
-  deps: CanUseToolDeps,
-  toolName: string,
-  input: ToolInput,
-): boolean {
-  if (asksBeforeBlockRemoval(toolName, deps.getSettings())) return true;
-  const args = JsonValueSchema.safeParse(input);
+function asksPerson(deps: CanUseToolDeps, item: McpToolItem): boolean {
   return (
-    args.success &&
-    deps.ctx.isHeldCall?.({ toolName, args: args.data }) === true
+    asksBeforeBlockRemoval(item, deps.getSettings()) ||
+    deps.ctx.isHeldCall?.(item) === true
   );
 }
 
@@ -304,14 +298,17 @@ function buildCanUseTool(deps: CanUseToolDeps): CanUseTool {
   const { ctx } = deps;
   return (toolName, input, options) => {
     const callId = options.toolUseID;
-    if (isFirstPartyMcpTool(toolName) && !asksPerson(deps, toolName, input)) {
-      ctx.onToolAnnounced?.(callId, toolName, input);
-      return allowAutomatically(deps, toolName, input, callId);
-    }
+    const item = toolItemOfInput(toolName, input);
     if (
-      isAutoAllowedRead(toolName, input, deps.readRoots, ctx.hostProjectRoot)
+      item.type === "mcp_tool" &&
+      isFirstPartyMcpTool(toolName) &&
+      !asksPerson(deps, item)
     ) {
-      return allowAutomatically(deps, toolName, input, callId);
+      ctx.onToolAnnounced?.(callId, item);
+      return allowAutomatically(deps, { toolName, item }, input, callId);
+    }
+    if (isAutoAllowedRead(item, deps.readRoots, ctx.hostProjectRoot)) {
+      return allowAutomatically(deps, { toolName, item }, input, callId);
     }
     return bridgeCanUseTool(
       deps.bus,
@@ -368,17 +365,6 @@ async function loadSharedSdk(config: ProviderConfig): Promise<LoadedSdk> {
   if (config.sdk !== undefined) return config.sdk;
   config.sdk = await loadSdk();
   return config.sdk;
-}
-
-async function buildSessionPrompt(
-  ctx: ProviderSessionContext,
-): Promise<string> {
-  const projectInfo = await readProjectInfo(ctx.hostProjectRoot);
-  return buildSystemPrompt({
-    hostProjectRoot: ctx.hostProjectRoot,
-    name: projectInfo.name,
-    antelopeModules: projectInfo.antelopeModules,
-  });
 }
 
 function buildUserMessage(content: TurnContent): SDKUserMessage {
@@ -473,7 +459,7 @@ async function buildSessionOptions(
     ...skillSources.map((s) => s.dir),
   ]);
   return buildPromptOptions({
-    systemPrompt: await buildSessionPrompt(ctx),
+    systemPrompt: await buildProjectSystemPrompt(ctx.hostProjectRoot),
     hooks: buildSafeModeHooks({
       getSettings: () => live.settings,
       readRoots,
@@ -501,13 +487,15 @@ async function createProviderSession(
   const abortController = new AbortController();
   const live: LiveSettings = { settings: ctx.settings };
   const writeGroups = createWriteGroups();
-  const options = await buildSessionOptions(
+  const built = await buildSessionOptions(
     config,
     ctx,
     live,
     writeGroups,
     abortController,
   );
+  const resumed = await resolveResumableSession(sdk, ctx.savedSessionId);
+  const options = resumed === null ? built : { ...built, resume: resumed };
   const backend: ClaudeBackend = {
     output: sdk.query({ prompt: queue.stream, options }),
     queue,
@@ -516,7 +504,7 @@ async function createProviderSession(
     hostProjectRoot: ctx.hostProjectRoot,
     conversationId: ctx.conversationId,
     lastTurn: null,
-    sessionId: null,
+    sessionId: resumed,
     model: createModelTrack(),
     sdk,
     options,

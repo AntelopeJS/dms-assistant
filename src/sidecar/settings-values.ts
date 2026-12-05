@@ -26,6 +26,8 @@ export function withNumbersAs(
 const DEFAULT_MODE_FIELDS = {
   claude: "defaultModeClaude",
   codex: "defaultModeCodex",
+  /** The one default every ACP agent shares; the sidecar never takes Plan only for it. */
+  acp: "defaultModeAcp",
 } as const;
 
 const DEFAULT_MODES_KEY = "defaultModes";

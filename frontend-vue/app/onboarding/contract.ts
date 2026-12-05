@@ -1,12 +1,19 @@
-/** The AI an assistant conversation runs on. */
-export type ProviderName = "claude" | "codex";
+import type { ProviderName, ProviderStatus } from "../chat/types/settings";
+
+/** The AI an assistant conversation runs on: Claude, Codex, or an ACP agent the sidecar lists. */
+export type { ProviderName, ProviderStatus };
 
 /** Where a working login comes from. `env` always wins and cannot be changed from the UI. */
-export type LoginSource = "env" | "saved" | "claude-cli" | "chatgpt";
+export type LoginSource =
+	"env" | "saved" | "claude-cli" | "chatgpt" | "agent-cli";
 
-/** One provider's login as the sidecar sees it. */
+/**
+ * One provider's login as the sidecar sees it. `unchecked`: nobody has run or checked the agent
+ * since the sidecar started, so it counts as signed in only for the provider the assistant runs on.
+ */
 export type ProviderLogin =
 	| { status: "signed-out" }
+	| { status: "unchecked" }
 	| { status: "signed-in"; source: LoginSource; email?: string; plan?: string }
 	| { status: "expired"; source: LoginSource; email?: string };
 
@@ -16,6 +23,9 @@ export interface OnboardingState {
 	bootId: string;
 	/** The provider the assistant runs on. */
 	provider: ProviderName;
+	/** Every provider the sidecar lists, in the order the AI step lists them. */
+	providers: readonly ProviderStatus[];
+	/** The login of each provider; a provider with no entry reads as `unchecked`. */
 	logins: Record<ProviderName, ProviderLogin>;
 	/** OpenAI's authorize URL for a new sign-in attempt, while Codex is signed out. */
 	codexLoginUrl?: string;
@@ -34,7 +44,19 @@ export type ClaudeTokenCheck =
 export const ONBOARDING_PATH = "/ai/onboarding";
 export const CLAUDE_TOKEN_PATH = `${ONBOARDING_PATH}/claude-token`;
 export const PROVIDER_PATH = `${ONBOARDING_PATH}/provider`;
+/** Starts an ACP agent to see whether it is signed in, and answers the onboarding state. */
+export const ACP_CHECK_PATH = `${ONBOARDING_PATH}/acp-check`;
 /** Completes a ChatGPT sign-in from the address a remote browser could not load. */
 export const CODEX_CALLBACK_PATH = "/ai/codex/callback";
 
-export const PROVIDERS: readonly ProviderName[] = ["claude", "codex"];
+const UNCHECKED: ProviderLogin = { status: "unchecked" };
+
+/** A provider's login; one the sidecar sent none for reads as unchecked. */
+export function loginOf(
+	state: Pick<OnboardingState, "logins">,
+	provider: ProviderName,
+): ProviderLogin {
+	return Object.hasOwn(state.logins, provider)
+		? state.logins[provider]
+		: UNCHECKED;
+}

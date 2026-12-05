@@ -1,22 +1,18 @@
 import { MESSAGE_ROLES } from "../constants/conversation";
-import type { JsonValue } from "../types/json";
+import type { JsonObject } from "../types/json";
 import type {
 	ConversationMessage,
 	ToolCallMessage,
 } from "../types/conversation";
-import { ownMember, toJsonObject, toText } from "./json";
-import { bareToolName } from "./tool-lexicon";
+import { ownMember, toText } from "./json";
 
 const PAGE_SEPARATOR = "#";
 const BUILDER_SEPARATOR = "/";
 const LAYOUT_SEPARATOR = ".";
 const TRAILING_SLASHES = /\/+$/;
 
-function readStringField(
-	args: JsonValue | undefined,
-	key: string,
-): string | null {
-	const value = toText(ownMember(toJsonObject(args), key));
+function readStringField(args: JsonObject, key: string): string | null {
+	const value = toText(ownMember(args, key));
 	return value !== null && value !== "" ? value : null;
 }
 
@@ -66,16 +62,17 @@ export function blockTargetFromPath(builderPath: string): BlockTarget | null {
 
 /** The block a Builder tool call changes, `null` for any other call. */
 export function blockTargetOf(tool: ToolCallMessage): BlockTarget | null {
-	const name = bareToolName(tool.toolName);
+	if (tool.item.type !== "mcp_tool") return null;
+	const { tool: name, args } = tool.item;
 	const pathArg = BLOCK_PATH_ARGS.get(name);
 	if (pathArg !== undefined) {
-		const path = readStringField(tool.args, pathArg);
+		const path = readStringField(args, pathArg);
 		return path === null ? null : blockTargetFromPath(path);
 	}
 	const named = BLOCK_NAME_ARGS.get(name);
 	if (named === undefined) return null;
-	const page = readStringField(tool.args, named.page);
-	const block = readStringField(tool.args, named.block);
+	const page = readStringField(args, named.page);
+	const block = readStringField(args, named.block);
 	return page === null || block === null
 		? null
 		: { page: pagePathOf(page), layoutPath: block };

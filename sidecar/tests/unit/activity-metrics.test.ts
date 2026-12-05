@@ -151,14 +151,14 @@ const sources = { records, changeSets: [CHANGE_SET], entries: [ENTRY] };
 describe("activity log", () => {
   it("has one row per call, approval and undo", () => {
     expect(records.map((r) => r.tool).sort()).toEqual([
-      "Bash",
-      "Edit",
-      "Read",
       "UndoChangeSet",
       "builder_add_block",
       "builder_delete_page",
+      "edit_file",
+      "read_file",
+      "run_command",
     ]);
-    const edit = records.find((r) => r.tool === "Edit");
+    const edit = records.find((r) => r.tool === "edit_file");
     expect(edit).toMatchObject({
       target: "src/a.ts",
       agent: "codex",
@@ -191,7 +191,7 @@ describe("activity log", () => {
         hideReadOnly: false,
         category: "failed",
       }).results.map((r) => r.tool),
-    ).toEqual(["Bash"]);
+    ).toEqual(["run_command"]);
     expect(
       queryActivity(records, {
         offset: 0,
@@ -429,7 +429,7 @@ describe("metrics", () => {
     expect(top.find((i) => i.id === "builder_add_block")?.source).toBe(
       "builder",
     );
-    expect(top.find((i) => i.id === "Edit")?.source).toBe("code");
+    expect(top.find((i) => i.id === "edit_file")?.source).toBe("code");
   });
 
   it("sums tokens per day and names the costliest chat", () => {

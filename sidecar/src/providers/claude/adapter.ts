@@ -10,7 +10,9 @@ import {
   CLAUDE_STREAM_EVENT_TYPES,
   CLAUDE_TEXT_DELTA_TYPE,
 } from "../../constants/claude.js";
+import { JsonValueSchema } from "../../protocol/json.js";
 import type { TokenUsage } from "../../state/types.js";
+import { toolItemOf } from "../tool-items.js";
 import {
   streamActivity,
   systemActivity,
@@ -24,6 +26,22 @@ function buildAssistantTextDelta(text: string): RunnerAssistantTextDelta {
   return { type: "assistant_text_delta", text };
 }
 
+function toolUseEvent(block: {
+  id?: string;
+  name?: string;
+  input?: unknown;
+}): RunnerEvent {
+  const toolName = block.name ?? "";
+  const args = JsonValueSchema.catch(null).parse(block.input ?? null);
+  return {
+    type: "tool_use",
+    callId: block.id ?? "",
+    toolName,
+    args,
+    item: toolItemOf(toolName, args),
+  };
+}
+
 function* yieldAssistantEvents(
   message: SDKMessage,
 ): Generator<RunnerEvent, void> {
@@ -34,12 +52,7 @@ function* yieldAssistantEvents(
     if (block.type === "text") {
       yield { type: "assistant_text", text: block.text ?? "" };
     } else if (block.type === "tool_use") {
-      yield {
-        type: "tool_use",
-        callId: block.id ?? "",
-        toolName: block.name ?? "",
-        args: block.input ?? null,
-      };
+      yield toolUseEvent(block);
     }
   }
 }

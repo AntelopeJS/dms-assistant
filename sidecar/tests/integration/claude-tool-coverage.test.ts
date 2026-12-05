@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { query, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { toolReachOf } from "../../src/agent/tool-kinds.js";
+import { toolReachOf } from "../../src/providers/claude/tool-reach.js";
 import { resolveClaudeBinary } from "../../src/providers/claude/resolve-binary.js";
 
 const INIT_TIMEOUT_MS = 30_000;

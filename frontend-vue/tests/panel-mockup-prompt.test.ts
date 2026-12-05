@@ -245,6 +245,12 @@ describe("building a mockup", () => {
 			type: "tool_call_start",
 			callId: "c0",
 			toolName: "mcp__dms-assistant__builder_create_page",
+			item: {
+				type: "mcp_tool",
+				server: "dms-assistant",
+				tool: "builder_create_page",
+				args: { name: "rentals", displayName: "Rentals", category: "shop" },
+			},
 			args: { name: "rentals", displayName: "Rentals", category: "shop" },
 		});
 		await nextTick();

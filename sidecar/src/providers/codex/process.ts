@@ -1,18 +1,15 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
-import { readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import {
   CODEX_APP_SERVER_COMMAND,
+  CODEX_APP_SERVER_LABEL,
   CODEX_BINARY_NAME,
   CODEX_CLIENT_ABORTED_MESSAGE,
-  CODEX_CONFIG_FILE_NAME,
-  CODEX_EXITED_MESSAGE,
   CODEX_HOME_DIR_NAME,
   CODEX_HOME_ENV_VAR,
-  CODEX_HOME_REMOVAL_FAILED_MESSAGE,
-  CODEX_HOME_REMOVAL_RETRIES,
   CODEX_LOG_PREFIX,
   CODEX_MCP_TOKEN_ENV_VAR,
   CODEX_ORPHAN_POLL_MS,
@@ -20,23 +17,32 @@ import {
   CODEX_PID_RELEASE_FAILED_MESSAGE,
   CODEX_PID_TOKEN,
   CODEX_PROC_CMDLINE,
-  CODEX_SPAWN_FAILED_MESSAGE,
-  CODEX_STDERR_TAIL_BYTES,
+  CODEX_JSON_RPC_MESSAGES,
   CODEX_STRICT_CONFIG_FLAG,
   CODEX_SURVIVED_STOP_MESSAGE,
   PROCESS_QUERY_BY_PLATFORM,
 } from "../../constants/codex.js";
 import { PLATFORM_LINUX } from "../../constants/native-binary.js";
 import { agentEnvironment } from "../../agent/project-secrets.js";
-import { safeDirSegment } from "../../state/safe-segment.js";
-import type { CodexClient, CodexClientHandlers } from "./client.js";
-import { createCodexClient } from "./client.js";
+import { codexHomeFor, prepareHome, removeHome, trackRelease } from "./home.js";
+import {
+  drainStderr,
+  exitsWithin,
+  hasExited,
+  watchChild,
+  type Watchdog,
+} from "../child-process.js";
+import type { JsonRpcClient, JsonRpcHandlers } from "../json-rpc.js";
+import { createJsonRpcClient } from "../json-rpc.js";
 import {
   CHATGPT_TOKEN_SECRET_ENV,
   CHATGPT_TOKEN_URL_ENV,
 } from "../../constants/chatgpt.js";
 import { ACCESS_TOKEN_SECRET } from "./chatgpt/http.js";
-import { buildConfigToml } from "./config.js";
+import {
+  buildConfigToml,
+  type LoopbackModelProviderBaseUrl,
+} from "./config.js";
 import type { DmsMcpAccess } from "../../mcp/dms-server.js";
 import type { CodexInstallation } from "./resolve-binary.js";
 import {
@@ -45,7 +51,7 @@ import {
   type StopGraces,
   type StoppedWithin,
   sweepProcessTree,
-} from "./stop.js";
+} from "../stop.js";
 
 export interface CodexProcessOptions {
   conversationId: string;
@@ -59,33 +65,22 @@ export interface CodexProcessOptions {
   dmsAccess: DmsMcpAccess;
   /** The sidecar route the app-server's auth command reads its token from. */
   accessTokenUrl: string;
-  handlers: CodexClientHandlers;
+  /** Left out, the app-server runs on the ChatGPT plan. */
+  modelProviderBaseUrl?: LoopbackModelProviderBaseUrl;
+  handlers: JsonRpcHandlers;
   /** How long each stop step waits for the app-server to exit. */
   stopGraces?: StopGraces;
 }
 
 export interface CodexProcess {
-  client: CodexClient;
+  client: JsonRpcClient;
   codexHome: string;
   pid: number | undefined;
   /**
-   * Stops the app-server and removes its home, in that order: resolves once the
-   * process has exited and its files are gone. Never rejects.
+   * Stops the app-server: resolves once the process has exited. Its home stays,
+   * for the conversation's next session or `removeCodexHome`. Never rejects.
    */
   dispose: () => Promise<void>;
-}
-
-/**
- * The isolated home for one conversation. The id is reduced to a safe segment
- * because this directory is removed recursively, twice: a raw id would let the
- * client choose what gets deleted.
- */
-export function codexHomeFor(stateDir: string, conversationId: string): string {
-  return path.join(
-    stateDir,
-    CODEX_HOME_DIR_NAME,
-    safeDirSegment(conversationId),
-  );
 }
 
 function pidRegistryPath(stateDir: string): string {
@@ -184,25 +179,6 @@ function orphanGoneWithin(pid: number): StoppedWithin {
   };
 }
 
-function hasExited(child: ChildProcess): boolean {
-  return child.exitCode !== null || child.signalCode !== null;
-}
-
-function exitsWithin(child: ChildProcess, waitMs: number): Promise<boolean> {
-  if (hasExited(child)) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const onExit = (): void => {
-      clearTimeout(timer);
-      resolve(true);
-    };
-    const timer = setTimeout(() => {
-      child.off("exit", onExit);
-      resolve(false);
-    }, waitMs);
-    child.once("exit", onExit);
-  });
-}
-
 async function stopChild(
   child: ChildProcess,
   pid: number,
@@ -229,12 +205,19 @@ async function stopOrphan(
   return { record, isStopped };
 }
 
-/** Removes every home under `<state>/codex-home/` but the survivors'. */
+/**
+ * Removes every home under `<state>/codex-home/` but the survivors' and the
+ * ones of the conversations whose saved session is Codex's.
+ */
 async function removeOrphanHomes(
   stateDir: string,
   survivors: readonly PidRecord[],
+  keptConversationIds: readonly string[],
 ): Promise<void> {
-  const kept = new Set(survivors.map((record) => record.home));
+  const kept = new Set([
+    ...survivors.map((record) => record.home),
+    ...keptConversationIds.map((id) => codexHomeFor(stateDir, id)),
+  ]);
   const homesRoot = path.join(stateDir, CODEX_HOME_DIR_NAME);
   const entries = await readdir(homesRoot).catch((): string[] => []);
   const orphanHomes = entries
@@ -262,11 +245,15 @@ async function forgetReaped(
 
 /**
  * Kills app-server processes left behind by a previous sidecar that did not exit
- * cleanly, then removes the homes they left: each holds the client's code. Resolves once both are done. A process that outlives its
- * termination stays recorded, and keeps its home, for the next start.
+ * cleanly, then removes every home but the ones of `keptConversationIds`, the
+ * conversations whose saved session is Codex's: each home holds the client's
+ * code, and only a saved thread makes it worth keeping. Resolves once both are
+ * done. A process that outlives its termination stays recorded, and keeps its
+ * home, for the next start.
  */
 export async function reapOrphanCodexProcesses(
   stateDir: string,
+  keptConversationIds: readonly string[],
   graces?: StopGraces,
 ): Promise<number[]> {
   const recorded = await readPidRegistry(stateDir);
@@ -278,7 +265,7 @@ export async function reapOrphanCodexProcesses(
     .filter((outcome) => !outcome.isStopped)
     .map((outcome) => outcome.record);
   await forgetReaped(stateDir, recorded, survivors);
-  await removeOrphanHomes(stateDir, survivors);
+  await removeOrphanHomes(stateDir, survivors, keptConversationIds);
   const killed = orphans.map((record) => record.pid);
   if (killed.length > 0) {
     console.warn(
@@ -321,33 +308,20 @@ function forgetPid(stateDir: string, pid: number): Promise<void> {
   );
 }
 
-const releasingHomes = new Map<string, Promise<void>>();
-
-function trackRelease(codexHome: string, release: Promise<void>): void {
-  releasingHomes.set(codexHome, release);
-  void release.then(() => {
-    if (releasingHomes.get(codexHome) === release) {
-      releasingHomes.delete(codexHome);
-    }
-  });
-}
-
-async function prepareCodexHome(options: CodexProcessOptions): Promise<string> {
-  const codexHome = codexHomeFor(options.stateDir, options.conversationId);
-  await releasingHomes.get(codexHome);
-  await rm(codexHome, { recursive: true, force: true });
-  mkdirSync(codexHome, { recursive: true });
-  await writeFile(
-    path.join(codexHome, CODEX_CONFIG_FILE_NAME),
+function prepareCodexHome(options: CodexProcessOptions): Promise<string> {
+  return prepareHome(
+    options.stateDir,
+    options.conversationId,
+    options.hostProjectRoot,
     buildConfigToml({
       mcpUrl: options.mcpUrl,
       hostProjectRoot: options.hostProjectRoot,
       moduleRoots: options.moduleRoots,
       dmsAccess: options.dmsAccess,
+      modelProviderBaseUrl: options.modelProviderBaseUrl,
       nodePath: process.execPath,
     }),
   );
-  return codexHome;
 }
 
 function spawnChild(
@@ -375,74 +349,6 @@ function spawnChild(
   );
 }
 
-interface StderrTail {
-  read: () => string;
-}
-
-/**
- * Drained whatever happens: an unread stderr pipe fills at 64 KiB and blocks
- * the child itself. What it said is kept, bounded, because it is the only
- * account of why a binary that died on startup did so.
- */
-function drainStderr(child: ChildProcess): StderrTail {
-  let tail = "";
-  child.stderr?.setEncoding("utf8");
-  child.stderr?.on("data", (chunk: string) => {
-    tail = `${tail}${chunk}`.slice(-CODEX_STDERR_TAIL_BYTES);
-  });
-  return { read: () => tail.trim() };
-}
-
-function describeExit(code: number | null, signal: string | null): string {
-  const cause = signal === null ? `code ${String(code)}` : `signal ${signal}`;
-  return `${CODEX_EXITED_MESSAGE} (${cause})`;
-}
-
-interface Watchdog {
-  /** Runs on the child's death, unless the session already disposed of it. */
-  arm: (client: CodexClient) => void;
-  markDisposed: () => void;
-}
-
-/**
- * Turns the child's death into a failed request. `spawn` reports a missing or
- * unusable binary through an `error` event with no listener — which takes the
- * whole sidecar down — and an exit settles nothing at all, leaving the
- * handshake awaiting an answer no one will send.
- */
-function watchChild(child: ChildProcess, stderr: StderrTail): Watchdog {
-  let pendingReason: Error | null = null;
-  let disposed = false;
-  let target: CodexClient | null = null;
-
-  function fail(message: string): void {
-    if (disposed) return;
-    const detail = stderr.read();
-    const reason = new Error(detail === "" ? message : `${message}: ${detail}`);
-    console.error(`${CODEX_LOG_PREFIX} ${reason.message}`);
-    if (target === null) {
-      pendingReason = reason;
-      return;
-    }
-    target.abort(reason);
-  }
-
-  child.on("error", (error) =>
-    fail(`${CODEX_SPAWN_FAILED_MESSAGE}: ${error.message}`),
-  );
-  child.on("exit", (code, signal) => fail(describeExit(code, signal)));
-
-  return {
-    arm: (client) => {
-      target = client;
-      if (pendingReason !== null) client.abort(pendingReason);
-    },
-    markDisposed: () => {
-      disposed = true;
-    },
-  };
-}
-
 async function retireChild(
   stateDir: string,
   child: ChildProcess,
@@ -465,30 +371,10 @@ async function retireChild(
   return true;
 }
 
-/**
- * The whole home goes, not just sessions/: a fresh home already carries state,
- * logs, memories, goals and queue databases, all of which end up holding the
- * client's code.
- */
-async function removeHome(codexHome: string): Promise<void> {
-  try {
-    await rm(codexHome, {
-      recursive: true,
-      force: true,
-      ...CODEX_HOME_REMOVAL_RETRIES,
-    });
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    console.error(
-      `${CODEX_LOG_PREFIX} ${CODEX_HOME_REMOVAL_FAILED_MESSAGE} ${codexHome}: ${reason}`,
-    );
-  }
-}
-
 interface ProcessTeardown {
   stateDir: string;
   codexHome: string;
-  client: CodexClient;
+  client: JsonRpcClient;
   watchdog: Watchdog;
   child: ChildProcess;
   graces: StopGraces | undefined;
@@ -499,9 +385,7 @@ async function disposeProcess(teardown: ProcessTeardown): Promise<void> {
   teardown.client.abort(
     new Error(`${CODEX_LOG_PREFIX} ${CODEX_CLIENT_ABORTED_MESSAGE}`),
   );
-  if (await retireChild(teardown.stateDir, teardown.child, teardown.graces)) {
-    await removeHome(teardown.codexHome);
-  }
+  await retireChild(teardown.stateDir, teardown.child, teardown.graces);
 }
 
 /**
@@ -553,12 +437,21 @@ export async function spawnCodexProcess(
 ): Promise<CodexProcess> {
   const codexHome = await prepareCodexHome(options);
   const child = spawnChild(options, codexHome);
-  const watchdog = watchChild(child, drainStderr(child));
+  const watchdog = watchChild(
+    child,
+    { label: CODEX_APP_SERVER_LABEL, logPrefix: CODEX_LOG_PREFIX },
+    drainStderr(child),
+  );
   sweepOnExit(child);
   if (child.stdin === null || child.stdout === null) {
     throw new Error(`${CODEX_LOG_PREFIX} failed to open app-server pipes`);
   }
-  const client = createCodexClient(child.stdin, child.stdout, options.handlers);
+  const client = createJsonRpcClient(
+    child.stdin,
+    child.stdout,
+    options.handlers,
+    CODEX_JSON_RPC_MESSAGES,
+  );
   watchdog.arm(client);
   const spawned = buildCodexProcess({
     stateDir: options.stateDir,

@@ -13,10 +13,7 @@ import {
 	permissionIcon,
 } from "../app/chat/utils/permission-view";
 import { buildRenderItems } from "../app/chat/utils/render-items";
-import {
-	describeActivity,
-	toActivityKind,
-} from "../app/chat/utils/run-status";
+import { describeActivity, toActivityKind } from "../app/chat/utils/run-status";
 import { isTodoWrite, latestTodos } from "../app/chat/utils/todos";
 import { describeTool, toolVerb } from "../app/chat/utils/tool-lexicon";
 import {

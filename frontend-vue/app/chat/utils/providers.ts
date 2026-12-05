@@ -133,11 +133,9 @@ export function providerDisplayName(
 /** The default approval mode of new chats on a provider. */
 export function defaultModeOf(
 	modes: DefaultModes,
-	providers: readonly ProviderStatus[],
 	name: ProviderName,
 ): ApprovalMode {
-	if (isNative(name) && !isAcpProvider(providers, name)) return modes[name];
-	return modes.acp;
+	return isNative(name) ? modes[name] : modes.acp;
 }
 
 /**

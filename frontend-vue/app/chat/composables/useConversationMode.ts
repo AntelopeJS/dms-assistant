@@ -45,7 +45,7 @@ export function useConversationMode(
 		const { settings, mode } = options;
 		const { provider, providers, defaultModes } = settings.value;
 		const base: ConversationModeState = mode.value ?? {
-			mode: defaultModeOf(defaultModes, providers, provider),
+			mode: defaultModeOf(defaultModes, provider),
 			generationMode: settings.value.generationMode,
 		};
 		const scoped = {

@@ -205,10 +205,9 @@ describe("the mode a chat starts on", () => {
 			codex: "acceptEdits",
 			acp: "normal",
 		} as const;
-		const statuses = parseProviderStatuses(WIRE_PROVIDERS);
-		expect(defaultModeOf(defaultModes, statuses, "zeta")).toBe("normal");
-		expect(defaultModeOf(defaultModes, statuses, "claude")).toBe("auto");
-		expect(defaultModeOf(defaultModes, statuses, "codex")).toBe("acceptEdits");
+		expect(defaultModeOf(defaultModes, "zeta")).toBe("normal");
+		expect(defaultModeOf(defaultModes, "claude")).toBe("auto");
+		expect(defaultModeOf(defaultModes, "codex")).toBe("acceptEdits");
 	});
 
 	it("reads Plan as Ask first and Safe as Code on an ACP agent, whatever it held (fails a chat that keeps the scope of the last provider)", () => {

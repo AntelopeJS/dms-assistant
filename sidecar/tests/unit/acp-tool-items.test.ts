@@ -140,7 +140,7 @@ describe("ACP call to an MCP tool", () => {
     ["dms-assistant_ask_user", "dms-assistant", "ask_user"],
     ["mcp_dms_builder_add_block", "dms", "builder_add_block"],
   ])(
-    "reads the title %s as the tool of a first-party server, whatever kind the agent files it under (fails a mapping by kind)",
+    "reads the title %s as the tool of a first-party server when the agent files the call under no kind or `other` (fails a mapping that does not recognise the agent's real MCP title)",
     (title, server, tool) => {
       expect(itemOf({ kind: "other", title, rawInput: { a: 1 } })).toEqual({
         type: "mcp_tool",
@@ -148,10 +148,48 @@ describe("ACP call to an MCP tool", () => {
         tool,
         args: { a: 1 },
       });
-      expect(itemOf({ kind: "execute", title })).toMatchObject({
+      expect(itemOf({ title, rawInput: { a: 1 } })).toEqual({
         type: "mcp_tool",
         server,
         tool,
+        args: { a: 1 },
+      });
+    },
+  );
+
+  it("maps the title OpenCode gives an MCP call, `dms_echo_note` of kind `other`, to `mcp__dms__echo_note` (fails a mapping that stops reading the real title)", () => {
+    expect(
+      describeCall(
+        openCall({
+          toolCallId: "c1",
+          kind: "other",
+          title: "dms_echo_note",
+          rawInput: { text: "hello" },
+        }),
+      ),
+    ).toEqual({ toolName: "mcp__dms__echo_note", args: { text: "hello" } });
+  });
+
+  it.each(["execute", "edit", "delete", "move", "read", "search", "fetch"])(
+    "never reads a call of kind %s as a tool of a first-party server, whatever its title says (fails a mapping that routes by title before kind)",
+    (kind) => {
+      expect(itemOf({ kind, title: "dms_builder_catalog" }).type).not.toBe(
+        "mcp_tool",
+      );
+    },
+  );
+
+  it.each([
+    "dms_x=1; rm -rf ~",
+    "dms_builder_catalog extra",
+    "dms_a/b",
+    "dms_$(id)",
+  ])(
+    "keeps the title %s as a tool of its own, since what follows the prefix is not a plain tool name (fails a mapping that takes any suffix as the tool)",
+    (title) => {
+      expect(itemOf({ kind: "other", title })).toMatchObject({
+        type: "tool",
+        name: title,
       });
     },
   );

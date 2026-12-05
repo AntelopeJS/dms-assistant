@@ -87,20 +87,25 @@ export function mergeCall(
   };
 }
 
+/** What an MCP tool's own name is made of: nothing a shell or a path could carry. */
+const PLAIN_TOOL_NAME = /^[A-Za-z0-9_-]+$/;
+
 /**
  * The server and tool of a call to one of the chat's own MCP servers, read
  * from the title an agent gives it. The agent recorded in the transcripts
  * names an MCP call `<server>_<tool>`, as `dms_echo_note`; `mcp_<server>_<tool>`
- * is the qualified form other agents may use.
+ * is the qualified form other agents may use. What follows the server's name
+ * is read as a tool only when it is a plain tool name: any other title is an
+ * agent's free text, which a command or a path may start with.
  */
 export function firstPartyMcpCall(
   title: string,
 ): { server: string; tool: string } | undefined {
   for (const server of [MCP_SERVER_KEY, DMS_MCP_SERVER_KEY]) {
     for (const prefix of [`${server}_`, `mcp_${server}_`]) {
-      if (title.startsWith(prefix) && title.length > prefix.length) {
-        return { server, tool: title.slice(prefix.length) };
-      }
+      if (!title.startsWith(prefix)) continue;
+      const tool = title.slice(prefix.length);
+      if (PLAIN_TOOL_NAME.test(tool)) return { server, tool };
     }
   }
   return undefined;
@@ -242,14 +247,15 @@ function genericName(call: CallRecord): string {
 }
 
 /**
- * The name and arguments a call is reported under. A call to one of the chat's
- * own MCP servers is an MCP call whatever kind its agent files it under;
- * otherwise the kind the agent gave decides, and a kind no item type describes
- * keeps the agent's own title.
+ * The name and arguments a call is reported under. The kind the agent gave
+ * decides, and a kind no item type describes keeps the agent's own title. A
+ * call the agent files under no kind, or under `other`, whose title names a
+ * tool of one of the chat's own MCP servers is an MCP call: a call of any
+ * other kind is what that kind says, whatever its title starts with.
  */
 export function describeCall(call: CallRecord): DescribedCall {
   const input = itemArgs(call.rawInput ?? {});
-  const mcp = firstPartyMcpCall(call.title);
+  const mcp = call.kind === "other" ? firstPartyMcpCall(call.title) : undefined;
   if (mcp !== undefined) {
     return { toolName: mcpToolName(mcp.server, mcp.tool), args: input };
   }

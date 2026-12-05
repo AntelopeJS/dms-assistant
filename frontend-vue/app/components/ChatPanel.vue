@@ -128,7 +128,7 @@ onMounted(() => {
 					</span>
 				</template>
 				<template v-else>
-					<span class="dms-assistant-panel-spinner" />
+					<span class="dms-assistant-panel-spinner rounded-full" />
 					<b class="dms-assistant-panel-status-title">
 						{{ t("dms_assistant.panel.connection.first_connect") }}
 					</b>
@@ -160,18 +160,18 @@ onMounted(() => {
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 14px;
-	padding: 24px;
+	gap: calc(var(--spacing) * 3.5);
+	padding: calc(var(--spacing) * 6);
 	text-align: center;
-	font-size: 13px;
-	font-weight: 500;
-	line-height: 1.5;
+	font-size: var(--text-md);
+	font-weight: var(--font-weight-medium);
+	line-height: var(--leading-normal);
 	background: var(--dms-bg-sidebar, var(--ui-bg));
 }
 
 .dms-assistant-panel-status-title {
-	font-size: 15px;
-	font-weight: 600;
+	font-size: var(--text-sm);
+	font-weight: var(--font-weight-semibold);
 }
 
 .dms-assistant-panel-status-text {
@@ -189,8 +189,8 @@ onMounted(() => {
 .dms-assistant-panel-error {
 	display: block;
 	max-width: 320px;
-	padding: 8px 10px;
-	border-radius: 8px;
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
+	border-radius: var(--radius-md);
 	background: var(--ui-bg-accented);
 	color: var(--ui-text-highlighted);
 	font: 500 12px var(--font-mono, ui-monospace, monospace);
@@ -203,11 +203,11 @@ onMounted(() => {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 }
 
 .dms-assistant-panel-note {
-	font-size: 12px;
+	font-size: var(--text-xs);
 	color: var(--ui-text-muted);
 }
 
@@ -216,7 +216,6 @@ onMounted(() => {
 	height: 22px;
 	border: 2px solid var(--dms-assistant-line);
 	border-top-color: var(--ui-secondary);
-	border-radius: 50%;
 	animation: dms-assistant-spin 0.7s linear infinite;
 }
 

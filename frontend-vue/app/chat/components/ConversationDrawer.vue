@@ -31,7 +31,7 @@ const SEARCH_KEY = "/";
 const ESCAPE_KEY = "Escape";
 
 const search = ref("");
-const searchEl = ref<HTMLInputElement | null>(null);
+const searchEl = ref<{ inputRef: HTMLInputElement | null } | null>(null);
 const confirming = ref<ConversationSummary | null>(null);
 
 const groups = computed(() =>
@@ -44,7 +44,7 @@ watch(
 	(isOpen) => {
 		if (!isOpen) return;
 		search.value = "";
-		void nextTick(() => searchEl.value?.focus());
+		void nextTick(() => searchEl.value?.inputRef?.focus());
 	},
 );
 
@@ -113,9 +113,10 @@ function onKeydown(event: KeyboardEvent): void {
 		emit("close");
 		return;
 	}
-	if (event.key !== SEARCH_KEY || event.target === searchEl.value) return;
+	const input = searchEl.value?.inputRef ?? null;
+	if (event.key !== SEARCH_KEY || event.target === input) return;
 	event.preventDefault();
-	searchEl.value?.focus();
+	input?.focus();
 }
 </script>
 
@@ -149,10 +150,13 @@ function onKeydown(event: KeyboardEvent): void {
 			<template v-if="!isEmpty">
 				<div class="cb-drawer__search">
 					<UIcon name="i-ph-magnifying-glass" class="cb-drawer__search-icon" />
-					<input
+					<UInput
 						ref="searchEl"
 						v-model="search"
 						type="search"
+						variant="none"
+						size="xs"
+						:ui="{ root: 'min-w-0 flex-1', base: 'p-0' }"
 						:placeholder="t('dms_assistant.panel.drawer.search')"
 						:aria-label="t('dms_assistant.panel.drawer.search')"
 					/>
@@ -172,8 +176,9 @@ function onKeydown(event: KeyboardEvent): void {
 							class="convo"
 							:class="{ 'is-active': item.id === activeId }"
 						>
-							<button
-								type="button"
+							<UButton
+								color="neutral"
+								variant="link"
 								class="convo__open"
 								@click="emit('select', item.id)"
 							>
@@ -210,7 +215,7 @@ function onKeydown(event: KeyboardEvent): void {
 										{{ t("dms_assistant.panel.drawer.question_waiting") }}
 									</span>
 									<span v-else-if="item.isRunning" class="convo__run">
-										<span class="spin-ai" />
+										<span class="spin-ai rounded-full" />
 										{{ t("dms_assistant.panel.drawer.working") }}
 									</span>
 									<template v-for="(part, index) in meta(item)" :key="index">
@@ -218,7 +223,7 @@ function onKeydown(event: KeyboardEvent): void {
 										{{ part }}
 									</template>
 								</span>
-							</button>
+							</UButton>
 							<UButton
 								size="xs"
 								color="neutral"
@@ -316,33 +321,34 @@ function onKeydown(event: KeyboardEvent): void {
 .cb-drawer__head {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 	height: var(--ui-header-height);
-	padding: 0 8px 0 14px;
+	padding: 0 calc(var(--spacing) * 2) 0 calc(var(--spacing) * 3.5);
 	border-bottom: 1px solid var(--ui-border);
 }
 
 .cb-drawer__head h3 {
 	margin: 0 auto 0 0;
-	font-size: 13px;
-	font-weight: 650;
+	font-size: var(--text-md);
+	font-weight: var(--font-weight-semibold);
 }
 
 .cb-drawer__search {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	margin: 10px 12px 6px;
-	padding: 0 6px 0 8px;
+	gap: calc(var(--spacing) * 1.5);
+	margin: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3)
+		calc(var(--spacing) * 1.5);
+	padding: 0 calc(var(--spacing) * 1.5) 0 calc(var(--spacing) * 2);
 	height: 30px;
 	border: 1px solid var(--ui-border-accented);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 }
 
 .cb-drawer__search:focus-within {
-	border-color: var(--ai-line);
-	box-shadow: 0 0 0 3px var(--ai-tint);
+	border-color: var(--dms-assistant-line);
+	box-shadow: var(--dms-assistant-halo);
 }
 
 .cb-drawer__search-icon {
@@ -351,58 +357,57 @@ function onKeydown(event: KeyboardEvent): void {
 	color: var(--ui-text-dimmed);
 }
 
-.cb-drawer__search input {
-	flex: 1;
-	min-width: 0;
-	border: 0;
-	outline: 0;
-	background: transparent;
+.cb-drawer__search :deep(input) {
 	color: var(--ui-text-highlighted);
 	font: inherit;
-	font-size: 12.5px;
+	font-size: var(--text-xs);
 }
 
 .cb-drawer__list {
 	flex: 1;
-	padding: 4px 8px 10px;
+	padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2)
+		calc(var(--spacing) * 2.5);
 	overflow: auto;
 }
 
 .cb-drawer__group {
 	display: block;
-	padding: 10px 6px 6px;
-	font: 600 10px var(--ai-font-mono);
-	letter-spacing: 0.08em;
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 1.5)
+		calc(var(--spacing) * 1.5);
+	font: 600 10px var(--font-mono);
+	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-text-muted);
 }
 
 .cb-drawer__none {
-	padding: 16px 6px;
-	font-size: 12.5px;
+	padding: calc(var(--spacing) * 4) calc(var(--spacing) * 1.5);
+	font-size: var(--text-xs);
 	color: var(--ui-text-muted);
 }
 
 .convo {
 	position: relative;
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 }
 
 .convo:hover,
 .convo:focus-within {
-	background: var(--ai-bg-hover);
+	background: var(--ui-bg-elevated);
 }
 
 .convo.is-active {
-	background: var(--ai-tint);
+	background: var(--dms-assistant-tint);
 }
 
 .convo__open {
+	font: inherit;
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr) auto;
-	gap: 2px 8px;
+	gap: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2);
 	width: 100%;
-	padding: 8px 36px 8px 8px;
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 9)
+		calc(var(--spacing) * 2) calc(var(--spacing) * 2);
 	border: 0;
 	background: transparent;
 	color: inherit;
@@ -414,7 +419,7 @@ function onKeydown(event: KeyboardEvent): void {
 	grid-row: span 2;
 	width: 15px;
 	height: 15px;
-	margin-top: 2px;
+	margin-top: calc(var(--spacing) * 0.5);
 	color: var(--dms-accent);
 }
 
@@ -424,8 +429,8 @@ function onKeydown(event: KeyboardEvent): void {
 
 .convo__title {
 	overflow: hidden;
-	font-size: 12.5px;
-	font-weight: 550;
+	font-size: var(--text-xs);
+	font-weight: var(--font-weight-semibold);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--ui-text-highlighted);
@@ -433,7 +438,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 .convo__time {
 	align-self: center;
-	font: 500 10.5px var(--ai-font-mono);
+	font: 500 10.5px var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
@@ -442,8 +447,8 @@ function onKeydown(event: KeyboardEvent): void {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0 6px;
-	font: 500 10.5px var(--ai-font-mono);
+	gap: 0 calc(var(--spacing) * 1.5);
+	font: 500 10.5px var(--font-mono);
 	color: var(--ui-text-muted);
 }
 
@@ -458,14 +463,14 @@ function onKeydown(event: KeyboardEvent): void {
 .convo__run {
 	display: inline-flex;
 	align-items: center;
-	gap: 5px;
-	color: var(--ai);
+	gap: calc(var(--spacing) * 1.25);
+	color: var(--ui-assistant);
 }
 
 .convo__wait {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
+	gap: calc(var(--spacing) * 1);
 	color: var(--ui-warning);
 }
 
@@ -485,20 +490,20 @@ function onKeydown(event: KeyboardEvent): void {
 	display: grid;
 	flex: 1;
 	place-content: center;
-	padding: 24px;
+	padding: calc(var(--spacing) * 6);
 }
 
 .cb-drawer__confirm {
 	margin: 0;
-	font-size: 13px;
-	line-height: 1.5;
+	font-size: var(--text-md);
+	line-height: var(--leading-normal);
 	color: var(--ui-text-muted);
 }
 
 .cb-drawer__confirm-foot {
 	display: flex;
 	justify-content: flex-end;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 	width: 100%;
 }
 </style>

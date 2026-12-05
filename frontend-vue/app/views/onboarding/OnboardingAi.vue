@@ -84,14 +84,15 @@ async function proceed(): Promise<void> {
 		:lede="t('dms_assistant.views.onboarding.ai.lede')"
 	>
 		<div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup">
-			<button
+			<UButton
 				v-for="provider in PROVIDERS"
 				:key="provider"
-				type="button"
+				color="neutral"
+				variant="link"
 				role="radio"
 				:aria-checked="view.choice === provider"
 				:data-provider="provider"
-				class="focus-visible:ring-primary relative flex flex-col gap-2.5 rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+				class="text-default hover:text-default focus-visible:ring-primary relative flex flex-col items-stretch gap-2.5 rounded-xl border p-4 text-left font-normal focus-visible:ring-2 focus-visible:outline-0"
 				:class="
 					view.choice === provider
 						? 'border-primary ring-primary bg-(--dms-accent-tint) ring-1 ring-inset'
@@ -134,7 +135,7 @@ async function proceed(): Promise<void> {
 				<span class="text-toned text-md">
 					{{ t(SUBSCRIPTIONS[provider]) }}
 				</span>
-			</button>
+			</UButton>
 		</div>
 		<p
 			v-if="hint"

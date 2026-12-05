@@ -36,9 +36,10 @@ const shown = computed(() =>
 				<span class="ln__text">{{ row.text }}</span>
 			</div>
 		</div>
-		<button
+		<UButton
 			v-if="shown.hidden > 0"
-			type="button"
+			color="neutral"
+			variant="link"
 			class="diff__more"
 			@click="isFull = true"
 		>
@@ -49,35 +50,36 @@ const shown = computed(() =>
 					shown.hidden,
 				)
 			}}
-		</button>
+		</UButton>
 	</div>
 </template>
 
 <style scoped>
 .diff {
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 	overflow: hidden;
-	font: 450 11.5px / 1.65 var(--ai-font-mono);
+	font: 450 11.5px / 1.65 var(--font-mono);
 }
 
 .diff__lines {
 	max-height: 280px;
-	padding: 4px 0;
+	padding: calc(var(--spacing) * 1) 0;
 	overflow: auto;
 }
 
 .ln {
 	display: grid;
-	grid-template-columns: 34px 14px minmax(0, 1fr);
+	grid-template-columns: 32px 14px minmax(0, 1fr);
 	min-width: max-content;
+	border-inline-start: 2px solid transparent;
 	white-space: pre;
 	color: var(--ui-text-toned);
 }
 
 .ln__num {
-	padding-right: 6px;
+	padding-right: calc(var(--spacing) * 1.5);
 	text-align: right;
 	color: var(--ui-text-dimmed);
 	user-select: none;
@@ -91,7 +93,7 @@ const shown = computed(() =>
 
 .ln.is-add {
 	background: var(--dms-success-tint);
-	box-shadow: inset 2px 0 0 var(--ui-success);
+	border-inline-start-color: var(--ui-success);
 }
 
 .ln.is-add .ln__sign {
@@ -100,7 +102,7 @@ const shown = computed(() =>
 
 .ln.is-remove {
 	background: var(--dms-error-tint);
-	box-shadow: inset 2px 0 0 var(--ui-error);
+	border-inline-start-color: var(--ui-error);
 }
 
 .ln.is-remove .ln__sign {
@@ -115,12 +117,13 @@ const shown = computed(() =>
 .diff__more {
 	display: block;
 	width: 100%;
-	padding: 5px 10px;
+	padding: calc(var(--spacing) * 1.25) calc(var(--spacing) * 2.5);
 	border: 0;
+	border-radius: 0;
 	border-top: 1px solid var(--ui-border);
 	background: var(--dms-bg-muted);
 	color: var(--ui-text-muted);
-	font: 500 11px var(--ai-font-mono);
+	font: 500 11px var(--font-mono);
 	text-align: left;
 	cursor: pointer;
 }

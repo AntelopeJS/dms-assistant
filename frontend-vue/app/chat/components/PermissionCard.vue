@@ -35,12 +35,17 @@ const emit = defineEmits<Emits>();
 const { t } = useChatI18n();
 
 const ONCE_SCOPE = "once";
+const CONFIRM_UI = {
+	container: "mt-0",
+	label: "text-xs font-normal text-toned",
+};
 
-const scope = ref<string>(ONCE_SCOPE);
+const scope = ref<string | number | undefined>(ONCE_SCOPE);
 const isSuggesting = ref(false);
 const feedback = ref("");
 const typedName = ref("");
 
+const scopeGroup = computed(() => `scope-${props.request.requestId}`);
 const text = computed(() => permissionCardText(props.request, t));
 const icon = computed(() => permissionIcon(props.request));
 const preview = computed(() => props.request.preview);
@@ -168,12 +173,17 @@ onBeforeUnmount(() => emit("handle", null));
 						<dd :class="{ 'is-stacked': arg.isStacked }">{{ arg.value }}</dd>
 					</template>
 				</dl>
-				<label v-if="confirmText" class="perm__confirm">
-					<span>
+				<UFormField
+					v-if="confirmText"
+					size="sm"
+					class="perm__confirm"
+					:ui="CONFIRM_UI"
+				>
+					<template #label>
 						{{ t("dms_assistant.panel.approvals.type_to_confirm_before") }}
 						<code class="inline-code">{{ confirmText }}</code>
 						{{ t("dms_assistant.panel.approvals.type_to_confirm_after") }}
-					</span>
+					</template>
 					<UInput
 						v-model="typedName"
 						size="sm"
@@ -182,7 +192,7 @@ onBeforeUnmount(() => emit("handle", null));
 						autocomplete="off"
 						spellcheck="false"
 					/>
-				</label>
+				</UFormField>
 			</div>
 
 			<div
@@ -191,15 +201,29 @@ onBeforeUnmount(() => emit("handle", null));
 				role="radiogroup"
 				:aria-label="t('dms_assistant.panel.approvals.scope_label')"
 			>
-				<label class="scope-opt">
-					<input v-model="scope" type="radio" :value="ONCE_SCOPE" />
-					{{ text.onceLabel }}
-				</label>
-				<label v-for="option in scopes" :key="option.id" class="scope-opt">
-					<input v-model="scope" type="radio" :value="option.id" />
-					<span class="scope-opt__label">{{ option.label }}</span>
-					<small>{{ t("dms_assistant.panel.approvals.this_chat") }}</small>
-				</label>
+				<DmsRadioRow
+					v-model="scope"
+					class="scope-opt"
+					:name="scopeGroup"
+					:value="ONCE_SCOPE"
+				>
+					<template #label>{{ text.onceLabel }}</template>
+				</DmsRadioRow>
+				<DmsRadioRow
+					v-for="option in scopes"
+					:key="option.id"
+					v-model="scope"
+					class="scope-opt"
+					:name="scopeGroup"
+					:value="option.id"
+				>
+					<template #label>
+						<span class="scope-opt__label">{{ option.label }}</span>
+					</template>
+					<template #description>
+						{{ t("dms_assistant.panel.approvals.this_chat") }}
+					</template>
+				</DmsRadioRow>
 			</div>
 			<div v-if="isSuggesting" class="perm__suggest">
 				<UTextarea
@@ -268,7 +292,7 @@ onBeforeUnmount(() => emit("handle", null));
 <style scoped>
 .perm {
 	border: 1px solid var(--ui-border-accented);
-	border-radius: var(--ai-radius-md);
+	border-radius: var(--radius-lg);
 	background: var(--ui-bg-elevated);
 	box-shadow: var(--dms-shadow-card);
 	overflow: hidden;
@@ -276,7 +300,8 @@ onBeforeUnmount(() => emit("handle", null));
 
 .perm.is-focused {
 	border-color: var(--dms-warning-line);
-	box-shadow: 0 0 0 3px var(--dms-warning-tint);
+	box-shadow: none;
+	outline: 3px solid var(--dms-warning-tint);
 }
 
 .perm.is-danger {
@@ -284,14 +309,15 @@ onBeforeUnmount(() => emit("handle", null));
 }
 
 .perm.is-danger.is-focused {
-	box-shadow: 0 0 0 3px var(--dms-error-tint);
+	box-shadow: var(--dms-halo-error-sm);
+	outline: none;
 }
 
 .perm__head {
 	display: flex;
 	align-items: flex-start;
-	gap: 10px;
-	padding: 11px 12px;
+	gap: calc(var(--spacing) * 2.5);
+	padding: calc(var(--spacing) * 2.75) calc(var(--spacing) * 3);
 }
 
 .perm.is-focused .perm__head {
@@ -304,10 +330,10 @@ onBeforeUnmount(() => emit("handle", null));
 	width: 28px;
 	height: 28px;
 	flex: none;
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 	background: var(--dms-warning-tint);
 	color: var(--ui-warning);
-	font-size: 16px;
+	font-size: var(--text-base);
 }
 
 .perm__icon[data-kind="destructive"] {
@@ -326,32 +352,33 @@ onBeforeUnmount(() => emit("handle", null));
 }
 
 .perm__title {
-	font-size: 13px;
-	font-weight: 600;
-	line-height: 1.35;
+	font-size: var(--text-md);
+	font-weight: var(--font-weight-semibold);
+	line-height: var(--leading-snug);
 	color: var(--ui-text-highlighted);
 	overflow-wrap: anywhere;
 }
 
 .perm__sub {
-	margin-top: 2px;
-	font: 450 11.5px var(--ai-font-mono);
+	margin-top: calc(var(--spacing) * 0.5);
+	font: 450 11.5px var(--font-mono);
 	color: var(--ui-text-muted);
 	overflow-wrap: anywhere;
 }
 
 .perm__why {
 	margin: 0;
-	padding: 8px 12px 0 50px;
-	font-size: 12.5px;
-	line-height: 1.5;
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3) 0
+		calc(var(--spacing) * 12.5);
+	font-size: var(--text-xs);
+	line-height: var(--leading-normal);
 	color: var(--ui-text-muted);
 }
 
 .perm__body {
 	display: grid;
-	gap: 8px;
-	padding: 10px 12px 0;
+	gap: calc(var(--spacing) * 2);
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3) 0;
 }
 
 .perm__body:empty {
@@ -361,12 +388,12 @@ onBeforeUnmount(() => emit("handle", null));
 .perm__cmd {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 8px 10px;
+	gap: calc(var(--spacing) * 2);
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
-	font: 500 12px var(--ai-font-mono);
+	font: 500 12px var(--font-mono);
 	color: var(--ui-text-highlighted);
 	overflow-wrap: anywhere;
 }
@@ -377,21 +404,19 @@ onBeforeUnmount(() => emit("handle", null));
 
 .perm__confirm {
 	display: grid;
-	gap: 6px;
-	font-size: 12px;
-	color: var(--ui-text-toned);
+	gap: calc(var(--spacing) * 1.5);
 }
 
 .perm__kv {
 	display: grid;
 	grid-template-columns: minmax(56px, max-content) minmax(0, 1fr);
-	gap: 3px 10px;
+	gap: calc(var(--spacing) * 0.75) calc(var(--spacing) * 2.5);
 	margin: 0;
-	padding: 8px 10px;
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
-	font: 450 11.5px / 1.5 var(--ai-font-mono);
+	font: 450 11.5px / 1.5 var(--font-mono);
 	color: var(--ui-text-toned);
 }
 
@@ -410,7 +435,7 @@ onBeforeUnmount(() => emit("handle", null));
 }
 
 .perm__kv dd.is-stacked + dt {
-	margin-top: 4px;
+	margin-top: calc(var(--spacing) * 1);
 }
 
 .perm__kv.is-full {
@@ -424,28 +449,8 @@ onBeforeUnmount(() => emit("handle", null));
 
 .perm__scope {
 	display: grid;
-	gap: 2px;
-	padding: 10px 12px 0;
-}
-
-.scope-opt {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-height: 28px;
-	padding: 0 8px;
-	border-radius: 6px;
-	font-size: 12.5px;
-	color: var(--ui-text-toned);
-	cursor: pointer;
-}
-
-.scope-opt:hover {
-	background: var(--ai-bg-hover);
-}
-
-.scope-opt input {
-	accent-color: var(--ai);
+	gap: calc(var(--spacing) * 1.5);
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3) 0;
 }
 
 .scope-opt__label {
@@ -453,29 +458,24 @@ onBeforeUnmount(() => emit("handle", null));
 	overflow-wrap: anywhere;
 }
 
-.scope-opt small {
-	margin-left: auto;
-	font: 500 10.5px var(--ai-font-mono);
-	color: var(--ui-text-dimmed);
-}
-
 .perm__suggest {
 	display: grid;
-	gap: 6px;
-	padding: 10px 12px 0;
+	gap: calc(var(--spacing) * 1.5);
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3) 0;
 }
 
 .perm__suggest-row {
 	display: flex;
 	justify-content: flex-end;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 }
 
 .perm__foot {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 10px 12px 12px;
+	gap: calc(var(--spacing) * 1.5);
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3)
+		calc(var(--spacing) * 3);
 }
 
 .perm__spacer {

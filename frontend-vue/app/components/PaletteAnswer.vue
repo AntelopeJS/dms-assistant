@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
 				class="dms-assistant-palette-answer__progress"
 				role="status"
 			>
-				<span class="spin-ai" />
+				<span class="spin-ai rounded-full" />
 				{{
 					turn.channel.isConnected.value
 						? t("dms_assistant.panel.palette.answer.thinking")
@@ -146,8 +146,8 @@ onBeforeUnmount(() => {
 .dms-assistant-palette-answer {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
-	font-size: 13px;
+	gap: calc(var(--spacing) * 2.5);
+	font-size: var(--text-md);
 }
 
 .dms-assistant-palette-answer__mode,
@@ -155,15 +155,15 @@ onBeforeUnmount(() => {
 .dms-assistant-palette-answer__waiting {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 	margin: 0;
-	font-size: 12px;
+	font-size: var(--text-xs);
 	color: var(--ui-text-muted);
 }
 
 .dms-assistant-palette-answer__waiting {
 	color: var(--ui-warning);
-	font-weight: 500;
+	font-weight: var(--font-weight-medium);
 }
 
 .dms-assistant-palette-answer__stream {
@@ -184,6 +184,6 @@ onBeforeUnmount(() => {
 .dms-assistant-palette-answer__actions {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 }
 </style>

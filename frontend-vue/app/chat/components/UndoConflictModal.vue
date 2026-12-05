@@ -66,25 +66,25 @@ function onOpenChange(isOpen: boolean): void {
 
 <style scoped>
 .chat-view-conflict {
-	margin: 0 0 10px;
-	font-size: 13px;
-	line-height: 1.5;
+	margin: 0 0 calc(var(--spacing) * 2.5);
+	font-size: var(--text-md);
+	line-height: var(--leading-normal);
 	color: var(--ui-text-muted);
 }
 
 .chat-view-conflicts {
 	display: grid;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 	margin: 0;
 	padding: 0;
 	list-style: none;
-	font-size: 12.5px;
+	font-size: var(--text-xs);
 }
 
 .chat-view-conflicts span {
 	display: block;
-	font-family: var(--ai-font-mono, ui-monospace, monospace);
-	font-size: 11px;
+	font-family: var(--font-mono);
+	font-size: var(--text-2xs);
 	color: var(--ui-text-muted);
 	overflow-wrap: anywhere;
 }
@@ -92,7 +92,7 @@ function onOpenChange(isOpen: boolean): void {
 .chat-view-conflict-foot {
 	display: flex;
 	justify-content: flex-end;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 	width: 100%;
 }
 </style>

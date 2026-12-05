@@ -13,7 +13,7 @@ const state = computed<LauncherState>(
 <template>
 	<span class="dms-assistant-launcher" :data-state="state" aria-hidden="true">
 		<UIcon :name="LAUNCHER_ICON" class="dms-assistant-launcher__icon" />
-		<span class="dms-assistant-launcher__dot" />
+		<span class="dms-assistant-launcher__dot rounded-full" />
 	</span>
 </template>
 
@@ -42,9 +42,8 @@ const state = computed<LauncherState>(
 	width: 7px;
 	height: 7px;
 	box-sizing: border-box;
-	border-radius: 50%;
 	background: currentColor;
-	box-shadow: 0 0 0 1.5px var(--ui-bg);
+	outline: 1.5px solid var(--ui-bg);
 	opacity: 0;
 	transform: scale(0.4);
 	transition:
@@ -57,7 +56,7 @@ const state = computed<LauncherState>(
 	content: "";
 	position: absolute;
 	inset: 0;
-	border-radius: 50%;
+	border-radius: inherit;
 	background: var(--ui-warning);
 	opacity: 0;
 }
@@ -77,7 +76,7 @@ const state = computed<LauncherState>(
 	.dms-assistant-launcher__dot {
 	background: var(--ui-bg);
 	border: 1.5px solid var(--ui-text-dimmed);
-	box-shadow: none;
+	outline: none;
 }
 
 .dms-assistant-launcher[data-state="connected"] {
@@ -108,10 +107,9 @@ const state = computed<LauncherState>(
 }
 
 .dms-assistant-launcher[data-state="question"] .dms-assistant-launcher__dot {
-	background: var(--ui-warning);
-	box-shadow:
-		0 0 0 1.5px var(--ui-bg),
-		0 0 0 3.5px color-mix(in srgb, var(--ui-warning) 35%, transparent);
+	color: var(--ui-warning);
+	background: currentColor;
+	box-shadow: var(--shadow-halo);
 }
 
 .dms-assistant-launcher[data-state="question"]

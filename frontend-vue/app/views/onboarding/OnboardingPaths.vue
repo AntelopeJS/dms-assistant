@@ -40,12 +40,13 @@ const paths = computed(() => [
 		:lede="t('dms_assistant.views.onboarding.paths.lede')"
 	>
 		<div class="mt-6 flex flex-col gap-2.5">
-			<button
+			<UButton
 				v-for="path in paths"
 				:key="path.id"
-				type="button"
+				color="neutral"
+				variant="link"
 				:data-path="path.id"
-				class="border-default hover:border-accented hover:bg-elevated/50 focus-visible:ring-primary group flex items-start gap-3.5 rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+				class="border-default text-default hover:text-default hover:border-accented hover:bg-elevated/50 focus-visible:ring-primary group flex items-start gap-3.5 rounded-xl border p-4 text-left font-normal focus-visible:ring-2 focus-visible:outline-0"
 				@click="onboarding.send({ type: 'pick', path: path.id })"
 			>
 				<span
@@ -67,7 +68,7 @@ const paths = computed(() => [
 					name="i-ph-arrow-right"
 					class="text-dimmed mt-3 size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
 				/>
-			</button>
+			</UButton>
 		</div>
 		<template #footer>
 			<OnboardingDontShow />

@@ -29,8 +29,9 @@ const label = computed(
 			data-dms-side-rail
 			:data-state="props.state.value"
 		>
-			<button
-				type="button"
+			<UButton
+				color="neutral"
+				variant="link"
 				class="dms-assistant-fold__button"
 				:aria-label="label"
 				:title="label"
@@ -39,7 +40,7 @@ const label = computed(
 				<span class="dms-assistant-fold__tile" aria-hidden="true">
 					<UIcon name="i-ph-sparkle" />
 				</span>
-				<span class="dms-assistant-fold__dot" aria-hidden="true" />
+				<span class="dms-assistant-fold__dot rounded-full" aria-hidden="true" />
 				<span class="dms-assistant-fold__name">
 					{{ t("dms_assistant.panel.assistant") }}
 				</span>
@@ -47,7 +48,7 @@ const label = computed(
 					name="i-ph-caret-double-left"
 					class="dms-assistant-fold__caret"
 				/>
-			</button>
+			</UButton>
 		</aside>
 	</Transition>
 </template>
@@ -68,18 +69,20 @@ const label = computed(
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 10px;
+	gap: calc(var(--spacing) * 2.5);
 	width: 100%;
 	height: 100%;
-	padding: 10px 0;
+	padding: calc(var(--spacing) * 2.5) 0;
 	border: 0;
+	border-radius: 0;
+	font: inherit;
 	background: transparent;
 	color: var(--ui-text-muted);
 	cursor: pointer;
 }
 
 .dms-assistant-fold__button:hover {
-	background: var(--ai-bg-hover);
+	background: var(--ui-bg-elevated);
 	color: var(--ui-text-highlighted);
 }
 
@@ -93,22 +96,22 @@ const label = computed(
 	place-items: center;
 	width: 26px;
 	height: 26px;
-	border-radius: var(--ai-radius-sm);
-	background: var(--ai-tint);
-	box-shadow: inset 0 0 0 1px var(--ai-line);
-	color: var(--ai);
-	font-size: 14px;
+	border-radius: var(--radius-md);
+	background: var(--dms-assistant-tint);
+	outline: 1px solid var(--dms-assistant-line);
+	outline-offset: -1px;
+	color: var(--ui-assistant);
+	font-size: var(--text-sm);
 }
 
 .dms-assistant-fold__dot {
 	width: 6px;
 	height: 6px;
-	border-radius: 50%;
 	background: var(--ui-success);
 }
 
 .dms-assistant-fold[data-state="working"] .dms-assistant-fold__dot {
-	background: var(--ai);
+	background: var(--ui-assistant);
 	animation: dms-assistant-fold-pulse 1.2s ease-in-out infinite;
 }
 
@@ -122,9 +125,9 @@ const label = computed(
 
 .dms-assistant-fold__name {
 	writing-mode: vertical-rl;
-	font-size: 12px;
-	font-weight: 600;
-	letter-spacing: 0.02em;
+	font-size: var(--text-xs);
+	font-weight: var(--font-weight-semibold);
+	letter-spacing: var(--tracking-wide);
 }
 
 .dms-assistant-fold__caret {

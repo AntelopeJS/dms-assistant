@@ -64,7 +64,7 @@ function openMockup(mockup: Mockup): void {
 	<OnboardingFrame :title="t('dms_assistant.views.onboarding.continue.title')">
 		<section v-if="last" class="mt-5">
 			<h3
-				class="text-muted text-2xs mb-2 font-semibold tracking-[0.08em] uppercase"
+				class="text-muted text-2xs mb-2 font-semibold tracking-widest uppercase"
 			>
 				{{ t("dms_assistant.views.onboarding.continue.pick_up") }}
 			</h3>
@@ -101,15 +101,16 @@ function openMockup(mockup: Mockup): void {
 
 		<section v-if="mockups.length > 0" class="mt-5">
 			<h3
-				class="text-muted text-2xs mb-2 font-semibold tracking-[0.08em] uppercase"
+				class="text-muted text-2xs mb-2 font-semibold tracking-widest uppercase"
 			>
 				{{ t("dms_assistant.views.onboarding.continue.mockups") }}
 			</h3>
 			<ul class="flex flex-col gap-2">
 				<li v-for="mockup in mockups" :key="mockup.name">
-					<button
-						type="button"
-						class="border-default hover:bg-elevated/60 focus-visible:ring-primary flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+					<UButton
+						color="neutral"
+						variant="link"
+						class="border-default text-default hover:text-default hover:bg-elevated/60 focus-visible:ring-primary flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left font-normal focus-visible:ring-2 focus-visible:outline-0"
 						:data-mockup="mockup.name"
 						@click="openMockup(mockup)"
 					>
@@ -146,14 +147,14 @@ function openMockup(mockup: Mockup): void {
 							class="text-dimmed size-3.5 shrink-0"
 							aria-hidden="true"
 						/>
-					</button>
+					</UButton>
 				</li>
 			</ul>
 		</section>
 
 		<section v-if="content.databases.length > 0" class="mt-5">
 			<h3
-				class="text-muted text-2xs mb-2 font-semibold tracking-[0.08em] uppercase"
+				class="text-muted text-2xs mb-2 font-semibold tracking-widest uppercase"
 			>
 				{{ t("dms_assistant.views.onboarding.continue.databases") }}
 			</h3>

@@ -41,10 +41,12 @@ const suggestions = computed(() =>
 		</h3>
 		<p>{{ t(`dms_assistant.panel.empty.text_${scope}`) }}</p>
 		<div class="cb-suggest">
-			<button
+			<UButton
 				v-for="suggestion in suggestions"
 				:key="suggestion.textKey"
-				type="button"
+				color="neutral"
+				variant="link"
+				class="cb-suggest__item"
 				@click="emit('suggest', suggestion.text)"
 			>
 				<UIcon :name="suggestion.icon" class="cb-suggest__icon" />
@@ -56,7 +58,7 @@ const suggestions = computed(() =>
 					variant="subtle"
 					:label="t('dms_assistant.panel.empty.read_only')"
 				/>
-			</button>
+			</UButton>
 		</div>
 	</div>
 </template>
@@ -65,9 +67,9 @@ const suggestions = computed(() =>
 .cb-empty {
 	display: grid;
 	justify-items: center;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 	margin: auto 0;
-	padding: 28px 20px;
+	padding: calc(var(--spacing) * 7) calc(var(--spacing) * 5);
 	text-align: center;
 }
 
@@ -76,56 +78,57 @@ const suggestions = computed(() =>
 	place-items: center;
 	width: 44px;
 	height: 44px;
-	border-radius: 12px;
-	background: var(--ai-tint);
-	box-shadow:
-		inset 0 0 0 1px var(--ai-line),
-		0 0 0 6px var(--ai-tint);
-	color: var(--ai);
-	font-size: 22px;
+	border-radius: var(--radius-lg);
+	background: var(--dms-assistant-tint);
+	outline: 1px solid var(--dms-assistant-line);
+	outline-offset: -1px;
+	box-shadow: var(--dms-assistant-halo);
+	color: var(--ui-assistant);
+	font-size: var(--text-xl);
 }
 
 .cb-empty h3 {
-	margin: 10px 0 0;
-	font-size: 17px;
-	font-weight: 650;
-	line-height: 1.3;
-	letter-spacing: -0.02em;
+	margin: calc(var(--spacing) * 2.5) 0 0;
+	font-size: var(--text-lg);
+	font-weight: var(--font-weight-semibold);
+	line-height: var(--leading-tight);
+	letter-spacing: var(--tracking-tight);
 	color: var(--ui-text-highlighted);
 }
 
 .cb-empty p {
 	max-width: 34ch;
 	margin: 0;
-	font-size: 13px;
+	font-size: var(--text-md);
 	color: var(--ui-text-muted);
 }
 
 .cb-suggest {
 	display: grid;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 	width: 100%;
-	margin-top: 14px;
+	margin-top: calc(var(--spacing) * 3.5);
 	text-align: left;
 }
 
-.cb-suggest button {
+.cb-suggest__item {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: calc(var(--spacing) * 2.5);
 	min-height: 36px;
-	padding: 6px 10px;
+	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 	background: var(--dms-surface-card);
 	color: var(--ui-text-toned);
-	font-size: 12.5px;
+	font: inherit;
+	font-size: var(--text-xs);
 	text-align: left;
 	cursor: pointer;
 }
 
-.cb-suggest button:hover {
-	border-color: var(--ai-line);
+.cb-suggest__item:hover {
+	border-color: var(--dms-assistant-line);
 	color: var(--ui-text-highlighted);
 }
 
@@ -133,7 +136,7 @@ const suggestions = computed(() =>
 	width: 15px;
 	height: 15px;
 	flex: none;
-	color: var(--ai);
+	color: var(--ui-assistant);
 }
 
 .cb-suggest__text {

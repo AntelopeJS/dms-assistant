@@ -107,10 +107,8 @@ function openMockup(mockup: Mockup): void {
 			</h3>
 			<ul class="flex flex-col gap-2">
 				<li v-for="mockup in mockups" :key="mockup.name">
-					<UButton
-						color="neutral"
-						variant="link"
-						class="border-default text-default hover:text-default hover:bg-elevated/60 focus-visible:ring-primary flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left font-normal focus-visible:ring-2 focus-visible:outline-0"
+					<DmsRowButton
+						class="border-default text-default hover:bg-elevated/60 focus-visible:ring-primary flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left focus-visible:ring-2 focus-visible:outline-0"
 						:data-mockup="mockup.name"
 						@click="openMockup(mockup)"
 					>
@@ -147,7 +145,7 @@ function openMockup(mockup: Mockup): void {
 							class="text-dimmed size-3.5 shrink-0"
 							aria-hidden="true"
 						/>
-					</UButton>
+					</DmsRowButton>
 				</li>
 			</ul>
 		</section>

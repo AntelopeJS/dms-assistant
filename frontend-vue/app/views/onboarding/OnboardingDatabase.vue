@@ -365,15 +365,13 @@ watch(database.phase, async (phase) => {
 				{{ t("dms_assistant.views.onboarding.database.access_title") }}
 			</legend>
 			<div class="grid gap-2 sm:grid-cols-2" role="radiogroup">
-				<UButton
+				<DmsRowButton
 					v-for="option in ACCESS_OPTIONS"
 					:key="option.value"
-					color="neutral"
-					variant="link"
 					role="radio"
 					:aria-checked="access === option.value"
 					:data-access="option.value"
-					class="text-default hover:text-default focus-visible:ring-primary flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left font-normal focus-visible:ring-2 focus-visible:outline-0"
+					class="text-default focus-visible:ring-primary flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left focus-visible:ring-2 focus-visible:outline-0"
 					:class="
 						access === option.value
 							? 'border-primary bg-primary/10 ring-primary ring-1 ring-inset'
@@ -392,7 +390,7 @@ watch(database.phase, async (phase) => {
 						</span>
 						<span class="text-muted block text-xs">{{ t(option.hint) }}</span>
 					</span>
-				</UButton>
+				</DmsRowButton>
 			</div>
 		</fieldset>
 		<p

@@ -151,10 +151,8 @@ function toggle(): void {
 
 <template>
 	<section class="cb-tools" :data-tone="tone">
-		<UButton
+		<DmsRowButton
 			v-if="!isSingle"
-			color="neutral"
-			variant="link"
 			class="cb-tools__head"
 			:aria-expanded="isOpen"
 			@click="toggle"
@@ -172,7 +170,7 @@ function toggle(): void {
 				:name="isOpen ? 'i-ph-caret-down' : 'i-ph-caret-right'"
 				class="cb-tools__caret"
 			/>
-		</UButton>
+		</DmsRowButton>
 		<div v-if="isOpen" class="cb-tools__list" :class="{ 'is-bare': isSingle }">
 			<UButton
 				v-if="hiddenCount > 0"

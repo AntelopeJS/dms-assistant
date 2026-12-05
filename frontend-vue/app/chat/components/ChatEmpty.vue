@@ -41,11 +41,9 @@ const suggestions = computed(() =>
 		</h3>
 		<p>{{ t(`dms_assistant.panel.empty.text_${scope}`) }}</p>
 		<div class="cb-suggest">
-			<UButton
+			<DmsRowButton
 				v-for="suggestion in suggestions"
 				:key="suggestion.textKey"
-				color="neutral"
-				variant="link"
 				class="cb-suggest__item"
 				@click="emit('suggest', suggestion.text)"
 			>
@@ -58,7 +56,7 @@ const suggestions = computed(() =>
 					variant="subtle"
 					:label="t('dms_assistant.panel.empty.read_only')"
 				/>
-			</UButton>
+			</DmsRowButton>
 		</div>
 	</div>
 </template>

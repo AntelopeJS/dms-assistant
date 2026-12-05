@@ -176,9 +176,7 @@ function onKeydown(event: KeyboardEvent): void {
 							class="convo"
 							:class="{ 'is-active': item.id === activeId }"
 						>
-							<UButton
-								color="neutral"
-								variant="link"
+							<DmsRowButton
 								class="convo__open"
 								@click="emit('select', item.id)"
 							>
@@ -223,7 +221,7 @@ function onKeydown(event: KeyboardEvent): void {
 										{{ part }}
 									</template>
 								</span>
-							</UButton>
+							</DmsRowButton>
 							<UButton
 								size="xs"
 								color="neutral"

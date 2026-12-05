@@ -66,9 +66,7 @@ function onRowClick(): void {
 
 <template>
 	<div class="cb-tool-wrap">
-		<UButton
-			color="neutral"
-			variant="link"
+		<DmsRowButton
 			class="cb-tool"
 			:class="[`is-${state}`, { 'is-open': isOpen }]"
 			:aria-expanded="state === 'waiting' ? undefined : isOpen"
@@ -86,7 +84,7 @@ function onRowClick(): void {
 				<UIcon v-else :name="STATE_ICONS[state]" class="cb-tool__state-icon" />
 				{{ stateLabel }}
 			</span>
-		</UButton>
+		</DmsRowButton>
 		<div v-if="isOpen" class="cb-tool__detail">
 			<dl v-if="!isRaw && args.length > 0" class="cb-kv">
 				<template v-for="arg in args" :key="arg.name">

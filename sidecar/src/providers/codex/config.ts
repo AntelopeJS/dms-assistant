@@ -1,5 +1,5 @@
 import path from "node:path";
-import { effectiveGenerationMode } from "../../builder/capability.js";
+import { isSafeMode } from "../../agent/approval-decisions.js";
 import {
   CHATGPT_TOKEN_SECRET_ENV,
   CHATGPT_TOKEN_URL_ENV,
@@ -125,51 +125,6 @@ function buildCollaborationMode(
       developer_instructions: null,
     },
   };
-}
-
-/** What an escalation the sandbox raised is answered with. */
-export type EscalationAnswer = "ask" | "approve" | "decline";
-
-export type EscalationKind = "fileChange" | "command";
-
-/**
- * How each chat mode answers an escalation, as Claude Code's modes do:
- * - Ask first asks about every file change and every command.
- * - Accept edits and Auto approve a file change themselves, after the turn's
- *   checkpoint, and still ask about every command. Codex has no safety check
- *   of its own to run in Auto, so Auto edits as Accept edits does.
- * - Plan changes nothing: it declines both. Codex's own plan mode is sent as
- *   the turn's collaboration mode, and these declines are the guard behind it.
- */
-const ESCALATION_ANSWERS: Record<
-  EscalationKind,
-  Record<ChatMode, EscalationAnswer>
-> = {
-  fileChange: {
-    normal: "ask",
-    acceptEdits: "approve",
-    auto: "approve",
-    plan: "decline",
-  },
-  command: {
-    normal: "ask",
-    acceptEdits: "ask",
-    auto: "ask",
-    plan: "decline",
-  },
-};
-
-/**
- * The answer to an escalation under the turn's settings. Safe mode declines
- * every one, whatever the chat mode says: the Builder MCP tools write through
- * the host over HTTP, so they are outside the sandbox and keep working.
- */
-export function escalationAnswer(
-  kind: EscalationKind,
-  settings: TurnSettings,
-): EscalationAnswer {
-  if (isSafeMode(settings)) return "decline";
-  return ESCALATION_ANSWERS[kind][settings.mode];
 }
 
 /**
@@ -307,15 +262,6 @@ export function buildDmsAccessEdit(
       },
     ],
   };
-}
-
-/**
- * Whether a turn runs in safe mode: requested, and the Builder is present.
- * Safe mode without the Builder has no write route at all, so it degrades to
- * vibe rather than declining everything, as on the Claude path.
- */
-export function isSafeMode(settings: AppSettings): boolean {
-  return effectiveGenerationMode(settings.generationMode) === "safe";
 }
 
 /**

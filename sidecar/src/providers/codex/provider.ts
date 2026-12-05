@@ -7,6 +7,7 @@ import type {
   ProviderSessionContext,
   TurnInput,
 } from "../../agent/provider.js";
+import { isSafeMode } from "../../agent/approval-decisions.js";
 import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
 import type { RunnerEvent } from "../../agent/runner-events.js";
 import { createAgentSession } from "../../agent/session.js";
@@ -50,7 +51,6 @@ import {
   buildTurnOverrides,
   type CodexModels,
   type LoopbackModelProviderBaseUrl,
-  isSafeMode,
 } from "./config.js";
 import { HANDSHAKE, initializeCodexClient } from "./handshake.js";
 import { createRunnerEventStream } from "./event-stream.js";

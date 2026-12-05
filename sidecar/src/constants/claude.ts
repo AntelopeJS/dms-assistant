@@ -71,7 +71,14 @@ export const SAFE_MODE_HIDDEN_EDIT_TOOLS: readonly string[] = ["Write", "Edit"];
 
 export const SYSTEM_PROMPT_PRESET_TYPE = "preset" as const;
 export const SYSTEM_PROMPT_PRESET_NAME = "claude_code" as const;
-export const SDK_SETTING_SOURCES_ISOLATED: SettingSource[] = [];
+
+/**
+ * The settings sources a session loads: the project's own, so its CLAUDE.md and
+ * project settings reach the agent. The user's and the local settings stay out,
+ * and `SDK_SESSION_SETTINGS` keeps hooks, auto memory and secret files off.
+ */
+export const SDK_SETTING_SOURCES_PROJECT: SettingSource[] = ["project"];
+
 export const SDK_INCLUDE_PARTIAL_MESSAGES = true;
 
 /** The hook event the CLI raises before any permission check of a tool call. */

@@ -43,7 +43,7 @@ import {
 } from "../../constants/agent.js";
 import {
   SDK_INCLUDE_PARTIAL_MESSAGES,
-  SDK_SETTING_SOURCES_ISOLATED,
+  SDK_SETTING_SOURCES_PROJECT,
   SKILL_PLUGIN_WRAPPER_DIR,
   SYSTEM_PROMPT_PRESET_NAME,
   SYSTEM_PROMPT_PRESET_TYPE,
@@ -102,6 +102,7 @@ interface PromptOptions {
     append: string;
   };
   settingSources: SettingSource[];
+  strictMcpConfig: true;
   settings: typeof SDK_SESSION_SETTINGS;
   allowedTools: string[];
   includePartialMessages: boolean;
@@ -150,7 +151,8 @@ function buildBasePromptOptions(input: PromptOptionsInput): PromptOptions {
       preset: SYSTEM_PROMPT_PRESET_NAME,
       append: input.systemPrompt,
     },
-    settingSources: SDK_SETTING_SOURCES_ISOLATED,
+    settingSources: SDK_SETTING_SOURCES_PROJECT,
+    strictMcpConfig: true,
     settings: SDK_SESSION_SETTINGS,
     allowedTools: [...SDK_SEARCH_TOOL_RULES],
     includePartialMessages: SDK_INCLUDE_PARTIAL_MESSAGES,
@@ -167,8 +169,11 @@ function buildBasePromptOptions(input: PromptOptionsInput): PromptOptions {
 
 /**
  * Layers the optional permission callback, MCP server and skill loadout onto
- * the base options. `settingSources` stays `[]` (isolation): skills load via
- * local plugins plus an explicit allowlist, never the host's settings sources.
+ * the base options. `settingSources` is the project's only, so its settings and
+ * CLAUDE.md load; the user's and local settings, hooks and memory stay out.
+ * `strictMcpConfig` leaves every MCP server but the two passed here out,
+ * including the ones the project's `.mcp.json` names. Skills load via local
+ * plugins plus an explicit allowlist.
  */
 function buildPromptOptions(input: PromptOptionsInput): PromptOptions {
   const base = buildBasePromptOptions(input);

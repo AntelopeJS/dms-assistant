@@ -17,6 +17,7 @@ import {
   buildDeveloperInstructions,
   buildTurnOverrides,
   type CodexConfigInput,
+  type CodexModels,
   escalationAnswer,
 } from "../../src/providers/codex/config.js";
 import {
@@ -36,6 +37,31 @@ const WORKSPACE = { hostProjectRoot: HOST_ROOT, moduleRoots: [MODULE_ROOT] };
 function settings(overrides: Partial<TurnSettings>): TurnSettings {
   return { ...TURN_SETTINGS, generationMode: "vibe", ...overrides };
 }
+
+const MODELS: CodexModels = {
+  startingModel: "alpha",
+  catalog: [
+    {
+      id: "alpha",
+      displayName: "Alpha",
+      description: "The model Codex starts on",
+      efforts: [{ effort: "low", description: "Fast" }],
+      defaultEffort: "low",
+      isDefault: true,
+    },
+    {
+      id: "beta",
+      displayName: "Beta",
+      description: "A model with more efforts",
+      efforts: [
+        { effort: "medium", description: "Balanced" },
+        { effort: "high", description: "Thorough" },
+      ],
+      defaultEffort: "medium",
+      isDefault: false,
+    },
+  ],
+};
 
 const CONFIG_INPUT: CodexConfigInput = {
   ...WORKSPACE,
@@ -61,7 +87,7 @@ describe("mode mapping", () => {
       withBuilder(() => {
         for (const mode of CHAT_MODES) {
           expect(
-            buildTurnOverrides(settings({ mode, generationMode })),
+            buildTurnOverrides(settings({ mode, generationMode }), MODELS),
           ).toMatchObject({
             approvalPolicy: "on-request",
             permissions: CODEX_READ_ONLY_PROFILE,
@@ -115,13 +141,57 @@ describe("mode mapping", () => {
     ).toBe("approve");
   });
 
-  it("translates the thinking level to a reasoning effort", () => {
-    expect(buildTurnOverrides(settings({ thinking: "off" })).effort).toBe(
-      "low",
-    );
-    expect(buildTurnOverrides(settings({ thinking: "high" })).effort).toBe(
-      "high",
-    );
+  it.each(CHAT_MODES)(
+    "runs every mode under the read-only profile and the on-request policy, whichever model is chosen (%s)",
+    (mode) => {
+      expect(buildTurnOverrides(settings({ mode }), MODELS)).toMatchObject({
+        approvalPolicy: "on-request",
+        permissions: CODEX_READ_ONLY_PROFILE,
+      });
+    },
+  );
+
+  it("sends Plan mode as Codex's plan collaboration mode and every other mode as its default one (fails an implementation that leaves Plan mode to the declines alone, or one that keeps the last mode sticky)", () => {
+    const modeOf = (mode: TurnSettings["mode"]) =>
+      buildTurnOverrides(settings({ mode }), MODELS).collaborationMode?.mode;
+    expect(CHAT_MODES.map(modeOf)).toEqual([
+      "default",
+      "default",
+      "default",
+      "plan",
+    ]);
+  });
+
+  it("names the starting model when none is chosen, and the chosen one otherwise (fails an implementation that lets the collaboration mode override the choice with Codex's own default)", () => {
+    const modelOf = (codexModel: string | null) =>
+      buildTurnOverrides(settings({ codexModel }), MODELS).collaborationMode
+        ?.settings.model;
+    expect(modelOf(null)).toBe("alpha");
+    expect(modelOf("beta")).toBe("beta");
+  });
+
+  it("sends the chosen effort when the model accepts it, the model's default otherwise, and none for a model the catalog lacks (fails an implementation that sends the effort of another model)", () => {
+    const effortOf = (codexModel: string | null, codexEffort: string | null) =>
+      buildTurnOverrides(settings({ codexModel, codexEffort }), MODELS)
+        .collaborationMode?.settings.reasoning_effort;
+    expect(effortOf("beta", "high")).toBe("high");
+    expect(effortOf("alpha", "high")).toBe("low");
+    expect(effortOf("beta", null)).toBe("medium");
+    expect(effortOf("gamma", "high")).toBeNull();
+  });
+
+  it("leaves Claude's thinking level out of Codex's effort (fails an implementation that still maps thinking to an effort)", () => {
+    const effort = (thinking: TurnSettings["thinking"]) =>
+      buildTurnOverrides(settings({ thinking, codexModel: "beta" }), MODELS)
+        .collaborationMode?.settings.reasoning_effort;
+    expect([effort("off"), effort("high")]).toEqual(["medium", "medium"]);
+  });
+
+  it("adds no developer instructions of its own to the collaboration mode (fails an implementation that replaces the thread's instructions with its own)", () => {
+    expect(
+      buildTurnOverrides(settings({}), MODELS).collaborationMode?.settings
+        .developer_instructions,
+    ).toBeNull();
   });
 });
 

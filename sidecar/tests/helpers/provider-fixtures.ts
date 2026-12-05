@@ -151,6 +151,20 @@ const TRACED_REQUEST = z.object({
         )
         .optional()
         .catch(undefined),
+      collaborationMode: z
+        .object({
+          mode: z.string(),
+          settings: z.object({
+            model: z.string(),
+            reasoning_effort: z.string().nullable(),
+            developer_instructions: z.string().nullable(),
+          }),
+        })
+        .optional()
+        .catch(undefined),
+      model: z.string().optional().catch(undefined),
+      effort: z.string().optional().catch(undefined),
+      cursor: z.string().nullable().optional().catch(undefined),
     })
     .optional(),
   decision: z.unknown().optional(),

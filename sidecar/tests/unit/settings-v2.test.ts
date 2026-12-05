@@ -100,3 +100,47 @@ describe("default mode per provider", () => {
     expect(parse({ codex: "full-auto" })).toBe(false);
   });
 });
+
+describe("Codex model and effort", () => {
+  it("leave the choice to Codex on a fresh install (fails a default that names a model)", () => {
+    expect(parseSettings("{}")).toMatchObject({
+      codexModel: null,
+      codexEffort: null,
+    });
+  });
+
+  it("read a model and an effort from the file, and ignore a blank or non-text value as the default (fails a reader that keeps a blank name, which Codex would refuse)", () => {
+    expect(
+      parseSettings('{"codexModel":"gpt-6","codexEffort":"high"}'),
+    ).toMatchObject({ codexModel: "gpt-6", codexEffort: "high" });
+    expect(parseSettings('{"codexModel":"  ","codexEffort":7}')).toMatchObject({
+      codexModel: null,
+      codexEffort: null,
+    });
+  });
+
+  it("go back to Codex's own choice when the update says null, and stay when it says nothing (fails a merge that cannot clear the choice)", () => {
+    const chosen = {
+      ...DEFAULT_SETTINGS,
+      codexModel: "gpt-6",
+      codexEffort: "high",
+    };
+    expect(mergeSettings(chosen, { codexModel: null })).toMatchObject({
+      codexModel: null,
+      codexEffort: "high",
+    });
+    expect(mergeSettings(chosen, { thinking: "low" })).toMatchObject({
+      codexModel: "gpt-6",
+      codexEffort: "high",
+    });
+  });
+
+  it("are taken from the chat as text or null, and a blank or a number is refused (fails a schema that lets a blank name through)", () => {
+    const accepts = (fields: Record<string, string | number | null>) =>
+      SetSettingsMsg.safeParse({ type: "set_settings", ...fields }).success;
+    expect(accepts({ codexModel: "gpt-6", codexEffort: "high" })).toBe(true);
+    expect(accepts({ codexModel: null, codexEffort: null })).toBe(true);
+    expect(accepts({ codexModel: "" })).toBe(false);
+    expect(accepts({ codexEffort: 3 })).toBe(false);
+  });
+});

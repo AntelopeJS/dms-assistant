@@ -11,6 +11,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultModes: { claude: "auto", codex: "normal" },
   thinking: "medium",
   claudeModel: DEFAULT_CLAUDE_MODEL,
+  codexModel: null,
+  codexEffort: null,
   generationMode: "safe",
   allowLocalSkills: false,
   alwaysAskDependencies: true,

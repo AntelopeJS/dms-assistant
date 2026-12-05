@@ -44,12 +44,24 @@ export interface AppSettings {
   provider: ProviderName;
   /** Default approval mode of new conversations; each one then keeps its own. */
   defaultModes: DefaultModes;
+  /** Claude Code's reasoning effort. */
   thinking: ThinkingLevel;
   /**
    * The model Claude Code runs on. The CLI's own default is a smaller model,
-   * so the sidecar always names one. Codex picks its own model.
+   * so the sidecar always names one.
    */
   claudeModel: string;
+  /**
+   * The model Codex runs on, one of its own catalog. `null` leaves the choice
+   * to Codex: the catalog's default.
+   */
+  codexModel: string | null;
+  /**
+   * The reasoning effort Codex runs at, one the chosen model accepts. `null`,
+   * or an effort the model does not accept, means the model's default effort.
+   * `thinking` is Claude Code's.
+   */
+  codexEffort: string | null;
   /** Default scope of new conversations; each one then keeps its own. */
   generationMode: GenerationMode;
   /**

@@ -28,15 +28,15 @@ import { SAFE_MODE_DENIED_MESSAGE } from "../../constants/settings.js";
 import type {
   AppSettings,
   ChatMode,
-  ThinkingLevel,
   TurnSettings,
 } from "../../state/settings-types.js";
+import { type CodexModelOption, resolveCodexEffort } from "./model-catalog.js";
 import {
   buildPermissionProfileToml,
   CODEX_READ_ONLY_PROFILE,
   type CodexPermissionInput,
 } from "./permission-profiles.js";
-import type { v2 } from "./protocol/index.js";
+import type { CollaborationMode, ModeKind, v2 } from "./protocol/index.js";
 
 /**
  * Every mode runs read-only + on-request rather than Codex's native
@@ -49,27 +49,65 @@ import type { v2 } from "./protocol/index.js";
 const CODEX_APPROVAL_POLICY: v2.AskForApproval = "on-request";
 
 /**
- * Codex has no "reasoning off": the current models reject `minimal` and accept
- * low, medium, high, xhigh and max. `off` therefore maps to the lowest level
- * available rather than disabling anything.
+ * What the thread starts with: the read-only profile and the on-request policy,
+ * the same under every mode.
  */
-const CODEX_EFFORT_BY_THINKING: Record<ThinkingLevel, string> = {
-  off: "low",
-  low: "low",
-  medium: "medium",
-  high: "high",
-};
+export const CODEX_THREAD_POLICY = {
+  approvalPolicy: CODEX_APPROVAL_POLICY,
+  permissions: CODEX_READ_ONLY_PROFILE,
+} satisfies Pick<v2.ThreadStartParams, "approvalPolicy" | "permissions">;
 
 export type CodexTurnOverrides = Pick<
   v2.TurnStartParams,
-  "approvalPolicy" | "permissions" | "effort"
+  "approvalPolicy" | "permissions" | "collaborationMode"
 >;
+
+/** The models a session reads from its own app-server when it starts. */
+export interface CodexModels {
+  catalog: readonly CodexModelOption[];
+  /** The model the thread started on, the one a turn names when none is chosen. */
+  startingModel: string;
+}
 
 export function buildSystemPromptContext(
   prompt: string,
 ): NonNullable<v2.TurnStartParams["additionalContext"]> {
   return {
     [CODEX_SYSTEM_PROMPT_CONTEXT_KEY]: { kind: "application", value: prompt },
+  };
+}
+
+/**
+ * Codex's own mode for each chat mode. Plan mode is Codex's plan: it plans
+ * and changes nothing, and the declined escalations stay as the guard behind
+ * it. Every other mode is Codex's default, sent explicitly because a mode
+ * stays in force on the thread until another replaces it.
+ */
+const COLLABORATION_MODE_BY_CHAT_MODE: Record<ChatMode, ModeKind> = {
+  normal: "default",
+  auto: "default",
+  acceptEdits: "default",
+  plan: "plan",
+};
+
+/**
+ * The collaboration mode a turn runs in, with the model and the effort the
+ * settings choose: Codex lets it take precedence over the turn's own `model`
+ * and `effort`, so those travel here and nowhere else.
+ */
+function buildCollaborationMode(
+  settings: TurnSettings,
+  models: CodexModels,
+): CollaborationMode {
+  const model = settings.codexModel ?? models.startingModel;
+  const option = models.catalog.find((entry) => entry.id === model);
+  return {
+    mode: COLLABORATION_MODE_BY_CHAT_MODE[settings.mode],
+    settings: {
+      model,
+      reasoning_effort: resolveCodexEffort(option, settings.codexEffort),
+      developer_instructions: null,
+    },
   };
 }
 
@@ -122,11 +160,13 @@ export function escalationAnswer(
  * Overrides sent with every `turn/start`. They persist for subsequent turns,
  * but resending them is what makes a live settings change take effect.
  */
-export function buildTurnOverrides(settings: TurnSettings): CodexTurnOverrides {
+export function buildTurnOverrides(
+  settings: TurnSettings,
+  models: CodexModels,
+): CodexTurnOverrides {
   return {
-    approvalPolicy: CODEX_APPROVAL_POLICY,
-    permissions: CODEX_READ_ONLY_PROFILE,
-    effort: CODEX_EFFORT_BY_THINKING[settings.thinking],
+    ...CODEX_THREAD_POLICY,
+    collaborationMode: buildCollaborationMode(settings, models),
   };
 }
 

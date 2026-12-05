@@ -348,6 +348,8 @@ export const SettingsPatchFields = {
     .optional(),
   thinking: z.enum(THINKING_LEVELS).optional(),
   claudeModel: z.string().trim().min(1).optional(),
+  codexModel: z.string().trim().min(1).nullable().optional(),
+  codexEffort: z.string().trim().min(1).nullable().optional(),
   generationMode: z.enum(GENERATION_MODES).optional(),
   allowLocalSkills: z.boolean().optional(),
   alwaysAskDependencies: z.boolean().optional(),

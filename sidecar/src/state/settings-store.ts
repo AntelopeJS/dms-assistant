@@ -46,6 +46,8 @@ const FlatSettingsSchema = z.object({
   provider: lenient(z.enum(PROVIDER_NAMES)),
   thinking: lenient(z.enum(THINKING_LEVELS)),
   claudeModel: lenient(z.string().trim().min(1)),
+  codexModel: lenient(z.string().trim().min(1).nullable()),
+  codexEffort: lenient(z.string().trim().min(1).nullable()),
   generationMode: lenient(z.enum(GENERATION_MODES)),
   allowLocalSkills: lenient(z.boolean()),
   alwaysAskDependencies: lenient(z.boolean()),

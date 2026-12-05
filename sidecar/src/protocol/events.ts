@@ -301,6 +301,8 @@ export const AppSettingsSchema = z.object({
   }),
   thinking: z.enum(THINKING_LEVELS),
   claudeModel: z.string().default(DEFAULT_SETTINGS.claudeModel),
+  codexModel: z.string().nullable().default(DEFAULT_SETTINGS.codexModel),
+  codexEffort: z.string().nullable().default(DEFAULT_SETTINGS.codexEffort),
   generationMode: z.enum(GENERATION_MODES),
   allowLocalSkills: z.boolean(),
   alwaysAskDependencies: z

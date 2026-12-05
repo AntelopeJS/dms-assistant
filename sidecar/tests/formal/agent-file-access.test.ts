@@ -182,11 +182,10 @@ describe("a call that could read a secret file is refused, in every provider, mo
     expect(TEMPLATE_NAMES.filter(reached)).toEqual([]);
     const overrides = CHAT_MODES.flatMap((mode) =>
       GENERATIONS.map((generation) =>
-        buildTurnOverrides({
-          ...DEFAULT_SETTINGS,
-          mode,
-          generationMode: generation,
-        }),
+        buildTurnOverrides(
+          { ...DEFAULT_SETTINGS, mode, generationMode: generation },
+          { startingModel: "any", catalog: [] },
+        ),
       ),
     );
     for (const turn of overrides) {

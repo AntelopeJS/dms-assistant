@@ -230,6 +230,15 @@ export const CODEX_SKILLS_EXTRA_ROOTS_METHOD = "skills/extraRoots/set";
 export const CODEX_SKILLS_LIST_METHOD = "skills/list";
 export const CODEX_SKILLS_CONFIG_WRITE_METHOD = "skills/config/write";
 export const CODEX_CONFIG_BATCH_WRITE_METHOD = "config/batchWrite";
+/** Lists the models the app-server offers; answers without any sign-in. */
+export const CODEX_MODEL_LIST_METHOD = "model/list";
+/**
+ * Pages of the model list read before giving up: the catalog holds about a
+ * dozen models on one page, so a cursor that keeps coming is a server fault.
+ */
+export const CODEX_MODEL_LIST_MAX_PAGES = 20;
+export const CODEX_MODEL_LIST_FAILED_MESSAGE =
+  "could not read the model catalog:";
 /** Restarts the MCP servers of every loaded thread from the configuration as written, keeping the thread. */
 export const CODEX_MCP_SERVER_RELOAD_METHOD = "config/mcpServer/reload";
 export const CODEX_SYSTEM_PROMPT_CONTEXT_KEY = "dms-assistant";
@@ -239,9 +248,10 @@ export const CODEX_CLIENT_TITLE = "dms-assistant";
 /**
  * `experimentalApi` unlocks the experimental fields the sidecar sends:
  * `permissions` of `thread/start` and `turn/start`, which names a permission
- * profile, and `additionalContext` of `turn/start`, which carries the project
- * prompt. The types in `providers/codex/protocol` are generated with
- * `--experimental`, so they carry these fields.
+ * profile, `additionalContext` of `turn/start`, which carries the project
+ * prompt, and `collaborationMode` of `turn/start`, which carries Codex's mode
+ * with the model and the effort. The types in `providers/codex/protocol` are
+ * generated with `--experimental`, so they carry these fields.
  */
 export const CODEX_CLIENT_CAPABILITIES = {
   experimentalApi: true,

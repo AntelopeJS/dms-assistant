@@ -1,7 +1,7 @@
 import { formatClock, formatMoment, type MomentOptions } from "../utils/moment";
 import { bareToolName, readableToolName } from "../utils/tools";
 
-const TOOL_LEXICON_PREFIX = "dms_assistant.tools";
+const ACTIVITY_TOOL_PREFIX = "dms_assistant.activity.tools";
 const I18N_PATH_SEPARATOR = ".";
 const I18N_KEY_SIGIL = "$";
 
@@ -10,7 +10,7 @@ export interface ViewFormat {
 	moment: (ms: number, withSeconds?: boolean) => string;
 	/** "09:58". */
 	clock: (ms: number) => string;
-	/** The tool's name in the panel's lexicon, else a readable form of it. */
+	/** The tool's label in the Activity table, else a readable form of it. */
 	toolLabel: (tool: string) => string;
 	/** A server message, translated when it is an i18n key (`$` or bare). */
 	serverMessage: (message: string) => string;
@@ -36,7 +36,7 @@ export function useViewFormat(): ViewFormat {
 	function toolLabel(tool: string): string {
 		const name = bareToolName(tool);
 		if (name.includes(I18N_PATH_SEPARATOR)) return readableToolName(tool);
-		const key = `${TOOL_LEXICON_PREFIX}.${name}.label`;
+		const key = `${ACTIVITY_TOOL_PREFIX}.${name}`;
 		return i18n.te(key) ? i18n.t(key) : readableToolName(tool);
 	}
 

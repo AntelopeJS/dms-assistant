@@ -6,6 +6,7 @@ import {
   SYSTEM_PROMPT_TOKEN_MODULES,
   SYSTEM_PROMPT_TOKEN_NAME,
 } from "../constants/agent.js";
+import { readProjectInfo } from "../host/project-info.js";
 import { SYSTEM_PROMPT_TEMPLATE } from "../prompts/agent.js";
 
 export interface SystemPromptOptions {
@@ -40,4 +41,19 @@ export function buildSystemPrompt(opts: SystemPromptOptions): string {
     out = out.split(token).join(resolve(opts));
   }
   return out;
+}
+
+/**
+ * The DMS system prompt for the project at `hostProjectRoot`, with its name and
+ * Antelope modules read from disk on each call.
+ */
+export async function buildProjectSystemPrompt(
+  hostProjectRoot: string,
+): Promise<string> {
+  const projectInfo = await readProjectInfo(hostProjectRoot);
+  return buildSystemPrompt({
+    hostProjectRoot,
+    name: projectInfo.name,
+    antelopeModules: projectInfo.antelopeModules,
+  });
 }

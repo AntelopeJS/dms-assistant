@@ -132,6 +132,16 @@ const TRACED_REQUEST = z.object({
     .looseObject({
       extraRoots: z.array(z.string()).optional().catch(undefined),
       path: z.string().optional().catch(undefined),
+      additionalContext: z
+        .record(
+          z.string(),
+          z.looseObject({
+            kind: z.string(),
+            value: z.string(),
+          }),
+        )
+        .optional()
+        .catch(undefined),
       input: z
         .array(
           z.looseObject({
@@ -237,10 +247,13 @@ const TRACED_CLAUDE_ENTRY = z.object({
   disallowedTools: z.array(z.string()).optional(),
   resume: z.string().optional(),
   allowedTools: z.array(z.string()).optional(),
+  settingSources: z.array(z.string()).optional(),
+  strictMcpConfig: z.boolean().optional(),
   settings: z
     .looseObject({
       disableSkillShellExecution: z.boolean().optional(),
       disableAllHooks: z.boolean().optional(),
+      autoMemoryEnabled: z.boolean().optional(),
       permissions: z
         .looseObject({ deny: z.array(z.string()).optional() })
         .optional(),

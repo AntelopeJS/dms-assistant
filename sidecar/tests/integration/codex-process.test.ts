@@ -1,5 +1,5 @@
 import { existsSync, realpathSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -7,6 +7,7 @@ import { z } from "zod";
 import {
   CODEX_CLIENT_NAME,
   CODEX_CONFIG_FILE_NAME,
+  CODEX_HOME_INSTRUCTIONS_FILE_NAME,
   CODEX_OWNED_SKILL_SCOPES,
   CODEX_SPAWN_FAILED_MESSAGE,
 } from "../../src/constants/codex.js";
@@ -29,6 +30,7 @@ import {
   type CodexSigtermBehaviour,
   codexOnSigterm,
 } from "../helpers/provider-fixtures.js";
+import { readHomeInstructions } from "../helpers/codex-home.js";
 import { readRecordedPids } from "../helpers/codex-pids.js";
 
 const installation = resolveCodexInstallation();
@@ -46,6 +48,37 @@ function requireInstallation(): CodexInstallation {
     throw new Error("codex extension not installed");
   return installation;
 }
+
+const threadStartResultSchema = z.object({
+  instructionSources: z.array(z.string()),
+});
+
+interface InstructionsCase {
+  story: string;
+  files: Record<string, string>;
+  loaded: string;
+}
+
+const AGENTS_RULES = "# agents rules\n";
+const CLAUDE_RULES = "# claude rules\n";
+
+const INSTRUCTIONS_CASES: InstructionsCase[] = [
+  {
+    story: "AGENTS.md",
+    files: { "AGENTS.md": AGENTS_RULES },
+    loaded: AGENTS_RULES,
+  },
+  {
+    story: "CLAUDE.md alone",
+    files: { "CLAUDE.md": CLAUDE_RULES },
+    loaded: CLAUDE_RULES,
+  },
+  {
+    story: "AGENTS.md over its CLAUDE.md",
+    files: { "AGENTS.md": AGENTS_RULES, "CLAUDE.md": CLAUDE_RULES },
+    loaded: AGENTS_RULES,
+  },
+];
 
 const initializeResultSchema = z.object({
   userAgent: z.string(),
@@ -173,6 +206,77 @@ describe.skipIf(installation === undefined)("codex app-server process", () => {
     SPAWN_TIMEOUT_MS,
   );
 });
+
+describe.skipIf(installation === undefined)(
+  "codex app-server project instructions",
+  () => {
+    let stateDir: string | undefined;
+    let running: CodexProcess | undefined;
+
+    afterEach(async () => {
+      await running?.dispose();
+      running = undefined;
+      if (stateDir !== undefined)
+        await rm(stateDir, { recursive: true, force: true });
+      stateDir = undefined;
+    });
+
+    it.each(INSTRUCTIONS_CASES)(
+      "loads a project's $story as the instructions of its untrusted project, through the home's AGENTS.md (fails a home without the copy, or one that takes CLAUDE.md over the project's AGENTS.md)",
+      async ({ files, loaded }) => {
+        stateDir = await mkdtemp(join(tmpdir(), TMP_PREFIX));
+        const project = join(stateDir, "project");
+        await mkdir(project);
+        for (const [name, body] of Object.entries(files)) {
+          await writeFile(join(project, name), body);
+        }
+        running = await spawnCodexProcess({
+          conversationId: CONVERSATION,
+          stateDir,
+          installation: requireInstallation(),
+          mcpUrl: MCP_URL,
+          mcpToken: FAKE_TOKEN,
+          hostProjectRoot: project,
+          moduleRoots: [],
+          dmsAccess: "full",
+          accessTokenUrl: "http://127.0.0.1:1/codex/access-token",
+          handlers: {
+            onNotification: () => {},
+            onServerRequest: async () => ({}),
+          },
+        });
+        await running.client.request("initialize", {
+          clientInfo: {
+            name: CODEX_CLIENT_NAME,
+            title: "dms-assistant",
+            version: "0.0.1",
+          },
+          capabilities: null,
+        });
+        running.client.notify("initialized", {});
+
+        const started = await running.client.requestDecoded(
+          threadStartResultSchema,
+          "thread/start",
+          { cwd: project, ephemeral: true },
+        );
+
+        expect(
+          started.instructionSources.map((source) =>
+            realpathSync.native(source),
+          ),
+        ).toEqual([
+          join(
+            realpathSync.native(running.codexHome),
+            CODEX_HOME_INSTRUCTIONS_FILE_NAME,
+          ),
+        ]);
+        expect(readHomeInstructions(running.codexHome)).toBe(loaded);
+      },
+      SPAWN_TIMEOUT_MS,
+    );
+  },
+);
 
 describe("codex app-server spawn failure", () => {
   const MISSING_BINARY = "/nonexistent/codex";

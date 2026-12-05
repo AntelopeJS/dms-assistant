@@ -16,6 +16,7 @@ import {
   CODEX_MODEL_PROVIDER_ID,
   CODEX_MODEL_PROVIDER_NAME,
   CODEX_MODEL_PROVIDER_WIRE_API,
+  CODEX_SYSTEM_PROMPT_CONTEXT_KEY,
 } from "../../constants/codex.js";
 import {
   DMS_MCP_HIDDEN_TOOL_NAMES,
@@ -61,6 +62,12 @@ export interface CodexTurnOverrides {
   approvalPolicy: v2.AskForApproval;
   permissions: typeof CODEX_READ_ONLY_PROFILE;
   effort: string;
+}
+
+export function buildSystemPromptContext(prompt: string) {
+  return {
+    [CODEX_SYSTEM_PROMPT_CONTEXT_KEY]: { kind: "application", value: prompt },
+  };
 }
 
 /**
@@ -142,17 +149,17 @@ function buildDmsMcpServerToml(
  * restarting it, even in the middle of a turn.
  *
  * Top-level keys come first: in TOML every key after a table header belongs to
- * that table, and --strict-config rejects the misplacement outright. The host
- * project's AGENTS.md is not ours to inject, hence `project_doc_max_bytes = 0`.
+ * that table, and --strict-config rejects the misplacement outright.
  * `tool_timeout_sec` is raised on both MCP servers because Codex abandons a tool
  * call after 60 s by default, while ask_user waits on the user and a builder
- * mapping runs for much longer. The `untrusted` project entry keeps the host
- * project's own .codex layers out of the session, mirroring
- * `settingSources: []` on the Claude path.
+ * mapping runs for much longer.
+ *
+ * The `untrusted` project entry keeps the host project's `.codex` layers out of
+ * the session, and with them its own AGENTS.md, so the project's instructions
+ * reach Codex as the home's AGENTS.md, which the process copies there.
  */
 export function buildConfigToml(input: CodexConfigInput): string {
   return [
-    "project_doc_max_bytes = 0",
     `model_provider = ${tomlString(CODEX_MODEL_PROVIDER_ID)}`,
     `default_permissions = ${tomlString(CODEX_READ_ONLY_PROFILE)}`,
     "",

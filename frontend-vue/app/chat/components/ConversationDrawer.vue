@@ -346,7 +346,12 @@ function onKeydown(event: KeyboardEvent): void {
 
 .cb-drawer__search:focus-within {
 	border-color: var(--dms-assistant-line);
-	box-shadow: var(--dms-assistant-halo);
+	color: var(--ui-assistant);
+	box-shadow: var(--shadow-halo-sm);
+}
+
+:where(.cb-drawer__search:focus-within) > * {
+	color: var(--ui-text);
 }
 
 .cb-drawer__search-icon {

@@ -80,7 +80,7 @@ const suggestions = computed(() =>
 	background: var(--dms-assistant-tint);
 	outline: 1px solid var(--dms-assistant-line);
 	outline-offset: -1px;
-	box-shadow: var(--dms-assistant-halo);
+	box-shadow: var(--shadow-halo-lg);
 	color: var(--ui-assistant);
 	font-size: var(--text-xl);
 }

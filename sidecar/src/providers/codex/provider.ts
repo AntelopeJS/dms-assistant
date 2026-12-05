@@ -473,6 +473,7 @@ async function createProviderSession(
   const permissions = createCodexPermissionHandler({
     conversationId: ctx.conversationId,
     permissionBus: ctx.permissionBus,
+    requestQuestion: ctx.requestQuestion,
     getSettings: () => backendRef.current?.live.settings ?? ctx.settings,
     getChanges: (itemId) => adapter.getChanges(itemId),
     hostProjectRoot: ctx.hostProjectRoot,

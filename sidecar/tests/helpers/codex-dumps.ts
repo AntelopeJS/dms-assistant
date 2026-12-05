@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
-import type { CodexNotification } from "../../src/providers/codex/client.js";
+import type {
+  CodexNotification,
+  CodexServerRequest,
+} from "../../src/providers/codex/client.js";
 
 const DUMPS = resolve(__dirname, "../fixtures/codex-dumps");
 
@@ -30,4 +33,19 @@ export function readNotifications(name: string): CodexNotification[] {
       }
       return [{ method: msg.method, params: msg.params }];
     });
+}
+
+/** The first server request of a recorded session that calls `method`, as the app-server sent it. */
+export function readServerRequest(
+  name: string,
+  method: string,
+): CodexServerRequest {
+  for (const line of readFileSync(resolve(DUMPS, name), "utf8").split("\n")) {
+    if (line.trim() === "") continue;
+    const { dir, msg } = DumpFrame.parse(JSON.parse(line));
+    if (dir === "in" && msg.method === method && msg.id !== undefined) {
+      return { id: msg.id, method, params: msg.params };
+    }
+  }
+  throw new Error(`${name} records no ${method} server request`);
 }

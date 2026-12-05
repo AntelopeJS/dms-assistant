@@ -15,6 +15,7 @@ import type { TokenUsage } from "../state/types.js";
 import { createDisposalTracker, type DisposalTracker } from "./disposals.js";
 import { prependHostContext } from "./host-context.js";
 import type { PermissionBus } from "./permission-bus.js";
+import type { QuestionAnswers, QuestionRequest } from "./question-bus.js";
 import type {
   AgentProvider,
   ProviderSession,
@@ -46,6 +47,7 @@ export interface RunnerContext extends ToolCallHooks {
   /** The mockup block the user asked about, stated in the host context. */
   focusBlock?: FocusBlockType;
   permissionBus?: PermissionBus;
+  requestQuestion?: (req: QuestionRequest) => Promise<QuestionAnswers>;
   /**
    * Built lazily: the server is consumed once, when the session opens, never
    * per turn. A provider that registers an HTTP endpoint would otherwise mint a
@@ -127,6 +129,7 @@ function createSession(
     getCurrentPage: ctx.getCurrentPage,
     settings: settingsOf(manager, ctx.conversationId),
     permissionBus: ctx.permissionBus,
+    requestQuestion: ctx.requestQuestion,
     mcpServer: ctx.createMcpServer?.(),
     onToolDecision: ctx.onToolDecision,
     onToolAnnounced: ctx.onToolAnnounced,

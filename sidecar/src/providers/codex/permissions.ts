@@ -1,5 +1,9 @@
 import { z } from "zod";
 import type { PermissionBus } from "../../agent/permission-bus.js";
+import type {
+  QuestionAnswers,
+  QuestionRequest,
+} from "../../agent/question-bus.js";
 import {
   asksBeforeBlockRemoval,
   editedPaths,
@@ -30,7 +34,13 @@ import {
   createPatchDirectories,
   type PatchRoots,
 } from "./patch-directories.js";
+import type { v2 } from "./protocol/index.js";
 import { CODEX_TOOL_NAMES } from "./tool-items.js";
+import {
+  answerUserInput,
+  CODEX_USER_INPUT_METHOD,
+  userInputParamsSchema,
+} from "./user-input.js";
 import {
   CODEX_MCP_ELICITATION_METHOD,
   decideElicitation,
@@ -53,11 +63,14 @@ type CodexElicitationResponse = {
 
 type CodexServerRequestResponse =
   | CodexApprovalDecisionResponse
-  | CodexElicitationResponse;
+  | CodexElicitationResponse
+  | v2.ToolRequestUserInputResponse;
 
 export interface CodexPermissionDeps {
   conversationId: string;
   permissionBus?: PermissionBus;
+  /** Shows the questions of a `request_user_input` request; without it they are declined. */
+  requestQuestion?: (req: QuestionRequest) => Promise<QuestionAnswers>;
   /** Read live, so a safe/vibe flip takes effect without a new session. */
   getSettings: () => TurnSettings;
   getChanges: (itemId: string) => CodexFileChange[];
@@ -369,6 +382,13 @@ export function createCodexPermissionHandler(
           cancelled
             ? { action: "decline", reason: INTERRUPTED_ELICITATION_REASON }
             : decideElicitation(params.data, deps.getPendingMcpCalls()),
+        );
+      }
+      if (request.method === CODEX_USER_INPUT_METHOD) {
+        return answerUserInput(
+          deps,
+          userInputParamsSchema.safeParse(request.params).data,
+          cancelled,
         );
       }
       const describe = subjectDescriber(deps, request);

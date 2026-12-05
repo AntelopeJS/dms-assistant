@@ -8,6 +8,7 @@ import type { ImportsScanner } from "../pages/imports-scanner.js";
 import type { RegistryClient } from "../pages/registry-client.js";
 import type { AnyServerEventType } from "../protocol/events.js";
 import type { LandingWait } from "../server/navigation-completer.js";
+import type { SkillCatalogItem } from "../skills/build-catalog.js";
 import type { CurrentPage } from "../state/host-state.js";
 
 /** Deps shared by every conversation's MCP server. Assembled once at startup. */
@@ -30,6 +31,11 @@ export interface AiMcpServerDeps extends AiMcpServerStaticDeps {
   /** Waits for the conversation owner's host to land on a page. */
   waitForLanding: LandingWait;
   requestQuestion: (req: QuestionRequest) => Promise<QuestionAnswers>;
+  /**
+   * The skills the `load_skill` tool serves. Set only for an agent that has no
+   * skills mechanism the sidecar trusts; the tool is absent otherwise.
+   */
+  skills?: readonly SkillCatalogItem[];
 }
 
 /**

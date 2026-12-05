@@ -178,6 +178,7 @@
 				"find_pages_using": "Trouver les pages qui utilisent",
 				"list_pages": "Lister les pages",
 				"ask_user": "Vous poser une question",
+				"load_skill": "Charger un fichier de skill",
 				"typecheck": "Vérifier les types",
 				"query_logs": "Lire les logs",
 				"builder_catalog": "Lire le catalogue de blocs",

@@ -59,7 +59,10 @@ function spawnChild(options: AcpProcessOptions): ChildProcess {
     detached: !isWindowsHost(),
     windowsHide: true,
     windowsVerbatimArguments: launch.windowsVerbatimArguments,
-    env: agentEnvironment(process.env, options.hostProjectRoot),
+    env: {
+      ...agentEnvironment(process.env, options.hostProjectRoot),
+      ...launch.env,
+    },
   });
 }
 

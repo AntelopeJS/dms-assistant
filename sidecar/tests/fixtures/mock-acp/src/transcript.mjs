@@ -17,6 +17,13 @@ const WriteSchema = z.object({ path: z.string(), content: z.string() });
  * @property {Record<string, unknown>} [update] A `session/update` the agent sends.
  * @property {{ path: string, content: string }} [write] A file the agent writes under the session's project root.
  * @property {Permission} [permission] A permission request, and what follows each answer.
+ * @property {McpCall} [mcpCall] A call of a tool of an HTTP MCP server of the session, really made, and the update that ends the tool call with what it returned.
+ *
+ * @typedef {object} McpCall
+ * @property {string} toolCallId The tool call the step ends.
+ * @property {string} server
+ * @property {string} tool
+ * @property {Record<string, unknown>} arguments
  *
  * @typedef {object} Permission
  * @property {Record<string, unknown>} toolCall
@@ -25,12 +32,20 @@ const WriteSchema = z.object({ path: z.string(), content: z.string() });
  * @property {Step[]} refused Played when it picks any other.
  */
 
+const McpCallSchema = z.object({
+  toolCallId: z.string(),
+  server: z.string(),
+  tool: z.string(),
+  arguments: RecordSchema,
+});
+
 /** @type {z.ZodType<Step>} */
 const StepSchema = z.lazy(() =>
   z.object({
     update: RecordSchema.optional(),
     write: WriteSchema.optional(),
     permission: PermissionSchema.optional(),
+    mcpCall: McpCallSchema.optional(),
   }),
 );
 

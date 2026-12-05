@@ -1,6 +1,7 @@
 import { FIND_PAGES_TOOL_NAME, LIST_PAGES_TOOL_NAME } from "./pages.js";
 import { REQUEST_TIMEOUT_MINUTES } from "../state/settings-types.js";
 import { QUESTION_TIMEOUT_MS } from "./questions.js";
+import { LOAD_SKILL_TOOL_NAME } from "./skills.js";
 import { MS_PER_MINUTE } from "./settings.js";
 
 export const MCP_SERVER_NAME = "dms-assistant-mcp";
@@ -106,6 +107,7 @@ const CHAT_TOOL_NAMES: readonly string[] = [
   GET_CURRENT_PAGE_TOOL_NAME,
   FIND_PAGES_TOOL_NAME,
   NAVIGATE_TOOL_NAME,
+  LOAD_SKILL_TOOL_NAME,
 ];
 
 /**

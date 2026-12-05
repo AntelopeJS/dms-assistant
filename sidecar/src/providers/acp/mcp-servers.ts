@@ -14,6 +14,7 @@ import {
 } from "../../mcp/dms-server.js";
 import type { McpHttpRegistry } from "../../mcp/http-binding.js";
 import type { AiMcpServerDeps } from "../../mcp/types.js";
+import type { SkillCatalogItem } from "../../skills/build-catalog.js";
 import type { AgentCapabilities } from "./schemas.js";
 import type { AcpMcpServer } from "./session.js";
 
@@ -54,31 +55,47 @@ export interface McpServerSources {
   createMcpDeps: (conversationId: string) => AiMcpServerDeps;
 }
 
+/** The servers an agent is asked to start, what releases them, and the skills the chat's tools serve it. */
+export interface McpServers {
+  servers: AcpMcpServer[];
+  releaseMcp: () => Promise<void>;
+  /** Empty when the agent is given no chat tools, and so no `load_skill`. */
+  servedSkills: readonly SkillCatalogItem[];
+}
+
 /**
  * The servers the agent is asked to start: the DMS over stdio, with the
  * access the conversation's scope gives, and the chat's own tools over HTTP
- * when the agent declares it takes them. An agent that does not is left
- * without the chat's tools, and the log says so each time a session opens.
+ * when the agent declares it takes them, `load_skill` among them for the
+ * skills given. An agent that does not is left without the chat's tools, and
+ * the log says so each time a session opens.
  */
 export async function mcpServersFor(
   sources: McpServerSources,
   ctx: ProviderSessionContext,
   capabilities: AgentCapabilities,
-): Promise<{ servers: AcpMcpServer[]; releaseMcp: () => Promise<void> }> {
+  skills: readonly SkillCatalogItem[],
+): Promise<McpServers> {
   const access = dmsMcpAccessFor(ctx.settings);
   const servers = [dmsMcpServer(ctx.hostProjectRoot, access)];
   if (!capabilities.mcpHttp) {
     console.warn(
       `${ACP_LOG_PREFIX} ${ACP_AGENTS[sources.agent].label} ${ACP_HTTP_MCP_UNSUPPORTED_MESSAGE}`,
     );
-    return { servers, releaseMcp: () => Promise.resolve() };
+    return {
+      servers,
+      releaseMcp: () => Promise.resolve(),
+      servedSkills: [],
+    };
   }
-  const token = await sources.mcpHttpRegistry.register(
-    sources.createMcpDeps(ctx.conversationId),
-  );
+  const token = await sources.mcpHttpRegistry.register({
+    ...sources.createMcpDeps(ctx.conversationId),
+    skills,
+  });
   servers.push(chatMcpServer(sources.getMcpUrl(), token));
   return {
     servers,
     releaseMcp: () => sources.mcpHttpRegistry.release(ctx.conversationId),
+    servedSkills: skills,
   };
 }

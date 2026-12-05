@@ -408,6 +408,7 @@
 			"propose_plan": "Propose a plan",
 			"ask_you": "Ask you",
 			"use_skill": "Use skill",
+			"read_skill_file": "Read skill file",
 			"read_current_page": "Read current page",
 			"open_page": "Open page",
 			"find_pages": "Find pages",

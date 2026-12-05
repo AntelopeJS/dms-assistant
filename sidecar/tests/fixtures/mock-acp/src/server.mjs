@@ -18,6 +18,7 @@ import {
   STOP_REASON_ENV,
 } from "./constants.mjs";
 import { createTransport } from "./frames.mjs";
+import { callMcpTool, McpServerSchema } from "./mcp.mjs";
 import { turnFor, withCwd } from "./transcript.mjs";
 
 /**
@@ -25,10 +26,12 @@ import { turnFor, withCwd } from "./transcript.mjs";
  * @typedef {import("./frames.mjs").Transport} Transport
  * @typedef {import("./transcript.mjs").Transcript} Transcript
  * @typedef {import("./transcript.mjs").Step} Step
+ * @typedef {import("./mcp.mjs").McpServer} McpServer
  *
  * @typedef {object} Session
  * @property {string} cwd
  * @property {boolean} isCancelled
+ * @property {readonly McpServer[]} mcpServers
  *
  * @typedef {object} State
  * @property {Transcript} transcript
@@ -43,6 +46,7 @@ import { turnFor, withCwd } from "./transcript.mjs";
 const OpenParamsSchema = z.looseObject({
   sessionId: z.string().optional(),
   cwd: z.string(),
+  mcpServers: z.array(McpServerSchema).default([]),
 });
 
 const SessionParamsSchema = z.looseObject({ sessionId: z.string() });
@@ -139,6 +143,29 @@ async function playPermission(state, sessionId, permission) {
 }
 
 /**
+ * @param {State} state
+ * @param {string} sessionId
+ * @param {Session} session
+ * @param {NonNullable<Step["mcpCall"]>} call
+ */
+async function playMcpCall(state, sessionId, session, call) {
+  const outcome = await callMcpTool(
+    session.mcpServers,
+    call.server,
+    call.tool,
+    call.arguments,
+  );
+  notify(state, sessionId, {
+    sessionUpdate: "tool_call_update",
+    toolCallId: call.toolCallId,
+    status: outcome.isError ? "failed" : "completed",
+    content: [
+      { type: "content", content: { type: "text", text: outcome.text } },
+    ],
+  });
+}
+
+/**
  * Plays the steps of a turn in order. Resolves false when the turn was
  * cancelled before its last step.
  *
@@ -154,6 +181,9 @@ async function playSteps(state, sessionId, steps) {
     const step = withCwd(recorded, session.cwd);
     if (step.update !== undefined) notify(state, sessionId, step.update);
     if (step.write !== undefined) writeChange(session, step.write);
+    if (step.mcpCall !== undefined) {
+      await playMcpCall(state, sessionId, session, step.mcpCall);
+    }
     if (step.permission !== undefined) {
       if (!(await playPermission(state, sessionId, step.permission))) {
         return false;
@@ -249,7 +279,11 @@ function open(state, frame) {
   const params = OpenParamsSchema.parse(frame.params);
   return {
     sessionId: params.sessionId,
-    session: { cwd: params.cwd, isCancelled: false },
+    session: {
+      cwd: params.cwd,
+      isCancelled: false,
+      mcpServers: params.mcpServers,
+    },
   };
 }
 

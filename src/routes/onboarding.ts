@@ -14,7 +14,7 @@ import { I18N_SECTIONS } from "../constants/i18n";
 import { ROUTE_PREFIX } from "../constants/module";
 import { i18nKey } from "../vocabulary";
 import { OWNER_UI_HEADER, outsideOwnerUi } from "./owner-ui";
-import { relay } from "./sidecar-results";
+import { type RefusalAnswers, relay } from "./sidecar-results";
 
 const ONBOARDING_PATH = "/onboarding";
 const CLAUDE_TOKEN_PATH = `${ONBOARDING_PATH}/claude-token`;
@@ -109,6 +109,14 @@ function invalid(error: "missing_token" | "unknown_provider"): HTTPResult {
 }
 
 /**
+ * The sidecar alone knows the providers and refuses a name it does not list
+ * with 400: the route answers that refusal with its own translation key.
+ */
+const UNKNOWN_PROVIDER_REFUSALS: RefusalAnswers = new Map([
+  [HTTP_STATUS.BAD_REQUEST, () => invalid("unknown_provider")],
+]);
+
+/**
  * The first-run popup's routes, relayed to the sidecar: where the assistant's
  * logins stand, a pasted Claude token (checked live, then saved), the
  * provider the assistant runs on, and the sign-in check of an ACP agent. Answers are never cached, and none carries
@@ -157,6 +165,7 @@ export class AIOnboardingController extends Controller(ROUTE_PREFIX) {
         OnboardingStateSchema,
         (state) => state,
         { method: "POST", body: parsed.data },
+        UNKNOWN_PROVIDER_REFUSALS,
       ),
     );
   }
@@ -171,6 +180,7 @@ export class AIOnboardingController extends Controller(ROUTE_PREFIX) {
         OnboardingStateSchema,
         (state) => state,
         { method: "POST", body: parsed.data },
+        UNKNOWN_PROVIDER_REFUSALS,
       ),
     );
   }

@@ -123,16 +123,28 @@ void test("relays the provider choice, naming no agent itself, and refuses a bod
   assert.equal(sidecar.requests.length, 1);
 });
 
-void test("relays an agent the sidecar lists as the provider, and the sidecar's refusal of one it does not", async () => {
+void test("relays an agent the sidecar lists as the provider, and words the sidecar's refusal of one it does not with the route's translation key (fails a relay that passes the sidecar's English through)", async () => {
   reset();
   answer("POST", "/onboarding/provider", 200, { ...STATE, provider: "zeta" });
   const controller = new harness.routes.AIOnboardingController();
   const chosen = await controller.provider({ provider: "zeta" });
   assert.equal(chosen.getStatus(), 200);
   assert.deepEqual(sidecar.requests.at(-1).body, { provider: "zeta" });
-  answer("POST", "/onboarding/provider", 400, "Unknown provider.");
-  const refused = await controller.provider({ provider: "nobody" });
-  assert.equal(refused.getStatus(), 400);
+  answer("POST", "/onboarding/provider", 400, { message: "Unknown provider." });
+  answer("POST", "/onboarding/acp-check", 400, {
+    message: "Unknown provider.",
+  });
+  const refusals = [
+    await controller.provider({ provider: "nobody" }),
+    await controller.acpCheck({ provider: "nobody" }),
+  ];
+  for (const refused of refusals) {
+    assert.equal(refused.getStatus(), 400);
+    assert.deepEqual(bodyOf(JsonSchema, refused), {
+      message: "$dms_assistant.errors.unknown_provider",
+    });
+    assert.equal(refused.getHeaders()["Cache-Control"], NO_STORE);
+  }
 });
 
 void test("refuses a token posted without the assistant UI's header before it reaches the sidecar", async () => {

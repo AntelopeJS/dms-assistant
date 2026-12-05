@@ -84,9 +84,11 @@ describe("the assistant's strip, for assistive technology", () => {
 		).toBeUndefined();
 	});
 
-	it("mounts before the DMS's overlay layer, so its menus paint above the strip (fails when the strip is appended after them)", () => {
+	it("mounts between the page and the DMS's overlay layer, so the strip paints above the page and its menus paint above the strip (fails when the strip is prepended or appended to the body)", () => {
+		const page = document.createElement("div");
 		const overlays = document.createElement("div");
-		document.body.append(overlays);
+		overlays.id = "dms-overlays";
+		document.body.append(page, overlays);
 		const stop = mountFoldBar(
 			createApp({}),
 			{
@@ -98,10 +100,14 @@ describe("the assistant's strip, for assistive technology", () => {
 			ref<LauncherState>("connected"),
 		);
 		const host = document.querySelector("[data-dms-side-rail]")?.parentElement;
+		expect(host?.compareDocumentPosition(page)).toBe(
+			Node.DOCUMENT_POSITION_PRECEDING,
+		);
 		expect(host?.compareDocumentPosition(overlays)).toBe(
 			Node.DOCUMENT_POSITION_FOLLOWING,
 		);
 		stop();
+		page.remove();
 		overlays.remove();
 	});
 });

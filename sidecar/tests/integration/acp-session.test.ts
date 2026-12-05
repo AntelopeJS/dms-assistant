@@ -10,7 +10,9 @@ import {
 import { ACP_STOP_REASON_MESSAGES } from "../../src/constants/acp.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
 import {
+  ACP_LATE_PING_ID,
   acpCompacts,
+  acpSendsLateUpdate,
   acpSignedOut,
   acpStopsWith,
   readAcpTrace,
@@ -40,6 +42,7 @@ const TEST_TIMEOUT_MS = 40_000;
 /** How long the held reloads may take to be released once the agent names a call that reads the app. */
 const RELEASE_TIMEOUT_MS = 2_000;
 const HISTORY_TEXT = "history replayed by session/load";
+const LATE_TEXT = "a late word from the agent";
 /** The id the stub gives the first session it opens: the one a restarted sidecar must ask to reopen. */
 const FIRST_SESSION_ID = "acp-session-1";
 const TRACE_FILE = "acp-trace.jsonl";
@@ -249,6 +252,37 @@ describe.each(ACP_AGENT_NAMES)("an ACP session on %s", (agent) => {
     TEST_TIMEOUT_MS,
   );
 });
+
+describe.each(ACP_AGENT_NAMES)(
+  "an ACP session between turns on %s",
+  (agent) => {
+    it(
+      "drops what the agent sends after a turn's answer, so it never shows in the next turn (fails a provider that buffers the updates between two turns and hands them to the next)",
+      async () => {
+        acpSendsLateUpdate(LATE_TEXT);
+        const session = await open(agent);
+        await runTurn(session, agent, "First");
+        await vi.waitFor(
+          () =>
+            expect(
+              readAcpTrace(session.trace).some(
+                (entry) =>
+                  entry.dir === "in" &&
+                  entry.frame.method === undefined &&
+                  entry.frame.id === ACP_LATE_PING_ID,
+              ),
+            ).toBe(true),
+          { timeout: RELEASE_TIMEOUT_MS },
+        );
+        const seen = new Set(session.collector.events);
+        await runTurn(session, agent, "Second");
+        const shown = session.collector.events.filter((e) => !seen.has(e));
+        expect(JSON.stringify(shown)).not.toContain(LATE_TEXT);
+      },
+      TEST_TIMEOUT_MS,
+    );
+  },
+);
 
 describe.each(ACP_AGENT_NAMES.filter(waitsForPermission))(
   "stopping an ACP turn on %s",

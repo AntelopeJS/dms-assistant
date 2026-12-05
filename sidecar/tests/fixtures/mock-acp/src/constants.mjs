@@ -14,3 +14,7 @@ export const SELECTED_OUTCOME = "selected";
 export const STOP_REASON_ENV = "MOCK_ACP_STOP_REASON";
 export const COMPACT_ENV = "MOCK_ACP_COMPACT";
 export const COMPACT_ENABLED = "1";
+export const LATE_UPDATE_ENV = "MOCK_ACP_LATE_UPDATE";
+export const LATE_UPDATE_DELAY_MS = 20;
+export const LATE_PING_ID = "agent-late-ping";
+export const LATE_PING_METHOD = "ping";

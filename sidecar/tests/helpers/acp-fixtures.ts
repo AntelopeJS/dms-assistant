@@ -43,6 +43,7 @@ export function resetMockAcp(): void {
   delete process.env[MOCK_ACP_TRACE_ENV];
   delete process.env[STOP_REASON_ENV];
   delete process.env[COMPACT_ENV];
+  delete process.env[LATE_UPDATE_ENV];
   forgetAcpSignIns();
 }
 
@@ -58,6 +59,15 @@ export function acpMissing(...agents: AcpAgentName[]): void {
 
 const STOP_REASON_ENV = "MOCK_ACP_STOP_REASON";
 const COMPACT_ENV = "MOCK_ACP_COMPACT";
+const LATE_UPDATE_ENV = "MOCK_ACP_LATE_UPDATE";
+
+/** The id of the request the stub sends after a late update, which the sidecar answers once it has handled it. */
+export const ACP_LATE_PING_ID = "agent-late-ping";
+
+/** Makes the stub send an agent message with this text shortly after each turn's answer, followed by a request of its own. */
+export function acpSendsLateUpdate(text: string): void {
+  process.env[LATE_UPDATE_ENV] = text;
+}
 
 /** Makes the stub end every turn with that stop reason in place of the recorded one. */
 export function acpStopsWith(stopReason: string): void {

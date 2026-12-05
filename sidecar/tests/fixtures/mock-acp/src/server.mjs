@@ -8,6 +8,10 @@ import {
   COMPACT_ENABLED,
   COMPACT_ENV,
   HISTORY_REPLAY_TEXT,
+  LATE_PING_ID,
+  LATE_PING_METHOD,
+  LATE_UPDATE_DELAY_MS,
+  LATE_UPDATE_ENV,
   METHOD_NOT_FOUND_CODE,
   SELECTED_OUTCOME,
   SESSION_ID_PREFIX,
@@ -178,6 +182,29 @@ function cancelledResult() {
 }
 
 /**
+ * An update the agent sends after the prompt's answer, in a frame of its own,
+ * then a request of its own: the client's answer to that request says it has
+ * handled the update.
+ *
+ * @param {State} state
+ * @param {string} sessionId
+ * @param {string} text
+ */
+function sendLateUpdate(state, sessionId, text) {
+  setTimeout(() => {
+    notify(state, sessionId, {
+      sessionUpdate: "agent_message_chunk",
+      content: { type: "text", text },
+    });
+    state.transport.send({
+      id: LATE_PING_ID,
+      method: LATE_PING_METHOD,
+      params: {},
+    });
+  }, LATE_UPDATE_DELAY_MS);
+}
+
+/**
  * @param {State} state
  * @param {Frame & { id: number | string }} frame
  */
@@ -196,6 +223,8 @@ async function prompt(state, frame) {
     });
   }
   reply(state, frame.id, isDone ? resultOf(turn) : cancelledResult());
+  const lateText = process.env[LATE_UPDATE_ENV];
+  if (lateText !== undefined) sendLateUpdate(state, params.sessionId, lateText);
 }
 
 /**

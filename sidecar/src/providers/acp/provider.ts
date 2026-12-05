@@ -66,6 +66,7 @@ export interface AcpProviderOptions
 
 interface AcpBackend {
   process: AcpProcess;
+  state: OpenState;
   sessionId: string;
   capabilities: AgentCapabilities;
   adapter: AcpAdapter;
@@ -82,9 +83,18 @@ interface BackendRef {
   current: AcpBackend | null;
 }
 
-/** Whether the session is open, which is when the agent's updates are the conversation's. */
+/**
+ * When the agent's updates are the conversation's: once its session is open,
+ * and only while a turn runs.
+ */
 interface OpenState {
   sessionId: string | null;
+  /**
+   * Set when a prompt is sent, cleared when its answer arrives or it fails. An
+   * update outside a turn belongs to no turn, and would otherwise be handed to
+   * the next one.
+   */
+  isTurnRunning: boolean;
 }
 
 function announceMcpCalls(
@@ -183,16 +193,19 @@ function sendPrompt(
   backend: AcpBackend,
   blocks: PromptBlock[],
 ): void {
+  backend.state.isTurnRunning = true;
   backend.process.client
     .requestDecoded(promptResultSchema, ACP_SESSION_PROMPT_METHOD, {
       sessionId: backend.sessionId,
       prompt: blocks,
     })
     .then((result) => {
+      backend.state.isTurnRunning = false;
       reportTokenUsage(ctx, result);
       backend.push(endOfTurn(options, backend, result));
     })
     .catch((error: unknown) => {
+      backend.state.isTurnRunning = false;
       const reason = error instanceof Error ? error : new Error(String(error));
       backend.push(failureOfTurn(options, backend, reason));
     });
@@ -333,7 +346,11 @@ function updateHandler(
   return (notification) => {
     if (notification.method !== ACP_SESSION_UPDATE_METHOD) return;
     const parsed = parseSessionUpdate(notification.params);
-    if (parsed === undefined || !isOfOpenSession(state, parsed.sessionId)) {
+    if (
+      parsed === undefined ||
+      !state.isTurnRunning ||
+      !isOfOpenSession(state, parsed.sessionId)
+    ) {
       return;
     }
     const events = adapter.handleUpdate(parsed.update);
@@ -357,7 +374,7 @@ async function createProviderSession(
 ): Promise<ProviderSession> {
   const stream = createRunnerEventStream();
   const adapter = createAcpAdapter();
-  const state: OpenState = { sessionId: null };
+  const state: OpenState = { sessionId: null, isTurnRunning: false };
   const backendRef: BackendRef = { current: null };
   const push = (events: readonly RunnerEvent[]): void => {
     for (const event of events) stream.push(event);
@@ -389,6 +406,7 @@ async function createProviderSession(
   if (opened.model !== undefined) ctx.onModelUsed?.(opened.model);
   const backend: AcpBackend = {
     process: opened.process,
+    state,
     sessionId: opened.sessionId,
     capabilities: opened.capabilities,
     adapter,

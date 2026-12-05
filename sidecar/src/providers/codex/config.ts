@@ -27,6 +27,7 @@ import { type DmsMcpAccess, dmsMcpLaunch } from "../../mcp/dms-server.js";
 import { SAFE_MODE_DENIED_MESSAGE } from "../../constants/settings.js";
 import type {
   AppSettings,
+  ChatMode,
   ThinkingLevel,
   TurnSettings,
 } from "../../state/settings-types.js";
@@ -40,9 +41,10 @@ import type { v2 } from "./protocol/index.js";
 /**
  * Every mode runs read-only + on-request rather than Codex's native
  * workspace-write "auto": in workspace-write an edit inside the roots asks for
- * nothing, while every write under read-only escalates, which is the prompt per
- * write that the Claude path gives. Accept edits included, so it asks before
- * every file edit as Ask first does.
+ * nothing, so the sidecar would never see it, while every write under
+ * read-only escalates. The escalation is where the sidecar answers, by the
+ * chat mode (`ESCALATION_ANSWERS`), after the same checkpoint and secret-file
+ * guard in every mode.
  */
 const CODEX_APPROVAL_POLICY: v2.AskForApproval = "on-request";
 
@@ -71,14 +73,49 @@ export function buildSystemPromptContext(
   };
 }
 
+/** What an escalation the sandbox raised is answered with. */
+export type EscalationAnswer = "ask" | "approve" | "decline";
+
+export type EscalationKind = "fileChange" | "command";
+
 /**
- * Plan mode declines every escalation instead of prompting: Codex has no
- * non-experimental plan mode of its own. Safe mode does too, whatever the chat
- * mode says: the Builder MCP tools write through the host over HTTP, so they
- * are outside the sandbox and keep working.
+ * How each chat mode answers an escalation, as Claude Code's modes do:
+ * - Ask first asks about every file change and every command.
+ * - Accept edits and Auto approve a file change themselves, after the turn's
+ *   checkpoint, and still ask about every command. Codex has no safety check
+ *   of its own to run in Auto, so Auto edits as Accept edits does.
+ * - Plan changes nothing: it declines both. Codex's own plan mode is sent as
+ *   the turn's collaboration mode, and these declines are the guard behind it.
  */
-export function declinesEscalations(settings: TurnSettings): boolean {
-  return settings.mode === "plan" || isSafeMode(settings);
+const ESCALATION_ANSWERS: Record<
+  EscalationKind,
+  Record<ChatMode, EscalationAnswer>
+> = {
+  fileChange: {
+    normal: "ask",
+    acceptEdits: "approve",
+    auto: "approve",
+    plan: "decline",
+  },
+  command: {
+    normal: "ask",
+    acceptEdits: "ask",
+    auto: "ask",
+    plan: "decline",
+  },
+};
+
+/**
+ * The answer to an escalation under the turn's settings. Safe mode declines
+ * every one, whatever the chat mode says: the Builder MCP tools write through
+ * the host over HTTP, so they are outside the sandbox and keep working.
+ */
+export function escalationAnswer(
+  kind: EscalationKind,
+  settings: TurnSettings,
+): EscalationAnswer {
+  if (isSafeMode(settings)) return "decline";
+  return ESCALATION_ANSWERS[kind][settings.mode];
 }
 
 /**

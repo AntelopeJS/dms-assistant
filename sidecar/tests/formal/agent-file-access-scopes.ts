@@ -21,11 +21,7 @@ export const CLAUDE_MODES: readonly ChatMode[] = [
   "plan",
 ];
 
-export const CODEX_MODES: readonly ChatMode[] = [
-  "normal",
-  "acceptEdits",
-  "plan",
-];
+export const CODEX_MODES: readonly ChatMode[] = CLAUDE_MODES;
 
 export const GENERATIONS: readonly GenerationMode[] = ["safe", "vibe"];
 

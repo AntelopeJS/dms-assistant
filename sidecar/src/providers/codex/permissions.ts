@@ -6,6 +6,7 @@ import {
   isLiveReadItem,
   isMutatingItem,
 } from "../../agent/item-kinds.js";
+import { isAlwaysAsk } from "../../agent/permission-preview.js";
 import type { ToolDecision } from "../../agent/provider.js";
 import {
   CODEX_APPROVAL_DECISIONS,
@@ -23,7 +24,7 @@ import type { TurnSettings } from "../../state/settings-types.js";
 import { toolItemOf } from "../tool-items.js";
 import type { CodexFileChange, CodexMcpCall } from "./adapter.js";
 import type { CodexServerRequest } from "./client.js";
-import { declinesEscalations } from "./config.js";
+import { type EscalationKind, escalationAnswer } from "./config.js";
 import { createPatchDirectories } from "./patch-directories.js";
 import { CODEX_TOOL_NAMES } from "./tool-items.js";
 import {
@@ -92,6 +93,7 @@ async function writesSecretFile(
 
 /** What the app-server asks approval for, as Codex names it. */
 interface ApprovalSubject {
+  kind: EscalationKind;
   toolName: string;
   args: JsonValue;
   item: ToolItem;
@@ -100,7 +102,10 @@ interface ApprovalSubject {
 }
 
 function subjectOf(
-  call: Pick<ApprovalSubject, "toolName" | "args" | "callId" | "changes">,
+  call: Pick<
+    ApprovalSubject,
+    "kind" | "toolName" | "args" | "callId" | "changes"
+  >,
 ): ApprovalSubject {
   return { ...call, item: toolItemOf(call.toolName, call.args) };
 }
@@ -205,12 +210,34 @@ async function answerElicitation(
 }
 
 /**
+ * Whether the subject asks the person in every mode, as on Claude's Accept
+ * edits: a file that makes git run code, a project config file, and a
+ * dependency file while that ask is on.
+ */
+function asksInEveryMode(
+  deps: CodexPermissionDeps,
+  subject: ApprovalSubject,
+): boolean {
+  const { alwaysAskDependencies, alwaysAskBlockRemoval } = deps.getSettings();
+  return isAlwaysAsk({
+    item: subject.item,
+    hostProjectRoot: deps.hostProjectRoot,
+    alwaysAskDependencies,
+    alwaysAskBlockRemoval,
+  });
+}
+
+/**
  * Answers the app-server's approval requests. Any other server request that
  * expects a decision is refused rather than blindly accepted, and said out
  * loud: a decision method added by a later Codex release would otherwise turn
- * into a silent refusal loop with nothing pointing at it. Safe and plan modes
- * decline every escalation, evaluated per request rather than baked into the
- * session, so the switch is immediate.
+ * into a silent refusal loop with nothing pointing at it. The mode's answer
+ * (ask, approve or decline: see `escalationAnswer`) is evaluated per request
+ * rather than baked into the session, so a switch is immediate. An approved
+ * file change runs the turn's checkpoint first, so the edit can be undone,
+ * then creates the directories Codex cannot create itself under its read-only
+ * profile. No decision is recorded for it: the audit reads an edit that ran
+ * without one as a rule.
  */
 export function createCodexPermissionHandler(
   deps: CodexPermissionDeps,
@@ -225,6 +252,7 @@ export function createCodexPermissionHandler(
   function describeCommand(params: CommandApprovalParams): ApprovalSubject {
     const { command, itemId } = params;
     return subjectOf({
+      kind: "command",
       toolName: CODEX_TOOL_NAMES.COMMAND,
       args: { command: command ?? "" },
       callId: itemId,
@@ -238,6 +266,7 @@ export function createCodexPermissionHandler(
     const { itemId } = params;
     const changes = itemId === undefined ? [] : deps.getChanges(itemId);
     return subjectOf({
+      kind: "fileChange",
       toolName: CODEX_TOOL_NAMES.FILE_CHANGE,
       args: { changes: changes.map(approvedChange) },
       callId: itemId,
@@ -286,6 +315,15 @@ export function createCodexPermissionHandler(
     return accept();
   }
 
+  async function approve(
+    subject: ApprovalSubject,
+  ): Promise<CodexApprovalDecisionResponse> {
+    countDenial(true);
+    await deps.beforeMutation?.();
+    await createPatchDirectories(subject.changes, patchRoots);
+    return accept();
+  }
+
   function block(subject: ApprovalSubject): CodexApprovalDecisionResponse {
     deps.onToolDecision?.({
       callId: subject.callId,
@@ -316,11 +354,15 @@ export function createCodexPermissionHandler(
       }
       if (cancelled) return decline();
       const subject = describe();
+      const answer = escalationAnswer(subject.kind, deps.getSettings());
       if (
-        declinesEscalations(deps.getSettings()) ||
+        answer === "decline" ||
         (await writesSecretFile(subject.item, deps.hostProjectRoot))
       ) {
         return block(subject);
+      }
+      if (answer === "approve" && !asksInEveryMode(deps, subject)) {
+        return approve(subject);
       }
       return ask(subject);
     },

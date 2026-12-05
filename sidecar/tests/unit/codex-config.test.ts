@@ -17,7 +17,7 @@ import {
   buildDeveloperInstructions,
   buildTurnOverrides,
   type CodexConfigInput,
-  declinesEscalations,
+  escalationAnswer,
 } from "../../src/providers/codex/config.js";
 import {
   buildPermissionProfile,
@@ -71,19 +71,6 @@ describe("mode mapping", () => {
     },
   );
 
-  it.each(
-    SCOPES.flatMap((scope) =>
-      (["auto", "acceptEdits"] as const).map((mode) => [mode, scope] as const),
-    ),
-  )("runs %s exactly as Ask first in %s", (mode, generationMode) => {
-    withBuilder(() => {
-      const chosen = settings({ mode, generationMode });
-      const normal = settings({ mode: "normal", generationMode });
-      expect(buildTurnOverrides(chosen)).toEqual(buildTurnOverrides(normal));
-      expect(declinesEscalations(chosen)).toBe(declinesEscalations(normal));
-    });
-  });
-
   it("keeps every secret file unreadable, in the module roots too", () => {
     const profile = buildPermissionProfile(WORKSPACE);
     const unreadable = (file: string) =>
@@ -94,29 +81,38 @@ describe("mode mapping", () => {
     expect(profile.extraWorkspaceRoots).toEqual([MODULE_ROOT]);
   });
 
-  it("asks before escalations in Ask first and Accept edits", () => {
-    expect(declinesEscalations(settings({ mode: "normal" }))).toBe(false);
-    expect(declinesEscalations(settings({ mode: "acceptEdits" }))).toBe(false);
-  });
-
-  it("declines every escalation in plan mode", () => {
-    expect(declinesEscalations(settings({ mode: "plan" }))).toBe(true);
-  });
-
-  it.each(CHAT_MODES)("declines every escalation in safe %s", (mode) => {
-    withBuilder(() => {
-      expect(
-        declinesEscalations(settings({ mode, generationMode: "safe" })),
-      ).toBe(true);
-    });
-  });
-
-  it("degrades safe mode to vibe when the Builder is absent", () => {
+  it("answers a file change by mode: Ask first asks, Accept edits and Auto approve, Plan declines (fails a table that asks in Accept edits, or one that approves in Plan)", () => {
     expect(
-      declinesEscalations(
+      CHAT_MODES.map((mode) =>
+        escalationAnswer("fileChange", settings({ mode })),
+      ),
+    ).toEqual(["ask", "approve", "approve", "decline"]);
+  });
+
+  it("answers a command by mode: Plan declines, every other mode asks (fails a table that approves a command in Accept edits or Auto)", () => {
+    expect(
+      CHAT_MODES.map((mode) => escalationAnswer("command", settings({ mode }))),
+    ).toEqual(["ask", "ask", "ask", "decline"]);
+  });
+
+  it.each(CHAT_MODES)(
+    "declines every escalation in safe %s (fails a table that lets a mode outrank safe mode)",
+    (mode) => {
+      withBuilder(() => {
+        const safe = settings({ mode, generationMode: "safe" });
+        expect(escalationAnswer("fileChange", safe)).toBe("decline");
+        expect(escalationAnswer("command", safe)).toBe("decline");
+      });
+    },
+  );
+
+  it("degrades safe mode to vibe when the Builder is absent (fails a table that declines in safe mode without the Builder)", () => {
+    expect(
+      escalationAnswer(
+        "fileChange",
         settings({ mode: "acceptEdits", generationMode: "safe" }),
       ),
-    ).toBe(false);
+    ).toBe("approve");
   });
 
   it("translates the thinking level to a reasoning effort", () => {

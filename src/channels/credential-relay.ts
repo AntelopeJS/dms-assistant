@@ -91,13 +91,12 @@ const LIVE_TOKENS = 2;
 /**
  * Issues a member token when the stream opens and at the start of every turn,
  * and sends it to the sidecar as a frame only the backend may send, with its
- * scope, then a fresh
- * one before the last expires, until no turn has started for a token's
- * lifetime: the next turn issues one again. Tokens only read until the
- * sidecar asks for the scope the DMS's action tools need, and read again once
- * it asks for that. Only the current token and the one it replaced stay live;
- * older ones, and every one on close, are revoked. The tokens never leave the
- * backend and its sidecar.
+ * scope, then a fresh one before the last expires, until no turn has started
+ * for a token's lifetime: the next turn issues one again. Tokens only read
+ * until the sidecar asks for the scope the DMS's action tools need, and read
+ * again once it asks for that. Only the current token and the one it replaced
+ * stay live; older ones, and every one on close, are revoked. The tokens never
+ * leave the backend and its sidecar.
  */
 export function relayCredentials(
   socket: WebSocket,

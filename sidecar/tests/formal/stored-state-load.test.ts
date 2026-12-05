@@ -70,6 +70,10 @@ const conversation = fc
       mode: fc.constantFrom(...CHAT_MODES),
       generationMode: fc.constantFrom(...GENERATION_MODES),
       ownerId: fc.string(),
+      savedSession: fc.record({
+        provider: fc.constantFrom(...PROVIDER_NAMES),
+        id: fc.string(),
+      }),
     },
     { requiredKeys: ["messages", "createdAtMs", "updatedAtMs"] },
   )

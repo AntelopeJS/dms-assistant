@@ -373,6 +373,7 @@ const handleListConversations = on(
 );
 
 function forgetConversation(ctx: SidecarServices, conversationId: string) {
+  const saved = ctx.conversationStore.get(conversationId)?.savedSession;
   ctx.conversationStore.delete(conversationId);
   ctx.turns.stopAutoFix(conversationId);
   ctx.permissionBus.forgetConversation(conversationId);
@@ -382,7 +383,9 @@ function forgetConversation(ctx: SidecarServices, conversationId: string) {
   ctx.callAudit.forget(conversationId);
   ctx.callLedger.forget(conversationId);
   ctx.askers.delete(conversationId);
-  void ctx.runner.disposeSession(conversationId);
+  void ctx.runner
+    .disposeSession(conversationId)
+    .then(() => ctx.discardSessions(conversationId, saved));
   ctx.liveTurns.end(conversationId);
   ctx.pendingQueue.clear(conversationId);
 }

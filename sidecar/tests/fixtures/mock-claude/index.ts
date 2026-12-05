@@ -9,6 +9,7 @@ import type {
   PermissionMode,
   Query,
   SDKMessage,
+  SDKSessionInfo,
   SDKUserMessage,
 } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
@@ -158,7 +159,34 @@ async function* replayOnce(
     }
     const live = withLiveInit(entry, args.permissions, args.modelState);
     if (!(await shouldEmitMessage(live, permCtx))) continue;
+    const sessionId = "session_id" in live ? live.session_id : undefined;
+    if (sessionId !== undefined && sessionId !== "") {
+      sessionsOnDisk.add(sessionId);
+    }
     yield live;
+  }
+}
+
+/**
+ * Every session id the mock emitted and nobody deleted. It plays the CLI's
+ * session files, which outlive a sidecar restart, so it lives in the module
+ * and not in a query.
+ */
+const sessionsOnDisk = new Set<string>();
+
+/** The SDK's `getSessionInfo` over the sessions the mock emitted. */
+export async function getSessionInfo(
+  sessionId: string,
+): Promise<SDKSessionInfo | undefined> {
+  if (!sessionsOnDisk.has(sessionId)) return undefined;
+  return { sessionId, summary: "mock session", lastModified: Date.now() };
+}
+
+/** The SDK's `deleteSession`: it throws for a session the disk does not hold. */
+export async function deleteSession(sessionId: string): Promise<void> {
+  appendTrace({ kind: "delete_session", sessionId });
+  if (!sessionsOnDisk.delete(sessionId)) {
+    throw new Error(`mock-claude: session ${sessionId} not found`);
   }
 }
 

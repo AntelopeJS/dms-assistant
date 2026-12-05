@@ -25,6 +25,7 @@ import {
 import { readAccountStatus } from "./chatgpt/credentials.js";
 import { initializeCodexClient } from "./handshake.js";
 import { type CodexModelOption, listCodexModels } from "./model-catalog.js";
+import { removeCodexHome } from "./home.js";
 import { reapOrphanCodexProcesses, spawnCodexProcess } from "./process.js";
 import { createCodexProvider } from "./provider.js";
 import {
@@ -107,7 +108,11 @@ interface CatalogRead {
 
 let catalogRead: CatalogRead | null = null;
 
-/** Starts the app-server that reads the catalog, and stops it once it has. */
+/**
+ * Starts the app-server that reads the catalog, and stops it once it has. Its
+ * home holds no thread to resume, only a copy of the project's instructions,
+ * so it goes with the app-server.
+ */
 async function readCatalogFromAppServer(
   host: ProviderCatalogHost,
   getMcpUrl: () => string,
@@ -136,6 +141,7 @@ async function readCatalogFromAppServer(
     return await listCodexModels(appServer.client);
   } finally {
     await appServer.dispose();
+    await removeCodexHome(host.stateDir, CODEX_CATALOG_PROCESS_ID);
   }
 }
 
@@ -199,10 +205,18 @@ export const codexModule: ProviderModule = {
   checkAvailability,
   /**
    * Each orphan is a Rust process still holding a model connection and writing
-   * to disk, so they are not harmless.
+   * to disk, so they are not harmless. The homes of the conversations that
+   * saved a Codex thread stay: they hold the thread.
    */
-  reapOrphans: async (stateDir) => {
+  reapOrphans: async (stateDir, resumable) => {
     warnIfApiKeySet();
-    await reapOrphanCodexProcesses(stateDir);
+    await reapOrphanCodexProcesses(stateDir, resumable);
+  },
+  /**
+   * The home is keyed by the conversation, so it goes whatever the saved
+   * session is: a conversation that moved to Claude may still have one left.
+   */
+  discardSession: async (stateDir, conversationId) => {
+    await removeCodexHome(stateDir, conversationId);
   },
 };

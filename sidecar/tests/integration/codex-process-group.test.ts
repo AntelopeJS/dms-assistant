@@ -137,7 +137,7 @@ describe.skipIf(process.platform === "win32")(
         const orphan = await startTurnLeavingGrandchild();
         expect(isRunning(grandchild)).toBe(true);
 
-        await reapOrphanCodexProcesses(requireStateDir(), TEST_STOP_GRACES);
+        await reapOrphanCodexProcesses(requireStateDir(), [], TEST_STOP_GRACES);
         expect(await isGoneWithin(requirePid(orphan))).toBe(true);
         expect(await isGoneWithin(requireGrandchild())).toBe(true);
       },

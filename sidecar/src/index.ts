@@ -440,7 +440,10 @@ async function main(): Promise<void> {
       os.homedir(),
     ),
   );
-  await reapOrphanProviders(stateDirFor(args.root));
+  await reapOrphanProviders(
+    stateDirFor(args.root),
+    conversationStore.entries(),
+  );
   const mcpHttpRegistry = createMcpHttpRegistry();
   const checkpoints = await startCheckpoints(
     args.root,

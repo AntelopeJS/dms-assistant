@@ -28,6 +28,7 @@ interface TraceEntry {
   mcpServers?: Record<string, TracedMcpServer>;
   disallowedTools?: string[];
   resume?: string;
+  sessionId?: string;
   allowedTools?: string[];
   settings?: Options["settings"];
   settingSources?: Options["settingSources"];

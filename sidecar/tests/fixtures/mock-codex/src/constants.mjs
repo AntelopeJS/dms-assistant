@@ -154,6 +154,7 @@ export const FALLBACK_RESULTS = {
     platformOs: "linux",
   },
   "thread/start": { thread: { id: "mock-thread" }, model: "mock-small" },
+  "thread/resume": { thread: { id: "mock-thread" }, model: "mock-small" },
   "model/list": MODEL_CATALOG,
   "skills/list": SAFE_MODE_SKILL_INDEX,
 };

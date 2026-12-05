@@ -11,6 +11,7 @@ import {
   CODEX_OWNED_SKILL_SCOPES,
   CODEX_SPAWN_FAILED_MESSAGE,
 } from "../../src/constants/codex.js";
+import { removeCodexHome } from "../../src/providers/codex/home.js";
 import {
   type CodexProcess,
   spawnCodexProcess,
@@ -102,7 +103,7 @@ describe.skipIf(installation === undefined)("codex app-server process", () => {
   });
 
   it(
-    "starts, handshakes, and tears its isolated home down",
+    "starts, handshakes, and leaves its isolated home for removeCodexHome to tear down (fails a dispose that removes the home a saved thread lives in)",
     async () => {
       stateDir = await mkdtemp(join(tmpdir(), TMP_PREFIX));
       running = await spawnCodexProcess({
@@ -144,6 +145,9 @@ describe.skipIf(installation === undefined)("codex app-server process", () => {
 
       await running.dispose();
       running = undefined;
+      expect(existsSync(home)).toBe(true);
+
+      await removeCodexHome(stateDir, CONVERSATION);
       expect(existsSync(home)).toBe(false);
     },
     SPAWN_TIMEOUT_MS,
@@ -383,7 +387,7 @@ describe("codex app-server teardown", () => {
   }
 
   it.each(SIGTERM_CASES)(
-    "resolves dispose only once an app-server that $story is gone, then removes its home",
+    "resolves dispose only once an app-server that $story is gone, so removeCodexHome leaves no file it wrote behind",
     async ({ behaviour }) => {
       CODEX_FIXTURE.use("simple");
       codexOnSigterm(behaviour);
@@ -394,8 +398,35 @@ describe("codex app-server teardown", () => {
 
       await running.dispose();
       expect(isRunning(pid)).toBe(false);
-      expect(existsSync(codexHome)).toBe(false);
       expect(await readRecordedPids(stateDir)).toEqual([]);
+
+      await removeCodexHome(stateDir, CONVERSATION);
+      expect(existsSync(codexHome)).toBe(false);
+    },
+    SPAWN_TIMEOUT_MS,
+  );
+
+  it(
+    "replaces the project's instructions in a kept home, and drops its copy once the project has none (fails a home that keeps the first copy)",
+    async () => {
+      CODEX_FIXTURE.use("simple");
+      stateDir = await mkdtemp(join(tmpdir(), TMP_PREFIX));
+      const instructions = join(stateDir, "AGENTS.md");
+      await writeFile(instructions, AGENTS_RULES);
+      const first = await spawnMock(stateDir);
+      expect(readHomeInstructions(first.codexHome)).toBe(AGENTS_RULES);
+      await first.dispose();
+
+      await writeFile(instructions, CLAUDE_RULES);
+      running = await spawnMock(stateDir);
+      expect(readHomeInstructions(running.codexHome)).toBe(CLAUDE_RULES);
+      await running.dispose();
+
+      await rm(instructions);
+      running = await spawnMock(stateDir);
+      expect(
+        existsSync(join(running.codexHome, CODEX_HOME_INSTRUCTIONS_FILE_NAME)),
+      ).toBe(false);
     },
     SPAWN_TIMEOUT_MS,
   );

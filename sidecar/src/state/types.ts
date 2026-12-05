@@ -151,6 +151,13 @@ export type ProviderName = (typeof PROVIDER_NAMES)[number];
 
 export const DEFAULT_PROVIDER_NAME: ProviderName = PROVIDER_NAMES[0];
 
+/** A conversation's agent session as its provider names it: what a session opened by a later sidecar resumes. */
+export interface SavedSession {
+  provider: ProviderName;
+  /** Claude: the CLI's session id. Codex: the app-server's thread id. */
+  id: string;
+}
+
 /**
  * Tokens a conversation has cost so far, summed over its turns. Codex reports
  * them per model call; the Claude SDK reports them on the turn result.
@@ -215,6 +222,8 @@ export interface StoredConversation {
    * `isVisibleTo` for who may use it then.
    */
   ownerId?: string;
+  /** Absent until a provider names the session it opened for the conversation. */
+  savedSession?: SavedSession;
 }
 
 export interface StoredState {

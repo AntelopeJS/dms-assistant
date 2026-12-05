@@ -140,6 +140,7 @@ describe("the tool lexicon names the design and mockup tools", () => {
 		["design_get", "read_design", true],
 		["design_update", "update_design", false],
 		["builder_create_frontend_layer", "create_frontend_layer", false],
+		["builder_set_connection_access", "set_connection_access", false],
 		["mockup_module_catalog", "browse_modules", true],
 		["mockup_install_modules", "install_modules", false],
 		["mockup_export_pdf", "export_mockup_pdf", false],

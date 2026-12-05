@@ -418,6 +418,7 @@
 			"read_database_setup": "Read the database setup",
 			"read_mockup": "Read the mockup",
 			"configure_column_groups": "Configure column groups",
+			"set_connection_access": "Set the connection access",
 			"apply_mockup": "Apply the mockup to a page",
 			"configure_project": "Configure project",
 			"map_tables": "Map database tables",

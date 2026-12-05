@@ -84,10 +84,16 @@ describe("turn progress reporting", () => {
     progress.observe({ type: "assistant_text_delta", text: "Done" });
     expect(sent.map((event) => [event.activity, event.item])).toEqual([
       ["thinking", undefined],
-      ["tool", { type: "command", command: "pnpm test" }],
+      ["tool", COMMAND],
       ["thinking", undefined],
       ["responding", undefined],
     ]);
+  });
+
+  it("reads a running tool's progress as the call it reports on", () => {
+    progress.observe(toolUse("call-1", "Bash", { command: "pnpm test" }));
+    progress.observe({ type: "activity", kind: "tool", item: COMMAND });
+    expect(sent.map((event) => event.activity)).toEqual(["thinking", "tool"]);
   });
 
   it("keeps beating while nothing happens, with the time since the last activity", async () => {

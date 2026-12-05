@@ -3,6 +3,7 @@ import type { ActivityKind, RunnerEvent } from "../agent/runner-events.js";
 import { TURN_PROGRESS_HEARTBEAT_MS } from "../constants/timing.js";
 import { EVENT_TYPES, type RunProgressEventType } from "../protocol/events.js";
 import type { ToolItem } from "../protocol/tool-items.js";
+import { toolItemOf } from "../providers/tool-items.js";
 
 export interface TurnProgressOptions {
   conversationId: string;
@@ -51,9 +52,13 @@ function fromActivityEvent(
   return { kind: event.kind };
 }
 
+/**
+ * The running tool, read from its name alone as the adapters report a tool's
+ * progress, so the progress of the same call reads as the same activity.
+ */
 function fromToolUse(event: RunnerEvent): CurrentActivity {
   if (event.type !== "tool_use") return INITIAL_ACTIVITY;
-  return { kind: "tool", item: event.item };
+  return { kind: "tool", item: toolItemOf(event.toolName, {}) };
 }
 
 const ACTIVITY_DERIVERS: Partial<Record<RunnerEvent["type"], ActivityDeriver>> =

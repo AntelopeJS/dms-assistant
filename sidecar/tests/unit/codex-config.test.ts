@@ -170,14 +170,31 @@ describe("mode mapping", () => {
     expect(modelOf("beta")).toBe("beta");
   });
 
-  it("sends the chosen effort when the model accepts it, the model's default otherwise, and none for a model the catalog lacks (fails an implementation that sends the effort of another model)", () => {
+  it("falls back to the starting model when the chosen one is gone from the catalog (fails an implementation that sends a stored model Codex no longer lists, which fails every turn)", () => {
+    const mode = buildTurnOverrides(
+      settings({ codexModel: "retired", codexEffort: "high" }),
+      MODELS,
+    ).collaborationMode;
+    expect(mode?.settings.model).toBe("alpha");
+    expect(mode?.settings.reasoning_effort).toBe("low");
+  });
+
+  it("trusts the chosen model when the catalog is empty (fails an implementation that replaces the choice with the starting model when it could read no catalog)", () => {
+    const mode = buildTurnOverrides(
+      settings({ codexModel: "gamma", codexEffort: "high" }),
+      { startingModel: "alpha", catalog: [] },
+    ).collaborationMode;
+    expect(mode?.settings.model).toBe("gamma");
+    expect(mode?.settings.reasoning_effort).toBeNull();
+  });
+
+  it("sends the chosen effort when the model accepts it, the model's default otherwise (fails an implementation that sends the effort of another model)", () => {
     const effortOf = (codexModel: string | null, codexEffort: string | null) =>
       buildTurnOverrides(settings({ codexModel, codexEffort }), MODELS)
         .collaborationMode?.settings.reasoning_effort;
     expect(effortOf("beta", "high")).toBe("high");
     expect(effortOf("alpha", "high")).toBe("low");
     expect(effortOf("beta", null)).toBe("medium");
-    expect(effortOf("gamma", "high")).toBeNull();
   });
 
   it("leaves Claude's thinking level out of Codex's effort (fails an implementation that still maps thinking to an effort)", () => {

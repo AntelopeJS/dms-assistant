@@ -91,6 +91,22 @@ const COLLABORATION_MODE_BY_CHAT_MODE: Record<ChatMode, ModeKind> = {
 };
 
 /**
+ * The model a turn runs on: the chosen one, unless Codex's own catalog is
+ * known and no longer lists it, as after a Codex update that retired it; then,
+ * and when none is chosen, the model the thread started on. A model the
+ * catalog does not list fails every turn, so the choice is not trusted over
+ * a catalog that was read.
+ */
+function modelOf(settings: TurnSettings, models: CodexModels): string {
+  const { codexModel } = settings;
+  if (codexModel === null) return models.startingModel;
+  const isKnown = models.catalog.some((entry) => entry.id === codexModel);
+  return models.catalog.length === 0 || isKnown
+    ? codexModel
+    : models.startingModel;
+}
+
+/**
  * The collaboration mode a turn runs in, with the model and the effort the
  * settings choose: Codex lets it take precedence over the turn's own `model`
  * and `effort`, so those travel here and nowhere else.
@@ -99,7 +115,7 @@ function buildCollaborationMode(
   settings: TurnSettings,
   models: CodexModels,
 ): CollaborationMode {
-  const model = settings.codexModel ?? models.startingModel;
+  const model = modelOf(settings, models);
   const option = models.catalog.find((entry) => entry.id === model);
   return {
     mode: COLLABORATION_MODE_BY_CHAT_MODE[settings.mode],

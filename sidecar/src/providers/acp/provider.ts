@@ -12,7 +12,6 @@ import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
 import { TURN_IDLE_TIMEOUT_MS } from "../../constants/agent.js";
 import { ACP_AGENTS, type AcpAgentName } from "../../constants/acp-agents.js";
 import {
-  ACP_MAX_LIVE_SESSIONS,
   ACP_SESSION_CANCEL_METHOD,
   ACP_SESSION_PROMPT_METHOD,
   ACP_SESSION_UPDATE_METHOD,
@@ -29,6 +28,11 @@ import type { JsonRpcNotification } from "../json-rpc.js";
 import { type AcpAdapter, createAcpAdapter } from "./adapter.js";
 import { cliMissingReason, notSignedInReason } from "./availability.js";
 import { currentLookup, resolveAcpLaunch } from "./cli.js";
+import {
+  forgetLiveSession,
+  makeRoomForSession,
+  trackLiveSession,
+} from "./live-sessions.js";
 import {
   chatMcpServer,
   dmsMcpServer,
@@ -370,7 +374,6 @@ function updateHandler(
 async function createProviderSession(
   options: AcpProviderOptions,
   ctx: ProviderSessionContext,
-  live: Map<string, ProviderSession>,
 ): Promise<ProviderSession> {
   const stream = createRunnerEventStream();
   const adapter = createAcpAdapter();
@@ -440,11 +443,11 @@ async function createProviderSession(
     },
     abortController,
     onDisposed: (disposal) => {
-      live.delete(ctx.conversationId);
+      forgetLiveSession(providerSession);
       ctx.onDisposed(disposal);
     },
   });
-  return {
+  const providerSession: ProviderSession = {
     runTurn: (input, settings) => {
       backend.live.settings = settings;
       return session.sendTurn(input, resolveTimeoutMs(options));
@@ -455,26 +458,15 @@ async function createProviderSession(
       backend.live.settings = settings;
     },
   };
-}
-
-/** Oldest-first eviction: each live conversation holds its own agent process. */
-function evictOverflow(live: Map<string, ProviderSession>): void {
-  while (live.size >= ACP_MAX_LIVE_SESSIONS) {
-    const oldest = live.keys().next();
-    if (oldest.done === true) return;
-    const session = live.get(oldest.value);
-    live.delete(oldest.value);
-    if (session !== undefined) void session.dispose();
-  }
+  return providerSession;
 }
 
 export function createAcpProvider(options: AcpProviderOptions): AgentProvider {
-  const live = new Map<string, ProviderSession>();
   return {
     createSession: async (ctx) => {
-      evictOverflow(live);
-      const session = await createProviderSession(options, ctx, live);
-      live.set(ctx.conversationId, session);
+      makeRoomForSession();
+      const session = await createProviderSession(options, ctx);
+      trackLiveSession(session);
       return session;
     },
   };

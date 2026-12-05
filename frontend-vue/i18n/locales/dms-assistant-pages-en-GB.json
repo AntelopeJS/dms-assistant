@@ -321,7 +321,8 @@
 				"auto": {
 					"label": "Auto review",
 					"description": "A safety check approves routine file edits and web access. Shell commands, dependency files, git hooks, project config files and deletions still ask. Asks first on models or plans without it.",
-					"description_codex": "With Codex, which has no safety check, applies file edits like Accept edits: dependency files, git hooks, project config files and files outside the project still ask, and so does every command."
+					"description_codex": "With Codex, which has no safety check, applies file edits like Accept edits: dependency files, git hooks, project config files and files outside the project still ask, and so does every command.",
+					"description_acp": "Applies the edits the agent asks to make, like Accept edits: dependency files, git hooks, project config files and files outside the project still ask, and so does every command."
 				},
 				"acceptEdits": {
 					"label": "Accept edits",
@@ -390,6 +391,10 @@
 				"label": "Safe mode",
 				"description": "Only page and data edits through the DMS tools",
 				"builder_missing": "Needs the builder, which isn't running."
+			},
+			"default_mode_acp": {
+				"label": "Default mode on {agents}",
+				"description": "What these agents may do without asking you first. They write files themselves, so Plan only is not offered and Safe mode does not apply."
 			}
 		},
 		"status": {

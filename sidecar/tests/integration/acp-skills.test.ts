@@ -8,6 +8,7 @@ import type WebSocket from "ws";
 import { z } from "zod";
 import {
   ACP_AGENT_NAMES,
+  ACP_AGENTS,
   type AcpAgentName,
 } from "../../src/constants/acp-agents.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
@@ -265,7 +266,7 @@ describe.each(ACP_AGENT_NAMES)(
   },
 );
 
-describe(`a ${SKILL_TURN_AGENT} turn that loads a skill`, () => {
+describe(`the ${ACP_AGENTS[SKILL_TURN_AGENT].label} turn that loads a skill`, () => {
   it(
     "shows the chat a skill card whose result is the served body, and counts one use on the Skills page (fails a call shown as a plain MCP tool, which the Skills page never counts, or a card that shows the shell line)",
     async () => {

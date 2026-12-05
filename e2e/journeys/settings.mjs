@@ -97,8 +97,10 @@ export const { journeys, integrationJourneys } = byRunner(
         same("a value of the wrong type keeps the default", pick(body, "alwaysAskDependencies"), true),
         same("an unknown key is not served", pick(body, "unknownKey"), undefined),
       ]);
-      const refused = await startOn("read a mode Codex has not", { defaultModes: { claude: "plan", codex: "auto" } });
-      await ctx.verify("a mode the agent has not", [same("Codex keeps its default and Claude Code its choice", modes(refused), ["plan", "normal"])]);
+      const refused = await startOn("read a mode no agent has", { defaultModes: { claude: "plan", codex: "full-auto" } });
+      await ctx.verify("a mode no agent has", [same("Codex keeps its default and Claude Code its choice", modes(refused), ["plan", "normal"])]);
+      const autoOnCodex = await startOn("read Auto review as Codex's default", { defaultModes: { claude: "plan", codex: "auto" } });
+      await ctx.verify("Auto review on Codex", [same("Codex keeps the Auto review the file holds", modes(autoOnCodex), ["plan", "auto"])]);
       /** @type {{ mode: string, read: unknown }[]} */
       const retired = [];
       for (const mode of ["normal", "auto", "acceptEdits", "plan"]) {
@@ -120,7 +122,7 @@ export const { journeys, integrationJourneys } = byRunner(
       const refused = [
         [{ thinking: "bogus" }, /off.*low.*medium.*high/s],
         [{ defaultModeClaude: "full-auto" }, /"normal"\|"auto"\|"acceptEdits"\|"plan"/],
-        [{ defaultModeCodex: "auto" }, /"normal"\|"acceptEdits"\|"plan"/],
+        [{ defaultModeCodex: "full-auto" }, /"normal"\|"auto"\|"acceptEdits"\|"plan"/],
         [{ generationMode: "code" }, /safe.*vibe/s],
         [{ requestTimeoutMinutes: "7" }, /5\|15\|30/],
         [{ requestTimeoutMinutes: "14" }, /5\|15\|30/],

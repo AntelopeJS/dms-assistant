@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { APPROVAL_MODES } from "../chat/constants/modes";
 import { APPROVAL_MODE_SCHEMA } from "../chat/utils/wire-schemas";
 import UnavailableState from "../views/UnavailableState.vue";
 import { useGuardRails } from "../views/composables/useGuardRails";
@@ -24,13 +25,13 @@ const hint = computed(() => settingsText("hints", "new_conversations"));
 const MODE_CARDS_UI = { fieldset: "grid gap-2.5 sm:grid-cols-2" };
 
 function modeItems(row: ModeRow) {
-	return row.modes.map((mode) => ({
+	return APPROVAL_MODES.map((mode) => ({
 		value: mode,
 		label: settingsText("mode", mode, "label"),
 		description: settingsText(
 			"mode",
 			mode,
-			row.provider === "codex" && mode === "acceptEdits"
+			row.provider === "codex" && mode === "auto"
 				? "description_codex"
 				: "description",
 		),
@@ -39,7 +40,7 @@ function modeItems(row: ModeRow) {
 
 function pickMode(row: ModeRow, value: unknown): void {
 	const picked = APPROVAL_MODE_SCHEMA.safeParse(value);
-	const mode = picked.success ? modeOf(row, picked.data) : undefined;
+	const mode = picked.success ? modeOf(picked.data) : undefined;
 	if (mode) void guard.save(row.field, mode);
 }
 

@@ -305,7 +305,7 @@
 			},
 			"default_mode_codex": {
 				"label": "Default mode on Codex",
-				"description": "What Codex may do without asking you first. Codex has no Auto review."
+				"description": "What Codex may do without asking you first. Codex has no safety check, so Auto review applies file edits like Accept edits."
 			},
 			"mode": {
 				"normal": {
@@ -314,12 +314,12 @@
 				},
 				"auto": {
 					"label": "Auto review",
-					"description": "A safety check approves routine file edits and web access. Shell commands, dependency files, git hooks, project config files and deletions still ask. Asks first on models or plans without it."
+					"description": "A safety check approves routine file edits and web access. Shell commands, dependency files, git hooks, project config files and deletions still ask. Asks first on models or plans without it.",
+					"description_codex": "With Codex, which has no safety check, applies file edits like Accept edits: dependency files, git hooks and project config files still ask, and so does every command."
 				},
 				"acceptEdits": {
 					"label": "Accept edits",
-					"description": "Applies file edits, except dependency files, git hooks and project config files. Asks for the rest, every command included.",
-					"description_codex": "With Codex, works as Ask first: asks before every file edit, dependency and git hook files included, and before any command that writes."
+					"description": "Applies file edits, except dependency files, git hooks and project config files. Asks for the rest, every command included."
 				},
 				"plan": {
 					"label": "Plan only",

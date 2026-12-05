@@ -27,10 +27,8 @@ import {
   finishPastedLogin,
 } from "../providers/codex/chatgpt/login.js";
 import type { CodexModelOption } from "../providers/codex/model-catalog.js";
-import {
-  getCodexModels,
-  getProviderAvailability,
-} from "../providers/registry.js";
+import { readCodexModels } from "../providers/codex/module.js";
+import { getProviderAvailability } from "../providers/registry.js";
 import type {
   ProviderAvailabilityMap,
   ProviderCatalogHost,
@@ -205,7 +203,7 @@ const SETTINGS_ROUTES: readonly ApiRoute[] = [
 
 function readCodexModelsFor(ctx: RouteContext): Promise<CodexModelOption[]> {
   if (ctx.codexCatalogHost === undefined) return Promise.resolve([]);
-  return getCodexModels(ctx.codexCatalogHost, () =>
+  return readCodexModels(ctx.codexCatalogHost, () =>
     MCP_HTTP_URL_TEMPLATE.replace(
       MCP_HTTP_PORT_TOKEN,
       String(ctx.listeningPort),

@@ -319,17 +319,19 @@
 			"mode": {
 				"normal": {
 					"label": "Demander d'abord",
-					"description": "Demande avant toute modification en dehors du Builder et avant chaque commande, même en lecture seule."
+					"description": "Demande avant toute modification en dehors du Builder et avant chaque commande, même en lecture seule.",
+					"description_acp": "Vous montre chaque demande d'autorisation de l'agent. L'agent choisit ce qu'il demande : un agent qui ne demande rien agit sans vous demander."
 				},
 				"auto": {
 					"label": "Revue automatique",
 					"description": "Un contrôle de sécurité approuve les modifications de fichiers courantes et l'accès au web. Les commandes shell, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord. Sur un modèle ou une offre qui ne la permet pas, l'assistant demande avant d'agir.",
 					"description_codex": "Avec Codex, qui n'a pas de contrôle de sécurité, applique les modifications de fichiers comme Accepter les modifications : les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les fichiers hors du projet demandent encore, ainsi que chaque commande.",
-					"description_acp": "Applique les modifications que l'agent demande, comme Accepter les modifications : les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les fichiers hors du projet demandent encore, ainsi que chaque commande."
+					"description_acp": "Comme Accepter les modifications avec ces agents."
 				},
 				"acceptEdits": {
 					"label": "Accepter les modifications",
-					"description": "Applique les modifications de fichiers, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Demande pour le reste, chaque commande comprise."
+					"description": "Applique les modifications de fichiers, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Demande pour le reste, chaque commande comprise.",
+					"description_acp": "Applique les modifications que l'agent demande, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Ses autres demandes vous sont posées."
 				},
 				"plan": {
 					"label": "Plan seulement",

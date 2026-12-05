@@ -107,16 +107,20 @@ describe("the composer on an ACP agent", () => {
 		expect(mode.notes).toContain(ACP_NOTE);
 	});
 
-	it("words Auto review as the edits the agent asks to make, as Accept edits does (fails a menu that keeps Claude Code's safety-check wording)", async () => {
+	it("words each mode by what the chat can do with an agent that asks only what it chooses to (fails a menu that promises Claude Code's asks or safety check)", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);
 		await useProvider(harness, "zeta");
 		const mode = menuOf(pills(panel).mode);
-		expect(mode.descriptionOf("Auto review")).toMatch(
+		expect(mode.descriptionOf("Ask first")).toBe(
+			"Shows you each permission request the agent makes. The agent decides what to ask: one that asks nothing runs unasked.",
+		);
+		expect(mode.descriptionOf("Accept edits")).toMatch(
 			/^Applies the edits the agent asks to make/,
 		);
-		expect(mode.descriptionOf("Auto review")).not.toContain("safety check");
-		expect(mode.descriptionOf("Accept edits")).toContain("Applies file edits");
+		expect(mode.descriptionOf("Auto review")).toBe(
+			"Same as Accept edits on this agent.",
+		);
 	});
 
 	it("shows a chat that held Safe and Plan as Code mode and Ask first (fails a pill that shows the scope of the previous provider)", async () => {

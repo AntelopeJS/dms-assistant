@@ -308,7 +308,9 @@
 					"plan": "Reads and proposes a plan. Changes nothing.",
 					"auto": "A safety check approves routine file edits and web access. Shell commands, dependency files, git hooks, project config files and deletions still ask.",
 					"auto_codex": "With Codex, which has no safety check, applies file edits like Accept edits: dependency files, git hooks, project config files and files outside the project still ask, and so does every command.",
-					"auto_acp": "Applies the edits the agent asks to make, like Accept edits: dependency files, git hooks, project config files and files outside the project still ask, and so does every command."
+					"auto_acp": "Same as Accept edits on this agent.",
+					"normal_acp": "Shows you each permission request the agent makes. The agent decides what to ask: one that asks nothing runs unasked.",
+					"acceptEdits_acp": "Applies the edits the agent asks to make, except dependency files, git hooks and project config files. Its other requests ask you."
 				},
 				"default_mode": "Default for new chats",
 				"hint_send": "send",

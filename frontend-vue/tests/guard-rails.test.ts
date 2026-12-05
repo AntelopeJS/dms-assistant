@@ -424,11 +424,21 @@ describe("the default mode of the ACP agents", () => {
 		expect(checkedLabel(card, 2)).toBe("Accept edits");
 	});
 
-	it("words Auto review as Accept edits does, not as Claude Code's safety check", async () => {
+	it("words each mode of the ACP row by what the chat can do with an agent that asks only what it chooses to (fails a row that promises Claude Code's asks or safety check)", async () => {
 		answer = { ...SETTINGS, providers: WITH_ACP_AGENTS };
 		const card = await mountCard();
+		const { mode } = pages.dms_assistant.settings;
+		expect(radioLabelled(card, 2, "Ask first").text()).toContain(
+			mode.normal.description_acp,
+		);
+		expect(radioLabelled(card, 2, "Accept edits").text()).toContain(
+			mode.acceptEdits.description_acp,
+		);
 		expect(radioLabelled(card, 2, "Auto review").text()).toContain(
-			pages.dms_assistant.settings.mode.auto.description_acp,
+			mode.auto.description_acp,
+		);
+		expect(radioLabelled(card, 0, "Ask first").text()).toContain(
+			mode.normal.description,
 		);
 	});
 

@@ -77,6 +77,7 @@ const MODE_LOOKS: Record<ApprovalMode, ModeLook> = {
 		icon: "i-ph-hand-palm",
 		labelKey: "dms_assistant.common.mode.normal",
 		descriptionKey: "dms_assistant.panel.composer.mode_desc.normal",
+		acpDescriptionKey: "dms_assistant.panel.composer.mode_desc.normal_acp",
 	},
 	auto: {
 		icon: "i-ph-seal-check",
@@ -89,6 +90,8 @@ const MODE_LOOKS: Record<ApprovalMode, ModeLook> = {
 		icon: "i-ph-pencil-simple-line",
 		labelKey: "dms_assistant.common.mode.acceptEdits",
 		descriptionKey: "dms_assistant.panel.composer.mode_desc.acceptEdits",
+		acpDescriptionKey:
+			"dms_assistant.panel.composer.mode_desc.acceptEdits_acp",
 	},
 	plan: {
 		icon: "i-ph-list-checks",
@@ -136,7 +139,7 @@ const acpNote = computed(() => ({
 	label: t("dms_assistant.panel.composer.acp_note", {
 		agent: providerDisplayName(t, props.providers, props.provider),
 	}),
-	class: "max-w-64 font-normal",
+	class: "max-w-64 font-sans font-normal normal-case tracking-normal",
 	ui: { itemLabel: "whitespace-normal text-clip" },
 }));
 

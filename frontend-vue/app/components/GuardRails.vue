@@ -47,11 +47,15 @@ function rowText(row: ModeRow, key: "label" | "description"): string {
 	});
 }
 
-/** Auto review reads differently on Codex and on an ACP agent, which have no safety check. */
+/**
+ * Every mode reads differently on an ACP agent, which asks only what it
+ * chooses to ask; Auto review also on Codex, which has no safety check.
+ */
 function descriptionKey(row: ModeRow, mode: ApprovalMode): string {
-	if (mode !== "auto") return "description";
-	if (row.owner === "codex") return "description_codex";
-	return row.owner === "acp" ? "description_acp" : "description";
+	if (row.owner === "acp") return "description_acp";
+	return row.owner === "codex" && mode === "auto"
+		? "description_codex"
+		: "description";
 }
 
 function modeItems(row: ModeRow) {

@@ -13,6 +13,8 @@ export const CHANNEL_EVENT_FRAME = "message";
  */
 export const CHANNEL_IDLE_STOP_MS = 2_000;
 export const VISIBILITY_CHANGE_EVENT = "visibilitychange";
+export const PAGE_HIDE_EVENT = "pagehide";
+export const PAGE_SHOW_EVENT = "pageshow";
 export const EVENT_STREAM_TYPE = "text/event-stream";
 export const JSON_CONTENT_TYPE = "application/json";
 export const CHANNEL_RECONNECT_DELAYS_MS = [

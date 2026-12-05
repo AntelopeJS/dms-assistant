@@ -1,6 +1,7 @@
 import { lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { z } from "zod";
+import { isWithinDirectory } from "./edit-targets.js";
 
 const MAX_LINK_HOPS = 40;
 
@@ -55,4 +56,24 @@ export function writeTarget(path: string, cwd: string): string | undefined {
     if (error instanceof UnresolvablePathError) return undefined;
     throw error;
   }
+}
+
+/**
+ * Whether a write to `path`, taken from `cwd` when relative, lands under one of
+ * `roots`: both the path and each root are followed through their links, so a
+ * link inside a root that leads out of it, or a root reached through a link,
+ * is judged by where the write really goes. False when no answer is safe to
+ * give.
+ */
+export function writesUnder(
+  path: string,
+  cwd: string,
+  roots: readonly string[],
+): boolean {
+  const target = writeTarget(path, cwd);
+  if (target === undefined) return false;
+  return roots.some((root) => {
+    const real = writeTarget(root, root);
+    return real !== undefined && isWithinDirectory(real, target);
+  });
 }

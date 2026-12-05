@@ -1,8 +1,10 @@
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, stat, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
+import type { CodexFileChange } from "../../src/providers/codex/adapter.js";
+import type { CodexServerRequest } from "../../src/providers/codex/client.js";
 import {
   CHAT_MODES,
   type ChatMode,
@@ -11,6 +13,7 @@ import {
 import {
   APPROVED,
   buildHandler,
+  CHANGED_PATH,
   changesOf,
   COMMAND_REQUEST,
   FILE_CHANGE_REQUEST,
@@ -18,6 +21,7 @@ import {
   PATCH_DIFF,
   PROJECT_ROOT,
   settings,
+  UNNAMED_FILE_CHANGE_REQUEST,
 } from "../helpers/codex-permission-harness.js";
 
 beforeAll(() => setBuilderAvailable(true));
@@ -70,17 +74,24 @@ function behaviourOf(seen: Observed) {
   };
 }
 
-function editOf(changed: string) {
-  return [{ path: changed, kind: "update", diff: PATCH_DIFF }];
+function editOf(changed: string, movePath?: string): CodexFileChange[] {
+  const change: CodexFileChange = {
+    path: changed,
+    kind: "update",
+    diff: PATCH_DIFF,
+  };
+  if (movePath !== undefined) change.movePath = movePath;
+  return [change];
 }
 
 /** Runs one request and reports what the handler did with it, and in what order. */
 async function observe(
   mode: ChatMode,
-  request: typeof FILE_CHANGE_REQUEST | typeof COMMAND_REQUEST,
+  request: CodexServerRequest,
   options: {
-    changes?: ReturnType<typeof changesOf>;
+    changes?: CodexFileChange[];
     settings?: Partial<TurnSettings>;
+    deps?: Parameters<typeof buildHandler>[3];
   } = {},
 ) {
   const order: string[] = [];
@@ -93,6 +104,7 @@ async function observe(
         await Promise.resolve();
         order.push("checkpoint");
       },
+      ...options.deps,
     },
   );
   requestPermission.mockImplementation(async () => {
@@ -189,6 +201,132 @@ describe("approval by mode: what still asks", () => {
         settings: { alwaysAskDependencies: false },
       });
       expect(behaviourOf(seen)).toEqual(BEHAVIOUR.approves);
+    },
+  );
+});
+
+describe("approval by mode: where a file change lands", () => {
+  const OUTSIDE_CHANGES = [
+    {
+      name: "an absolute path outside the project",
+      changes: editOf("/srv/other/dotfile-rc"),
+    },
+    {
+      name: "a sibling folder that only shares the project folder's name as a prefix",
+      changes: editOf(`${PROJECT_ROOT}-sibling/page.ts`),
+    },
+    {
+      name: "a path that climbs out of the project with ..",
+      changes: editOf(`${PROJECT_ROOT}/../other/page.ts`),
+    },
+    {
+      name: "a relative path that climbs out of the project",
+      changes: editOf("../other/page.ts"),
+    },
+    {
+      name: "a rename whose destination is outside the project",
+      changes: editOf(CHANGED_PATH, "/srv/other/page.ts"),
+    },
+  ];
+
+  it.each(
+    EDIT_APPROVING_MODES.flatMap((mode) =>
+      OUTSIDE_CHANGES.map(
+        ({ name, changes }) => [mode, name, changes] as const,
+      ),
+    ),
+  )(
+    "asks in %s before a patch to %s (fails a handler that approves a file change wherever it lands)",
+    async (mode, _name, changes) => {
+      const seen = await observe(mode, FILE_CHANGE_REQUEST, { changes });
+      expect(behaviourOf(seen)).toEqual(BEHAVIOUR.prompts);
+    },
+  );
+
+  it.each(EDIT_APPROVING_MODES)(
+    "approves in %s a patch to the project, a relative path and a rename inside it included (fails a handler that asks about every path)",
+    async (mode) => {
+      for (const changes of [
+        editOf("src/page.ts"),
+        editOf(CHANGED_PATH, `${PROJECT_ROOT}/src/renamed.ts`),
+      ]) {
+        const seen = await observe(mode, FILE_CHANGE_REQUEST, { changes });
+        expect(behaviourOf(seen)).toEqual(BEHAVIOUR.approves);
+      }
+    },
+  );
+
+  it.each(EDIT_APPROVING_MODES)(
+    "approves in %s a patch to a module root, and asks when one file of the patch is outside every root (fails a handler that reads the host project alone, or one that checks the first file only)",
+    async (mode) => {
+      const moduleRoot = "/srv/modules/dms-builder";
+      const deps = { moduleRoots: [moduleRoot] };
+      const inModule = await observe(mode, FILE_CHANGE_REQUEST, {
+        changes: editOf(`${moduleRoot}/src/index.ts`),
+        deps,
+      });
+      expect(behaviourOf(inModule)).toEqual(BEHAVIOUR.approves);
+      const mixed = await observe(mode, FILE_CHANGE_REQUEST, {
+        changes: [...editOf(CHANGED_PATH), ...editOf("/srv/other/dotfile-rc")],
+        deps,
+      });
+      expect(behaviourOf(mixed)).toEqual(BEHAVIOUR.prompts);
+    },
+  );
+
+  describe("on disk", () => {
+    let root: string;
+    let outside: string;
+
+    beforeAll(async () => {
+      root = await mkdtemp(path.join(tmpdir(), "codex-lands-"));
+      outside = await mkdtemp(path.join(tmpdir(), "codex-outside-"));
+      await mkdir(path.join(root, "src"));
+      await symlink(outside, path.join(root, "linked"));
+      await symlink(root, `${root}-alias`);
+    });
+
+    afterAll(async () => {
+      await rm(`${root}-alias`, { force: true });
+      await rm(root, { recursive: true, force: true });
+      await rm(outside, { recursive: true, force: true });
+    });
+
+    it.each(EDIT_APPROVING_MODES)(
+      "asks in %s before a patch through a symlink of the project that leads outside it (fails a handler that compares the path as written)",
+      async (mode) => {
+        const seen = await observe(mode, FILE_CHANGE_REQUEST, {
+          changes: editOf(path.join(root, "linked", "dotfile-rc")),
+          deps: { hostProjectRoot: root },
+        });
+        expect(behaviourOf(seen)).toEqual(BEHAVIOUR.prompts);
+      },
+    );
+
+    it.each(EDIT_APPROVING_MODES)(
+      "approves in %s a patch inside a project that is itself reached through a symlink (fails a handler that compares the real path of the file with the unresolved root)",
+      async (mode) => {
+        const seen = await observe(mode, FILE_CHANGE_REQUEST, {
+          changes: editOf(path.join(`${root}-alias`, "src", "page.ts")),
+          deps: { hostProjectRoot: root },
+        });
+        expect(behaviourOf(seen)).toEqual(BEHAVIOUR.approves);
+        const viaRoot = await observe(mode, FILE_CHANGE_REQUEST, {
+          changes: editOf(path.join(root, "src", "page.ts")),
+          deps: { hostProjectRoot: `${root}-alias` },
+        });
+        expect(behaviourOf(viaRoot)).toEqual(BEHAVIOUR.approves);
+      },
+    );
+  });
+
+  it.each(EDIT_APPROVING_MODES)(
+    "asks in %s when the approval names no change, whether it carries no item or the item has no change recorded (fails a handler that approves a patch it cannot see)",
+    async (mode) => {
+      const unnamed = await observe(mode, UNNAMED_FILE_CHANGE_REQUEST);
+      expect(behaviourOf(unnamed)).toEqual(BEHAVIOUR.prompts);
+      const empty = await observe(mode, FILE_CHANGE_REQUEST, { changes: [] });
+      expect(behaviourOf(empty)).toEqual(BEHAVIOUR.prompts);
     },
   );
 });

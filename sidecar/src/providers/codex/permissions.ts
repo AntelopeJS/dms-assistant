@@ -17,6 +17,7 @@ import {
 } from "../../constants/codex.js";
 import { reachesSecretFile } from "../../agent/project-secrets.js";
 import { resolveReadRoots } from "../../agent/read-access.js";
+import { writesUnder } from "../../agent/write-target.js";
 import type { McpToolItem } from "../../agent/tool-items.js";
 import type { JsonValue } from "../../protocol/json.js";
 import type { ToolItem } from "../../protocol/tool-items.js";
@@ -25,7 +26,10 @@ import { toolItemOf } from "../tool-items.js";
 import type { CodexFileChange, CodexMcpCall } from "./adapter.js";
 import type { CodexServerRequest } from "./client.js";
 import { type EscalationKind, escalationAnswer } from "./config.js";
-import { createPatchDirectories } from "./patch-directories.js";
+import {
+  createPatchDirectories,
+  type PatchRoots,
+} from "./patch-directories.js";
 import { CODEX_TOOL_NAMES } from "./tool-items.js";
 import {
   CODEX_MCP_ELICITATION_METHOD,
@@ -209,6 +213,53 @@ async function answerElicitation(
   return ACCEPTED_ELICITATION;
 }
 
+function describeCommand(params: CommandApprovalParams): ApprovalSubject {
+  const { command, itemId } = params;
+  return subjectOf({
+    kind: "command",
+    toolName: CODEX_TOOL_NAMES.COMMAND,
+    args: { command: command ?? "" },
+    callId: itemId,
+    changes: [],
+  });
+}
+
+function describeFileChange(
+  deps: CodexPermissionDeps,
+  params: FileChangeApprovalParams,
+): ApprovalSubject {
+  const { itemId } = params;
+  const changes = itemId === undefined ? [] : deps.getChanges(itemId);
+  return subjectOf({
+    kind: "fileChange",
+    toolName: CODEX_TOOL_NAMES.FILE_CHANGE,
+    args: { changes: changes.map(approvedChange) },
+    callId: itemId,
+    changes,
+  });
+}
+
+function subjectDescriber(
+  deps: CodexPermissionDeps,
+  request: CodexServerRequest,
+): (() => ApprovalSubject) | undefined {
+  switch (request.method) {
+    case CODEX_COMMAND_APPROVAL_METHOD:
+      return () =>
+        describeCommand(
+          commandApprovalParamsSchema.safeParse(request.params).data ?? {},
+        );
+    case CODEX_FILE_CHANGE_APPROVAL_METHOD:
+      return () =>
+        describeFileChange(
+          deps,
+          fileChangeApprovalParamsSchema.safeParse(request.params).data ?? {},
+        );
+    default:
+      return undefined;
+  }
+}
+
 /**
  * Whether the subject asks the person in every mode, as on Claude's Accept
  * edits: a file that makes git run code, a project config file, and a
@@ -228,16 +279,35 @@ function asksInEveryMode(
 }
 
 /**
+ * Whether the patch names at least one file and every file it writes, a
+ * rename's destination included, lands under the project or one of its local
+ * modules once links are followed. An edit anywhere else, or one the handler
+ * cannot see, is the person's to allow in every mode.
+ */
+function staysInRoots(
+  item: ToolItem,
+  { hostProjectRoot, roots }: PatchRoots,
+): boolean {
+  const paths = editedPaths(item);
+  return (
+    paths.length > 0 &&
+    paths.every((path) => writesUnder(path, hostProjectRoot, roots))
+  );
+}
+
+/**
  * Answers the app-server's approval requests. Any other server request that
  * expects a decision is refused rather than blindly accepted, and said out
  * loud: a decision method added by a later Codex release would otherwise turn
  * into a silent refusal loop with nothing pointing at it. The mode's answer
  * (ask, approve or decline: see `escalationAnswer`) is evaluated per request
- * rather than baked into the session, so a switch is immediate. An approved
- * file change runs the turn's checkpoint first, so the edit can be undone,
- * then creates the directories Codex cannot create itself under its read-only
- * profile. No decision is recorded for it: the audit reads an edit that ran
- * without one as a rule.
+ * rather than baked into the session, so a switch is immediate. A file change
+ * is approved only when it stays under the project and its local modules
+ * (`staysInRoots`) and touches nothing `asksInEveryMode` names; any other
+ * asks. An approved file change runs the turn's checkpoint first, so the edit
+ * can be undone, then creates the directories Codex cannot create itself under
+ * its read-only profile. No decision is recorded for it: the audit reads an
+ * edit that ran without one as a rule.
  */
 export function createCodexPermissionHandler(
   deps: CodexPermissionDeps,
@@ -248,50 +318,6 @@ export function createCodexPermissionHandler(
     hostProjectRoot: deps.hostProjectRoot,
     roots: resolveReadRoots(deps.hostProjectRoot, deps.moduleRoots),
   };
-
-  function describeCommand(params: CommandApprovalParams): ApprovalSubject {
-    const { command, itemId } = params;
-    return subjectOf({
-      kind: "command",
-      toolName: CODEX_TOOL_NAMES.COMMAND,
-      args: { command: command ?? "" },
-      callId: itemId,
-      changes: [],
-    });
-  }
-
-  function describeFileChange(
-    params: FileChangeApprovalParams,
-  ): ApprovalSubject {
-    const { itemId } = params;
-    const changes = itemId === undefined ? [] : deps.getChanges(itemId);
-    return subjectOf({
-      kind: "fileChange",
-      toolName: CODEX_TOOL_NAMES.FILE_CHANGE,
-      args: { changes: changes.map(approvedChange) },
-      callId: itemId,
-      changes,
-    });
-  }
-
-  function subjectDescriber(
-    request: CodexServerRequest,
-  ): (() => ApprovalSubject) | undefined {
-    switch (request.method) {
-      case CODEX_COMMAND_APPROVAL_METHOD:
-        return () =>
-          describeCommand(
-            commandApprovalParamsSchema.safeParse(request.params).data ?? {},
-          );
-      case CODEX_FILE_CHANGE_APPROVAL_METHOD:
-        return () =>
-          describeFileChange(
-            fileChangeApprovalParamsSchema.safeParse(request.params).data ?? {},
-          );
-      default:
-        return undefined;
-    }
-  }
 
   function countDenial(isAllowed: boolean): void {
     denials = isAllowed ? 0 : denials + 1;
@@ -345,7 +371,7 @@ export function createCodexPermissionHandler(
             : decideElicitation(params.data, deps.getPendingMcpCalls()),
         );
       }
-      const describe = subjectDescriber(request);
+      const describe = subjectDescriber(deps, request);
       if (describe === undefined) {
         console.warn(
           `${CODEX_LOG_PREFIX} ${CODEX_UNKNOWN_APPROVAL_METHOD} ${request.method}`,
@@ -361,7 +387,11 @@ export function createCodexPermissionHandler(
       ) {
         return block(subject);
       }
-      if (answer === "approve" && !asksInEveryMode(deps, subject)) {
+      if (
+        answer === "approve" &&
+        !asksInEveryMode(deps, subject) &&
+        staysInRoots(subject.item, patchRoots)
+      ) {
         return approve(subject);
       }
       return ask(subject);

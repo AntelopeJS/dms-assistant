@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -13,6 +13,7 @@ import {
   openRealCodexRun,
   type RealCodexRun,
   WRITTEN_TEXT,
+  writes,
   writesTheFile,
 } from "../helpers/real-codex-harness.js";
 
@@ -95,6 +96,24 @@ describe.skipIf(installation === undefined)(
         expect(current.prompts()).toBe(1);
         expect(current.writtenText()).toBe(WRITTEN);
         expect(current.fileAtCheckpoint()).toEqual([false]);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "prompts once in Accept edits before it writes a file outside the project, and writes it only once the person approved (fails a handler that approves a file change wherever it lands)",
+      async () => {
+        const outside = await mkdtemp(join(tmpdir(), "dms-assistant-outside-"));
+        try {
+          const target = join(outside, "dotfile-rc");
+          run = await openRealCodexRun(writes(target));
+          await run.runTurn("acceptEdits");
+          expect(run.prompts()).toBe(1);
+          expect(await readFile(target, "utf8")).toBe(WRITTEN);
+          expect(run.fileAtCheckpoint()).toEqual([false]);
+        } finally {
+          await rm(outside, { recursive: true, force: true });
+        }
       },
       TEST_TIMEOUT_MS,
     );

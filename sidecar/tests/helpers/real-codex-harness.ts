@@ -28,14 +28,26 @@ export const WRITTEN_TEXT = "hi from the fake model";
 export const CHOSEN_MODEL = "gpt-6.1-terra";
 export const CHOSEN_EFFORT = "high";
 
-const PATCH = `*** Begin Patch\n*** Add File: ${WRITTEN_FILE}\n+${WRITTEN_TEXT}\n*** End Patch\n`;
-
-/** A fake model that writes the file on its first call and reports it done on its next. */
-export function writesTheFile(request: CapturedModelRequest): FakeModelTurn {
-  return request.endsWithToolOutput
-    ? { kind: "say", text: "done" }
-    : { kind: "apply_patch", patch: PATCH };
+function patchAdding(file: string): string {
+  return `*** Begin Patch\n*** Add File: ${file}\n+${WRITTEN_TEXT}\n*** End Patch\n`;
 }
+
+/**
+ * A fake model that writes `file` (relative to the project, or absolute) on
+ * its first call and reports it done on its next.
+ */
+export function writes(
+  file: string,
+): (request: CapturedModelRequest) => FakeModelTurn {
+  const patch = patchAdding(file);
+  return (request) =>
+    request.endsWithToolOutput
+      ? { kind: "say", text: "done" }
+      : { kind: "apply_patch", patch };
+}
+
+/** A fake model that writes the project's file on its first call and reports it done on its next. */
+export const writesTheFile = writes(WRITTEN_FILE);
 
 /** What a turn of the real app-server did, as the person and the project saw it. */
 export interface RealCodexRun {

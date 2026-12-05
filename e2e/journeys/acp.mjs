@@ -295,6 +295,7 @@ export const covers = [
   "sidecar/src/providers/event-stream.ts",
   "sidecar/src/providers/stop.ts",
   "sidecar/src/state/keyed-record.ts",
+  "sidecar/src/state/machine-config-dir.ts",
   "sidecar/src/constants/acp.ts",
   "sidecar/src/constants/acp-agents.ts",
   "frontend-vue/app/views/onboarding/OnboardingAcp.vue",

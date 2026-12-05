@@ -185,8 +185,7 @@ export function createAcpAdapter(): AcpAdapter {
             : [{ type: "assistant_text_delta", text: update.text }];
         case "thought":
           return [{ type: "activity", kind: "thinking" }];
-        case "tool_call":
-        case "tool_call_update":
+        case "tool":
           return track(update.call, "pending").events;
         case "compaction":
           if (update.status === "completed") isCompacted = true;

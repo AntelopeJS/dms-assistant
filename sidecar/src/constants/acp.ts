@@ -57,13 +57,24 @@ export const ACP_HTTP_MCP_UNSUPPORTED_MESSAGE =
 export const ACP_UNKNOWN_REQUEST_MESSAGE =
   "answered an agent request the sidecar does not handle:";
 
-/** Reasons a turn ends other than by finishing, as the chat words them. */
-export const ACP_STOP_REASON_MESSAGES = {
-  max_tokens: "reached its token limit before the answer was complete.",
-  max_turn_requests:
-    "reached its limit of model requests for one turn before it finished.",
-  refusal: "refused to continue this turn.",
-} as const;
+/** Why an agent ended a prompt, as the protocol names it. */
+export const ACP_STOP_REASONS = [
+  "end_turn",
+  "max_tokens",
+  "max_turn_requests",
+  "refusal",
+  "cancelled",
+] as const;
+export type AcpStopReason = (typeof ACP_STOP_REASONS)[number];
+
+/** Reasons a turn ends other than by finishing or by an interrupt, as the chat words them. */
+export const ACP_STOP_REASON_MESSAGES: Partial<Record<AcpStopReason, string>> =
+  {
+    max_tokens: "reached its token limit before the answer was complete.",
+    max_turn_requests:
+      "reached its limit of model requests for one turn before it finished.",
+    refusal: "refused to continue this turn.",
+  };
 
 /** The MCP HTTP header the chat's own tools are reached with. */
 export const ACP_MCP_AUTHORIZATION_HEADER = "Authorization";

@@ -13,10 +13,12 @@ import {
   type ToolCallStatus,
   type ToolContent,
   toolContentOf,
-  TOOL_CALL_KINDS,
-  TOOL_CALL_STATUSES,
 } from "./schemas.js";
-import { ACP_TOOL_NAMES } from "./tool-items.js";
+import {
+  ACP_TOOL_NAMES,
+  type AcpChangeKind,
+  type ChangeArgs,
+} from "./tool-items.js";
 
 /** What the agent has said of one tool call so far, its updates folded in. */
 export interface CallRecord {
@@ -34,16 +36,6 @@ export interface CallRecord {
 export interface DescribedCall {
   toolName: string;
   args: JsonValue;
-}
-
-function kindOf(kind: string | null | undefined): ToolCallKind | undefined {
-  return TOOL_CALL_KINDS.find((candidate) => candidate === kind);
-}
-
-function statusOf(
-  status: string | null | undefined,
-): ToolCallStatus | undefined {
-  return TOOL_CALL_STATUSES.find((candidate) => candidate === status);
 }
 
 /** A call the agent has just announced: what the first frame says, `pending` unless it says otherwise. */
@@ -74,8 +66,8 @@ export function mergeCall(
   return {
     id: call.id,
     title: update.title ?? call.title,
-    kind: kindOf(update.kind) ?? call.kind,
-    status: statusOf(update.status) ?? call.status,
+    kind: update.kind ?? call.kind,
+    status: update.status ?? call.status,
     content:
       update.content === undefined || update.content === null
         ? call.content
@@ -163,16 +155,6 @@ function firstText(
   return undefined;
 }
 
-/** One file change as the arguments of a call keep it, a type alias so it serialises as JSON. */
-type ChangeArgs = {
-  path: string;
-  kind: ToolCallKind;
-  oldText?: string;
-  newText?: string;
-  replaceAll?: boolean;
-  move_path?: string;
-};
-
 function diffChanges(call: CallRecord): ChangeArgs[] {
   return call.content.flatMap((item): ChangeArgs[] => {
     if (item.type !== "diff") return [];
@@ -188,10 +170,14 @@ function diffChanges(call: CallRecord): ChangeArgs[] {
   });
 }
 
-function inputChange(call: CallRecord, input: ItemArgs): ChangeArgs[] {
+function inputChange(
+  call: CallRecord,
+  input: ItemArgs,
+  kind: AcpChangeKind,
+): ChangeArgs[] {
   const path = firstText(input, PATH_KEYS) ?? call.locations[0];
   if (path === undefined) return [];
-  const change: ChangeArgs = { path, kind: call.kind };
+  const change: ChangeArgs = { path, kind };
   const oldText = firstText(input, OLD_TEXT_KEYS);
   const newText = firstText(input, NEW_TEXT_KEYS);
   if (oldText !== undefined) change.oldText = oldText;
@@ -204,8 +190,8 @@ function inputChange(call: CallRecord, input: ItemArgs): ChangeArgs[] {
   return [change];
 }
 
-function locationChanges(call: CallRecord): ChangeArgs[] {
-  return call.locations.map((path) => ({ path, kind: call.kind }));
+function locationChanges(call: CallRecord, kind: AcpChangeKind): ChangeArgs[] {
+  return call.locations.map((path) => ({ path, kind }));
 }
 
 /**
@@ -213,11 +199,15 @@ function locationChanges(call: CallRecord): ChangeArgs[] {
  * diffs it reported, else its own arguments, else the places it said it works
  * in. A call that names no file yields no change.
  */
-function changesOf(call: CallRecord, input: ItemArgs): ChangeArgs[] {
+function changesOf(
+  call: CallRecord,
+  input: ItemArgs,
+  kind: AcpChangeKind,
+): ChangeArgs[] {
   const diffs = diffChanges(call);
   if (diffs.length > 0) return diffs;
-  const fromInput = inputChange(call, input);
-  return fromInput.length > 0 ? fromInput : locationChanges(call);
+  const fromInput = inputChange(call, input, kind);
+  return fromInput.length > 0 ? fromInput : locationChanges(call, kind);
 }
 
 function readPath(call: CallRecord, input: ItemArgs): string {
@@ -270,7 +260,7 @@ export function describeCall(call: CallRecord): DescribedCall {
     case "move":
       return {
         toolName: ACP_TOOL_NAMES.FILE_CHANGE,
-        args: { changes: changesOf(call, input) },
+        args: { changes: changesOf(call, input, call.kind) },
       };
     case "read":
       return {

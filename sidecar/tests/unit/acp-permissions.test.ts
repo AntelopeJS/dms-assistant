@@ -197,7 +197,7 @@ describe("ACP permission answers for a call announced before it names its file",
       const { handler, adapter, requestPermission, decisions } =
         buildAcpHandler(acpSettings({ mode }));
       adapter.handleUpdate({
-        kind: "tool_call_update",
+        kind: "tool",
         call: {
           toolCallId: "call-1",
           kind: "edit",
@@ -219,7 +219,7 @@ describe("ACP permission answers for a call announced before it names its file",
       acpSettings({ mode: "normal" }),
     );
     adapter.handleUpdate({
-      kind: "tool_call_update",
+      kind: "tool",
       call: {
         toolCallId: "call-1",
         kind: "edit",

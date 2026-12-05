@@ -4,7 +4,10 @@ import {
   describeCall,
   openCall,
 } from "../../src/providers/acp/call-description.js";
-import type { ToolCallFields } from "../../src/providers/acp/schemas.js";
+import {
+  TOOL_CALL_KINDS,
+  type ToolCallFields,
+} from "../../src/providers/acp/schemas.js";
 import { toolItemOf } from "../../src/providers/tool-items.js";
 
 /** What the chat shows of a call the agent sent as `fields`, read back the way a stored call is. */
@@ -170,7 +173,7 @@ describe("ACP call to an MCP tool", () => {
     ).toEqual({ toolName: "mcp__dms__echo_note", args: { text: "hello" } });
   });
 
-  it.each(["execute", "edit", "delete", "move", "read", "search", "fetch"])(
+  it.each(TOOL_CALL_KINDS.filter((kind) => kind !== "other"))(
     "never reads a call of kind %s as a tool of a first-party server, whatever its title says (fails a mapping that routes by title before kind)",
     (kind) => {
       expect(itemOf({ kind, title: "dms_builder_catalog" }).type).not.toBe(

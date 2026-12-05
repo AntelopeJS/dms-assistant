@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ACP_STOP_REASONS } from "../../constants/acp.js";
 import { JsonValueSchema } from "../../protocol/json.js";
 
 /** A capability an agent declares by sending its (possibly empty) object. */
@@ -117,12 +118,16 @@ const diffItemSchema = z.looseObject({
 export const toolContentSchema = z.union([contentItemSchema, diffItemSchema]);
 export type ToolContent = z.infer<typeof toolContentSchema>;
 
-/** The fields a tool call and its updates share, every one optional but the id. */
+/**
+ * The fields a tool call and its updates share, every one optional but the id.
+ * A kind or a status this protocol revision does not name reads as absent, so a
+ * later revision's value does not fail the frame.
+ */
 const toolCallFields = {
   toolCallId: z.string(),
   title: z.string().nullish(),
-  kind: z.string().nullish(),
-  status: z.string().nullish(),
+  kind: z.enum(TOOL_CALL_KINDS).nullish().catch(undefined),
+  status: z.enum(TOOL_CALL_STATUSES).nullish().catch(undefined),
   content: z.array(z.unknown()).nullish(),
   locations: z.array(z.looseObject({ path: z.string() })).nullish(),
   rawInput: JsonValueSchema.optional(),
@@ -144,26 +149,25 @@ const updateEnvelopeSchema = z.looseObject({
 /** A `session/update` the sidecar maps, or one it passes over. */
 export type SessionUpdate =
   | { kind: "message"; text: string }
-  | { kind: "thought"; text: string }
-  | { kind: "tool_call"; call: ToolCallFields }
-  | { kind: "tool_call_update"; call: ToolCallFields }
+  | { kind: "thought" }
+  | { kind: "tool"; call: ToolCallFields }
   | { kind: "compaction"; status: string }
   | { kind: "ignored" };
 
 const IGNORED: SessionUpdate = { kind: "ignored" };
+const THOUGHT: SessionUpdate = { kind: "thought" };
 
 function chunk(update: unknown, kind: "message" | "thought"): SessionUpdate {
   const parsed = messageChunkSchema.safeParse(update);
   if (!parsed.success) return IGNORED;
-  return { kind, text: parsed.data.content.text };
+  return kind === "message"
+    ? { kind, text: parsed.data.content.text }
+    : THOUGHT;
 }
 
-function toolUpdate(
-  update: unknown,
-  kind: "tool_call" | "tool_call_update",
-): SessionUpdate {
+function tool(update: unknown): SessionUpdate {
   const parsed = toolCallSchema.safeParse(update);
-  return parsed.success ? { kind, call: parsed.data } : IGNORED;
+  return parsed.success ? { kind: "tool", call: parsed.data } : IGNORED;
 }
 
 function compaction(update: unknown): SessionUpdate {
@@ -186,9 +190,8 @@ export function parseSessionUpdate(
     case "agent_thought_chunk":
       return { sessionId, update: chunk(update, "thought") };
     case "tool_call":
-      return { sessionId, update: toolUpdate(update, "tool_call") };
     case "tool_call_update":
-      return { sessionId, update: toolUpdate(update, "tool_call_update") };
+      return { sessionId, update: tool(update) };
     case "compaction_update":
       return { sessionId, update: compaction(update) };
     default:
@@ -244,7 +247,7 @@ const usageSchema = z.looseObject({
 });
 
 export const promptResultSchema = z.looseObject({
-  stopReason: z.string(),
+  stopReason: z.enum(ACP_STOP_REASONS).optional().catch(undefined),
   usage: usageSchema.nullish(),
 });
 

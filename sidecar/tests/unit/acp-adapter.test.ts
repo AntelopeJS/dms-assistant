@@ -59,11 +59,11 @@ function linesOf(events: readonly RunnerEvent[]): string[] {
 }
 
 function call(fields: Partial<ToolCallFields>): SessionUpdate {
-  return { kind: "tool_call", call: { toolCallId: "c1", ...fields } };
+  return { kind: "tool", call: { toolCallId: "c1", ...fields } };
 }
 
 function callUpdate(fields: Partial<ToolCallFields>): SessionUpdate {
-  return { kind: "tool_call_update", call: { toolCallId: "c1", ...fields } };
+  return { kind: "tool", call: { toolCallId: "c1", ...fields } };
 }
 
 describe("ACP adapter on the real OpenCode recording", () => {

@@ -164,11 +164,12 @@ function endOfTurn(
   result: PromptResult,
 ): RunnerEvent[] {
   const stopped = backend.adapter.finishTurn();
-  const reason = Object.entries(ACP_STOP_REASON_MESSAGES).find(
-    ([stopReason]) => stopReason === result.stopReason,
-  );
+  const reason =
+    result.stopReason === undefined
+      ? undefined
+      : ACP_STOP_REASON_MESSAGES[result.stopReason];
   if (reason === undefined) return [...stopped, { type: "done" }];
-  const message = `${ACP_AGENTS[options.agent].label} ${reason[1]}`;
+  const message = `${ACP_AGENTS[options.agent].label} ${reason}`;
   return [...stopped, { type: "error", message }, { type: "done" }];
 }
 

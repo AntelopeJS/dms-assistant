@@ -22,25 +22,38 @@ export const ACP_TOOL_NAMES = {
 } as const;
 
 /** What an ACP call that changes files does to one of them. */
-export const ACP_CHANGE_KINDS = ["edit", "delete", "move"] as const;
+const ACP_CHANGE_KINDS = ["edit", "delete", "move"] as const;
+export type AcpChangeKind = (typeof ACP_CHANGE_KINDS)[number];
+
+/**
+ * One file change as the arguments of an ACP call keep it, a type alias so it
+ * serialises as JSON. The description of a call writes it, and the item of a
+ * stored call reads it back.
+ */
+export type ChangeArgs = {
+  path: string;
+  kind: AcpChangeKind;
+  oldText?: string;
+  newText?: string;
+  replaceAll?: boolean;
+  move_path?: string;
+};
 
 const ChangeSchema = z.object({
   path: z.string().catch(""),
   kind: z.enum(ACP_CHANGE_KINDS).catch("edit"),
   oldText: z.string().optional().catch(undefined),
   newText: z.string().optional().catch(undefined),
-  replaceAll: z.boolean().catch(false),
+  replaceAll: z.boolean().optional().catch(undefined),
   move_path: z.string().optional().catch(undefined),
-});
-
-type Change = z.infer<typeof ChangeSchema>;
+}) satisfies z.ZodType<ChangeArgs, unknown>;
 
 const ChangesSchema = z
   .object({ changes: z.array(ChangeSchema) })
   .catch({ changes: [] });
 
 /** What the agent says one change does, as the item that describes the edit. */
-function editOf(change: Change): FileChange["edit"] {
+function editOf(change: ChangeArgs): FileChange["edit"] {
   if (change.kind === "delete") {
     return { type: "patch", kind: "delete", diff: "" };
   }
@@ -56,7 +69,7 @@ function editOf(change: Change): FileChange["edit"] {
       {
         oldText: change.oldText,
         newText: change.newText,
-        replaceAll: change.replaceAll,
+        replaceAll: change.replaceAll === true,
       },
     ],
   };

@@ -55,7 +55,7 @@ export async function checkAcpAgent(
       await closeAgentSession(agentProcess.client, opened.sessionId);
     }
   } catch (error) {
-    if (error instanceof Error && isAuthRequired(error)) {
+    if (isAuthRequired(error)) {
       recordAcpSignIn(agent, "signed-out");
       return;
     }

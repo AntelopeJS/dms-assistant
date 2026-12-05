@@ -18,7 +18,6 @@ import {
   ACP_STOP_REASON_MESSAGES,
   ACP_TURN_ABORTED_MESSAGE,
 } from "../../constants/acp.js";
-import { type DmsMcpAccess, dmsMcpAccessFor } from "../../mcp/dms-server.js";
 import type { McpHttpRegistry } from "../../mcp/http-binding.js";
 import type { AiMcpServerDeps } from "../../mcp/types.js";
 import type { TurnSettings } from "../../state/settings-types.js";
@@ -33,11 +32,7 @@ import {
   makeRoomForSession,
   trackLiveSession,
 } from "./live-sessions.js";
-import {
-  chatMcpServer,
-  dmsMcpServer,
-  warnHttpMcpUnsupported,
-} from "./mcp-servers.js";
+import { mcpServersFor } from "./mcp-servers.js";
 import { createAcpPermissionHandler } from "./permissions.js";
 import { spawnAcpProcess, type AcpProcess } from "./process.js";
 import { buildPromptBlocks, type PromptBlock } from "./prompt.js";
@@ -47,11 +42,7 @@ import {
   type PromptResult,
   promptResultSchema,
 } from "./schemas.js";
-import {
-  type AcpMcpServer,
-  initializeAgent,
-  openAgentSession,
-} from "./session.js";
+import { initializeAgent, openAgentSession } from "./session.js";
 import { isAuthRequired, recordAcpSignIn } from "./sign-in.js";
 
 /** What the module hands down from the neutral ProviderRuntime. */
@@ -134,7 +125,7 @@ function releaseForLiveReads(
  * by `session/load`: nothing of the turn that follows.
  */
 function isOfOpenSession(state: OpenState, sessionId: string): boolean {
-  return state.sessionId !== null && state.sessionId === sessionId;
+  return state.sessionId === sessionId;
 }
 
 function reportTokenUsage(
@@ -269,32 +260,6 @@ interface OpenedAgent {
 }
 
 /**
- * The servers the agent is asked to start: the DMS over stdio, with the
- * access the conversation's scope gives, and the chat's own tools over HTTP
- * when the agent declares it takes them.
- */
-async function mcpServersFor(
-  options: AcpProviderOptions,
-  ctx: ProviderSessionContext,
-  capabilities: AgentCapabilities,
-): Promise<{ servers: AcpMcpServer[]; releaseMcp: () => Promise<void> }> {
-  const access: DmsMcpAccess = dmsMcpAccessFor(ctx.settings);
-  const servers = [dmsMcpServer(ctx.hostProjectRoot, access)];
-  if (!capabilities.mcpHttp) {
-    warnHttpMcpUnsupported(ACP_AGENTS[options.agent].label);
-    return { servers, releaseMcp: () => Promise.resolve() };
-  }
-  const token = await options.mcpHttpRegistry.register(
-    options.createMcpDeps(ctx.conversationId),
-  );
-  servers.push(chatMcpServer(options.getMcpUrl(), token));
-  return {
-    servers,
-    releaseMcp: () => options.mcpHttpRegistry.release(ctx.conversationId),
-  };
-}
-
-/**
  * Starts the agent, opens the conversation's session on it and records that it
  * has a sign-in. Whatever was acquired is released before a failure is
  * rethrown, and one that says the agent has no sign-in is recorded and
@@ -334,7 +299,7 @@ async function openAgent(
   } catch (error) {
     await agentProcess.dispose();
     await releaseMcp().catch(() => undefined);
-    if (error instanceof Error && isAuthRequired(error)) {
+    if (isAuthRequired(error)) {
       recordAcpSignIn(options.agent, "signed-out");
       throw new Error(notSignedInReason(options.agent));
     }

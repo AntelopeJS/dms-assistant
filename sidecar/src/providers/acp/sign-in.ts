@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { AcpAgentName } from "../../constants/acp-agents.js";
 import { ACP_AUTH_REQUIRED_CODE } from "../../constants/acp.js";
 import { JsonRpcError } from "../json-rpc.js";
@@ -27,7 +28,11 @@ export function forgetAcpSignIns(): void {
   recorded.clear();
 }
 
-/** Whether the agent answered that it has no sign-in. */
-export function isAuthRequired(error: Error): boolean {
-  return error instanceof JsonRpcError && error.code === ACP_AUTH_REQUIRED_CODE;
+const AuthRequiredSchema = z
+  .instanceof(JsonRpcError)
+  .refine((error) => error.code === ACP_AUTH_REQUIRED_CODE);
+
+/** Whether the failure is the agent's answer that it has no sign-in. */
+export function isAuthRequired(error: unknown): boolean {
+  return AuthRequiredSchema.safeParse(error).success;
 }

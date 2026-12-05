@@ -19,7 +19,6 @@ import {
   capabilitiesOf,
   initializeResultSchema,
   modelOf,
-  type SessionOpened,
   sessionOpenedSchema,
 } from "./schemas.js";
 import { isAuthRequired } from "./sign-in.js";
@@ -97,11 +96,6 @@ async function startSession(
   return { sessionId: opened.sessionId, model: modelOf(opened) };
 }
 
-/** What a resumed session reports: the agent answers with no id, the one asked for stays. */
-function resumedSession(sessionId: string, opened: SessionOpened) {
-  return { sessionId, model: modelOf(opened) };
-}
-
 /**
  * Reopens the conversation's saved session, by `session/load` when the agent
  * declares it, else `session/resume`. Resolves undefined when the agent cannot,
@@ -130,9 +124,9 @@ async function reopenSession(
       },
       HANDSHAKE,
     );
-    return resumedSession(input.savedSessionId, opened);
+    return { sessionId: input.savedSessionId, model: modelOf(opened) };
   } catch (error) {
-    if (!(error instanceof Error) || isAuthRequired(error)) throw error;
+    if (isAuthRequired(error) || !(error instanceof Error)) throw error;
     console.warn(
       `${ACP_LOG_PREFIX} ${ACP_SESSION_RESUME_FAILED_MESSAGE} ${error.message}`,
     );

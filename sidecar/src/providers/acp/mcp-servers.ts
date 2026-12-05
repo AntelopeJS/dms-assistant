@@ -1,3 +1,5 @@
+import type { ProviderSessionContext } from "../../agent/provider.js";
+import { ACP_AGENTS, type AcpAgentName } from "../../constants/acp-agents.js";
 import {
   ACP_HTTP_MCP_UNSUPPORTED_MESSAGE,
   ACP_LOG_PREFIX,
@@ -5,7 +7,14 @@ import {
   ACP_MCP_BEARER_PREFIX,
 } from "../../constants/acp.js";
 import { DMS_MCP_SERVER_KEY, MCP_SERVER_KEY } from "../../constants/mcp.js";
-import { type DmsMcpAccess, dmsMcpLaunch } from "../../mcp/dms-server.js";
+import {
+  type DmsMcpAccess,
+  dmsMcpAccessFor,
+  dmsMcpLaunch,
+} from "../../mcp/dms-server.js";
+import type { McpHttpRegistry } from "../../mcp/http-binding.js";
+import type { AiMcpServerDeps } from "../../mcp/types.js";
+import type { AgentCapabilities } from "./schemas.js";
 import type { AcpMcpServer } from "./session.js";
 
 /** The DMS MCP server, started by the agent over stdio, with the access the conversation's scope gives. */
@@ -37,9 +46,39 @@ export function chatMcpServer(url: string, token: string): AcpMcpServer {
   };
 }
 
-/** Said once per agent that takes no HTTP MCP server, in the log only. */
-export function warnHttpMcpUnsupported(label: string): void {
-  console.warn(
-    `${ACP_LOG_PREFIX} ${label} ${ACP_HTTP_MCP_UNSUPPORTED_MESSAGE}`,
+/** What the chat's own MCP endpoint is reached through, and whose agent it is for. */
+export interface McpServerSources {
+  agent: AcpAgentName;
+  mcpHttpRegistry: McpHttpRegistry;
+  getMcpUrl: () => string;
+  createMcpDeps: (conversationId: string) => AiMcpServerDeps;
+}
+
+/**
+ * The servers the agent is asked to start: the DMS over stdio, with the
+ * access the conversation's scope gives, and the chat's own tools over HTTP
+ * when the agent declares it takes them. An agent that does not is left
+ * without the chat's tools, and the log says so each time a session opens.
+ */
+export async function mcpServersFor(
+  sources: McpServerSources,
+  ctx: ProviderSessionContext,
+  capabilities: AgentCapabilities,
+): Promise<{ servers: AcpMcpServer[]; releaseMcp: () => Promise<void> }> {
+  const access = dmsMcpAccessFor(ctx.settings);
+  const servers = [dmsMcpServer(ctx.hostProjectRoot, access)];
+  if (!capabilities.mcpHttp) {
+    console.warn(
+      `${ACP_LOG_PREFIX} ${ACP_AGENTS[sources.agent].label} ${ACP_HTTP_MCP_UNSUPPORTED_MESSAGE}`,
+    );
+    return { servers, releaseMcp: () => Promise.resolve() };
+  }
+  const token = await sources.mcpHttpRegistry.register(
+    sources.createMcpDeps(ctx.conversationId),
   );
+  servers.push(chatMcpServer(sources.getMcpUrl(), token));
+  return {
+    servers,
+    releaseMcp: () => sources.mcpHttpRegistry.release(ctx.conversationId),
+  };
 }

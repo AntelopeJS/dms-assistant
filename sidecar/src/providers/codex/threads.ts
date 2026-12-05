@@ -1,6 +1,7 @@
 import type { ProviderSessionContext } from "../../agent/provider.js";
 import {
   CODEX_LOG_PREFIX,
+  CODEX_THREAD_RESUME_FAILED_MESSAGE,
   CODEX_THREAD_RESUME_METHOD,
   CODEX_THREAD_START_METHOD,
 } from "../../constants/codex.js";
@@ -92,7 +93,7 @@ async function openThreadOnce(
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     console.warn(
-      `${CODEX_LOG_PREFIX} the saved thread could not be resumed, starting a new one: ${reason}`,
+      `${CODEX_LOG_PREFIX} ${CODEX_THREAD_RESUME_FAILED_MESSAGE} ${reason}`,
     );
     return startThread(process, ctx);
   }

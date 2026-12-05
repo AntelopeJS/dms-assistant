@@ -1,4 +1,4 @@
-import type { LoadedSdk } from "./sdk-loader.js";
+import { type LoadedSdk, loadSdk } from "./sdk-loader.js";
 
 /**
  * The saved CLI session a query can resume, or null when there is none or the
@@ -21,11 +21,9 @@ export async function resolveResumableSession(
 }
 
 /** Deletes a CLI session from the disk; never rejects, and a session already gone is not an error. */
-export async function deleteClaudeSession(
-  sdk: LoadedSdk,
-  sessionId: string,
-): Promise<void> {
+export async function deleteClaudeSession(sessionId: string): Promise<void> {
   try {
+    const sdk = await loadSdk();
     await sdk.deleteSession(sessionId, { dir: process.cwd() });
   } catch {}
 }

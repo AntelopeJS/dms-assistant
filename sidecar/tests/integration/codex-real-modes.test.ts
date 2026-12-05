@@ -1,7 +1,8 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { CODEX_HOME_DIR_NAME } from "../../src/constants/codex.js";
 import {
   forgetCodexModels,
   readCodexModels,
@@ -42,7 +43,7 @@ describe.skipIf(installation === undefined)(
     }
 
     it(
-      "lists a catalog from its own models without any request to the model endpoint: every model has an effort and a default among them, and exactly one model is the default (fails a reader that hard-codes the models or one that needs the ChatGPT sign-in)",
+      "lists a catalog from its own models without any request to the model endpoint: every model has an effort and a default among them, and exactly one model is the default, and no app-server home is left once it is read (fails a reader that hard-codes the models, one that needs the ChatGPT sign-in, or one whose home, with its copy of the project's instructions, outlives the read)",
       async () => {
         const directory = await mkdtemp(
           join(tmpdir(), "dms-assistant-catalog-"),
@@ -69,6 +70,9 @@ describe.skipIf(installation === undefined)(
           }
           expect(models.filter((model) => model.isDefault)).toHaveLength(1);
           expect(models.map((model) => model.id)).toContain(CHOSEN_MODEL);
+          expect(
+            await readdir(join(directory, ".state", CODEX_HOME_DIR_NAME)),
+          ).toEqual([]);
         } finally {
           await rm(directory, { recursive: true, force: true });
         }

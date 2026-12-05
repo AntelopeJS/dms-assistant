@@ -13,6 +13,7 @@ const TEST_TIMEOUT_MS = 120_000;
 const FIRST_TURN_WORD = "pomegranate-7f3a";
 const FIRST_TURN = `remember the word ${FIRST_TURN_WORD}`;
 const SECOND_TURN = "what was the word";
+const LOST_THREAD_ID = "019a0000-0000-7000-8000-000000000000";
 
 const installation = resolveCodexInstallation();
 
@@ -83,6 +84,19 @@ describe.skipIf(installation === undefined)(
         expect(second.savedSessionId()).not.toBe(threadId);
         const [request] = second.modelRequests();
         expect(request?.body).not.toContain(FIRST_TURN_WORD);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "starts a new thread and runs the turn when the app-server no longer has the saved thread (fails a session that dies on the app-server's resume error)",
+      async () => {
+        const run = await open(LOST_THREAD_ID);
+        await run.runTurn("normal", SECOND_TURN);
+
+        expect(run.savedSessionId()).toEqual(expect.any(String));
+        expect(run.savedSessionId()).not.toBe(LOST_THREAD_ID);
+        expect(run.modelRequests().length).toBeGreaterThan(0);
       },
       TEST_TIMEOUT_MS,
     );

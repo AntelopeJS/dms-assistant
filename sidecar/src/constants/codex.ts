@@ -248,6 +248,8 @@ export const CODEX_UNEXPECTED_REQUEST_MESSAGE =
   "the catalog reader takes no server request";
 export const CODEX_MODEL_LIST_FAILED_MESSAGE =
   "could not read the model catalog:";
+export const CODEX_THREAD_RESUME_FAILED_MESSAGE =
+  "the saved thread could not be resumed, starting a new one:";
 /**
  * How long a failed read of the catalog is remembered before the next call
  * reads again: each read starts an app-server that can wait on its handshake,

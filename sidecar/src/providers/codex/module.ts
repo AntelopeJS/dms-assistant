@@ -108,7 +108,11 @@ interface CatalogRead {
 
 let catalogRead: CatalogRead | null = null;
 
-/** Starts the app-server that reads the catalog, and stops it once it has. */
+/**
+ * Starts the app-server that reads the catalog, and stops it once it has. Its
+ * home holds no thread to resume, only a copy of the project's instructions,
+ * so it goes with the app-server.
+ */
 async function readCatalogFromAppServer(
   host: ProviderCatalogHost,
   getMcpUrl: () => string,
@@ -137,6 +141,7 @@ async function readCatalogFromAppServer(
     return await listCodexModels(appServer.client);
   } finally {
     await appServer.dispose();
+    await removeCodexHome(host.stateDir, CODEX_CATALOG_PROCESS_ID);
   }
 }
 

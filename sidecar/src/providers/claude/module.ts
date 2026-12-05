@@ -8,7 +8,6 @@ import {
   unavailable,
 } from "../types.js";
 import { createClaudeProvider } from "./provider.js";
-import { loadSdk } from "./sdk-loader.js";
 import { deleteClaudeSession } from "./saved-session.js";
 
 /**
@@ -40,8 +39,6 @@ export const claudeModule: ProviderModule = {
   discardSession: async (_stateDir, _conversationId, saved) => {
     if (saved?.provider !== "claude") return;
     if (!isSdkInstalled()) return;
-    try {
-      await deleteClaudeSession(await loadSdk(), saved.id);
-    } catch {}
+    await deleteClaudeSession(saved.id);
   },
 };

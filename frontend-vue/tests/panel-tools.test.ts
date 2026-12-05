@@ -36,6 +36,7 @@ describe("tool rows", () => {
 			type: "tool_call_start",
 			callId: "c0",
 			toolName: "Read",
+			item: { type: "file_read", path: "/a/customer.form.ts" },
 			args: { file_path: "/a/customer.form.ts" },
 		});
 		deliver(harness, {
@@ -49,6 +50,7 @@ describe("tool rows", () => {
 			type: "tool_call_start",
 			callId: "c9",
 			toolName: "Bash",
+			item: { type: "command", command: "pnpm add dayjs" },
 			args: { command: "pnpm add dayjs" },
 		});
 		deliver(harness, {
@@ -62,6 +64,7 @@ describe("tool rows", () => {
 			type: "tool_call_start",
 			callId: "c1",
 			toolName: "Edit",
+			item: DIFF_REQUEST.item,
 			args: { file_path: "/repo/crm/customers/customer.form.ts" },
 		});
 		deliver(harness, DIFF_REQUEST);
@@ -84,6 +87,12 @@ describe("tool rows", () => {
 			type: "tool_call_start",
 			callId: "c0",
 			toolName: "mcp__dms__builder_delete_page",
+			item: {
+				type: "mcp_tool",
+				server: "dms",
+				tool: "builder_delete_page",
+				args: { pageRef: "/home" },
+			},
 			args: { pageRef: "/home" },
 		});
 		deliver(harness, {
@@ -107,6 +116,12 @@ describe("tool rows", () => {
 		await sendMessage(panel, "go");
 		const call = {
 			toolName: "mcp__dms__builder_delete_page",
+			item: {
+				type: "mcp_tool",
+				server: "dms",
+				tool: "builder_delete_page",
+				args: { pageRef: "/home" },
+			},
 			args: { pageRef: "/home" },
 		};
 		deliver(harness, { type: "tool_call_start", callId: "c0", ...call });
@@ -140,6 +155,12 @@ describe("a tool call's raw JSON", () => {
 			type: "tool_call_start",
 			callId: "c0",
 			toolName: "mcp__dms-assistant__builder_add_block",
+			item: {
+				type: "mcp_tool",
+				server: "dms-assistant",
+				tool: "builder_add_block",
+				args: { name: "Top customers", type: "TopListCard" },
+			},
 			args: { name: "Top customers", type: "TopListCard" },
 		});
 		deliver(harness, {

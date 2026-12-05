@@ -7,7 +7,7 @@ import type {
 	ConversationMessage,
 	ToolCallMessage,
 } from "../../app/chat/types/conversation";
-import type { JsonValue } from "../../app/chat/types/json";
+import type { JsonObject } from "../../app/chat/types/json";
 import { blockOutlineRect } from "../../app/chat/utils/block-outline";
 import {
 	blockTargetFromPath,
@@ -15,17 +15,30 @@ import {
 	changingBlock,
 } from "../../app/chat/utils/block-target";
 
-function tool(toolName: string, args: JsonValue): ToolCallMessage {
+function tool(toolName: string, args: JsonObject): ToolCallMessage {
 	return {
 		id: `${toolName}-${JSON.stringify(args)}`,
 		role: "tool",
 		callId: "call",
 		toolName: `mcp__dms-assistant__${toolName}`,
+		item: { type: "mcp_tool", server: "dms-assistant", tool: toolName, args },
 		args,
 		status: "pending",
 		timestampMs: 0,
 	};
 }
+
+/** A call made through a provider's own tool, which names no Builder block. */
+const shell: ToolCallMessage = {
+	id: "shell",
+	role: "tool",
+	callId: "shell",
+	toolName: "Bash",
+	item: { type: "command", command: "ls" },
+	args: { path: "/d#grid/kpi" },
+	status: "pending",
+	timestampMs: 0,
+};
 
 const user: ConversationMessage = {
 	id: "user",
@@ -67,6 +80,7 @@ describe("the block a Builder call changes", () => {
 		expect(
 			blockTargetOf(tool("builder_page_structure", { page: "/d" })),
 		).toBeNull();
+		expect(blockTargetOf(shell)).toBeNull();
 	});
 });
 

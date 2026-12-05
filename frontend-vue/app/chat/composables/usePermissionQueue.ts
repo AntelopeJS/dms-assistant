@@ -26,6 +26,7 @@ import {
 	PERMISSION_KIND_SCHEMA,
 	PERMISSION_PREVIEW_SCHEMA,
 	PERMISSION_RULE_SCHEMA,
+	TOOL_ITEM_SCHEMA,
 } from "../utils/wire-schemas";
 
 export interface UsePermissionQueueOptions {
@@ -54,6 +55,7 @@ const PERMISSION_REQUEST_SCHEMA = z.object({
 	requestId: z.string(),
 	callId: z.string().optional(),
 	toolName: z.string(),
+	item: TOOL_ITEM_SCHEMA,
 	args: JSON_VALUE_SCHEMA.optional(),
 	summary: z.string(),
 	kind: PERMISSION_KIND_SCHEMA,
@@ -68,6 +70,7 @@ const PERMISSION_EXPIRED_SCHEMA = z.object({
 	conversationId: z.string(),
 	requestId: z.string(),
 	toolName: z.string().optional(),
+	item: TOOL_ITEM_SCHEMA.optional(),
 	summary: z.string().optional(),
 	expiredAtMs: z.number().optional(),
 });
@@ -99,6 +102,7 @@ function toPermissionRequest(
 		conversationId: wire.conversationId,
 		callId: wire.callId,
 		toolName: wire.toolName,
+		item: wire.item,
 		args: wire.args,
 		summary: wire.summary,
 		kind: wire.kind,
@@ -126,6 +130,7 @@ function expire(state: QueueState, wire: PermissionExpiredWire): void {
 		(req) => req.requestId === wire.requestId,
 	);
 	without(state, wire.requestId);
+	const toolName = wire.toolName ?? pending?.toolName;
 	if (state.expired.value.some((req) => req.requestId === wire.requestId))
 		return;
 	state.expired.value = [
@@ -133,7 +138,9 @@ function expire(state: QueueState, wire: PermissionExpiredWire): void {
 		{
 			requestId: wire.requestId,
 			conversationId: wire.conversationId,
-			toolName: wire.toolName ?? pending?.toolName ?? "",
+			toolName: toolName ?? "",
+			item: wire.item ??
+				pending?.item ?? { type: "tool", name: toolName ?? "", args: {} },
 			summary: wire.summary ?? pending?.summary ?? "",
 			expiredAtMs: wire.expiredAtMs ?? Date.now(),
 		},

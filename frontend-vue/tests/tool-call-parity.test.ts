@@ -14,13 +14,14 @@ import {
 } from "../app/chat/utils/permission-view";
 import { buildRenderItems } from "../app/chat/utils/render-items";
 import { describeActivity, toActivityKind } from "../app/chat/utils/run-status";
-import { isTodoWrite, latestTodos } from "../app/chat/utils/todos";
+import { isTodoCall, latestTodos } from "../app/chat/utils/todos";
 import { describeTool, toolVerb } from "../app/chat/utils/tool-lexicon";
 import {
 	PERMISSION_KIND_SCHEMA,
 	PERMISSION_PREVIEW_SCHEMA,
 	PERMISSION_RULE_SCHEMA,
 	SNAPSHOT_MESSAGE_SCHEMA,
+	TOOL_ITEM_SCHEMA,
 } from "../app/chat/utils/wire-schemas";
 import { type ProviderWire, readSidecarWire } from "./helpers/sidecar-wire";
 
@@ -30,6 +31,7 @@ const echo = (key: string): string => key;
 
 const PROGRESS_SCHEMA = z.object({
 	activity: z.string(),
+	item: TOOL_ITEM_SCHEMA.optional(),
 	detail: z.string().optional(),
 });
 
@@ -38,6 +40,7 @@ const PROMPT_SCHEMA = z.object({
 	requestId: z.string(),
 	callId: z.string().optional(),
 	toolName: z.string(),
+	item: TOOL_ITEM_SCHEMA,
 	args: JSON_VALUE_SCHEMA.optional(),
 	summary: z.string(),
 	kind: PERMISSION_KIND_SCHEMA,
@@ -53,14 +56,14 @@ function isTool(message: ConversationMessage): message is ToolCallMessage {
 }
 
 function toolDisplay(tool: ToolCallMessage) {
-	const description = describeTool(tool.toolName, tool.args);
+	const description = describeTool(tool.item);
 	return {
 		callId: tool.callId,
 		verb: toolVerb(description, echo),
 		icon: description.icon,
 		target: description.target,
 		isReadOnly: description.isReadOnly,
-		isSteps: isTodoWrite(tool),
+		isSteps: isTodoCall(tool),
 	};
 }
 
@@ -83,6 +86,7 @@ function progressDisplay(wire: ProviderWire): string[] {
 		return describeActivity(
 			{
 				activity: toActivityKind(progress.activity),
+				item: progress.item,
 				detail: progress.detail,
 				elapsedMs: 0,
 				idleMs: 0,
@@ -97,7 +101,7 @@ function promptDisplay(entry: unknown) {
 	const request: PermissionRequestData = PROMPT_SCHEMA.parse(entry);
 	return {
 		callId: request.callId,
-		verb: toolVerb(describeTool(request.toolName, null), echo),
+		verb: toolVerb(describeTool(request.item), echo),
 		icon: permissionIcon(request),
 		card: permissionCardText(request, echo),
 	};

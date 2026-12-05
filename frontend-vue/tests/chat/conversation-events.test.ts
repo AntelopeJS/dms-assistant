@@ -44,6 +44,10 @@ describe("the conversation folds the redesign's events", () => {
 			type: "tool_call_start",
 			callId: "c1",
 			toolName: "Edit",
+			item: {
+				type: "file_change",
+				changes: [{ path: "a.ts", edit: { type: "notebook" } }],
+			},
 			args: {},
 		});
 		b.receive({
@@ -126,6 +130,7 @@ describe("the conversation rebuilds its transcript from a snapshot", () => {
 					role: "tool_use",
 					content: '{"command":"pnpm test"}',
 					toolName: "Bash",
+					item: { type: "command", command: "pnpm test" },
 					callId: "c1",
 					allowedBy: "rule",
 					timestampMs: 2,
@@ -265,7 +270,13 @@ const TURN = [
 		type: "assistant_message_chunk",
 		text: "I'll check two things in parallel.",
 	},
-	{ type: "tool_call_start", callId: "t1", toolName: "Read", args: {} },
+	{
+		type: "tool_call_start",
+		callId: "t1",
+		toolName: "Read",
+		item: { type: "file_read", path: "" },
+		args: {},
+	},
 	{
 		type: "tool_call_end",
 		callId: "t1",
@@ -274,7 +285,13 @@ const TURN = [
 		outcome: "done",
 	},
 	{ type: "assistant_message_chunk", text: "The page has two blocks." },
-	{ type: "tool_call_start", callId: "t2", toolName: "Read", args: {} },
+	{
+		type: "tool_call_start",
+		callId: "t2",
+		toolName: "Read",
+		item: { type: "file_read", path: "" },
+		args: {},
+	},
 	{
 		type: "tool_call_end",
 		callId: "t2",
@@ -328,6 +345,7 @@ describe("a running turn reads the same live, after a re-attach and after a relo
 					role: "tool_use",
 					content: "{}",
 					toolName: "Read",
+					item: { type: "file_read", path: "" },
 					callId: "t1",
 					timestampMs: 1_200,
 				},
@@ -348,6 +366,7 @@ describe("a running turn reads the same live, after a re-attach and after a relo
 					role: "tool_use",
 					content: "{}",
 					toolName: "Read",
+					item: { type: "file_read", path: "" },
 					callId: "t2",
 					timestampMs: 1_700,
 				},
@@ -373,6 +392,7 @@ describe("a running turn reads the same live, after a re-attach and after a relo
 					role: "tool_use",
 					content: "{}",
 					toolName: "Read",
+					item: { type: "file_read", path: "" },
 					callId: "t1",
 					timestampMs: 1_200,
 				},

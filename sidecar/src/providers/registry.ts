@@ -1,8 +1,13 @@
-import { ACP_AGENTS, isAcpAgentName } from "../constants/acp-agents.js";
+import {
+  ACP_AGENTS,
+  type AcpAgentName,
+  isAcpAgentName,
+} from "../constants/acp-agents.js";
 import { providerLabel } from "../constants/providers.js";
 import type { ConversationEntry } from "../state/conversations.js";
 import { keyedRecord } from "../state/keyed-record.js";
 import {
+  type NativeProviderName,
   PROVIDER_NAMES,
   type ProviderName,
   providerTier,
@@ -18,11 +23,15 @@ import type {
   ProviderStatusMap,
 } from "./types.js";
 
-const acpModules = new Map<string, ProviderModule>();
+const nativeModules: Record<NativeProviderName, ProviderModule> = {
+  claude: claudeModule,
+  codex: codexModule,
+};
+
+const acpModules = new Map<AcpAgentName, ProviderModule>();
 
 /** The module of an ACP agent, made once from its entry of the table. */
-function acpModule(name: ProviderName): ProviderModule | undefined {
-  if (!isAcpAgentName(name)) return undefined;
+function acpModule(name: AcpAgentName): ProviderModule {
   const known = acpModules.get(name);
   if (known !== undefined) return known;
   const made = createAcpModule(name);
@@ -32,9 +41,7 @@ function acpModule(name: ProviderName): ProviderModule | undefined {
 
 /** The backend the sidecar drives for a provider, declaring its own wiring. */
 export function providerModule(name: ProviderName): ProviderModule {
-  const acp = acpModule(name);
-  if (acp !== undefined) return acp;
-  return name === "codex" ? codexModule : claudeModule;
+  return isAcpAgentName(name) ? acpModule(name) : nativeModules[name];
 }
 
 /** What the table says of an ACP agent that no native provider has to say. */

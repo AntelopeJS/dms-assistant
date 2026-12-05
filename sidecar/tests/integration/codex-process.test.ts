@@ -30,6 +30,7 @@ import {
   type CodexSigtermBehaviour,
   codexOnSigterm,
 } from "../helpers/provider-fixtures.js";
+import { readHomeInstructions } from "../helpers/codex-home.js";
 import { readRecordedPids } from "../helpers/codex-pids.js";
 
 const installation = resolveCodexInstallation();
@@ -55,11 +56,28 @@ const threadStartResultSchema = z.object({
 interface InstructionsCase {
   story: string;
   files: Record<string, string>;
+  loaded: string;
 }
 
+const AGENTS_RULES = "# agents rules\n";
+const CLAUDE_RULES = "# claude rules\n";
+
 const INSTRUCTIONS_CASES: InstructionsCase[] = [
-  { story: "AGENTS.md", files: { "AGENTS.md": "# agents rules\n" } },
-  { story: "CLAUDE.md alone", files: { "CLAUDE.md": "# claude rules\n" } },
+  {
+    story: "AGENTS.md",
+    files: { "AGENTS.md": AGENTS_RULES },
+    loaded: AGENTS_RULES,
+  },
+  {
+    story: "CLAUDE.md alone",
+    files: { "CLAUDE.md": CLAUDE_RULES },
+    loaded: CLAUDE_RULES,
+  },
+  {
+    story: "AGENTS.md over its CLAUDE.md",
+    files: { "AGENTS.md": AGENTS_RULES, "CLAUDE.md": CLAUDE_RULES },
+    loaded: AGENTS_RULES,
+  },
 ];
 
 const initializeResultSchema = z.object({
@@ -204,8 +222,8 @@ describe.skipIf(installation === undefined)(
     });
 
     it.each(INSTRUCTIONS_CASES)(
-      "loads a project's $story as the instructions of its untrusted project, through the home's AGENTS.md (fails a home without the copy, or a project docs limit that drops it)",
-      async ({ files }) => {
+      "loads a project's $story as the instructions of its untrusted project, through the home's AGENTS.md (fails a home without the copy, or one that takes CLAUDE.md over the project's AGENTS.md)",
+      async ({ files, loaded }) => {
         stateDir = await mkdtemp(join(tmpdir(), TMP_PREFIX));
         const project = join(stateDir, "project");
         await mkdir(project);
@@ -253,6 +271,7 @@ describe.skipIf(installation === undefined)(
             CODEX_HOME_INSTRUCTIONS_FILE_NAME,
           ),
         ]);
+        expect(readHomeInstructions(running.codexHome)).toBe(loaded);
       },
       SPAWN_TIMEOUT_MS,
     );

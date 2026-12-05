@@ -83,7 +83,7 @@ export const pageJourneys = [
   },
   {
     id: "the-page-disables-what-this-machine-cannot-do",
-    title: "Codex is disabled with its reason while signed out, Auto review is offered as the default mode of both agents and no Full auto is, the Safe mode switch is enabled because the DMS carries the Builder, and the deletions switch is locked on",
+    title: "Codex is disabled with its reason while signed out, Auto review is offered as the default mode of Claude Code, of Codex and of the ACP agents and no Full auto is, the Safe mode switch is enabled because the DMS carries the Builder, and the deletions switch is locked on",
     entryPoint: "/modules/ai/settings",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
@@ -97,8 +97,8 @@ export const pageJourneys = [
         pageHas(tab, "Codex says why", /Sign in with ChatGPT below to run Codex on your ChatGPT plan\./),
         pageHas(tab, "Safe mode has no missing-Builder reason", /Needs the builder, which isn't running\./, false),
         tab.count(radio("Full auto"), 0),
-        tab.count(radio("Auto review"), 2),
-        tab.count(radio("Ask first"), 2),
+        tab.count(radio("Auto review"), 3),
+        tab.count(radio("Ask first"), 3),
         pageHas(tab, "deletions are locked", /Locked\. The chat asks for your approval on a card before each one runs\./),
         tab.enabled({ role: "switch", name: "Deleting pages, tables, fields or queries" }, { disabled: true }),
         selected(tab, { role: "switch", name: "Deleting pages, tables, fields or queries" }, true),
@@ -114,7 +114,7 @@ export const pageJourneys = [
   },
   {
     id: "the-menus-and-choices-offer-exactly-the-documented-options",
-    title: "Deny after offers 5, 15 and 30 minutes and Undo history Keep 7, 30 and 90 days, nothing else; Thinking has four choices, the agent two, the default mode four on Claude Code and four on Codex",
+    title: "Deny after offers 5, 15 and 30 minutes and Undo history Keep 7, 30 and 90 days, nothing else; Thinking has four choices, the agent five (Claude Code, Codex and the three ACP agents), the default mode four on Claude Code, four on Codex and three, without Plan only, on the ACP agents",
     entryPoint: "/modules/ai/settings",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
@@ -138,12 +138,13 @@ export const pageJourneys = [
         return total === expected.length ? found : [...found, `${total} radios`];
       };
       await ctx.verify("the choices", [
-        same("four groups of radio buttons", await tab.page.getByRole("radiogroup").count(), 4),
-        check("14 radio buttons in all", (await tab.page.getByRole("radio").count()) === 14, await tab.page.getByRole("radio").count()),
-        same("the agent", await radiosOf(0, ["Claude Code", "Codex"]), ["Claude Code", "Codex"]),
+        same("five groups of radio buttons", await tab.page.getByRole("radiogroup").count(), 5),
+        check("20 radio buttons in all", (await tab.page.getByRole("radio").count()) === 20, await tab.page.getByRole("radio").count()),
+        same("the agent", await radiosOf(0, ["Claude Code", "Codex", "Gemini CLI", "GitHub Copilot CLI", "OpenCode"]), ["Claude Code", "Codex", "Gemini CLI", "GitHub Copilot CLI", "OpenCode"]),
         same("Thinking", await radiosOf(1, ["Off", "Low", "Medium", "High"]), ["Off", "Low", "Medium", "High"]),
         same("the default mode on Claude Code", await radiosOf(2, ["Ask first", "Auto review", "Accept edits", "Plan only"]), ["Ask first", "Auto review", "Accept edits", "Plan only"]),
         same("the default mode on Codex", await radiosOf(3, ["Ask first", "Auto review", "Accept edits", "Plan only"]), ["Ask first", "Auto review", "Accept edits", "Plan only"]),
+        same("the default mode on the ACP agents", await radiosOf(4, ["Ask first", "Auto review", "Accept edits"]), ["Ask first", "Auto review", "Accept edits"]),
         check("six switches: the five of the Guard rails card and Notify me", (await tab.page.getByRole("switch").count()) === 6, await tab.page.getByRole("switch").count()),
       ]);
     },

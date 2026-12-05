@@ -16,7 +16,11 @@ import {
   sumTokenUsage,
   type TokenUsage,
 } from "../state/types.js";
-import { broadcastConversationList, emitNotice } from "./chat-events.js";
+import {
+  broadcastConversationList,
+  broadcastingStatusChanges,
+  emitNotice,
+} from "./chat-events.js";
 import { cancelCallRequests, cancelTurnRequests } from "./permission-events.js";
 import { inspectBuild } from "./safety-net.js";
 import type { EditTracker } from "../agent/edit-tracker.js";
@@ -32,7 +36,11 @@ import {
   type ToolCallServices,
 } from "./tool-calls.js";
 import { startTurnProgress } from "./turn-progress.js";
-import { admitTurn, isAnalystTurn, resumableSessionId } from "./turn-access.js";
+import {
+  admitTurn,
+  createTurnMcpServer,
+  savedSessionHooks,
+} from "./turn-access.js";
 
 const AUTO_FIX_TITLE_PREFIX = "Auto-fix: ";
 
@@ -205,9 +213,6 @@ function buildRunnerContext(
   request: TurnRequest,
 ): RunnerContext {
   const { conversationId } = request;
-  const { provider } = services.settingsStore.get();
-  const saved = services.conversationStore.get(conversationId)?.savedSession;
-  const { assistant } = services.conversationModes.state(conversationId);
   return {
     conversationId,
     hostProjectRoot: services.hostProjectRoot,
@@ -217,10 +222,7 @@ function buildRunnerContext(
     focusBlock: request.focusBlock,
     permissionBus: services.permissionBus,
     requestQuestion: (req) => services.questionBus.requestQuestion(req),
-    createMcpServer: () =>
-      isAnalystTurn(services, conversationId)
-        ? services.createAnalystMcpServer(conversationId)
-        : services.createMcpServer(conversationId),
+    createMcpServer: () => createTurnMcpServer(services, conversationId),
     onToolDecision: (decision) => {
       if (decision.callId === undefined || decision.callId === "") return;
       services.callAudit.record(conversationId, decision.callId, {
@@ -250,13 +252,7 @@ function buildRunnerContext(
       }),
     onAutoRefused: (model) =>
       fallBackToAskFirst(services, conversationId, model),
-    savedSessionId: resumableSessionId(saved, provider, assistant),
-    onSessionSaved: (id) =>
-      services.conversationStore.saveSession(conversationId, {
-        provider,
-        assistant,
-        id,
-      }),
+    ...savedSessionHooks(services, conversationId),
   };
 }
 
@@ -542,7 +538,9 @@ export async function runTurnWithHealing(
   services.turns.resetAutoFix(conversationId);
   services.editTracker.clear(conversationId);
   const sinceMs = Date.now();
-  const changeSet = await streamTurnOrFail(services, request);
+  const changeSet = await broadcastingStatusChanges(services, () =>
+    streamTurnOrFail(services, request),
+  );
   if (changeSet === undefined) return;
   try {
     await runSafetyNet(services, conversationId, {

@@ -74,6 +74,7 @@ async function startHarness(): Promise<Harness> {
   const { server, port } = await createHttpServer({
     clientToken: "integration-test-credential",
     port: 0,
+    hostProjectRoot: dir,
     mcpHttpRegistry: registry,
   });
   const trace = join(dir, "trace.jsonl");

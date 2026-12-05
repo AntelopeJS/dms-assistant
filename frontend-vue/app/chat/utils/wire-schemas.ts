@@ -55,7 +55,8 @@ export const ALLOWED_BY_SCHEMA: z.ZodType<AllowedBy> = z.enum([
 	"expired",
 ]);
 
-export const PROVIDER_NAME_SCHEMA = z.enum(["claude", "codex"]);
+/** A provider's name: any the sidecar lists, so a new ACP agent needs no change here. */
+export const PROVIDER_NAME_SCHEMA = z.string().min(1);
 export const APPROVAL_MODE_SCHEMA = z.enum([
 	"normal",
 	"auto",

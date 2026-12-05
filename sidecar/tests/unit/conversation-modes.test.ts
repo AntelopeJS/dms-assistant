@@ -59,7 +59,7 @@ afterEach(() => {
 describe("conversation modes", () => {
   it("defaults a new chat to the settings, then pins them on its first turn", () => {
     const { modes, conversationStore, settings } = build({
-      defaultModes: { claude: "plan", codex: "normal" },
+      defaultModes: { claude: "plan", codex: "normal", acp: "normal" },
       generationMode: "vibe",
     });
     expect(modes.describe(CONVERSATION_ID)).toStrictEqual({
@@ -72,7 +72,7 @@ describe("conversation modes", () => {
     modes.pinDefaults(CONVERSATION_ID);
     settings.set({
       ...settings.get(),
-      defaultModes: { claude: "acceptEdits", codex: "normal" },
+      defaultModes: { claude: "acceptEdits", codex: "normal", acp: "normal" },
     });
     expect(modes.state(CONVERSATION_ID).mode).toBe("plan");
   });

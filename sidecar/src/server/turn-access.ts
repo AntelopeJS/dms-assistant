@@ -1,6 +1,8 @@
 import { BUILDER_REFUSED_MESSAGE } from "../constants/analyst.js";
 import type { AssistantMode } from "../state/assistant-mode.js";
 import type { ProviderName, SavedSession } from "../state/types.js";
+import type { RunnerContext } from "../agent/runner.js";
+import type { AiMcpServer } from "../mcp/types.js";
 import { mayRunBuilder } from "./access.js";
 import type { SidecarServices } from "./services.js";
 
@@ -36,11 +38,43 @@ export function admitTurn(
  * The saved session a turn resumes: one its provider opened in the turn's
  * mode, so an Analyst turn never resumes a Builder session or the reverse.
  */
-export function resumableSessionId(
+function resumableSessionId(
   saved: SavedSession | undefined,
   provider: ProviderName,
   assistant: AssistantMode,
 ): string | undefined {
   if (saved?.provider !== provider) return undefined;
   return (saved.assistant ?? "builder") === assistant ? saved.id : undefined;
+}
+
+/**
+ * The session hooks of a turn: the saved session it resumes, and how the one
+ * it opens is saved, with the provider and the mode it runs in.
+ */
+export function savedSessionHooks(
+  services: SidecarServices,
+  conversationId: string,
+): Pick<RunnerContext, "savedSessionId" | "onSessionSaved"> {
+  const { provider } = services.settingsStore.get();
+  const saved = services.conversationStore.get(conversationId)?.savedSession;
+  const { assistant } = services.conversationModes.state(conversationId);
+  return {
+    savedSessionId: resumableSessionId(saved, provider, assistant),
+    onSessionSaved: (id) =>
+      services.conversationStore.saveSession(conversationId, {
+        provider,
+        assistant,
+        id,
+      }),
+  };
+}
+
+/** The chat MCP server of a turn: Analyst's own tools, or the Builder's. */
+export function createTurnMcpServer(
+  services: SidecarServices,
+  conversationId: string,
+): AiMcpServer {
+  return isAnalystTurn(services, conversationId)
+    ? services.createAnalystMcpServer(conversationId)
+    : services.createMcpServer(conversationId);
 }

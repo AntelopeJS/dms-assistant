@@ -15,12 +15,14 @@ import type {
 	ProviderName,
 	Scope,
 } from "../types/protocol";
+import type { ProviderStatus } from "../types/settings";
 import {
 	formatBytes,
 	isInlineImage,
 	type PendingAttachment,
 } from "../utils/attachments";
 import { shortcutLabel } from "../utils/platform";
+import { isAcpProvider, providerDisplayName } from "../utils/providers";
 import { pageChipLabel } from "../utils/suggestions";
 import type { MockupBlock } from "../../runtime/assistant-prompt";
 
@@ -31,6 +33,8 @@ interface Props {
 	isRunning: boolean;
 	mode: ConversationModeState;
 	provider: ProviderName;
+	/** The sidecar's providers: what tier the chat's one is, and what to call it. */
+	providers?: readonly ProviderStatus[];
 	builderAvailable: boolean;
 	/**
 	 * The assistant modes the user may pick between: the switch shows for more
@@ -65,9 +69,11 @@ interface ModeLook {
 	descriptionKey: string;
 	/** Where Codex behaves differently from Claude Code in this mode. */
 	codexDescriptionKey?: string;
+	/** Where an ACP agent behaves differently from Claude Code in this mode. */
+	acpDescriptionKey?: string;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { providers: () => [] });
 const emit = defineEmits<Emits>();
 const { t } = useChatI18n();
 
@@ -78,17 +84,20 @@ const MODE_LOOKS: Record<ApprovalMode, ModeLook> = {
 		icon: "i-ph-hand-palm",
 		labelKey: "dms_assistant.common.mode.normal",
 		descriptionKey: "dms_assistant.panel.composer.mode_desc.normal",
+		acpDescriptionKey: "dms_assistant.panel.composer.mode_desc.normal_acp",
 	},
 	auto: {
 		icon: "i-ph-seal-check",
 		labelKey: "dms_assistant.common.mode.auto",
 		descriptionKey: "dms_assistant.panel.composer.mode_desc.auto",
 		codexDescriptionKey: "dms_assistant.panel.composer.mode_desc.auto_codex",
+		acpDescriptionKey: "dms_assistant.panel.composer.mode_desc.auto_acp",
 	},
 	acceptEdits: {
 		icon: "i-ph-pencil-simple-line",
 		labelKey: "dms_assistant.common.mode.acceptEdits",
 		descriptionKey: "dms_assistant.panel.composer.mode_desc.acceptEdits",
+		acpDescriptionKey: "dms_assistant.panel.composer.mode_desc.acceptEdits_acp",
 	},
 	plan: {
 		icon: "i-ph-list-checks",
@@ -157,8 +166,25 @@ const assistantItems = computed(() => [
 	})),
 ]);
 
-const scopeItems = computed(() =>
-	SCOPES.map((scope) => ({
+const isAcp = computed(() => isAcpProvider(props.providers, props.provider));
+
+/**
+ * The one line the menus of an ACP agent carry: which agent, and why Safe and
+ * Plan are not offered. It wraps instead of truncating, as a menu label would.
+ */
+const acpNote = computed(() => ({
+	type: "label" as const,
+	label: t("dms_assistant.panel.composer.acp_note", {
+		agent: providerDisplayName(t, props.providers, props.provider),
+	}),
+	class: "max-w-64 font-sans font-normal normal-case tracking-normal",
+	ui: { itemLabel: "whitespace-normal text-clip" },
+}));
+
+const scopeItems = computed(() => {
+	const items = (
+		isAcp.value ? SCOPES.filter((scope) => scope !== "safe") : SCOPES
+	).map((scope) => ({
 		label: t(`dms_assistant.common.scope.${scope}`),
 		description: t(
 			scope === "safe" && !props.builderAvailable
@@ -170,10 +196,12 @@ const scopeItems = computed(() =>
 		checked: props.mode.generationMode === scope,
 		disabled: scope === "safe" && !props.builderAvailable,
 		onSelect: (): void => emit("setScope", scope),
-	})),
-);
+	}));
+	return isAcp.value ? [[acpNote.value], items] : items;
+});
 
 function modeDescriptionKey(look: ModeLook): string {
+	if (isAcp.value) return look.acpDescriptionKey ?? look.descriptionKey;
 	return props.provider === "codex"
 		? (look.codexDescriptionKey ?? look.descriptionKey)
 		: look.descriptionKey;
@@ -185,15 +213,18 @@ const modeItems = computed(() => [
 			type: "label" as const,
 			label: t("dms_assistant.panel.composer.mode_menu"),
 		},
+		...(isAcp.value ? [acpNote.value] : []),
 	],
-	APPROVAL_MODES.map((mode) => ({
-		label: t(MODE_LOOKS[mode].labelKey),
-		description: t(modeDescriptionKey(MODE_LOOKS[mode])),
-		icon: MODE_LOOKS[mode].icon,
-		type: "checkbox" as const,
-		checked: props.mode.mode === mode,
-		onSelect: (): void => emit("setMode", mode),
-	})),
+	APPROVAL_MODES.filter((mode) => !isAcp.value || mode !== "plan").map(
+		(mode) => ({
+			label: t(MODE_LOOKS[mode].labelKey),
+			description: t(modeDescriptionKey(MODE_LOOKS[mode])),
+			icon: MODE_LOOKS[mode].icon,
+			type: "checkbox" as const,
+			checked: props.mode.mode === mode,
+			onSelect: (): void => emit("setMode", mode),
+		}),
+	),
 	[
 		{
 			label: t("dms_assistant.panel.composer.default_mode"),

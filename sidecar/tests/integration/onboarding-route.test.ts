@@ -31,6 +31,7 @@ async function start(): Promise<Running> {
     filePath: join(directory, "settings.json"),
   });
   const { server, port } = await createHttpServer({
+    hostProjectRoot: process.cwd(),
     clientToken: CLIENT_TOKEN,
     port: 0,
     conversationStore,
@@ -143,7 +144,7 @@ describe("the onboarding routes", () => {
 
   it("refuses an unknown provider and keeps the setting", async () => {
     const response = await call(running, "/onboarding/provider", {
-      provider: "gemini",
+      provider: "mistral",
     });
     expect(response.status).toBe(400);
     expect(running.settingsStore.get().provider).toBe("claude");

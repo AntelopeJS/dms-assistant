@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { ToolArgsSchema } from "../../src/agent/edit-targets.js";
-import type { ProviderName } from "../../src/state/types.js";
+import type { NativeProviderName } from "../../src/state/types.js";
 
 const CLAUDE_SCRIPTS = "../fixtures/mock-claude/scripts";
 const CODEX_DUMPS = "../fixtures/codex-dumps";
@@ -28,7 +28,7 @@ export type TurnKind =
   | "failing";
 
 export interface ProviderFixture {
-  name: ProviderName;
+  name: NativeProviderName;
   /** Points the provider's mock at the recording for that kind of turn. */
   use(kind: TurnKind): void;
   reset(): void;
@@ -222,7 +222,7 @@ export function codexDumpEnvInto(file: string): void {
 }
 
 /** Arms the trace of one provider only: the other's would outlive its fixture. */
-export function traceInto(provider: ProviderName, file: string): void {
+export function traceInto(provider: NativeProviderName, file: string): void {
   switch (provider) {
     case "claude":
       process.env.MOCK_CLAUDE_TRACE = file;
@@ -233,7 +233,7 @@ export function traceInto(provider: ProviderName, file: string): void {
   }
 }
 
-function readEntries(provider: ProviderName, file: string): unknown[] {
+function readEntries(provider: NativeProviderName, file: string): unknown[] {
   switch (provider) {
     case "claude":
       return readClaudeTrace(file);
@@ -243,7 +243,7 @@ function readEntries(provider: ProviderName, file: string): unknown[] {
 }
 
 /** What that provider's backend was asked to do, as raw JSON. */
-export function readTrace(provider: ProviderName, file: string): string {
+export function readTrace(provider: NativeProviderName, file: string): string {
   return JSON.stringify(readEntries(provider, file));
 }
 

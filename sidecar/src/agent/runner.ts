@@ -13,6 +13,7 @@ import {
 } from "../state/settings-types.js";
 import type { TokenUsage } from "../state/types.js";
 import { createDisposalTracker, type DisposalTracker } from "./disposals.js";
+import { conversationSettings, defaultModeOf } from "./effective-mode.js";
 import { prependHostContext } from "./host-context.js";
 import type { PermissionBus } from "./permission-bus.js";
 import type { QuestionAnswers, QuestionRequest } from "./question-bus.js";
@@ -145,7 +146,11 @@ function onProviderDefaultMode(
   _conversationId: string,
   settings: AppSettings,
 ): TurnSettings {
-  return { ...settings, mode: settings.defaultModes[settings.provider] };
+  return conversationSettings(settings, {
+    mode: defaultModeOf(settings),
+    generationMode: settings.generationMode,
+    assistant: "builder",
+  });
 }
 
 function createSession(

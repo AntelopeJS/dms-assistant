@@ -5,6 +5,7 @@ import path, { matchesGlob } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { escalationAnswer } from "../../src/agent/approval-decisions.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import {
   CHATGPT_TOKEN_SECRET_ENV,
@@ -18,7 +19,6 @@ import {
   buildTurnOverrides,
   type CodexConfigInput,
   type CodexModels,
-  escalationAnswer,
 } from "../../src/providers/codex/config.js";
 import {
   buildPermissionProfile,

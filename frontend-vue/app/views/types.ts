@@ -2,7 +2,8 @@ import type { Tone } from "#dms-core/app/types/tone";
 import type { JsonValue } from "../../builder/app/runtime/types";
 import type { ToolItem } from "../chat/types/tool-item";
 
-type AgentId = "claude" | "codex";
+/** Claude, Codex, or an ACP agent the sidecar lists: the dashboard never names the latter. */
+type AgentId = string;
 export type ScopeId = "safe" | "vibe";
 export type ApprovalMode = "normal" | "auto" | "acceptEdits" | "plan";
 type AssistantState = "ready" | "working" | "waiting";

@@ -426,6 +426,7 @@ const handleDeleteConversation = onConversation(
 
 export interface SettingsApplyDeps {
   settingsStore: SettingsStore;
+  hostProjectRoot: string;
   runner: AgentRunner;
   chatSocketRegistry: ChatSocketRegistry;
 }

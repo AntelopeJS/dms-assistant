@@ -15,7 +15,7 @@ import {
 import type { NoticeType } from "../protocol/notices.js";
 import { storedToolItem } from "../audit/activity-target.js";
 import type { Checkpoints } from "../checkpoints/checkpoints.js";
-import { getProviderAvailability } from "../providers/registry.js";
+import { getProviderStatuses } from "../providers/registry.js";
 import { toolItemOf } from "../providers/tool-items.js";
 import type { ConversationStore } from "../state/conversations.js";
 import type {
@@ -252,12 +252,44 @@ export function buildAskQuestionEvent(
 }
 
 export function buildSettingsUpdateEvent(
-  services: Pick<SidecarServices, "settingsStore">,
+  services: Pick<SidecarServices, "settingsStore" | "hostProjectRoot">,
 ): SettingsUpdateEventType {
   return {
     type: EVENT_TYPES.SETTINGS_UPDATE,
     settings: services.settingsStore.get(),
     builderAvailable: getBuilderAvailable(),
-    providers: getProviderAvailability(),
+    providers: getProviderStatuses({
+      hostProjectRoot: services.hostProjectRoot,
+    }),
   };
+}
+
+function providerStatusesKey(
+  services: Pick<SidecarServices, "hostProjectRoot">,
+): string {
+  return JSON.stringify(
+    getProviderStatuses({ hostProjectRoot: services.hostProjectRoot }),
+  );
+}
+
+/**
+ * Runs `task`, then tells every open chat the providers' statuses when the
+ * task changed them, as a turn that finds its ACP agent signed out does, so
+ * no chat goes on offering an agent that cannot run.
+ */
+export async function broadcastingStatusChanges<T>(
+  services: Pick<
+    SidecarServices,
+    "settingsStore" | "hostProjectRoot" | "chatSocketRegistry"
+  >,
+  task: () => Promise<T>,
+): Promise<T> {
+  const before = providerStatusesKey(services);
+  try {
+    return await task();
+  } finally {
+    if (providerStatusesKey(services) !== before) {
+      services.chatSocketRegistry.broadcast(buildSettingsUpdateEvent(services));
+    }
+  }
 }

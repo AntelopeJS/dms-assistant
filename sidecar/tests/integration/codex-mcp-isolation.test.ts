@@ -85,6 +85,7 @@ describe("two live Codex conversations stay isolated", () => {
     async () => {
       registry = createMcpHttpRegistry();
       const started = await createHttpServer({
+        hostProjectRoot: process.cwd(),
         clientToken: "integration-test-credential",
         port: 0,
         mcpHttpRegistry: registry,

@@ -101,7 +101,9 @@ function registerRefusalCases(): void {
     async () => {
       harness = await startWsHarness({
         provider: "claude",
-        settings: { defaultModes: { claude: "auto", codex: "plan" } },
+        settings: {
+          defaultModes: { claude: "auto", codex: "plan", acp: "normal" },
+        },
       });
       const status = async () =>
         StatusSchema.parse(

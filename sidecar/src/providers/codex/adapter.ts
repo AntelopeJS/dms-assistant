@@ -7,7 +7,7 @@ import {
 } from "../../constants/codex.js";
 import { type JsonValue, JsonValueSchema } from "../../protocol/json.js";
 import { toolItemOf } from "../tool-items.js";
-import type { CodexNotification } from "./client.js";
+import type { JsonRpcNotification } from "../json-rpc.js";
 import { CODEX_TOOL_NAMES } from "./tool-items.js";
 
 const CALL_ID_INDEX_SEPARATOR = ":";
@@ -116,7 +116,7 @@ export interface CodexFileChange {
 
 export interface CodexAdapter {
   /** Runner events produced by one app-server notification. */
-  handle(notification: CodexNotification): RunnerEvent[];
+  handle(notification: JsonRpcNotification): RunnerEvent[];
   /**
    * Paths a pending file change touches. A fileChange approval request carries
    * only an itemId, while the item/started that precedes it carries the paths,
@@ -215,7 +215,7 @@ function completeAgentMessage(item: AgentMessageItem): RunnerEvent[] {
 }
 
 /** What a notification yields without touching the call ledger. */
-function statelessEvents(notification: CodexNotification): RunnerEvent[] {
+function statelessEvents(notification: JsonRpcNotification): RunnerEvent[] {
   if (notification.method !== "item/agentMessage/delta") {
     return activityEvents(notification.method);
   }

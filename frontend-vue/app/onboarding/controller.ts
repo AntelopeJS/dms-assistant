@@ -13,10 +13,11 @@ import type { AssistantSession } from "../runtime/assistant-session";
 import { type OnboardingApi, RefusalSchema } from "./api";
 import type { ConnectMemory } from "./connect-memory";
 import { hasContent, NO_CONTENT, type ProjectContent } from "./content";
-import type {
-	ClaudeTokenCheck,
-	OnboardingState,
-	ProviderName,
+import {
+	type ClaudeTokenCheck,
+	loginOf,
+	type OnboardingState,
+	type ProviderName,
 } from "./contract";
 import {
 	firstFlow,
@@ -91,6 +92,11 @@ export interface OnboardingController {
 	) => Promise<void>;
 	/** Reads the logins again, then moves on with `provider`'s once it works. */
 	confirmLogin: (provider: ProviderName) => Promise<void>;
+	/**
+	 * Has the sidecar start an ACP agent to see whether it is signed in, then moves on with it once
+	 * it is. Answers whether it is signed in, so the view can say when it is not yet.
+	 */
+	checkAcp: (provider: ProviderName) => Promise<boolean>;
 	checkClaudeToken: (token: string) => Promise<ClaudeTokenCheck>;
 	signInWithChatGpt: () => void;
 	/** Completes the sign-in from the pasted address; the refusal's message when it fails. */
@@ -285,6 +291,7 @@ interface Logins {
 	send: (event: FlowEvent) => void;
 	useLogin: OnboardingController["useLogin"];
 	confirmLogin: OnboardingController["confirmLogin"];
+	checkAcp: OnboardingController["checkAcp"];
 	signInWithChatGpt: () => void;
 	finishCodexSignIn: OnboardingController["finishCodexSignIn"];
 	stop: () => void;
@@ -323,9 +330,21 @@ function createLogins(model: Model): Logins {
 			problem.value = error instanceof Error ? error.message : String(error);
 			return;
 		}
-		if (state.value.logins[provider].status === "signed-in") {
+		if (loginOf(state.value, provider).status === "signed-in") {
 			await useLogin(provider, "signed-in");
 		}
+	}
+
+	async function checkAcp(provider: ProviderName): Promise<boolean> {
+		try {
+			state.value = await deps.api.checkAcp(provider);
+		} catch (error) {
+			problem.value = error instanceof Error ? error.message : String(error);
+			return false;
+		}
+		if (loginOf(state.value, provider).status !== "signed-in") return false;
+		await useLogin(provider, "signed-in");
+		return true;
 	}
 
 	function stopCodexPoll(): void {
@@ -358,6 +377,7 @@ function createLogins(model: Model): Logins {
 		send,
 		useLogin,
 		confirmLogin,
+		checkAcp,
 		signInWithChatGpt: () => {
 			const url = state.value?.codexLoginUrl;
 			if (url === undefined) return;
@@ -397,7 +417,7 @@ export function createOnboarding(deps: OnboardingDeps): OnboardingController {
 			() =>
 				state.value !== null &&
 				(!model.isFinished.value ||
-					state.value.logins[state.value.provider].status === "expired"),
+					loginOf(state.value, state.value.provider).status === "expired"),
 		),
 		dontShow: computed({
 			get: () => preferences.value.dontShow,
@@ -414,6 +434,7 @@ export function createOnboarding(deps: OnboardingDeps): OnboardingController {
 		send: logins.send,
 		useLogin: logins.useLogin,
 		confirmLogin: logins.confirmLogin,
+		checkAcp: logins.checkAcp,
 		checkClaudeToken: (token) =>
 			deps.api
 				.checkClaudeToken(token)

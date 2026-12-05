@@ -3,7 +3,8 @@ import { computed, ref } from "vue";
 import { useChatI18n } from "../../chat/composables/useChatI18n";
 import type { OnboardingView } from "../../onboarding/flow";
 import { useOnboarding } from "../../onboarding/runtime";
-import { loginDetail, loginTitle } from "./login-text";
+import { loginOf } from "../../onboarding/contract";
+import { foundLogin, loginDetail, loginTitle } from "./login-text";
 import OnboardingDontShow from "./OnboardingDontShow.vue";
 import OnboardingFrame from "./OnboardingFrame.vue";
 import ProviderMark from "./ProviderMark.vue";
@@ -18,9 +19,10 @@ const { t } = useChatI18n();
 const busy = ref(false);
 
 const login = computed(() => {
-	const found = onboarding.state.value?.logins[props.view.provider];
-	return found?.status === "signed-out" ? undefined : found;
+	const state = onboarding.state.value;
+	return state ? foundLogin(loginOf(state, props.view.provider)) : undefined;
 });
+const providers = computed(() => onboarding.state.value?.providers ?? []);
 
 async function useLogin(): Promise<void> {
 	busy.value = true;
@@ -49,7 +51,7 @@ async function useLogin(): Promise<void> {
 			<ProviderMark :provider="view.provider" />
 			<div class="min-w-0">
 				<p class="text-highlighted text-sm font-semibold">
-					{{ loginTitle(t, view.provider, login) }}
+					{{ loginTitle(t, view.provider, providers, login) }}
 				</p>
 				<p class="text-muted truncate text-xs">
 					{{ loginDetail(t, login) }}

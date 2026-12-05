@@ -10,23 +10,12 @@ import {
   createPermissionBus,
   type PermissionBus,
 } from "../agent/permission-bus.js";
-import type { AgentProviderOptions } from "../agent/provider.js";
 import {
   createQuestionBus,
   type QuestionAnswers,
   type QuestionBus,
   type QuestionRequest,
 } from "../agent/question-bus.js";
-import {
-  type AgentRunner,
-  type ConversationSettingsResolver,
-  createAgentRunner,
-  type TurnGrounding,
-} from "../agent/runner.js";
-import {
-  createSwitchingRunner,
-  type ProviderRunnerFactory,
-} from "../agent/switching-runner.js";
 import { TURN_RESTARTED_REASON } from "../agent/turn-end-reasons.js";
 import {
   type Checkpoints,
@@ -48,21 +37,15 @@ import type {
   AiMcpServerStaticDeps,
   TurnAsker,
 } from "../mcp/types.js";
-import { createAssistantRunner } from "../agent/assistant-runner.js";
-import { discardSavedSessions, providerModule } from "../providers/registry.js";
-import type {
-  ProviderHostRuntime,
-  ProviderRuntime,
-} from "../providers/types.js";
+import { discardSavedSessions } from "../providers/registry.js";
+import type { ProviderHostRuntime } from "../providers/types.js";
 import type { LogsClient } from "../logs/logs-client.js";
 import type { SkillSource } from "../skills/types.js";
 import { createChangeSetStore } from "../state/change-sets.js";
-import type { AssistantMode } from "../state/assistant-mode.js";
 import type { ConversationStore } from "../state/conversations.js";
 import type { HostState } from "../state/host-state.js";
 import type { SettingsStore } from "../state/settings-store.js";
-import type { AppSettings, TurnSettings } from "../state/settings-types.js";
-import type { ProviderName } from "../state/types.js";
+import { buildAssistantRunner } from "./assistant-runners.js";
 import {
   broadcastConversationList,
   sendConversationMode,
@@ -151,96 +134,6 @@ const NOOP_SETTINGS_STORE: SettingsStore = {
 
 interface AttachWsServerResult {
   close: () => Promise<void>;
-}
-
-function buildBaseOptions(
-  options: AttachWsServerOptions,
-  settings: AppSettings,
-  profile: AssistantMode,
-): AgentProviderOptions {
-  return {
-    settings,
-    moduleRoots: options.moduleRoots ?? [],
-    skillDirs: options.skillDirs ?? [],
-    profile,
-  };
-}
-
-/** How one assistant's runners treat a turn, whichever provider runs it. */
-interface RunnerProfile {
-  mode: AssistantMode;
-  resolveSettings: ConversationSettingsResolver;
-  ground?: TurnGrounding;
-}
-
-/**
- * One factory per registered provider, all built the same way: the registry is
- * the only thing here that knows which backends exist.
- */
-function buildRunnerFactories(
-  options: AttachWsServerOptions,
-  runtime: ProviderRuntime,
-  profile: RunnerProfile,
-): Record<ProviderName, ProviderRunnerFactory> {
-  const factoryFor =
-    (name: ProviderName): ProviderRunnerFactory =>
-    (settings: AppSettings) =>
-      createAgentRunner(
-        providerModule(name).create(
-          buildBaseOptions(options, settings, profile.mode),
-          runtime,
-        ),
-        {
-          settings,
-          resolveSettings: profile.resolveSettings,
-          ground: profile.ground,
-        },
-      );
-  return { claude: factoryFor("claude"), codex: factoryFor("codex") };
-}
-
-function analystSettings(
-  _conversationId: string,
-  settings: AppSettings,
-): TurnSettings {
-  return { ...settings, mode: "normal" };
-}
-
-function keepMessage(message: string): string {
-  return message;
-}
-
-/** Analyst's profile: its own session setup on either provider, no host context. */
-const ANALYST_PROFILE: RunnerProfile = {
-  mode: "analyst",
-  resolveSettings: analystSettings,
-  ground: keepMessage,
-};
-
-function buildRunner(
-  options: AttachWsServerOptions,
-  settings: AppSettings,
-  createMcpDeps: (conversationId: string) => AiMcpServerDeps,
-  holder: ServicesHolder,
-): AgentRunner {
-  const runtime = { ...options.providerRuntime, createMcpDeps };
-  const builder = createSwitchingRunner(
-    buildRunnerFactories(options, runtime, {
-      mode: "builder",
-      resolveSettings: (conversationId, global) =>
-        services(holder).conversationModes.settingsFor(conversationId, global),
-    }),
-    settings,
-  );
-  const analyst = createSwitchingRunner(
-    buildRunnerFactories(options, runtime, ANALYST_PROFILE),
-    settings,
-  );
-  return createAssistantRunner({
-    runners: { builder, analyst },
-    modeOf: (conversationId) =>
-      services(holder).conversationModes.state(conversationId).assistant,
-  });
 }
 
 function bindConnection(socket: WebSocket, config: RoutingConfig): void {
@@ -475,7 +368,10 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     permissionBus: buildPermissionBus(options, holder),
     navigationCompleter: options.navigationCompleter,
     idleController,
-    runner: buildRunner(options, settingsStore.get(), createMcpDeps, holder),
+    runner: buildAssistantRunner(options, settingsStore.get(), {
+      createMcpDeps,
+      conversationModes: () => services(holder).conversationModes,
+    }),
     liveTurns: createLiveTurnStore(),
     pendingQueue: createPendingQueueStore(),
     conversationModes: createConversationModes({

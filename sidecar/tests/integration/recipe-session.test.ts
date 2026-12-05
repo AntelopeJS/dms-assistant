@@ -7,7 +7,7 @@ import type WebSocket from "ws";
 import { ASK_USER_TOOL_NAME } from "../../src/constants/mcp.js";
 import { buildSkillCatalog } from "../../src/skills/build-catalog.js";
 import { resolveSkillSources } from "../../src/skills/resolve-sources.js";
-import type { ProviderName } from "../../src/state/types.js";
+import type { NativeProviderName } from "../../src/state/types.js";
 import {
   CODEX_FIXTURE,
   codexScript,
@@ -45,10 +45,11 @@ const SKILL_NAME = "dms-builder-mcp";
  * the directory it must scan, which the JSON trace holds escaped. Same fact,
  * two shapes.
  */
-const SKILL_EVIDENCE: Record<ProviderName, (skillDir: string) => string> = {
-  claude: () => SKILL_NAME,
-  codex: (skillDir) => JSON.stringify(skillDir).slice(1, -1),
-};
+const SKILL_EVIDENCE: Record<NativeProviderName, (skillDir: string) => string> =
+  {
+    claude: () => SKILL_NAME,
+    codex: (skillDir) => JSON.stringify(skillDir).slice(1, -1),
+  };
 
 /**
  * A one-page PDF, small enough to inline: Codex has no PDF input, so this is

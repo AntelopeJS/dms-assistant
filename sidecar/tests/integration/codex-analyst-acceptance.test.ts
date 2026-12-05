@@ -217,6 +217,7 @@ async function prepareAnalystHome(
   const sidecar = await createHttpServer({
     clientToken: "acceptance-credential",
     port: 0,
+    hostProjectRoot: root,
     mcpHttpRegistry: registry,
   });
   cleanups.push(async () => {

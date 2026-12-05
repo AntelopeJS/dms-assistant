@@ -2,17 +2,21 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { useChatI18n } from "../composables/useChatI18n";
 import type { ConversationSummary } from "../types/conversation";
+import type { ProviderStatus } from "../types/settings";
 import {
 	conversationTime,
 	groupConversations,
 } from "../utils/conversation-groups";
 import { formatTokens } from "../utils/format";
+import { providerDisplayName } from "../utils/providers";
 import { tokenTally } from "../utils/token-tally";
 
 interface Props {
 	open: boolean;
 	conversations: ConversationSummary[];
 	activeId: string;
+	/** The sidecar's providers, which name the agent of an ACP conversation. */
+	providers?: readonly ProviderStatus[];
 	nowMs: number;
 	/** Each conversation names its assistant mode: the user may run more than one. */
 	showsAssistant: boolean;
@@ -25,7 +29,7 @@ interface Emits {
 	close: [];
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { providers: () => [] });
 const emit = defineEmits<Emits>();
 const { t, locale } = useChatI18n();
 
@@ -89,8 +93,8 @@ function meta(item: ConversationSummary): string[] {
 		);
 	if (!isAnalyst)
 		parts.push(changesLabel(item.filesChanged ?? 0, item.filesUndone ?? 0));
-	if (item.provider === "codex")
-		parts.push(t("dms_assistant.common.agent.codex"));
+	if (item.provider !== undefined && item.provider !== "claude")
+		parts.push(providerDisplayName(t, props.providers, item.provider));
 	const { newTokens } = tokenTally(item.totalTokens ?? 0, item.cacheReadTokens);
 	if (newTokens > 0)
 		parts.push(

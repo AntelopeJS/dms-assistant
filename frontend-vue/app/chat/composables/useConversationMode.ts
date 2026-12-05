@@ -8,6 +8,11 @@ import type {
 	Scope,
 } from "../types/protocol";
 import type { AppSettings } from "../types/settings";
+import {
+	defaultModeOf,
+	effectiveModes,
+	isAcpProvider,
+} from "../utils/providers";
 
 export interface UseConversationModeOptions {
 	activeId: Ref<string>;
@@ -45,27 +50,36 @@ function effectiveAssistant(
 }
 
 /**
-			assistant,
+ * The active chat's assistant, approval mode and scope: what the sidecar
+ * says, or the current provider's default from the settings until it has. On
+ * an ACP agent, which has no Plan mode and no Safe scope, they read as Ask
+ * first and Code. Changes apply at once here and are sent for the sidecar to
+ * confirm. The Builder's settings change only while the chat is in Builder.
  */
 export function useConversationMode(
 	options: UseConversationModeOptions,
 ): UseConversationModeResult {
 	const current = computed<ConversationModeState>(() => {
 		const { settings, mode } = options;
+		const { provider, providers, defaultModes } = settings.value;
 		const modes = options.modes();
 		const base: ConversationModeState = mode.value ?? {
 			assistant: defaultAssistant(modes),
-			mode: settings.value.defaultModes[settings.value.provider],
+			mode: defaultModeOf(defaultModes, provider),
 			generationMode: settings.value.generationMode,
 		};
 		const assistant = effectiveAssistant(base.assistant, modes);
-		return {
+		const scoped = {
 			...base,
 			assistant,
 			generationMode: effectiveScope(
 				base.generationMode,
 				settings.value.builderAvailable,
 			),
+		};
+		return {
+			...scoped,
+			...effectiveModes(isAcpProvider(providers, provider), scoped),
 		};
 	});
 	const isBuilder = computed(() => current.value.assistant === "builder");

@@ -174,7 +174,9 @@
 				"agent_cant_run": "{agent} ne peut pas démarrer.",
 				"agent_no_fallback": "Vos messages ne sont envoyés à aucun autre agent.",
 				"codex_not_signed_in": "Connectez-vous avec ChatGPT dans Assistant › Réglages pour utiliser Codex avec votre forfait ChatGPT.",
-				"open_settings": "Ouvrir les paramètres"
+				"open_settings": "Ouvrir les paramètres",
+				"acp_not_signed_in": "Exécutez `{command}` dans un terminal pour vous connecter à {agent}, puis renvoyez votre message.",
+				"acp_cli_missing": "Installez {package} pour activer {agent}."
 			},
 			"plan": {
 				"title": "Plan proposé",
@@ -314,7 +316,10 @@
 					"acceptEdits": "Applique les modifications de fichiers, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Demande avant chaque commande et requête web.",
 					"plan": "Lit et propose un plan. Ne modifie rien.",
 					"auto": "Un contrôle de sécurité approuve les modifications de fichiers courantes et l'accès au web. Les commandes shell, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord.",
-					"auto_codex": "Avec Codex, qui n'a pas de contrôle de sécurité, applique les modifications de fichiers comme Accepter les modifications : les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les fichiers hors du projet demandent encore, ainsi que chaque commande."
+					"auto_codex": "Avec Codex, qui n'a pas de contrôle de sécurité, applique les modifications de fichiers comme Accepter les modifications : les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les fichiers hors du projet demandent encore, ainsi que chaque commande.",
+					"auto_acp": "Comme Accepter les modifications avec cet agent.",
+					"normal_acp": "Vous montre chaque demande d'autorisation de l'agent. L'agent choisit ce qu'il demande : un agent qui ne demande rien agit sans vous demander.",
+					"acceptEdits_acp": "Applique les modifications que l'agent demande, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Ses autres demandes vous sont posées."
 				},
 				"default_mode": "Par défaut pour les nouvelles conversations",
 				"hint_send": "envoyer",
@@ -334,7 +339,8 @@
 					"builder_desc": "Modifie le projet : pages, modèles de données et code",
 					"analyst": "Analyste",
 					"analyst_desc": "Répond aux questions sur vos données, telles que vous les voyez"
-				}
+				},
+				"acp_note": "{agent} écrit les fichiers lui-même : la conversation ne peut ni le limiter au builder ni arrêter ses écritures. Chaque tour est enregistré comme un seul lot de modifications que vous pouvez annuler."
 			},
 			"drawer": {
 				"title": "Conversations",

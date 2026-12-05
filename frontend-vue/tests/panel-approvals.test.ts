@@ -189,6 +189,7 @@ describe("the approvals dock, held calls and the rules of the chat", () => {
 			type: "permission_expired",
 			requestId: "r1",
 			toolName: "Edit",
+			item: DIFF_REQUEST.item,
 			summary: "Edit customer.form.ts",
 			expiredAtMs: Date.now(),
 		});

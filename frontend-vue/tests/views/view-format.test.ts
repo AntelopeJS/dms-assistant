@@ -74,9 +74,7 @@ describe("tool names", () => {
 				path: "src",
 			}),
 		).toBe("code");
-		expect(toolSource({ type: "web_fetch", url: "https://a.dev" })).toBe(
-			"web",
-		);
+		expect(toolSource({ type: "web_fetch", url: "https://a.dev" })).toBe("web");
 		expect(toolSource({ type: "web_search", query: "dms" })).toBe("web");
 		expect(toolSource({ type: "tool", name: "Something", args: {} })).toBe(
 			"assistant",

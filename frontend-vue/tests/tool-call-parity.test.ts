@@ -1,31 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { MESSAGE_ROLES } from "../../app/chat/constants/conversation";
+import { MESSAGE_ROLES } from "../app/chat/constants/conversation";
 import type {
 	ConversationMessage,
 	ToolCallMessage,
-} from "../../app/chat/types/conversation";
-import type { PermissionRequestData } from "../../app/chat/types/permission";
-import { snapshotToMessages } from "../../app/chat/utils/conversation-messages";
-import { JSON_VALUE_SCHEMA } from "../../app/chat/utils/json";
+} from "../app/chat/types/conversation";
+import type { PermissionRequestData } from "../app/chat/types/permission";
+import { snapshotToMessages } from "../app/chat/utils/conversation-messages";
+import { JSON_VALUE_SCHEMA } from "../app/chat/utils/json";
 import {
 	permissionCardText,
 	permissionIcon,
-} from "../../app/chat/utils/permission-view";
-import { buildRenderItems } from "../../app/chat/utils/render-items";
-import {
-	describeActivity,
-	toActivityKind,
-} from "../../app/chat/utils/run-status";
-import { isTodoWrite, latestTodos } from "../../app/chat/utils/todos";
-import { describeTool, toolVerb } from "../../app/chat/utils/tool-lexicon";
+} from "../app/chat/utils/permission-view";
+import { buildRenderItems } from "../app/chat/utils/render-items";
+import { describeActivity, toActivityKind } from "../app/chat/utils/run-status";
+import { isTodoCall, latestTodos } from "../app/chat/utils/todos";
+import { describeTool, toolVerb } from "../app/chat/utils/tool-lexicon";
 import {
 	PERMISSION_KIND_SCHEMA,
 	PERMISSION_PREVIEW_SCHEMA,
 	PERMISSION_RULE_SCHEMA,
 	SNAPSHOT_MESSAGE_SCHEMA,
-} from "../../app/chat/utils/wire-schemas";
-import { type ProviderWire, readSidecarWire } from "../helpers/sidecar-wire";
+	TOOL_ITEM_SCHEMA,
+} from "../app/chat/utils/wire-schemas";
+import { type ProviderWire, readSidecarWire } from "./helpers/sidecar-wire";
 
 const SNAPSHOT = "__snapshots__/tool-call-parity.json";
 
@@ -33,6 +31,7 @@ const echo = (key: string): string => key;
 
 const PROGRESS_SCHEMA = z.object({
 	activity: z.string(),
+	item: TOOL_ITEM_SCHEMA.optional(),
 	detail: z.string().optional(),
 });
 
@@ -41,6 +40,7 @@ const PROMPT_SCHEMA = z.object({
 	requestId: z.string(),
 	callId: z.string().optional(),
 	toolName: z.string(),
+	item: TOOL_ITEM_SCHEMA,
 	args: JSON_VALUE_SCHEMA.optional(),
 	summary: z.string(),
 	kind: PERMISSION_KIND_SCHEMA,
@@ -56,14 +56,14 @@ function isTool(message: ConversationMessage): message is ToolCallMessage {
 }
 
 function toolDisplay(tool: ToolCallMessage) {
-	const description = describeTool(tool.toolName, tool.args);
+	const description = describeTool(tool.item);
 	return {
 		callId: tool.callId,
 		verb: toolVerb(description, echo),
 		icon: description.icon,
 		target: description.target,
 		isReadOnly: description.isReadOnly,
-		isSteps: isTodoWrite(tool),
+		isSteps: isTodoCall(tool),
 	};
 }
 
@@ -86,6 +86,7 @@ function progressDisplay(wire: ProviderWire): string[] {
 		return describeActivity(
 			{
 				activity: toActivityKind(progress.activity),
+				item: progress.item,
 				detail: progress.detail,
 				elapsedMs: 0,
 				idleMs: 0,
@@ -100,7 +101,7 @@ function promptDisplay(entry: unknown) {
 	const request: PermissionRequestData = PROMPT_SCHEMA.parse(entry);
 	return {
 		callId: request.callId,
-		verb: toolVerb(describeTool(request.toolName, null), echo),
+		verb: toolVerb(describeTool(request.item), echo),
 		icon: permissionIcon(request),
 		card: permissionCardText(request, echo),
 	};

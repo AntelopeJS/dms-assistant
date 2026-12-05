@@ -1,12 +1,10 @@
 import {
-  asksInEveryMode,
+  asksPerson,
+  decideEscalation,
   type EditRoots,
-  escalationAnswer,
-  staysInRoots,
-  writesSecretFile,
+  type EscalationKind,
 } from "../../agent/approval-decisions.js";
 import {
-  asksBeforeBlockRemoval,
   isLiveReadItem,
   isMutatingBuilderItem,
   isMutatingItem,
@@ -138,18 +136,14 @@ function createDecider(
     return outcome.isAllowed ? allow(item) : "reject";
   }
 
-  function asksPerson(item: McpToolItem): boolean {
-    return (
-      asksBeforeBlockRemoval(item, deps.getSettings()) ||
-      deps.isHeldCall?.(item) === true
-    );
-  }
-
   async function decideMcp(
     call: AnnouncedCall,
     item: McpToolItem,
   ): Promise<Verdict> {
-    if (!isAutoAllowedMcpTool(call.toolName) || asksPerson(item)) {
+    if (
+      !isAutoAllowedMcpTool(call.toolName) ||
+      asksPerson(item, deps.getSettings(), deps.isHeldCall)
+    ) {
       return ask(call, item);
     }
     deps.onToolDecision?.({
@@ -160,34 +154,19 @@ function createDecider(
     return allow(item);
   }
 
-  async function decideEdit(
+  async function decideEscalated(
+    kind: EscalationKind,
     call: AnnouncedCall,
     item: ToolItem,
   ): Promise<Verdict> {
-    const settings = deps.getSettings();
-    const answer = escalationAnswer("fileChange", settings);
-    if (
-      answer === "decline" ||
-      (await writesSecretFile(item, deps.hostProjectRoot))
-    ) {
-      return block(call);
-    }
-    const isInsideProject = staysInRoots(item, roots);
-    const asksAlways = asksInEveryMode(item, settings, deps.hostProjectRoot);
-    if (answer === "approve" && isInsideProject && !asksAlways) {
-      return allow(item);
-    }
-    return ask(call, item);
-  }
-
-  function decideCommand(
-    call: AnnouncedCall,
-    item: ToolItem,
-  ): Promise<Verdict> {
-    if (escalationAnswer("command", deps.getSettings()) === "decline") {
-      return Promise.resolve(block(call));
-    }
-    return ask(call, item);
+    const decision = await decideEscalation(
+      kind,
+      item,
+      deps.getSettings(),
+      roots,
+    );
+    if (decision === "block") return block(call);
+    return decision === "approve" ? allow(item) : ask(call, item);
   }
 
   async function decide(call: AnnouncedCall): Promise<Verdict> {
@@ -201,8 +180,10 @@ function createDecider(
       });
       return "allow";
     }
-    if (item.type === "file_change") return decideEdit(call, item);
-    if (item.type === "command") return decideCommand(call, item);
+    if (item.type === "file_change") {
+      return decideEscalated("fileChange", call, item);
+    }
+    if (item.type === "command") return decideEscalated("command", call, item);
     return ask(call, item);
   }
 

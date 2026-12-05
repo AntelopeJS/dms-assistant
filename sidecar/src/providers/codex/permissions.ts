@@ -1,22 +1,16 @@
 import { z } from "zod";
 import {
-  asksInEveryMode,
+  asksPerson,
+  decideEscalation,
   type EditRoots,
   type EscalationKind,
-  escalationAnswer,
-  staysInRoots,
-  writesSecretFile,
 } from "../../agent/approval-decisions.js";
 import type { PermissionBus } from "../../agent/permission-bus.js";
 import type {
   QuestionAnswers,
   QuestionRequest,
 } from "../../agent/question-bus.js";
-import {
-  asksBeforeBlockRemoval,
-  isLiveReadItem,
-  isMutatingItem,
-} from "../../agent/item-kinds.js";
+import { isLiveReadItem, isMutatingItem } from "../../agent/item-kinds.js";
 import type { ToolDecision } from "../../agent/provider.js";
 import {
   CODEX_APPROVAL_DECISIONS,
@@ -161,13 +155,6 @@ function pendingMcpCall(
   return deps.getPendingMcpCalls().find((pending) => pending.id === callId);
 }
 
-function asksPerson(deps: CodexPermissionDeps, item: McpToolItem): boolean {
-  return (
-    asksBeforeBlockRemoval(item, deps.getSettings()) ||
-    deps.isHeldCall?.(item) === true
-  );
-}
-
 async function beforeLiveReadOf(
   deps: CodexPermissionDeps,
   item: ToolItem,
@@ -205,7 +192,9 @@ async function answerElicitation(
     return DECLINED_ELICITATION;
   }
   const { decision, item } = verdict;
-  if (asksPerson(deps, item)) return askBeforeMcpCall(deps, decision, item);
+  if (asksPerson(item, deps.getSettings(), deps.isHeldCall)) {
+    return askBeforeMcpCall(deps, decision, item);
+  }
   deps.onToolDecision?.(decision);
   if (isMutatingItem(item)) await deps.beforeMutation?.();
   await beforeLiveReadOf(deps, item);
@@ -351,25 +340,14 @@ export function createCodexPermissionHandler(
       }
       if (cancelled) return decline();
       const subject = describe();
-      const answer = escalationAnswer(subject.kind, deps.getSettings());
-      if (
-        answer === "decline" ||
-        (await writesSecretFile(subject.item, deps.hostProjectRoot))
-      ) {
-        return block(subject);
-      }
-      if (
-        answer === "approve" &&
-        !asksInEveryMode(
-          subject.item,
-          deps.getSettings(),
-          deps.hostProjectRoot,
-        ) &&
-        staysInRoots(subject.item, patchRoots)
-      ) {
-        return approve(subject);
-      }
-      return ask(subject);
+      const decision = await decideEscalation(
+        subject.kind,
+        subject.item,
+        deps.getSettings(),
+        patchRoots,
+      );
+      if (decision === "block") return block(subject);
+      return decision === "approve" ? approve(subject) : ask(subject);
     },
     cancelPending: () => {
       cancelled = true;

@@ -5,9 +5,10 @@ import type {
   ChatMode,
   TurnSettings,
 } from "../state/settings-types.js";
-import { editedPaths } from "./item-kinds.js";
+import { asksBeforeBlockRemoval, editedPaths } from "./item-kinds.js";
 import { isAlwaysAsk } from "./permission-preview.js";
 import { reachesSecretFile } from "./project-secrets.js";
+import type { McpToolItem } from "./tool-items.js";
 import { writesUnder } from "./write-target.js";
 
 /** What an approval request an agent raised is answered with. */
@@ -16,13 +17,16 @@ export type EscalationAnswer = "ask" | "approve" | "decline";
 export type EscalationKind = "fileChange" | "command";
 
 /**
- * How each chat mode answers an escalation, as Claude Code's modes do:
+ * How each chat mode answers an escalation, as Claude Code's modes do. One table
+ * serves every agent that asks the sidecar for approval, Codex and the ACP
+ * agents alike:
  * - Ask first asks about every file change and every command.
  * - Accept edits and Auto approve a file change themselves, after the turn's
- *   checkpoint, and still ask about every command. Codex has no safety check
- *   of its own to run in Auto, so Auto edits as Accept edits does.
+ *   checkpoint, and still ask about every command. No such agent has a safety
+ *   check of its own to run in Auto, so Auto edits as Accept edits does.
  * - Plan changes nothing: it declines both. Codex's own plan mode is sent as
  *   the turn's collaboration mode, and these declines are the guard behind it.
+ *   An ACP agent has no Plan mode: its turns never run in it.
  */
 const ESCALATION_ANSWERS: Record<
   EscalationKind,
@@ -124,4 +128,46 @@ export function staysInRoots(
     paths.length > 0 &&
     paths.every((path) => writesUnder(path, hostProjectRoot, roots))
   );
+}
+
+/** What the sidecar does with an approval request: refuses it, grants it, or leaves it to the person. */
+export type EscalationDecision = "block" | "approve" | "ask";
+
+/**
+ * Decides an approval request for a file change or a command. It is blocked
+ * when the mode declines it or it writes a secret file, approved when the mode
+ * approves it, it stays in the project and touches nothing `asksInEveryMode`
+ * names, and left to the person otherwise.
+ */
+export async function decideEscalation(
+  kind: EscalationKind,
+  item: ToolItem,
+  settings: TurnSettings,
+  roots: EditRoots,
+): Promise<EscalationDecision> {
+  const answer = escalationAnswer(kind, settings);
+  if (
+    answer === "decline" ||
+    (await writesSecretFile(item, roots.hostProjectRoot))
+  ) {
+    return "block";
+  }
+  const isApproved =
+    answer === "approve" &&
+    !asksInEveryMode(item, settings, roots.hostProjectRoot) &&
+    staysInRoots(item, roots);
+  return isApproved ? "approve" : "ask";
+}
+
+/**
+ * Whether the call to an MCP tool is the person's to allow in every mode: it
+ * removes a block while that ask is on, or the DMS holds it until someone
+ * confirms it.
+ */
+export function asksPerson(
+  item: McpToolItem,
+  settings: Pick<TurnSettings, "alwaysAskBlockRemoval">,
+  isHeldCall?: (call: McpToolItem) => boolean,
+): boolean {
+  return asksBeforeBlockRemoval(item, settings) || isHeldCall?.(item) === true;
 }

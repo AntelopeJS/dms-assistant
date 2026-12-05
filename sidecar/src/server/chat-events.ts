@@ -8,11 +8,15 @@ import {
   type ConversationSnapshotEventType,
   type ConversationSummaryType,
   EVENT_TYPES,
+  type NoticeType,
   type PermissionRequestEventType,
   type SettingsUpdateEventType,
+  type SnapshotMessageType,
 } from "../protocol/events.js";
+import { storedToolItem } from "../audit/activity-target.js";
 import type { Checkpoints } from "../checkpoints/checkpoints.js";
 import { getProviderAvailability } from "../providers/registry.js";
+import { toolItemOf } from "../providers/tool-items.js";
 import type { ConversationStore } from "../state/conversations.js";
 import type {
   Notice,
@@ -32,7 +36,7 @@ export interface SnapshotServices {
 /** Audit-only records: they drive the activity log, not the visible transcript. */
 const HIDDEN_ROLES: readonly StoredMessage["role"][] = ["permission"];
 /** Fields of a stored message the chat never reads back. */
-const AUDIT_ONLY_FIELDS: ReadonlyArray<keyof StoredMessage> = [
+const AUDIT_ONLY_FIELDS: ReadonlyArray<keyof Omit<StoredMessage, "notice">> = [
   "requestId",
   "kind",
   "alwaysAsk",
@@ -45,10 +49,24 @@ const AUDIT_ONLY_FIELDS: ReadonlyArray<keyof StoredMessage> = [
   "decision",
 ];
 
-function toSnapshotMessage(message: StoredMessage): StoredMessage {
-  const copy = { ...message };
+/**
+ * A stored notice as the chat is sent it: an expired request carries what its
+ * tool does, read from the tool's name, which is all the notice keeps.
+ */
+function toWireNotice(notice: Notice): NoticeType {
+  if (notice.kind !== "permission_expired") return notice;
+  return { ...notice, item: toolItemOf(notice.toolName, {}) };
+}
+
+function toSnapshotMessage(message: StoredMessage): SnapshotMessageType {
+  const { notice, ...copy } = message;
   for (const field of AUDIT_ONLY_FIELDS) delete copy[field];
-  return copy;
+  const snapshot: SnapshotMessageType = copy;
+  if (notice !== undefined) snapshot.notice = toWireNotice(notice);
+  if (message.role === "tool_use") {
+    snapshot.item = storedToolItem(message.toolName ?? "", message.content);
+  }
+  return snapshot;
 }
 
 export function buildSnapshotEvent(
@@ -195,9 +213,15 @@ export function sendRulesState(
   });
 }
 
+/** What showing a notice reads and writes. */
+export interface NoticeServices {
+  conversationStore: Pick<ConversationStore, "appendMessage">;
+  chatSocketRegistry: Pick<SidecarServices["chatSocketRegistry"], "send">;
+}
+
 /** Stores a notice in the transcript and shows it live. */
 export function emitNotice(
-  services: SidecarServices,
+  services: NoticeServices,
   conversationId: string,
   notice: Notice,
 ): void {
@@ -210,7 +234,7 @@ export function emitNotice(
   services.chatSocketRegistry.send(conversationId, {
     type: EVENT_TYPES.NOTICE,
     conversationId,
-    notice,
+    notice: toWireNotice(notice),
   });
 }
 

@@ -1,9 +1,32 @@
 import { z } from "zod";
+import {
+  DMS_MCP_TOOL_NAME_PREFIX,
+  MCP_TOOL_NAME_PREFIX,
+} from "../constants/mcp.js";
 import { type JsonValue, JsonValueSchema } from "../protocol/json.js";
 import type { ToolItemOf } from "../protocol/tool-items.js";
 
 const MCP_NAME_PREFIX = "mcp__";
 const MCP_NAME_SEPARATOR = "__";
+
+/** A call to an MCP tool, from any server. */
+export type McpToolItem = ToolItemOf<"mcp_tool">;
+
+const FIRST_PARTY_MCP_PREFIXES = [
+  MCP_TOOL_NAME_PREFIX,
+  DMS_MCP_TOOL_NAME_PREFIX,
+] as const;
+
+/**
+ * The tool's own name for display, without the `mcp__dms-assistant__` or
+ * `mcp__dms__` prefix the agent sees. Any other name stays as it is.
+ */
+export function bareToolName(toolName: string): string {
+  const prefix = FIRST_PARTY_MCP_PREFIXES.find((candidate) =>
+    toolName.startsWith(candidate),
+  );
+  return prefix === undefined ? toolName : toolName.slice(prefix.length);
+}
 
 /** A call's arguments keyed by name. */
 export type ItemArgs = Record<string, JsonValue>;
@@ -41,7 +64,7 @@ export function mcpToolName(server: string, tool: string): string {
 export function mcpToolItem(
   name: string,
   args: JsonValue,
-): ToolItemOf<"mcp_tool"> | undefined {
+): McpToolItem | undefined {
   if (!name.startsWith(MCP_NAME_PREFIX)) return undefined;
   const qualified = name.slice(MCP_NAME_PREFIX.length);
   const separator = qualified.indexOf(MCP_NAME_SEPARATOR);

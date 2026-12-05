@@ -5,6 +5,7 @@ import type { RunnerEvent } from "../../src/agent/runner-events.js";
 import type { SidecarServices } from "../../src/server/services.js";
 import { runTurnWithHealing } from "../../src/server/turns.js";
 import { defer } from "../helpers/deferred.js";
+import { toolUse } from "../helpers/tool-items.js";
 import {
   type FakeReloadHost,
   type FakeWatcher,
@@ -81,7 +82,7 @@ async function* builderWrite(
 ): AsyncGenerator<RunnerEvent> {
   callCount += 1;
   const callId = `call-${callCount}`;
-  yield { type: "tool_use", callId, toolName: BUILDER_WRITE, args: {} };
+  yield toolUse(callId, BUILDER_WRITE);
   await ctx.beforeMutation?.();
   watcher.write();
   yield { type: "tool_result", callId, result: "ok", isError: false };
@@ -232,12 +233,7 @@ describe("module reloads during a Build it turn", () => {
       const turn = runScript(running, async function* (ctx, watcher) {
         yield* builderWrites(ctx, watcher, WRITES);
         reloadsBeforeCancel = watcher.reloads;
-        yield {
-          type: "tool_use",
-          callId: "call-running",
-          toolName: BUILDER_WRITE,
-          args: {},
-        };
+        yield toolUse("call-running", BUILDER_WRITE);
         toolRunning.resolve();
         await interrupted.promise;
         yield { type: "done" };
@@ -261,12 +257,7 @@ describe("module reloads around a live read and a second turn", () => {
       let reloadsAtVerify = -1;
       await runScript(running, async function* (ctx, watcher) {
         yield* builderWrites(ctx, watcher, 2);
-        yield {
-          type: "tool_use",
-          callId: "call-verify",
-          toolName: LIVE_READ,
-          args: {},
-        };
+        yield toolUse("call-verify", LIVE_READ);
         await ctx.beforeLiveRead?.();
         reloadsAtVerify = watcher.reloads;
         yield {

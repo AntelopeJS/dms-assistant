@@ -22,6 +22,7 @@ import {
 import { PROVIDER_NAMES } from "../state/types.js";
 import { JsonValueSchema } from "./json.js";
 import { ReloadHoldEvent } from "./reload-hold.js";
+import { ToolItemSchema } from "./tool-items.js";
 import {
   PERMISSION_DECISION_VALUES,
   PermissionRuleSchema,
@@ -74,6 +75,7 @@ export const ToolCallStartEvent = z.object({
   callId: z.string(),
   toolName: z.string(),
   args: z.unknown(),
+  item: ToolItemSchema,
 });
 
 export const ToolOutcomeSchema = z.enum(TOOL_OUTCOMES);
@@ -127,7 +129,10 @@ export const RunProgressEvent = z.object({
   type: z.literal(EVENT_TYPES.RUN_PROGRESS),
   conversationId: z.string(),
   activity: z.enum(ACTIVITY_KINDS),
+  /** The retry attempt's own text; absent for every other activity. */
   detail: z.string().optional(),
+  /** The tool being composed or run, for the `writing` and `tool` activities. */
+  item: ToolItemSchema.optional(),
   elapsedMs: z.number(),
   idleMs: z.number(),
 });
@@ -149,6 +154,7 @@ export const AutoFixNoticeSchema = z.object({
 export const PermissionExpiredNoticeSchema = z.object({
   kind: z.literal("permission_expired"),
   toolName: z.string(),
+  item: ToolItemSchema,
   summary: z.string(),
   timestampMs: z.number(),
 });
@@ -197,6 +203,8 @@ export const ConversationSnapshotMessage = z.object({
   role: z.string(),
   content: z.string(),
   toolName: z.string().optional(),
+  /** What a `tool_use` message's call does. */
+  item: ToolItemSchema.optional(),
   callId: z.string().optional(),
   status: z.string().optional(),
   attachments: z.array(SnapshotAttachmentMeta).optional(),
@@ -432,6 +440,7 @@ export const PermissionRequestEvent = z.object({
   callId: z.string().optional(),
   toolName: z.string(),
   args: z.unknown(),
+  item: ToolItemSchema,
   summary: z.string(),
   kind: z.enum(PERMISSION_KINDS),
   alwaysAsk: z.boolean(),
@@ -446,6 +455,7 @@ export const PermissionExpiredEvent = z.object({
   conversationId: z.string(),
   requestId: z.string(),
   toolName: z.string(),
+  item: ToolItemSchema,
   summary: z.string(),
   expiredAtMs: z.number(),
 });
@@ -607,6 +617,8 @@ export type AskQuestionEventType = z.infer<typeof AskQuestionEvent>;
 export type QueueStateEventType = z.infer<typeof QueueStateEvent>;
 export type UserMessageEchoEventType = z.infer<typeof UserMessageEchoEvent>;
 export type ToolCallEndEventType = z.infer<typeof ToolCallEndEvent>;
+export type NoticeType = z.infer<typeof NoticeSchema>;
+export type SnapshotMessageType = z.infer<typeof ConversationSnapshotMessage>;
 export type DiffLineType = z.infer<typeof DiffLineSchema>;
 export type DiffHunkType = z.infer<typeof DiffHunkSchema>;
 export type PermissionPreviewType = z.infer<typeof PermissionPreviewSchema>;

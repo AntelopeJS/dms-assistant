@@ -95,12 +95,26 @@ describe("patch paths", () => {
     await handler.handle(FILE_CHANGE_REQUEST);
     expect(requestPermission).toHaveBeenCalledWith({
       conversationId: CONVERSATION,
-      toolName: "Edit",
+      toolName: "fileChange",
       args: {
-        file_path: CHANGED_PATH,
-        file_paths: [CHANGED_PATH, destination],
-        change_kind: "update",
-        diff: PATCH_DIFF,
+        changes: [
+          {
+            path: CHANGED_PATH,
+            kind: "update",
+            diff: PATCH_DIFF,
+            move_path: destination,
+          },
+        ],
+      },
+      item: {
+        type: "file_change",
+        changes: [
+          {
+            path: CHANGED_PATH,
+            movePath: destination,
+            edit: { type: "patch", kind: "update", diff: PATCH_DIFF },
+          },
+        ],
       },
       callId: ITEM_ID,
     });
@@ -158,29 +172,36 @@ describe("patch paths", () => {
 });
 
 describe("approval routing", () => {
-  it("prompts for a command as a Bash request carrying the command", async () => {
+  it("prompts for a command as a commandExecution request carrying the command (fails a prompt renamed to a Claude Bash)", async () => {
     const { handler, requestPermission } = buildHandler(settings({}));
     const result = await handler.handle(COMMAND_REQUEST);
     expect(result).toEqual({ decision: "accept" });
     expect(requestPermission).toHaveBeenCalledWith({
       conversationId: CONVERSATION,
-      toolName: "Bash",
+      toolName: "commandExecution",
       args: { command: COMMAND },
+      item: { type: "command", command: COMMAND },
       callId: ITEM_ID,
     });
   });
 
-  it("prompts for a patch as an Edit carrying the path from the started item", async () => {
+  it("prompts for a patch as a fileChange request carrying every change from the started item (fails a prompt renamed to a Claude Edit, or one that keeps only the first file)", async () => {
     const { handler, requestPermission } = buildHandler(settings({}));
     await handler.handle(FILE_CHANGE_REQUEST);
     expect(requestPermission).toHaveBeenCalledWith({
       conversationId: CONVERSATION,
-      toolName: "Edit",
+      toolName: "fileChange",
       args: {
-        file_path: CHANGED_PATH,
-        file_paths: [CHANGED_PATH],
-        change_kind: "update",
-        diff: PATCH_DIFF,
+        changes: [{ path: CHANGED_PATH, kind: "update", diff: PATCH_DIFF }],
+      },
+      item: {
+        type: "file_change",
+        changes: [
+          {
+            path: CHANGED_PATH,
+            edit: { type: "patch", kind: "update", diff: PATCH_DIFF },
+          },
+        ],
       },
       callId: ITEM_ID,
     });
@@ -288,7 +309,7 @@ describe("consecutive denials", () => {
     );
     await handler.handle(COMMAND_REQUEST);
     expect(decisions).toEqual([
-      { callId: ITEM_ID, toolName: "Bash", allowedBy: "blocked" },
+      { callId: ITEM_ID, toolName: "commandExecution", allowedBy: "blocked" },
     ]);
   });
 });

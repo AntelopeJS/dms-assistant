@@ -1,10 +1,13 @@
 import type { TurnCheckpoint } from "../checkpoints/checkpoints.js";
+import type { JsonValue } from "../protocol/json.js";
+import type { ToolItem } from "../protocol/tool-items.js";
 import { EMPTY_TOKEN_USAGE, type TokenUsage } from "../state/types.js";
 
 /** A tool call of the running turn that has not ended yet. */
 interface OpenCall {
   toolName: string;
-  args: unknown;
+  args: JsonValue;
+  item: ToolItem;
   startedAtMs: number;
 }
 

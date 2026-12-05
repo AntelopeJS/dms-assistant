@@ -19,8 +19,7 @@ import type {
   PermissionDecisionValue,
   PermissionRuleType,
 } from "../protocol/messages.js";
-import { JsonValueSchema } from "../protocol/json.js";
-import { ToolArgsSchema } from "./edit-targets.js";
+import type { ToolItem } from "../protocol/tool-items.js";
 import type { HeldCalls, HoldMatch } from "./held-calls.js";
 import { describeRequest } from "./permission-preview.js";
 import {
@@ -32,8 +31,12 @@ import { buildToolSummary } from "./tool-summary.js";
 
 export interface PermissionRequest {
   conversationId: string;
+  /** The provider's name for the call, as the transcript keeps it. */
   toolName: string;
+  /** The provider's arguments for the call, as the transcript keeps them. */
   args: unknown;
+  /** What the call does, read from `toolName` and `args` by the provider. */
+  item: ToolItem;
   /** The provider's id for the call, when it gives one. */
   callId?: string;
 }
@@ -249,12 +252,8 @@ function heldCallOf(
   state: BusState,
   req: PermissionRequest,
 ): HoldMatch | undefined {
-  const args = JsonValueSchema.safeParse(req.args);
-  if (!args.success) return undefined;
-  return state.heldCalls?.holdOf(req.conversationId, {
-    toolName: req.toolName,
-    args: args.data,
-  });
+  if (req.item.type !== "mcp_tool") return undefined;
+  return state.heldCalls?.holdOf(req.conversationId, req.item);
 }
 
 async function buildPending(
@@ -264,7 +263,7 @@ async function buildPending(
   timeoutMs: number,
 ): Promise<PendingRequest> {
   const description = await describeRequest({
-    toolName: req.toolName,
+    item: req.item,
     args: req.args,
     hostProjectRoot: policy.hostProjectRoot,
     alwaysAskDependencies: policy.alwaysAskDependencies,
@@ -278,7 +277,8 @@ async function buildPending(
     callId: req.callId,
     toolName: req.toolName,
     args: req.args,
-    summary: buildToolSummary(req.toolName, ToolArgsSchema.parse(req.args)),
+    item: req.item,
+    summary: buildToolSummary(req.toolName, req.item),
     ...description,
     createdAtMs,
     expiresAtMs: createdAtMs + timeoutMs,
@@ -292,7 +292,7 @@ function decideWithoutAsking(
   policy: PermissionPolicy,
 ): PermissionOutcome | null {
   if (request.alwaysAsk) return null;
-  const subject = { ...req, hostProjectRoot: policy.hostProjectRoot };
+  const subject = { item: req.item, hostProjectRoot: policy.hostProjectRoot };
   if (state.rules.matches(req.conversationId, subject)) {
     return { isAllowed: true, allowedBy: "rule" };
   }

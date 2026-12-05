@@ -1,9 +1,20 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  isAutoAllowedRead,
+  isAutoAllowedRead as isItemAutoAllowedRead,
   resolveReadRoots,
 } from "../../src/agent/read-access.js";
+import { toolItemOfInput } from "../../src/providers/tool-items.js";
+
+/** Whether the call `toolName` makes with `input` reads unasked, as the provider would ask. */
+function isAutoAllowedRead(
+  toolName: string,
+  input: Record<string, string>,
+  roots: string[],
+  cwd: string,
+): boolean {
+  return isItemAutoAllowedRead(toolItemOfInput(toolName, input), roots, cwd);
+}
 
 describe("isAutoAllowedRead", () => {
   const ROOTS = [resolve("/work/dms"), resolve("/work/dms/app")];

@@ -19,8 +19,11 @@ const FIRST_PARTY_SERVERS: readonly string[] = [
   DMS_MCP_SERVER_KEY,
 ];
 
-/** The tool a first-party MCP item calls; undefined for every other item. */
-function firstPartyTool(item: ToolItem): string | undefined {
+/**
+ * The tool's own name when the item calls the chat's or the DMS's MCP server;
+ * undefined for every other item, a third-party MCP tool included.
+ */
+export function firstPartyTool(item: ToolItem): string | undefined {
   if (item.type !== "mcp_tool") return undefined;
   return FIRST_PARTY_SERVERS.includes(item.server) ? item.tool : undefined;
 }

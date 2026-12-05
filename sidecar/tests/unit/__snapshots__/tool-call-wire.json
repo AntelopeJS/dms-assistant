@@ -7,7 +7,11 @@
         "toolName": "Read",
         "callId": "toolu_000",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_read",
+          "path": "src/pages/home.ts"
+        }
       },
       {
         "role": "tool_result",
@@ -24,7 +28,11 @@
         "toolName": "Read",
         "callId": "toolu_001",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_read",
+          "path": "/project/src/pages/abs.ts"
+        }
       },
       {
         "role": "tool_result",
@@ -41,7 +49,19 @@
         "toolName": "Write",
         "callId": "toolu_002",
         "allowedBy": "rule",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "src/pages/new.ts",
+              "edit": {
+                "type": "write",
+                "content": "export const a = 1;\n"
+              }
+            }
+          ]
+        }
       },
       {
         "role": "tool_result",
@@ -58,7 +78,25 @@
         "toolName": "Edit",
         "callId": "toolu_003",
         "allowedBy": "rule",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "src/pages/home.ts",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "const a = 1;",
+                    "newText": "const a = 2;",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "role": "tool_result",
@@ -75,7 +113,25 @@
         "toolName": "Edit",
         "callId": "toolu_004",
         "allowedBy": "rule",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "src/pages/home.ts",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "x",
+                    "newText": "y",
+                    "replaceAll": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "role": "tool_result",
@@ -92,7 +148,30 @@
         "toolName": "MultiEdit",
         "callId": "toolu_005",
         "allowedBy": "rule",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "src/pages/home.ts",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "a",
+                    "newText": "b",
+                    "replaceAll": false
+                  },
+                  {
+                    "oldText": "c",
+                    "newText": "d",
+                    "replaceAll": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "role": "tool_result",
@@ -109,7 +188,18 @@
         "toolName": "NotebookEdit",
         "callId": "toolu_006",
         "allowedBy": "rule",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "notes/analysis.ipynb",
+              "edit": {
+                "type": "notebook"
+              }
+            }
+          ]
+        }
       },
       {
         "role": "tool_result",
@@ -126,7 +216,25 @@
         "toolName": "Edit",
         "callId": "toolu_007",
         "allowedBy": "rule",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "package.json",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "\"dayjs\": \"1\"",
+                    "newText": "\"dayjs\": \"2\"",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "role": "tool_result",
@@ -143,7 +251,19 @@
         "toolName": "Write",
         "callId": "toolu_008",
         "allowedBy": "rule",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": ".git/hooks/pre-commit",
+              "edit": {
+                "type": "write",
+                "content": "#!/bin/sh\n"
+              }
+            }
+          ]
+        }
       },
       {
         "role": "tool_result",
@@ -160,7 +280,25 @@
         "toolName": "Edit",
         "callId": "toolu_009",
         "allowedBy": "rule",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "antelope.config.ts",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "url: a",
+                    "newText": "url: b",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "role": "tool_result",
@@ -177,7 +315,25 @@
         "toolName": "Edit",
         "callId": "toolu_010",
         "allowedBy": "rule",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "",
+                    "newText": "",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "role": "tool_result",
@@ -194,7 +350,11 @@
         "toolName": "Bash",
         "callId": "toolu_011",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "command",
+          "command": "pnpm add dayjs"
+        }
       },
       {
         "role": "tool_result",
@@ -211,7 +371,11 @@
         "toolName": "Bash",
         "callId": "toolu_012",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "command",
+          "command": "ls -la src"
+        }
       },
       {
         "role": "tool_result",
@@ -228,7 +392,11 @@
         "toolName": "Bash",
         "callId": "toolu_013",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "command",
+          "command": "cat .agents/skills/dms-pages/SKILL.md"
+        }
       },
       {
         "role": "tool_result",
@@ -245,7 +413,11 @@
         "toolName": "Bash",
         "callId": "toolu_014",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "command",
+          "command": "pnpm remove dayjs && pnpm test"
+        }
       },
       {
         "role": "tool_result",
@@ -262,7 +434,13 @@
         "toolName": "Glob",
         "callId": "toolu_015",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_search",
+          "scope": "names",
+          "pattern": "src/**/*.ts",
+          "path": ""
+        }
       },
       {
         "role": "tool_result",
@@ -279,7 +457,13 @@
         "toolName": "Glob",
         "callId": "toolu_016",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_search",
+          "scope": "names",
+          "pattern": "*.ts",
+          "path": "src/pages"
+        }
       },
       {
         "role": "tool_result",
@@ -296,7 +480,13 @@
         "toolName": "Grep",
         "callId": "toolu_017",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_search",
+          "scope": "contents",
+          "pattern": "TODO",
+          "path": "src"
+        }
       },
       {
         "role": "tool_result",
@@ -313,7 +503,13 @@
         "toolName": "Grep",
         "callId": "toolu_018",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_search",
+          "scope": "contents",
+          "pattern": "export const",
+          "path": ""
+        }
       },
       {
         "role": "tool_result",
@@ -330,7 +526,13 @@
         "toolName": "LS",
         "callId": "toolu_019",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_search",
+          "scope": "folder",
+          "pattern": "",
+          "path": "src"
+        }
       },
       {
         "role": "tool_result",
@@ -347,7 +549,11 @@
         "toolName": "NotebookRead",
         "callId": "toolu_020",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "file_read",
+          "path": "notes/analysis.ipynb"
+        }
       },
       {
         "role": "tool_result",
@@ -364,7 +570,11 @@
         "toolName": "WebFetch",
         "callId": "toolu_021",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "web_fetch",
+          "url": "https://example.com/docs/page"
+        }
       },
       {
         "role": "tool_result",
@@ -381,7 +591,11 @@
         "toolName": "WebFetch",
         "callId": "toolu_022",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "web_fetch",
+          "url": "not a url"
+        }
       },
       {
         "role": "tool_result",
@@ -398,7 +612,11 @@
         "toolName": "WebSearch",
         "callId": "toolu_023",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "web_search",
+          "query": "antelopejs dms blocks"
+        }
       },
       {
         "role": "tool_result",
@@ -415,7 +633,30 @@
         "toolName": "TodoWrite",
         "callId": "toolu_024",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "todo",
+          "todos": [
+            {
+              "content": "Do A",
+              "activeForm": "Doing A",
+              "status": "in_progress"
+            },
+            {
+              "content": "Do B",
+              "status": "pending"
+            },
+            {
+              "content": "",
+              "status": "completed"
+            },
+            {
+              "content": "Do C",
+              "activeForm": "Doing C",
+              "status": "blocked"
+            }
+          ]
+        }
       },
       {
         "role": "tool_result",
@@ -432,7 +673,11 @@
         "toolName": "Task",
         "callId": "toolu_025",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "subagent",
+          "description": "Explore the pages"
+        }
       },
       {
         "role": "tool_result",
@@ -449,7 +694,11 @@
         "toolName": "Agent",
         "callId": "toolu_026",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "subagent",
+          "description": "Explore the pages"
+        }
       },
       {
         "role": "tool_result",
@@ -466,7 +715,11 @@
         "toolName": "ExitPlanMode",
         "callId": "toolu_027",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "plan",
+          "plan": "1. Do A\n2. Do B"
+        }
       },
       {
         "role": "tool_result",
@@ -483,7 +736,12 @@
         "toolName": "EnterPlanMode",
         "callId": "toolu_028",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "EnterPlanMode",
+          "args": {}
+        }
       },
       {
         "role": "tool_result",
@@ -500,7 +758,11 @@
         "toolName": "Skill",
         "callId": "toolu_029",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "skill",
+          "name": "dms-pages"
+        }
       },
       {
         "role": "tool_result",
@@ -517,7 +779,11 @@
         "toolName": "Skill",
         "callId": "toolu_030",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "skill",
+          "name": "dms-best-practices"
+        }
       },
       {
         "role": "tool_result",
@@ -534,7 +800,11 @@
         "toolName": "ToolSearch",
         "callId": "toolu_031",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool_search",
+          "query": "select:mcp__dms-assistant__list_pages,mcp__dms__builder_add_block"
+        }
       },
       {
         "role": "tool_result",
@@ -551,7 +821,11 @@
         "toolName": "ToolSearch",
         "callId": "toolu_032",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool_search",
+          "query": "page blocks"
+        }
       },
       {
         "role": "tool_result",
@@ -568,7 +842,30 @@
         "toolName": "AskUserQuestion",
         "callId": "toolu_033",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "AskUserQuestion",
+          "args": {
+            "questions": [
+              {
+                "question": "Which?",
+                "header": "Pick",
+                "options": [
+                  {
+                    "label": "A",
+                    "description": "a"
+                  },
+                  {
+                    "label": "B",
+                    "description": "b"
+                  }
+                ],
+                "multiSelect": false
+              }
+            ]
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -585,7 +882,14 @@
         "toolName": "PowerShell",
         "callId": "toolu_034",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "PowerShell",
+          "args": {
+            "command": "Get-ChildItem"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -602,7 +906,14 @@
         "toolName": "Monitor",
         "callId": "toolu_035",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "Monitor",
+          "args": {
+            "command": "pnpm dev"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -619,7 +930,15 @@
         "toolName": "LSP",
         "callId": "toolu_036",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "LSP",
+          "args": {
+            "operation": "hover",
+            "file_path": "src/a.ts"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -636,7 +955,15 @@
         "toolName": "TaskCreate",
         "callId": "toolu_037",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "TaskCreate",
+          "args": {
+            "subject": "Check build",
+            "description": "Run it"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -653,7 +980,15 @@
         "toolName": "CronCreate",
         "callId": "toolu_038",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "CronCreate",
+          "args": {
+            "cron": "* * * * *",
+            "prompt": "x"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -670,7 +1005,14 @@
         "toolName": "BashOutput",
         "callId": "toolu_039",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "BashOutput",
+          "args": {
+            "bash_id": "shell-1"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -687,7 +1029,14 @@
         "toolName": "KillShell",
         "callId": "toolu_040",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "KillShell",
+          "args": {
+            "shell_id": "shell-1"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -704,7 +1053,14 @@
         "toolName": "SlashCommand",
         "callId": "toolu_041",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "SlashCommand",
+          "args": {
+            "command": "/review"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -721,7 +1077,14 @@
         "toolName": "SomeFutureTool",
         "callId": "toolu_042",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "SomeFutureTool",
+          "args": {
+            "path": "src/a.ts"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -738,7 +1101,13 @@
         "toolName": "mcp__dms-assistant__list_pages",
         "callId": "toolu_043",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "list_pages",
+          "args": {}
+        }
       },
       {
         "role": "tool_result",
@@ -755,7 +1124,13 @@
         "toolName": "mcp__dms-assistant__get_current_page",
         "callId": "toolu_044",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "get_current_page",
+          "args": {}
+        }
       },
       {
         "role": "tool_result",
@@ -772,7 +1147,15 @@
         "toolName": "mcp__dms-assistant__navigate_to_page",
         "callId": "toolu_045",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "navigate_to_page",
+          "args": {
+            "path": "/admin/orders"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -789,7 +1172,30 @@
         "toolName": "mcp__dms-assistant__ask_user",
         "callId": "toolu_046",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "ask_user",
+          "args": {
+            "questions": [
+              {
+                "question": "Which?",
+                "header": "Pick",
+                "options": [
+                  {
+                    "label": "A",
+                    "description": "a"
+                  },
+                  {
+                    "label": "B",
+                    "description": "b"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -806,7 +1212,13 @@
         "toolName": "mcp__dms-assistant__typecheck",
         "callId": "toolu_047",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "typecheck",
+          "args": {}
+        }
       },
       {
         "role": "tool_result",
@@ -823,7 +1235,15 @@
         "toolName": "mcp__dms-assistant__query_logs",
         "callId": "toolu_048",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "query_logs",
+          "args": {
+            "query": "error"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -840,7 +1260,15 @@
         "toolName": "mcp__dms-assistant__find_pages_using",
         "callId": "toolu_049",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "find_pages_using",
+          "args": {
+            "component": "TopListCard"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -857,7 +1285,13 @@
         "toolName": "mcp__dms__builder_catalog",
         "callId": "toolu_050",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_catalog",
+          "args": {}
+        }
       },
       {
         "role": "tool_result",
@@ -874,7 +1308,19 @@
         "toolName": "mcp__dms__builder_add_block",
         "callId": "toolu_051",
         "allowedBy": "builder_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_add_block",
+          "args": {
+            "pageRef": "Home",
+            "block": {
+              "type": "TopListCard",
+              "title": "Top customers"
+            }
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -891,7 +1337,16 @@
         "toolName": "mcp__dms__builder_configure_block",
         "callId": "toolu_052",
         "allowedBy": "builder_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_configure_block",
+          "args": {
+            "pageRef": "Home",
+            "blockRef": "top"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -908,7 +1363,16 @@
         "toolName": "mcp__dms__builder_remove_block",
         "callId": "toolu_053",
         "allowedBy": "builder_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_remove_block",
+          "args": {
+            "pageRef": "Home",
+            "blockRef": "top"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -925,7 +1389,17 @@
         "toolName": "mcp__dms__builder_move_block",
         "callId": "toolu_054",
         "allowedBy": "builder_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_move_block",
+          "args": {
+            "pageRef": "Home",
+            "blockRef": "top",
+            "index": 0
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -942,7 +1416,15 @@
         "toolName": "mcp__dms__builder_delete_page",
         "callId": "toolu_055",
         "allowedBy": "builder_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_page",
+          "args": {
+            "pageRef": "Old page"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -959,7 +1441,15 @@
         "toolName": "mcp__dms__builder_delete_resource",
         "callId": "toolu_056",
         "allowedBy": "builder_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_resource",
+          "args": {
+            "ref": "orders"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -976,7 +1466,16 @@
         "toolName": "mcp__dms__builder_delete_resource",
         "callId": "toolu_057",
         "allowedBy": "builder_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_resource",
+          "args": {
+            "ref": "orders",
+            "keepData": true
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -993,7 +1492,15 @@
         "toolName": "mcp__dms__builder_map_resources",
         "callId": "toolu_058",
         "allowedBy": "builder_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_map_resources",
+          "args": {
+            "connection": "main"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -1010,7 +1517,15 @@
         "toolName": "mcp__dms__page_verify",
         "callId": "toolu_059",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "page_verify",
+          "args": {
+            "path": "/admin/orders"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -1027,7 +1542,15 @@
         "toolName": "mcp__dms__database_relations",
         "callId": "toolu_060",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "database_relations",
+          "args": {
+            "connection": "main"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -1044,7 +1567,15 @@
         "toolName": "mcp__dms__mockup_write_spec",
         "callId": "toolu_061",
         "allowedBy": "builder_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "mockup_write_spec",
+          "args": {
+            "mockup": "crm"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -1061,7 +1592,15 @@
         "toolName": "mcp__dms__builder_shiny_new_tool",
         "callId": "toolu_062",
         "allowedBy": "builder_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_shiny_new_tool",
+          "args": {
+            "pageRef": "Home"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -1078,7 +1617,15 @@
         "toolName": "mcp__other-server__do_thing",
         "callId": "toolu_063",
         "allowedBy": "read_auto",
-        "timestampMs": 0
+        "timestampMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "other-server",
+          "tool": "do_thing",
+          "args": {
+            "target": "x"
+          }
+        }
       },
       {
         "role": "tool_result",
@@ -1109,7 +1656,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Read"
+        "item": {
+          "type": "file_read",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1117,22 +1667,10 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Read"
-      },
-      {
-        "type": "run_progress",
-        "conversationId": "conv-parity",
-        "activity": "thinking",
-        "elapsedMs": 0,
-        "idleMs": 0
-      },
-      {
-        "type": "run_progress",
-        "conversationId": "conv-parity",
-        "activity": "writing",
-        "elapsedMs": 0,
-        "idleMs": 0,
-        "detail": "Read"
+        "item": {
+          "type": "file_read",
+          "path": "src/pages/home.ts"
+        }
       },
       {
         "type": "run_progress",
@@ -1140,7 +1678,10 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Read"
+        "item": {
+          "type": "file_read",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1155,7 +1696,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Write"
+        "item": {
+          "type": "file_read",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1163,7 +1707,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Write"
+        "item": {
+          "type": "file_read",
+          "path": "/project/src/pages/abs.ts"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_read",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1178,7 +1736,18 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Edit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "write",
+                "content": ""
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1186,7 +1755,37 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Edit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "src/pages/new.ts",
+              "edit": {
+                "type": "write",
+                "content": "export const a = 1;\n"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "write",
+                "content": ""
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1201,7 +1800,24 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Edit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "",
+                    "newText": "",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1209,7 +1825,49 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Edit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "src/pages/home.ts",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "const a = 1;",
+                    "newText": "const a = 2;",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "",
+                    "newText": "",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1224,7 +1882,24 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "MultiEdit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "",
+                    "newText": "",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1232,7 +1907,49 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "MultiEdit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "src/pages/home.ts",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "x",
+                    "newText": "y",
+                    "replaceAll": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "",
+                    "newText": "",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1247,7 +1964,18 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "NotebookEdit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": []
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1255,7 +1983,48 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "NotebookEdit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "src/pages/home.ts",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "a",
+                    "newText": "b",
+                    "replaceAll": false
+                  },
+                  {
+                    "oldText": "c",
+                    "newText": "d",
+                    "replaceAll": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": []
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1270,7 +2039,17 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Edit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "notebook"
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1278,7 +2057,35 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Edit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "notes/analysis.ipynb",
+              "edit": {
+                "type": "notebook"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "notebook"
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1293,7 +2100,24 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Write"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "",
+                    "newText": "",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1301,7 +2125,49 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Write"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "package.json",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "\"dayjs\": \"1\"",
+                    "newText": "\"dayjs\": \"2\"",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "",
+                    "newText": "",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1316,7 +2182,18 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Edit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "write",
+                "content": ""
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1324,7 +2201,37 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Edit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": ".git/hooks/pre-commit",
+              "edit": {
+                "type": "write",
+                "content": "#!/bin/sh\n"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "write",
+                "content": ""
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1339,7 +2246,24 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Edit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "",
+                    "newText": "",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1347,7 +2271,49 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Edit"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "antelope.config.ts",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "url: a",
+                    "newText": "url: b",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "",
+                    "newText": "",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1362,7 +2328,24 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Bash"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "",
+                    "newText": "",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1370,7 +2353,24 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Bash"
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "",
+                    "newText": "",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       {
         "type": "run_progress",
@@ -1385,7 +2385,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Bash"
+        "item": {
+          "type": "command",
+          "command": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1393,7 +2396,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Bash"
+        "item": {
+          "type": "command",
+          "command": "pnpm add dayjs"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "command",
+          "command": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1408,7 +2425,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Bash"
+        "item": {
+          "type": "command",
+          "command": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1416,7 +2436,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Bash"
+        "item": {
+          "type": "command",
+          "command": "ls -la src"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "command",
+          "command": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1431,7 +2465,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Bash"
+        "item": {
+          "type": "command",
+          "command": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1439,7 +2476,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Bash"
+        "item": {
+          "type": "command",
+          "command": "cat .agents/skills/dms-pages/SKILL.md"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "command",
+          "command": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1454,7 +2505,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Glob"
+        "item": {
+          "type": "command",
+          "command": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1462,7 +2516,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Glob"
+        "item": {
+          "type": "command",
+          "command": "pnpm remove dayjs && pnpm test"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "command",
+          "command": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1477,7 +2545,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Glob"
+        "item": {
+          "type": "file_search",
+          "scope": "names",
+          "pattern": "",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1485,7 +2558,25 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Glob"
+        "item": {
+          "type": "file_search",
+          "scope": "names",
+          "pattern": "src/**/*.ts",
+          "path": ""
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_search",
+          "scope": "names",
+          "pattern": "",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1500,7 +2591,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Grep"
+        "item": {
+          "type": "file_search",
+          "scope": "names",
+          "pattern": "",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1508,7 +2604,25 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Grep"
+        "item": {
+          "type": "file_search",
+          "scope": "names",
+          "pattern": "*.ts",
+          "path": "src/pages"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_search",
+          "scope": "names",
+          "pattern": "",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1523,7 +2637,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Grep"
+        "item": {
+          "type": "file_search",
+          "scope": "contents",
+          "pattern": "",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1531,7 +2650,25 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Grep"
+        "item": {
+          "type": "file_search",
+          "scope": "contents",
+          "pattern": "TODO",
+          "path": "src"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_search",
+          "scope": "contents",
+          "pattern": "",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1546,7 +2683,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "LS"
+        "item": {
+          "type": "file_search",
+          "scope": "contents",
+          "pattern": "",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1554,7 +2696,25 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "LS"
+        "item": {
+          "type": "file_search",
+          "scope": "contents",
+          "pattern": "export const",
+          "path": ""
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_search",
+          "scope": "contents",
+          "pattern": "",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1569,7 +2729,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "NotebookRead"
+        "item": {
+          "type": "file_search",
+          "scope": "folder",
+          "pattern": "",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1577,7 +2742,25 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "NotebookRead"
+        "item": {
+          "type": "file_search",
+          "scope": "folder",
+          "pattern": "",
+          "path": "src"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_search",
+          "scope": "folder",
+          "pattern": "",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1592,7 +2775,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "WebFetch"
+        "item": {
+          "type": "file_read",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1600,7 +2786,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "WebFetch"
+        "item": {
+          "type": "file_read",
+          "path": "notes/analysis.ipynb"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "file_read",
+          "path": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1615,7 +2815,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "WebFetch"
+        "item": {
+          "type": "web_fetch",
+          "url": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1623,7 +2826,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "WebFetch"
+        "item": {
+          "type": "web_fetch",
+          "url": "https://example.com/docs/page"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "web_fetch",
+          "url": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1638,7 +2855,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "WebSearch"
+        "item": {
+          "type": "web_fetch",
+          "url": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1646,7 +2866,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "WebSearch"
+        "item": {
+          "type": "web_fetch",
+          "url": "not a url"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "web_fetch",
+          "url": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1661,7 +2895,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "TodoWrite"
+        "item": {
+          "type": "web_search",
+          "query": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1669,7 +2906,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "TodoWrite"
+        "item": {
+          "type": "web_search",
+          "query": "antelopejs dms blocks"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "web_search",
+          "query": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1684,7 +2935,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Task"
+        "item": {
+          "type": "todo",
+          "todos": []
+        }
       },
       {
         "type": "run_progress",
@@ -1692,7 +2946,40 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Task"
+        "item": {
+          "type": "todo",
+          "todos": [
+            {
+              "content": "Do A",
+              "activeForm": "Doing A",
+              "status": "in_progress"
+            },
+            {
+              "content": "Do B",
+              "status": "pending"
+            },
+            {
+              "content": "",
+              "status": "completed"
+            },
+            {
+              "content": "Do C",
+              "activeForm": "Doing C",
+              "status": "blocked"
+            }
+          ]
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "todo",
+          "todos": []
+        }
       },
       {
         "type": "run_progress",
@@ -1707,7 +2994,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Agent"
+        "item": {
+          "type": "subagent",
+          "description": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1715,7 +3005,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Agent"
+        "item": {
+          "type": "subagent",
+          "description": "Explore the pages"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "subagent",
+          "description": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1730,7 +3034,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "ExitPlanMode"
+        "item": {
+          "type": "subagent",
+          "description": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1738,7 +3045,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "ExitPlanMode"
+        "item": {
+          "type": "subagent",
+          "description": "Explore the pages"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "subagent",
+          "description": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1753,7 +3074,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "EnterPlanMode"
+        "item": {
+          "type": "plan",
+          "plan": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1761,7 +3085,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "EnterPlanMode"
+        "item": {
+          "type": "plan",
+          "plan": "1. Do A\n2. Do B"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "plan",
+          "plan": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1776,7 +3114,11 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Skill"
+        "item": {
+          "type": "tool",
+          "name": "EnterPlanMode",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -1784,7 +3126,11 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Skill"
+        "item": {
+          "type": "tool",
+          "name": "EnterPlanMode",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -1799,7 +3145,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Skill"
+        "item": {
+          "type": "skill",
+          "name": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1807,7 +3156,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Skill"
+        "item": {
+          "type": "skill",
+          "name": "dms-pages"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "skill",
+          "name": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1822,7 +3185,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "ToolSearch"
+        "item": {
+          "type": "skill",
+          "name": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1830,7 +3196,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "ToolSearch"
+        "item": {
+          "type": "skill",
+          "name": "dms-best-practices"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "skill",
+          "name": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1845,7 +3225,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "ToolSearch"
+        "item": {
+          "type": "tool_search",
+          "query": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1853,7 +3236,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "ToolSearch"
+        "item": {
+          "type": "tool_search",
+          "query": "select:mcp__dms-assistant__list_pages,mcp__dms__builder_add_block"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "tool_search",
+          "query": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1868,7 +3265,10 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "AskUserQuestion"
+        "item": {
+          "type": "tool_search",
+          "query": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1876,7 +3276,21 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "AskUserQuestion"
+        "item": {
+          "type": "tool_search",
+          "query": "page blocks"
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "tool_search",
+          "query": ""
+        }
       },
       {
         "type": "run_progress",
@@ -1891,7 +3305,11 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "PowerShell"
+        "item": {
+          "type": "tool",
+          "name": "AskUserQuestion",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -1899,7 +3317,41 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "PowerShell"
+        "item": {
+          "type": "tool",
+          "name": "AskUserQuestion",
+          "args": {
+            "questions": [
+              {
+                "question": "Which?",
+                "header": "Pick",
+                "options": [
+                  {
+                    "label": "A",
+                    "description": "a"
+                  },
+                  {
+                    "label": "B",
+                    "description": "b"
+                  }
+                ],
+                "multiSelect": false
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "AskUserQuestion",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -1914,7 +3366,11 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Monitor"
+        "item": {
+          "type": "tool",
+          "name": "PowerShell",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -1922,7 +3378,25 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "Monitor"
+        "item": {
+          "type": "tool",
+          "name": "PowerShell",
+          "args": {
+            "command": "Get-ChildItem"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "PowerShell",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -1937,7 +3411,11 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "LSP"
+        "item": {
+          "type": "tool",
+          "name": "Monitor",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -1945,7 +3423,25 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "LSP"
+        "item": {
+          "type": "tool",
+          "name": "Monitor",
+          "args": {
+            "command": "pnpm dev"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "Monitor",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -1960,7 +3456,11 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "TaskCreate"
+        "item": {
+          "type": "tool",
+          "name": "LSP",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -1968,7 +3468,26 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "TaskCreate"
+        "item": {
+          "type": "tool",
+          "name": "LSP",
+          "args": {
+            "operation": "hover",
+            "file_path": "src/a.ts"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "LSP",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -1983,7 +3502,11 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "CronCreate"
+        "item": {
+          "type": "tool",
+          "name": "TaskCreate",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -1991,7 +3514,26 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "CronCreate"
+        "item": {
+          "type": "tool",
+          "name": "TaskCreate",
+          "args": {
+            "subject": "Check build",
+            "description": "Run it"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "TaskCreate",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2006,7 +3548,11 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "BashOutput"
+        "item": {
+          "type": "tool",
+          "name": "CronCreate",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2014,7 +3560,26 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "BashOutput"
+        "item": {
+          "type": "tool",
+          "name": "CronCreate",
+          "args": {
+            "cron": "* * * * *",
+            "prompt": "x"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "CronCreate",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2029,7 +3594,11 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "KillShell"
+        "item": {
+          "type": "tool",
+          "name": "BashOutput",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2037,7 +3606,25 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "KillShell"
+        "item": {
+          "type": "tool",
+          "name": "BashOutput",
+          "args": {
+            "bash_id": "shell-1"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "BashOutput",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2052,7 +3639,11 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "SlashCommand"
+        "item": {
+          "type": "tool",
+          "name": "KillShell",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2060,7 +3651,25 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "SlashCommand"
+        "item": {
+          "type": "tool",
+          "name": "KillShell",
+          "args": {
+            "shell_id": "shell-1"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "KillShell",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2075,7 +3684,11 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "SomeFutureTool"
+        "item": {
+          "type": "tool",
+          "name": "SlashCommand",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2083,7 +3696,25 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "SomeFutureTool"
+        "item": {
+          "type": "tool",
+          "name": "SlashCommand",
+          "args": {
+            "command": "/review"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "SlashCommand",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2098,7 +3729,11 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__list_pages"
+        "item": {
+          "type": "tool",
+          "name": "SomeFutureTool",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2106,7 +3741,25 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__list_pages"
+        "item": {
+          "type": "tool",
+          "name": "SomeFutureTool",
+          "args": {
+            "path": "src/a.ts"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "tool",
+          "name": "SomeFutureTool",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2121,7 +3774,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__get_current_page"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "list_pages",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2129,7 +3787,12 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__get_current_page"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "list_pages",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2144,7 +3807,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__navigate_to_page"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "get_current_page",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2152,7 +3820,12 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__navigate_to_page"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "get_current_page",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2167,7 +3840,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__ask_user"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "navigate_to_page",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2175,7 +3853,27 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__ask_user"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "navigate_to_page",
+          "args": {
+            "path": "/admin/orders"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "navigate_to_page",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2190,7 +3888,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__typecheck"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "ask_user",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2198,7 +3901,42 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__typecheck"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "ask_user",
+          "args": {
+            "questions": [
+              {
+                "question": "Which?",
+                "header": "Pick",
+                "options": [
+                  {
+                    "label": "A",
+                    "description": "a"
+                  },
+                  {
+                    "label": "B",
+                    "description": "b"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "ask_user",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2213,7 +3951,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__query_logs"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "typecheck",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2221,7 +3964,12 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__query_logs"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "typecheck",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2236,7 +3984,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__find_pages_using"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "query_logs",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2244,7 +3997,27 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms-assistant__find_pages_using"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "query_logs",
+          "args": {
+            "query": "error"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "query_logs",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2259,7 +4032,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_catalog"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "find_pages_using",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2267,7 +4045,27 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_catalog"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "find_pages_using",
+          "args": {
+            "component": "TopListCard"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "find_pages_using",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2282,7 +4080,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_add_block"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_catalog",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2290,7 +4093,12 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_add_block"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_catalog",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2305,7 +4113,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_configure_block"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_add_block",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2313,7 +4126,31 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_configure_block"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_add_block",
+          "args": {
+            "pageRef": "Home",
+            "block": {
+              "type": "TopListCard",
+              "title": "Top customers"
+            }
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_add_block",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2328,7 +4165,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_remove_block"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_configure_block",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2336,7 +4178,28 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_remove_block"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_configure_block",
+          "args": {
+            "pageRef": "Home",
+            "blockRef": "top"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_configure_block",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2351,7 +4214,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_move_block"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_remove_block",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2359,7 +4227,28 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_move_block"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_remove_block",
+          "args": {
+            "pageRef": "Home",
+            "blockRef": "top"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_remove_block",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2374,7 +4263,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_delete_page"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_move_block",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2382,7 +4276,29 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_delete_page"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_move_block",
+          "args": {
+            "pageRef": "Home",
+            "blockRef": "top",
+            "index": 0
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_move_block",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2397,7 +4313,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_delete_resource"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_page",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2405,7 +4326,27 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_delete_resource"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_page",
+          "args": {
+            "pageRef": "Old page"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_page",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2420,7 +4361,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_delete_resource"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_resource",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2428,7 +4374,27 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_delete_resource"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_resource",
+          "args": {
+            "ref": "orders"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_resource",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2443,7 +4409,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_map_resources"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_resource",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2451,7 +4422,28 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_map_resources"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_resource",
+          "args": {
+            "ref": "orders",
+            "keepData": true
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_resource",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2466,7 +4458,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__page_verify"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_map_resources",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2474,7 +4471,27 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__page_verify"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_map_resources",
+          "args": {
+            "connection": "main"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_map_resources",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2489,7 +4506,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__database_relations"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "page_verify",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2497,7 +4519,27 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__database_relations"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "page_verify",
+          "args": {
+            "path": "/admin/orders"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "page_verify",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2512,7 +4554,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__mockup_write_spec"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "database_relations",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2520,7 +4567,27 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__mockup_write_spec"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "database_relations",
+          "args": {
+            "connection": "main"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "database_relations",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2535,7 +4602,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_shiny_new_tool"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "mockup_write_spec",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2543,7 +4615,27 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__dms__builder_shiny_new_tool"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "mockup_write_spec",
+          "args": {
+            "mockup": "crm"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "mockup_write_spec",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2558,7 +4650,12 @@
         "activity": "writing",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__other-server__do_thing"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_shiny_new_tool",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2566,7 +4663,75 @@
         "activity": "tool",
         "elapsedMs": 0,
         "idleMs": 0,
-        "detail": "mcp__other-server__do_thing"
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_shiny_new_tool",
+          "args": {
+            "pageRef": "Home"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_shiny_new_tool",
+          "args": {}
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "thinking",
+        "elapsedMs": 0,
+        "idleMs": 0
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "writing",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "other-server",
+          "tool": "do_thing",
+          "args": {}
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "other-server",
+          "tool": "do_thing",
+          "args": {
+            "target": "x"
+          }
+        }
+      },
+      {
+        "type": "run_progress",
+        "conversationId": "conv-parity",
+        "activity": "tool",
+        "elapsedMs": 0,
+        "idleMs": 0,
+        "item": {
+          "type": "mcp_tool",
+          "server": "other-server",
+          "tool": "do_thing",
+          "args": {}
+        }
       },
       {
         "type": "run_progress",
@@ -2584,6 +4749,10 @@
         "toolName": "Read",
         "args": {
           "file_path": "src/pages/home.ts"
+        },
+        "item": {
+          "type": "file_read",
+          "path": "src/pages/home.ts"
         },
         "summary": "Read file: src/pages/home.ts",
         "kind": "other",
@@ -2608,6 +4777,10 @@
           "offset": 10,
           "limit": 20
         },
+        "item": {
+          "type": "file_read",
+          "path": "/project/src/pages/abs.ts"
+        },
         "summary": "Read file: /project/src/pages/abs.ts",
         "kind": "other",
         "alwaysAsk": false,
@@ -2631,6 +4804,18 @@
         "args": {
           "file_path": "src/pages/new.ts",
           "content": "export const a = 1;\n"
+        },
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "src/pages/new.ts",
+              "edit": {
+                "type": "write",
+                "content": "export const a = 1;\n"
+              }
+            }
+          ]
         },
         "summary": "Write file: src/pages/new.ts",
         "kind": "edit",
@@ -2678,6 +4863,24 @@
           "file_path": "src/pages/home.ts",
           "old_string": "const a = 1;",
           "new_string": "const a = 2;"
+        },
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "src/pages/home.ts",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "const a = 1;",
+                    "newText": "const a = 2;",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
         },
         "summary": "Edit file: src/pages/home.ts",
         "kind": "edit",
@@ -2743,6 +4946,24 @@
           "old_string": "x",
           "new_string": "y",
           "replace_all": true
+        },
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "src/pages/home.ts",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "x",
+                    "newText": "y",
+                    "replaceAll": true
+                  }
+                ]
+              }
+            }
+          ]
         },
         "summary": "Edit file: src/pages/home.ts",
         "kind": "edit",
@@ -2821,7 +5042,30 @@
             }
           ]
         },
-        "summary": "Use tool: MultiEdit",
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "src/pages/home.ts",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "a",
+                    "newText": "b",
+                    "replaceAll": false
+                  },
+                  {
+                    "oldText": "c",
+                    "newText": "d",
+                    "replaceAll": true
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "summary": "Edit file: src/pages/home.ts",
         "kind": "edit",
         "alwaysAsk": false,
         "preview": {
@@ -2889,6 +5133,17 @@
           "new_source": "print(1)",
           "cell_id": "c1"
         },
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "notes/analysis.ipynb",
+              "edit": {
+                "type": "notebook"
+              }
+            }
+          ]
+        },
         "summary": "Use tool: NotebookEdit",
         "kind": "edit",
         "alwaysAsk": false,
@@ -2923,6 +5178,24 @@
           "file_path": "package.json",
           "old_string": "\"dayjs\": \"1\"",
           "new_string": "\"dayjs\": \"2\""
+        },
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "package.json",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "\"dayjs\": \"1\"",
+                    "newText": "\"dayjs\": \"2\"",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
         },
         "summary": "Edit file: package.json",
         "kind": "edit",
@@ -2966,6 +5239,18 @@
           "file_path": ".git/hooks/pre-commit",
           "content": "#!/bin/sh\n"
         },
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": ".git/hooks/pre-commit",
+              "edit": {
+                "type": "write",
+                "content": "#!/bin/sh\n"
+              }
+            }
+          ]
+        },
         "summary": "Write file: .git/hooks/pre-commit",
         "kind": "edit",
         "alwaysAsk": true,
@@ -3003,6 +5288,24 @@
           "file_path": "antelope.config.ts",
           "old_string": "url: a",
           "new_string": "url: b"
+        },
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "antelope.config.ts",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "url: a",
+                    "newText": "url: b",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
         },
         "summary": "Edit file: antelope.config.ts",
         "kind": "edit",
@@ -3043,6 +5346,24 @@
         "callId": "toolu_010",
         "toolName": "Edit",
         "args": {},
+        "item": {
+          "type": "file_change",
+          "changes": [
+            {
+              "path": "",
+              "edit": {
+                "type": "replace",
+                "steps": [
+                  {
+                    "oldText": "",
+                    "newText": "",
+                    "replaceAll": false
+                  }
+                ]
+              }
+            }
+          ]
+        },
         "summary": "Edit file: unknown",
         "kind": "edit",
         "alwaysAsk": false,
@@ -3062,6 +5383,10 @@
         "args": {
           "command": "pnpm add dayjs",
           "description": "Add dayjs"
+        },
+        "item": {
+          "type": "command",
+          "command": "pnpm add dayjs"
         },
         "summary": "Run shell command: pnpm add dayjs",
         "kind": "command",
@@ -3086,6 +5411,10 @@
         "callId": "toolu_012",
         "toolName": "Bash",
         "args": {
+          "command": "ls -la src"
+        },
+        "item": {
+          "type": "command",
           "command": "ls -la src"
         },
         "summary": "Run shell command: ls -la src",
@@ -3113,6 +5442,10 @@
         "args": {
           "command": "cat .agents/skills/dms-pages/SKILL.md"
         },
+        "item": {
+          "type": "command",
+          "command": "cat .agents/skills/dms-pages/SKILL.md"
+        },
         "summary": "Run shell command: cat .agents/skills/dms-pages/SKILL.md",
         "kind": "command",
         "alwaysAsk": false,
@@ -3136,6 +5469,10 @@
         "callId": "toolu_014",
         "toolName": "Bash",
         "args": {
+          "command": "pnpm remove dayjs && pnpm test"
+        },
+        "item": {
+          "type": "command",
           "command": "pnpm remove dayjs && pnpm test"
         },
         "summary": "Run shell command: pnpm remove dayjs && pnpm test",
@@ -3163,6 +5500,12 @@
         "args": {
           "pattern": "src/**/*.ts"
         },
+        "item": {
+          "type": "file_search",
+          "scope": "names",
+          "pattern": "src/**/*.ts",
+          "path": ""
+        },
         "summary": "Glob pattern: src/**/*.ts",
         "kind": "other",
         "alwaysAsk": false,
@@ -3182,6 +5525,12 @@
         "callId": "toolu_016",
         "toolName": "Glob",
         "args": {
+          "pattern": "*.ts",
+          "path": "src/pages"
+        },
+        "item": {
+          "type": "file_search",
+          "scope": "names",
           "pattern": "*.ts",
           "path": "src/pages"
         },
@@ -3209,6 +5558,12 @@
           "path": "src",
           "glob": "*.ts"
         },
+        "item": {
+          "type": "file_search",
+          "scope": "contents",
+          "pattern": "TODO",
+          "path": "src"
+        },
         "summary": "Grep pattern: TODO",
         "kind": "other",
         "alwaysAsk": false,
@@ -3232,6 +5587,12 @@
         "args": {
           "pattern": "export const"
         },
+        "item": {
+          "type": "file_search",
+          "scope": "contents",
+          "pattern": "export const",
+          "path": ""
+        },
         "summary": "Grep pattern: export const",
         "kind": "other",
         "alwaysAsk": false,
@@ -3251,6 +5612,12 @@
         "callId": "toolu_019",
         "toolName": "LS",
         "args": {
+          "path": "src"
+        },
+        "item": {
+          "type": "file_search",
+          "scope": "folder",
+          "pattern": "",
           "path": "src"
         },
         "summary": "Use tool: LS",
@@ -3274,7 +5641,11 @@
         "args": {
           "notebook_path": "notes/analysis.ipynb"
         },
-        "summary": "Use tool: NotebookRead",
+        "item": {
+          "type": "file_read",
+          "path": "notes/analysis.ipynb"
+        },
+        "summary": "Read file: notes/analysis.ipynb",
         "kind": "other",
         "alwaysAsk": false,
         "preview": {
@@ -3295,6 +5666,10 @@
         "args": {
           "url": "https://example.com/docs/page",
           "prompt": "Summarize"
+        },
+        "item": {
+          "type": "web_fetch",
+          "url": "https://example.com/docs/page"
         },
         "summary": "Use tool: WebFetch",
         "kind": "web",
@@ -3322,6 +5697,10 @@
           "url": "not a url",
           "prompt": "Summarize"
         },
+        "item": {
+          "type": "web_fetch",
+          "url": "not a url"
+        },
         "summary": "Use tool: WebFetch",
         "kind": "web",
         "alwaysAsk": false,
@@ -3344,6 +5723,10 @@
         "args": {
           "query": "antelopejs dms blocks"
         },
+        "item": {
+          "type": "web_search",
+          "query": "antelopejs dms blocks"
+        },
         "summary": "Use tool: WebSearch",
         "kind": "web",
         "alwaysAsk": false,
@@ -3363,6 +5746,29 @@
         "callId": "toolu_024",
         "toolName": "TodoWrite",
         "args": {
+          "todos": [
+            {
+              "content": "Do A",
+              "activeForm": "Doing A",
+              "status": "in_progress"
+            },
+            {
+              "content": "Do B",
+              "status": "pending"
+            },
+            {
+              "content": "",
+              "status": "completed"
+            },
+            {
+              "content": "Do C",
+              "activeForm": "Doing C",
+              "status": "blocked"
+            }
+          ]
+        },
+        "item": {
+          "type": "todo",
           "todos": [
             {
               "content": "Do A",
@@ -3426,6 +5832,10 @@
           "prompt": "Find every page",
           "subagent_type": "Explore"
         },
+        "item": {
+          "type": "subagent",
+          "description": "Explore the pages"
+        },
         "summary": "Use tool: Task",
         "kind": "other",
         "alwaysAsk": false,
@@ -3450,6 +5860,10 @@
           "description": "Explore the pages",
           "prompt": "Find every page"
         },
+        "item": {
+          "type": "subagent",
+          "description": "Explore the pages"
+        },
         "summary": "Use tool: Agent",
         "kind": "other",
         "alwaysAsk": false,
@@ -3472,6 +5886,10 @@
         "args": {
           "plan": "1. Do A\n2. Do B"
         },
+        "item": {
+          "type": "plan",
+          "plan": "1. Do A\n2. Do B"
+        },
         "summary": "Use tool: ExitPlanMode",
         "kind": "other",
         "alwaysAsk": false,
@@ -3491,6 +5909,11 @@
         "callId": "toolu_028",
         "toolName": "EnterPlanMode",
         "args": {},
+        "item": {
+          "type": "tool",
+          "name": "EnterPlanMode",
+          "args": {}
+        },
         "summary": "Use tool: EnterPlanMode",
         "kind": "other",
         "alwaysAsk": false,
@@ -3509,6 +5932,10 @@
         "toolName": "Skill",
         "args": {
           "skill": "dms-pages"
+        },
+        "item": {
+          "type": "skill",
+          "name": "dms-pages"
         },
         "summary": "Use tool: Skill",
         "kind": "other",
@@ -3531,6 +5958,10 @@
         "args": {
           "command": "dms-best-practices"
         },
+        "item": {
+          "type": "skill",
+          "name": "dms-best-practices"
+        },
         "summary": "Use tool: Skill",
         "kind": "other",
         "alwaysAsk": false,
@@ -3550,6 +5981,10 @@
         "callId": "toolu_031",
         "toolName": "ToolSearch",
         "args": {
+          "query": "select:mcp__dms-assistant__list_pages,mcp__dms__builder_add_block"
+        },
+        "item": {
+          "type": "tool_search",
           "query": "select:mcp__dms-assistant__list_pages,mcp__dms__builder_add_block"
         },
         "summary": "Use tool: ToolSearch",
@@ -3573,6 +6008,10 @@
         "args": {
           "query": "page blocks",
           "max_results": 5
+        },
+        "item": {
+          "type": "tool_search",
+          "query": "page blocks"
         },
         "summary": "Use tool: ToolSearch",
         "kind": "other",
@@ -3612,6 +6051,29 @@
             }
           ]
         },
+        "item": {
+          "type": "tool",
+          "name": "AskUserQuestion",
+          "args": {
+            "questions": [
+              {
+                "question": "Which?",
+                "header": "Pick",
+                "options": [
+                  {
+                    "label": "A",
+                    "description": "a"
+                  },
+                  {
+                    "label": "B",
+                    "description": "b"
+                  }
+                ],
+                "multiSelect": false
+              }
+            ]
+          }
+        },
         "summary": "Use tool: AskUserQuestion",
         "kind": "other",
         "alwaysAsk": false,
@@ -3649,6 +6111,13 @@
         "args": {
           "command": "Get-ChildItem"
         },
+        "item": {
+          "type": "tool",
+          "name": "PowerShell",
+          "args": {
+            "command": "Get-ChildItem"
+          }
+        },
         "summary": "Use tool: PowerShell",
         "kind": "other",
         "alwaysAsk": false,
@@ -3669,6 +6138,13 @@
         "toolName": "Monitor",
         "args": {
           "command": "pnpm dev"
+        },
+        "item": {
+          "type": "tool",
+          "name": "Monitor",
+          "args": {
+            "command": "pnpm dev"
+          }
         },
         "summary": "Use tool: Monitor",
         "kind": "other",
@@ -3691,6 +6167,14 @@
         "args": {
           "operation": "hover",
           "file_path": "src/a.ts"
+        },
+        "item": {
+          "type": "tool",
+          "name": "LSP",
+          "args": {
+            "operation": "hover",
+            "file_path": "src/a.ts"
+          }
         },
         "summary": "Use tool: LSP",
         "kind": "other",
@@ -3715,6 +6199,14 @@
           "subject": "Check build",
           "description": "Run it"
         },
+        "item": {
+          "type": "tool",
+          "name": "TaskCreate",
+          "args": {
+            "subject": "Check build",
+            "description": "Run it"
+          }
+        },
         "summary": "Use tool: TaskCreate",
         "kind": "other",
         "alwaysAsk": false,
@@ -3738,6 +6230,14 @@
           "cron": "* * * * *",
           "prompt": "x"
         },
+        "item": {
+          "type": "tool",
+          "name": "CronCreate",
+          "args": {
+            "cron": "* * * * *",
+            "prompt": "x"
+          }
+        },
         "summary": "Use tool: CronCreate",
         "kind": "other",
         "alwaysAsk": false,
@@ -3760,6 +6260,13 @@
         "args": {
           "bash_id": "shell-1"
         },
+        "item": {
+          "type": "tool",
+          "name": "BashOutput",
+          "args": {
+            "bash_id": "shell-1"
+          }
+        },
         "summary": "Use tool: BashOutput",
         "kind": "other",
         "alwaysAsk": false,
@@ -3780,6 +6287,13 @@
         "toolName": "KillShell",
         "args": {
           "shell_id": "shell-1"
+        },
+        "item": {
+          "type": "tool",
+          "name": "KillShell",
+          "args": {
+            "shell_id": "shell-1"
+          }
         },
         "summary": "Use tool: KillShell",
         "kind": "other",
@@ -3802,6 +6316,13 @@
         "args": {
           "command": "/review"
         },
+        "item": {
+          "type": "tool",
+          "name": "SlashCommand",
+          "args": {
+            "command": "/review"
+          }
+        },
         "summary": "Use tool: SlashCommand",
         "kind": "other",
         "alwaysAsk": false,
@@ -3823,6 +6344,13 @@
         "args": {
           "path": "src/a.ts"
         },
+        "item": {
+          "type": "tool",
+          "name": "SomeFutureTool",
+          "args": {
+            "path": "src/a.ts"
+          }
+        },
         "summary": "Use tool: SomeFutureTool",
         "kind": "other",
         "alwaysAsk": false,
@@ -3842,6 +6370,12 @@
         "callId": "toolu_043",
         "toolName": "mcp__dms-assistant__list_pages",
         "args": {},
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "list_pages",
+          "args": {}
+        },
         "summary": "Use tool: mcp__dms-assistant__list_pages",
         "kind": "other",
         "alwaysAsk": false,
@@ -3859,6 +6393,12 @@
         "callId": "toolu_044",
         "toolName": "mcp__dms-assistant__get_current_page",
         "args": {},
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "get_current_page",
+          "args": {}
+        },
         "summary": "Use tool: mcp__dms-assistant__get_current_page",
         "kind": "other",
         "alwaysAsk": false,
@@ -3877,6 +6417,14 @@
         "toolName": "mcp__dms-assistant__navigate_to_page",
         "args": {
           "path": "/admin/orders"
+        },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "navigate_to_page",
+          "args": {
+            "path": "/admin/orders"
+          }
         },
         "summary": "Use tool: mcp__dms-assistant__navigate_to_page",
         "kind": "other",
@@ -3914,6 +6462,29 @@
             }
           ]
         },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "ask_user",
+          "args": {
+            "questions": [
+              {
+                "question": "Which?",
+                "header": "Pick",
+                "options": [
+                  {
+                    "label": "A",
+                    "description": "a"
+                  },
+                  {
+                    "label": "B",
+                    "description": "b"
+                  }
+                ]
+              }
+            ]
+          }
+        },
         "summary": "Use tool: mcp__dms-assistant__ask_user",
         "kind": "other",
         "alwaysAsk": false,
@@ -3948,6 +6519,12 @@
         "callId": "toolu_047",
         "toolName": "mcp__dms-assistant__typecheck",
         "args": {},
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "typecheck",
+          "args": {}
+        },
         "summary": "Use tool: mcp__dms-assistant__typecheck",
         "kind": "other",
         "alwaysAsk": false,
@@ -3966,6 +6543,14 @@
         "toolName": "mcp__dms-assistant__query_logs",
         "args": {
           "query": "error"
+        },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "query_logs",
+          "args": {
+            "query": "error"
+          }
         },
         "summary": "Use tool: mcp__dms-assistant__query_logs",
         "kind": "other",
@@ -3988,6 +6573,14 @@
         "args": {
           "component": "TopListCard"
         },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms-assistant",
+          "tool": "find_pages_using",
+          "args": {
+            "component": "TopListCard"
+          }
+        },
         "summary": "Use tool: mcp__dms-assistant__find_pages_using",
         "kind": "other",
         "alwaysAsk": false,
@@ -4007,6 +6600,12 @@
         "callId": "toolu_050",
         "toolName": "mcp__dms__builder_catalog",
         "args": {},
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_catalog",
+          "args": {}
+        },
         "summary": "Use tool: mcp__dms__builder_catalog",
         "kind": "builder",
         "alwaysAsk": false,
@@ -4028,6 +6627,18 @@
           "block": {
             "type": "TopListCard",
             "title": "Top customers"
+          }
+        },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_add_block",
+          "args": {
+            "pageRef": "Home",
+            "block": {
+              "type": "TopListCard",
+              "title": "Top customers"
+            }
           }
         },
         "summary": "Use tool: mcp__dms__builder_add_block",
@@ -4056,6 +6667,15 @@
           "pageRef": "Home",
           "blockRef": "top"
         },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_configure_block",
+          "args": {
+            "pageRef": "Home",
+            "blockRef": "top"
+          }
+        },
         "summary": "Use tool: mcp__dms__builder_configure_block",
         "kind": "builder",
         "alwaysAsk": false,
@@ -4078,6 +6698,15 @@
         "args": {
           "pageRef": "Home",
           "blockRef": "top"
+        },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_remove_block",
+          "args": {
+            "pageRef": "Home",
+            "blockRef": "top"
+          }
         },
         "summary": "Use tool: mcp__dms__builder_remove_block",
         "kind": "builder",
@@ -4103,6 +6732,16 @@
           "blockRef": "top",
           "index": 0
         },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_move_block",
+          "args": {
+            "pageRef": "Home",
+            "blockRef": "top",
+            "index": 0
+          }
+        },
         "summary": "Use tool: mcp__dms__builder_move_block",
         "kind": "builder",
         "alwaysAsk": true,
@@ -4126,6 +6765,14 @@
         "args": {
           "pageRef": "Old page"
         },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_page",
+          "args": {
+            "pageRef": "Old page"
+          }
+        },
         "summary": "Use tool: mcp__dms__builder_delete_page",
         "kind": "destructive",
         "alwaysAsk": false,
@@ -4146,6 +6793,14 @@
         "toolName": "mcp__dms__builder_delete_resource",
         "args": {
           "ref": "orders"
+        },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_resource",
+          "args": {
+            "ref": "orders"
+          }
         },
         "summary": "Use tool: mcp__dms__builder_delete_resource",
         "kind": "destructive",
@@ -4170,6 +6825,15 @@
           "ref": "orders",
           "keepData": true
         },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_delete_resource",
+          "args": {
+            "ref": "orders",
+            "keepData": true
+          }
+        },
         "summary": "Use tool: mcp__dms__builder_delete_resource",
         "kind": "destructive",
         "alwaysAsk": false,
@@ -4190,6 +6854,14 @@
         "toolName": "mcp__dms__builder_map_resources",
         "args": {
           "connection": "main"
+        },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_map_resources",
+          "args": {
+            "connection": "main"
+          }
         },
         "summary": "Use tool: mcp__dms__builder_map_resources",
         "kind": "builder",
@@ -4212,6 +6884,14 @@
         "args": {
           "path": "/admin/orders"
         },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "page_verify",
+          "args": {
+            "path": "/admin/orders"
+          }
+        },
         "summary": "Use tool: mcp__dms__page_verify",
         "kind": "other",
         "alwaysAsk": false,
@@ -4232,6 +6912,14 @@
         "toolName": "mcp__dms__database_relations",
         "args": {
           "connection": "main"
+        },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "database_relations",
+          "args": {
+            "connection": "main"
+          }
         },
         "summary": "Use tool: mcp__dms__database_relations",
         "kind": "other",
@@ -4254,6 +6942,14 @@
         "args": {
           "mockup": "crm"
         },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "mockup_write_spec",
+          "args": {
+            "mockup": "crm"
+          }
+        },
         "summary": "Use tool: mcp__dms__mockup_write_spec",
         "kind": "builder",
         "alwaysAsk": false,
@@ -4274,6 +6970,14 @@
         "toolName": "mcp__dms__builder_shiny_new_tool",
         "args": {
           "pageRef": "Home"
+        },
+        "item": {
+          "type": "mcp_tool",
+          "server": "dms",
+          "tool": "builder_shiny_new_tool",
+          "args": {
+            "pageRef": "Home"
+          }
         },
         "summary": "Use tool: mcp__dms__builder_shiny_new_tool",
         "kind": "builder",
@@ -4296,6 +7000,14 @@
         "args": {
           "target": "x"
         },
+        "item": {
+          "type": "mcp_tool",
+          "server": "other-server",
+          "tool": "do_thing",
+          "args": {
+            "target": "x"
+          }
+        },
         "summary": "Use tool: mcp__other-server__do_thing",
         "kind": "other",
         "alwaysAsk": false,
@@ -4317,11 +7029,24 @@
       "messages": [
         {
           "role": "tool_use",
-          "content": "{\"file_path\":\"<HOST_PROJECT_ROOT>/hello.txt\"}",
-          "toolName": "Edit",
+          "content": "{\"path\":\"<HOST_PROJECT_ROOT>/hello.txt\",\"kind\":\"add\"}",
+          "toolName": "fileChange",
           "callId": "call_3hK5SUlNPmOoDumvK2KaarTx:0",
           "allowedBy": "rule",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "file_change",
+            "changes": [
+              {
+                "path": "<HOST_PROJECT_ROOT>/hello.txt",
+                "edit": {
+                  "type": "patch",
+                  "kind": "add",
+                  "diff": ""
+                }
+              }
+            ]
+          }
         },
         {
           "role": "tool_result",
@@ -4335,10 +7060,14 @@
         {
           "role": "tool_use",
           "content": "{\"command\":\"/usr/bin/zsh -lc /\"printf '%s/n' hello > hello.txt/\"\"}",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "callId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
           "allowedBy": "read_auto",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc \"printf '%s\n' hello > hello.txt\""
+          }
         },
         {
           "role": "tool_result",
@@ -4369,7 +7098,19 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "Edit"
+          "item": {
+            "type": "file_change",
+            "changes": [
+              {
+                "path": "<HOST_PROJECT_ROOT>/hello.txt",
+                "edit": {
+                  "type": "patch",
+                  "kind": "add",
+                  "diff": ""
+                }
+              }
+            ]
+          }
         },
         {
           "type": "run_progress",
@@ -4384,7 +7125,10 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "Bash"
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc \"printf '%s\n' hello > hello.txt\""
+          }
         },
         {
           "type": "run_progress",
@@ -4406,9 +7150,23 @@
           "conversationId": "conv-parity",
           "requestId": "call_3hK5SUlNPmOoDumvK2KaarTx:0",
           "callId": "call_3hK5SUlNPmOoDumvK2KaarTx:0",
-          "toolName": "Edit",
+          "toolName": "fileChange",
           "args": {
-            "file_path": "<HOST_PROJECT_ROOT>/hello.txt"
+            "path": "<HOST_PROJECT_ROOT>/hello.txt",
+            "kind": "add"
+          },
+          "item": {
+            "type": "file_change",
+            "changes": [
+              {
+                "path": "<HOST_PROJECT_ROOT>/hello.txt",
+                "edit": {
+                  "type": "patch",
+                  "kind": "add",
+                  "diff": ""
+                }
+              }
+            ]
           },
           "summary": "Edit file: <HOST_PROJECT_ROOT>/hello.txt",
           "kind": "edit",
@@ -4439,8 +7197,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
           "callId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc \"printf '%s\n' hello > hello.txt\""
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc \"printf '%s\n' hello > hello.txt\""
           },
           "summary": "Run shell command: /usr/bin/zsh -lc \"printf '%s\n' hello > hello.txt\"",
@@ -4461,14 +7223,28 @@
           "conversationId": "conv-parity",
           "requestId": "call_3hK5SUlNPmOoDumvK2KaarTx",
           "callId": "call_3hK5SUlNPmOoDumvK2KaarTx",
-          "toolName": "Edit",
+          "toolName": "fileChange",
           "args": {
-            "file_path": "<HOST_PROJECT_ROOT>/hello.txt",
-            "file_paths": [
-              "<HOST_PROJECT_ROOT>/hello.txt"
-            ],
-            "change_kind": "add",
-            "diff": "hello\n"
+            "changes": [
+              {
+                "path": "<HOST_PROJECT_ROOT>/hello.txt",
+                "kind": "add",
+                "diff": "hello\n"
+              }
+            ]
+          },
+          "item": {
+            "type": "file_change",
+            "changes": [
+              {
+                "path": "<HOST_PROJECT_ROOT>/hello.txt",
+                "edit": {
+                  "type": "patch",
+                  "kind": "add",
+                  "diff": "hello\n"
+                }
+              }
+            ]
           },
           "summary": "Edit file: <HOST_PROJECT_ROOT>/hello.txt",
           "kind": "edit",
@@ -4511,8 +7287,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
           "callId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc \"printf '%s\n' hello > hello.txt\""
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc \"printf '%s\n' hello > hello.txt\""
           },
           "summary": "Run shell command: /usr/bin/zsh -lc \"printf '%s\n' hello > hello.txt\"",
@@ -4535,10 +7315,14 @@
         {
           "role": "tool_use",
           "content": "{\"command\":\"/usr/bin/zsh -lc /\"cd <HOST_PROJECT_ROOT> && ls -la && echo '--- readme.txt ---' && sed -n '1,200p' readme.txt/\"\"}",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "callId": "call_7N1LuwvUWugmJ9UZUdFU9EfI",
           "allowedBy": "read_auto",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc \"cd <HOST_PROJECT_ROOT> && ls -la && echo '--- readme.txt ---' && sed -n '1,200p' readme.txt\""
+          }
         },
         {
           "role": "tool_result",
@@ -4569,7 +7353,10 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "Bash"
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc \"cd <HOST_PROJECT_ROOT> && ls -la && echo '--- readme.txt ---' && sed -n '1,200p' readme.txt\""
+          }
         },
         {
           "type": "run_progress",
@@ -4591,8 +7378,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_7N1LuwvUWugmJ9UZUdFU9EfI",
           "callId": "call_7N1LuwvUWugmJ9UZUdFU9EfI",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc \"cd <HOST_PROJECT_ROOT> && ls -la && echo '--- readme.txt ---' && sed -n '1,200p' readme.txt\""
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc \"cd <HOST_PROJECT_ROOT> && ls -la && echo '--- readme.txt ---' && sed -n '1,200p' readme.txt\""
           },
           "summary": "Run shell command: /usr/bin/zsh -lc \"cd <HOST_PROJECT_ROOT> && ls -la && echo '--- readme.txt --...",
@@ -4616,10 +7407,14 @@
         {
           "role": "tool_use",
           "content": "{\"command\":\"/usr/bin/zsh -lc 'sleep 25 && echo finished'\"}",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "callId": "call_c6hRMNTDudt21KtPi350VQDm",
           "allowedBy": "read_auto",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc 'sleep 25 && echo finished'"
+          }
         },
         {
           "role": "tool_result",
@@ -4645,7 +7440,10 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "Bash"
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc 'sleep 25 && echo finished'"
+          }
         },
         {
           "type": "run_progress",
@@ -4660,8 +7458,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_c6hRMNTDudt21KtPi350VQDm",
           "callId": "call_c6hRMNTDudt21KtPi350VQDm",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc 'sleep 25 && echo finished'"
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc 'sleep 25 && echo finished'"
           },
           "summary": "Run shell command: /usr/bin/zsh -lc 'sleep 25 && echo finished'",
@@ -4685,10 +7487,14 @@
         {
           "role": "tool_use",
           "content": "{\"command\":\"/usr/bin/zsh -lc /\"ls -la && test -f note.txt && sed -n '1,200p' note.txt/\"\"}",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "callId": "call_CBU5Bnf8BVBBUCMF0hQGTbOu",
           "allowedBy": "read_auto",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc \"ls -la && test -f note.txt && sed -n '1,200p' note.txt\""
+          }
         },
         {
           "role": "tool_result",
@@ -4701,11 +7507,24 @@
         },
         {
           "role": "tool_use",
-          "content": "{\"file_path\":\"<HOST_PROJECT_ROOT>/note.txt\"}",
-          "toolName": "Edit",
+          "content": "{\"path\":\"<HOST_PROJECT_ROOT>/note.txt\",\"kind\":\"update\"}",
+          "toolName": "fileChange",
           "callId": "call_JKR5EEVvXxp3Sz2sf0PmKdSc:0",
           "allowedBy": "rule",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "file_change",
+            "changes": [
+              {
+                "path": "<HOST_PROJECT_ROOT>/note.txt",
+                "edit": {
+                  "type": "patch",
+                  "kind": "update",
+                  "diff": ""
+                }
+              }
+            ]
+          }
         },
         {
           "role": "tool_result",
@@ -4719,10 +7538,14 @@
         {
           "role": "tool_use",
           "content": "{\"command\":\"/usr/bin/zsh -lc /\"sed -n '1,200p' note.txt/\"\"}",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "callId": "call_ctAJvIR85fVtuTJU279FT9WT",
           "allowedBy": "read_auto",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc \"sed -n '1,200p' note.txt\""
+          }
         },
         {
           "role": "tool_result",
@@ -4753,7 +7576,10 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "Bash"
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc \"ls -la && test -f note.txt && sed -n '1,200p' note.txt\""
+          }
         },
         {
           "type": "run_progress",
@@ -4768,7 +7594,19 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "Edit"
+          "item": {
+            "type": "file_change",
+            "changes": [
+              {
+                "path": "<HOST_PROJECT_ROOT>/note.txt",
+                "edit": {
+                  "type": "patch",
+                  "kind": "update",
+                  "diff": ""
+                }
+              }
+            ]
+          }
         },
         {
           "type": "run_progress",
@@ -4783,7 +7621,10 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "Bash"
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc \"sed -n '1,200p' note.txt\""
+          }
         },
         {
           "type": "run_progress",
@@ -4805,8 +7646,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_CBU5Bnf8BVBBUCMF0hQGTbOu",
           "callId": "call_CBU5Bnf8BVBBUCMF0hQGTbOu",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc \"ls -la && test -f note.txt && sed -n '1,200p' note.txt\""
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc \"ls -la && test -f note.txt && sed -n '1,200p' note.txt\""
           },
           "summary": "Run shell command: /usr/bin/zsh -lc \"ls -la && test -f note.txt && sed -n '1,200p' note.txt\"",
@@ -4825,8 +7670,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_ctAJvIR85fVtuTJU279FT9WT",
           "callId": "call_ctAJvIR85fVtuTJU279FT9WT",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc \"sed -n '1,200p' note.txt\""
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc \"sed -n '1,200p' note.txt\""
           },
           "summary": "Run shell command: /usr/bin/zsh -lc \"sed -n '1,200p' note.txt\"",
@@ -4850,9 +7699,23 @@
           "conversationId": "conv-parity",
           "requestId": "call_JKR5EEVvXxp3Sz2sf0PmKdSc:0",
           "callId": "call_JKR5EEVvXxp3Sz2sf0PmKdSc:0",
-          "toolName": "Edit",
+          "toolName": "fileChange",
           "args": {
-            "file_path": "<HOST_PROJECT_ROOT>/note.txt"
+            "path": "<HOST_PROJECT_ROOT>/note.txt",
+            "kind": "update"
+          },
+          "item": {
+            "type": "file_change",
+            "changes": [
+              {
+                "path": "<HOST_PROJECT_ROOT>/note.txt",
+                "edit": {
+                  "type": "patch",
+                  "kind": "update",
+                  "diff": ""
+                }
+              }
+            ]
           },
           "summary": "Edit file: <HOST_PROJECT_ROOT>/note.txt",
           "kind": "edit",
@@ -4888,10 +7751,14 @@
         {
           "role": "tool_use",
           "content": "{\"command\":\"/usr/bin/zsh -lc 'touch created-by-agent.txt'\"}",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "callId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
           "allowedBy": "read_auto",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc 'touch created-by-agent.txt'"
+          }
         },
         {
           "role": "tool_result",
@@ -4922,7 +7789,10 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "Bash"
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc 'touch created-by-agent.txt'"
+          }
         },
         {
           "type": "run_progress",
@@ -4944,8 +7814,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
           "callId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc 'touch created-by-agent.txt'"
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc 'touch created-by-agent.txt'"
           },
           "summary": "Run shell command: /usr/bin/zsh -lc 'touch created-by-agent.txt'",
@@ -4971,8 +7845,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
           "callId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc 'touch created-by-agent.txt'"
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc 'touch created-by-agent.txt'"
           },
           "summary": "Run shell command: /usr/bin/zsh -lc 'touch created-by-agent.txt'",
@@ -5000,10 +7878,14 @@
         {
           "role": "tool_use",
           "content": "{\"command\":\"/usr/bin/zsh -lc 'touch same.txt && touch same.txt'\"}",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "callId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
           "allowedBy": "read_auto",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc 'touch same.txt && touch same.txt'"
+          }
         },
         {
           "role": "tool_result",
@@ -5034,7 +7916,10 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "Bash"
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc 'touch same.txt && touch same.txt'"
+          }
         },
         {
           "type": "run_progress",
@@ -5056,8 +7941,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
           "callId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc 'touch same.txt && touch same.txt'"
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc 'touch same.txt && touch same.txt'"
           },
           "summary": "Run shell command: /usr/bin/zsh -lc 'touch same.txt && touch same.txt'",
@@ -5078,8 +7967,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
           "callId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc 'touch same.txt && touch same.txt'"
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc 'touch same.txt && touch same.txt'"
           },
           "summary": "Run shell command: /usr/bin/zsh -lc 'touch same.txt && touch same.txt'",
@@ -5102,10 +7995,14 @@
         {
           "role": "tool_use",
           "content": "{\"command\":\"/usr/bin/zsh -lc /\"printf ///\"x.txt////n///\" | tee x.txt && printf ///\"y.txt////n///\" | tee y.txt && printf ///\"z.txt////n///\" | tee z.txt/\"\"}",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
           "allowedBy": "read_auto",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | tee y.txt && printf /\"z.txt//n/\" | tee z.txt\""
+          }
         },
         {
           "role": "tool_result",
@@ -5136,7 +8033,10 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "Bash"
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | tee y.txt && printf /\"z.txt//n/\" | tee z.txt\""
+          }
         },
         {
           "type": "run_progress",
@@ -5158,8 +8058,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
           "callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | tee y.txt && printf /\"z.txt//n/\" | tee z.txt\""
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | tee y.txt && printf /\"z.txt//n/\" | tee z.txt\""
           },
           "summary": "Run shell command: /usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | te...",
@@ -5180,8 +8084,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
           "callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | tee y.txt && printf /\"z.txt//n/\" | tee z.txt\""
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | tee y.txt && printf /\"z.txt//n/\" | tee z.txt\""
           },
           "summary": "Run shell command: /usr/bin/zsh -lc \"printf /\"x.txt//n/\" | tee x.txt && printf /\"y.txt//n/\" | te...",
@@ -5204,10 +8112,14 @@
         {
           "role": "tool_use",
           "content": "{\"command\":\"/usr/bin/zsh -lc /\"set -euo pipefail/nmkdir -p src/nprintf 'A' > src/a.txt/nprintf 'B' > src/b.txt/nls -la src/nprintf '////n---////n'/nfind src -maxdepth 1 -type f -print -exec sh -c 'printf ///\"%s: ///\" ///\"/\"'$1/\"; cat /\"$1/\"; echo'/\"' _ {} ////;/\"\"}",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "callId": "call_Swz7kMqIaSNMkJOSmB6Yai67",
           "allowedBy": "read_auto",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc \"set -euo pipefail\nmkdir -p src\nprintf 'A' > src/a.txt\nprintf 'B' > src/b.txt\nls -la src\nprintf '//n---//n'\nfind src -maxdepth 1 -type f -print -exec sh -c 'printf /\"%s: /\" /\"\"'$1\"; cat \"$1\"; echo'\"' _ {} //;\""
+          }
         },
         {
           "role": "tool_result",
@@ -5238,7 +8150,10 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "Bash"
+          "item": {
+            "type": "command",
+            "command": "/usr/bin/zsh -lc \"set -euo pipefail\nmkdir -p src\nprintf 'A' > src/a.txt\nprintf 'B' > src/b.txt\nls -la src\nprintf '//n---//n'\nfind src -maxdepth 1 -type f -print -exec sh -c 'printf /\"%s: /\" /\"\"'$1\"; cat \"$1\"; echo'\"' _ {} //;\""
+          }
         },
         {
           "type": "run_progress",
@@ -5260,8 +8175,12 @@
           "conversationId": "conv-parity",
           "requestId": "call_Swz7kMqIaSNMkJOSmB6Yai67",
           "callId": "call_Swz7kMqIaSNMkJOSmB6Yai67",
-          "toolName": "Bash",
+          "toolName": "commandExecution",
           "args": {
+            "command": "/usr/bin/zsh -lc \"set -euo pipefail\nmkdir -p src\nprintf 'A' > src/a.txt\nprintf 'B' > src/b.txt\nls -la src\nprintf '//n---//n'\nfind src -maxdepth 1 -type f -print -exec sh -c 'printf /\"%s: /\" /\"\"'$1\"; cat \"$1\"; echo'\"' _ {} //;\""
+          },
+          "item": {
+            "type": "command",
             "command": "/usr/bin/zsh -lc \"set -euo pipefail\nmkdir -p src\nprintf 'A' > src/a.txt\nprintf 'B' > src/b.txt\nls -la src\nprintf '//n---//n'\nfind src -maxdepth 1 -type f -print -exec sh -c 'printf /\"%s: /\" /\"\"'$1\"; cat \"$1\"; echo'\"' _ {} //;\""
           },
           "summary": "Run shell command: /usr/bin/zsh -lc \"set -euo pipefail\nmkdir -p src\nprintf 'A' > src/a.txt\nprint...",
@@ -5288,7 +8207,19 @@
           "toolName": "mcp__dms__builder_add_block",
           "callId": "call_mcp_add",
           "allowedBy": "builder_auto",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "mcp_tool",
+            "server": "dms",
+            "tool": "builder_add_block",
+            "args": {
+              "pageRef": "Home",
+              "block": {
+                "type": "TopListCard",
+                "title": "Top customers"
+              }
+            }
+          }
         },
         {
           "role": "tool_result",
@@ -5305,7 +8236,13 @@
           "toolName": "mcp__dms-assistant__list_pages",
           "callId": "call_mcp_list",
           "allowedBy": "read_auto",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "mcp_tool",
+            "server": "dms-assistant",
+            "tool": "list_pages",
+            "args": {}
+          }
         },
         {
           "role": "tool_result",
@@ -5322,7 +8259,15 @@
           "toolName": "mcp__dms__builder_delete_page",
           "callId": "call_mcp_delete",
           "allowedBy": "builder_auto",
-          "timestampMs": 0
+          "timestampMs": 0,
+          "item": {
+            "type": "mcp_tool",
+            "server": "dms",
+            "tool": "builder_delete_page",
+            "args": {
+              "pageRef": "Old page"
+            }
+          }
         },
         {
           "role": "tool_result",
@@ -5348,7 +8293,18 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "mcp__dms__builder_add_block"
+          "item": {
+            "type": "mcp_tool",
+            "server": "dms",
+            "tool": "builder_add_block",
+            "args": {
+              "pageRef": "Home",
+              "block": {
+                "type": "TopListCard",
+                "title": "Top customers"
+              }
+            }
+          }
         },
         {
           "type": "run_progress",
@@ -5363,7 +8319,12 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "mcp__dms-assistant__list_pages"
+          "item": {
+            "type": "mcp_tool",
+            "server": "dms-assistant",
+            "tool": "list_pages",
+            "args": {}
+          }
         },
         {
           "type": "run_progress",
@@ -5378,7 +8339,14 @@
           "activity": "tool",
           "elapsedMs": 0,
           "idleMs": 0,
-          "detail": "mcp__dms__builder_delete_page"
+          "item": {
+            "type": "mcp_tool",
+            "server": "dms",
+            "tool": "builder_delete_page",
+            "args": {
+              "pageRef": "Old page"
+            }
+          }
         },
         {
           "type": "run_progress",
@@ -5399,6 +8367,18 @@
             "block": {
               "type": "TopListCard",
               "title": "Top customers"
+            }
+          },
+          "item": {
+            "type": "mcp_tool",
+            "server": "dms",
+            "tool": "builder_add_block",
+            "args": {
+              "pageRef": "Home",
+              "block": {
+                "type": "TopListCard",
+                "title": "Top customers"
+              }
             }
           },
           "summary": "Use tool: mcp__dms__builder_add_block",
@@ -5426,6 +8406,14 @@
           "args": {
             "pageRef": "Old page"
           },
+          "item": {
+            "type": "mcp_tool",
+            "server": "dms",
+            "tool": "builder_delete_page",
+            "args": {
+              "pageRef": "Old page"
+            }
+          },
           "summary": "Use tool: mcp__dms__builder_delete_page",
           "kind": "destructive",
           "alwaysAsk": false,
@@ -5445,6 +8433,12 @@
           "callId": "call_mcp_list",
           "toolName": "mcp__dms-assistant__list_pages",
           "args": {},
+          "item": {
+            "type": "mcp_tool",
+            "server": "dms-assistant",
+            "tool": "list_pages",
+            "args": {}
+          },
           "summary": "Use tool: mcp__dms-assistant__list_pages",
           "kind": "other",
           "alwaysAsk": false,

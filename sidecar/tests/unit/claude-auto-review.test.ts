@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
-import type { ToolCallSubject } from "../../src/agent/held-calls.js";
+import type { McpToolItem } from "../../src/agent/tool-items.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { DMS_MCP_TOOL_NAME_PREFIX } from "../../src/constants/mcp.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
@@ -328,8 +328,9 @@ function registerBuilderAndLedgerCases({ runTurn }: TurnFixture): void {
     "asks once before the repeat of a call the DMS holds, and the answer %s decides it (fails an auto-allow that lets the DMS run the repeat unasked)",
     async (answer, repeat) => {
       const held = { ref: "orders" };
-      const isHeldCall = (call: ToolCallSubject) =>
-        call.toolName === `${DMS}builder_delete_resource` &&
+      const isHeldCall = (call: McpToolItem) =>
+        call.server === "dms" &&
+        call.tool === "builder_delete_resource" &&
         isDeepStrictEqual(call.args, held);
       const turn = await runTurn(
         [

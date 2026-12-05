@@ -48,7 +48,7 @@ const CodexFrameSchema = z.object({
 export interface CodexInboundFrame {
   id?: number | string;
   method: string;
-  params?: unknown;
+  params: unknown;
 }
 
 /** Every frame a recorded Codex session received from the app-server, in order. */

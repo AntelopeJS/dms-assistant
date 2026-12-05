@@ -23,13 +23,13 @@ import type {
   TurnInput,
 } from "../../agent/provider.js";
 import {
+  asksBeforeBlockRemoval,
+  isMutatingBuilderItem,
+} from "../../agent/item-kinds.js";
+import {
   isAutoAllowedRead,
   resolveReadRoots,
 } from "../../agent/read-access.js";
-import {
-  asksBeforeBlockRemoval,
-  isMutatingBuilderTool,
-} from "../../agent/tool-kinds.js";
 import type { RunnerEvent } from "../../agent/runner-events.js";
 import {
   type AgentSession,
@@ -37,6 +37,7 @@ import {
   type SessionControls,
 } from "../../agent/session.js";
 import { buildSystemPrompt } from "../../agent/system-prompt.js";
+import type { McpToolItem } from "../../agent/tool-items.js";
 import {
   IDLE_PROCESS_RELEASE_MS,
   TURN_IDLE_TIMEOUT_MS,
@@ -51,7 +52,7 @@ import {
 import { STATE_DIR_SEGMENTS } from "../../constants/paths.js";
 import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
 import { readProjectInfo } from "../../host/project-info.js";
-import { JsonValueSchema } from "../../protocol/json.js";
+import type { ToolItem } from "../../protocol/tool-items.js";
 import type { AiMcpServer } from "../../mcp/types.js";
 import {
   buildSkillCatalog,
@@ -62,6 +63,7 @@ import { resolveSkillSources } from "../../skills/resolve-sources.js";
 import type { SkillSource } from "../../skills/types.js";
 import type { TurnSettings } from "../../state/settings-types.js";
 import { buildTurnContent, type TurnContent } from "./attachments.js";
+import { toolItemOfInput } from "../tool-items.js";
 import { isFirstPartyMcpTool } from "./tool-guard.js";
 import {
   disallowedToolsFor,
@@ -261,6 +263,7 @@ export async function bridgeCanUseTool(
     conversationId,
     toolName,
     args: input,
+    item: toolItemOfInput(toolName, input),
     callId,
   });
   return outcome.isAllowed ? buildAllowResult(input) : buildDenyResult(outcome);
@@ -276,27 +279,20 @@ interface CanUseToolDeps {
 
 function allowAutomatically(
   deps: CanUseToolDeps,
-  toolName: string,
+  call: { toolName: string; item: ToolItem },
   input: ToolInput,
   callId: string,
 ): Promise<PermissionResult> {
-  const allowedBy = isMutatingBuilderTool(toolName)
-    ? "builder_auto"
-    : "read_auto";
+  const { toolName, item } = call;
+  const allowedBy = isMutatingBuilderItem(item) ? "builder_auto" : "read_auto";
   deps.ctx.onToolDecision?.({ callId, toolName, allowedBy });
   return Promise.resolve(buildAllowResult(input));
 }
 
-function asksPerson(
-  deps: CanUseToolDeps,
-  toolName: string,
-  input: ToolInput,
-): boolean {
-  if (asksBeforeBlockRemoval(toolName, deps.getSettings())) return true;
-  const args = JsonValueSchema.safeParse(input);
+function asksPerson(deps: CanUseToolDeps, item: McpToolItem): boolean {
   return (
-    args.success &&
-    deps.ctx.isHeldCall?.({ toolName, args: args.data }) === true
+    asksBeforeBlockRemoval(item, deps.getSettings()) ||
+    deps.ctx.isHeldCall?.(item) === true
   );
 }
 
@@ -304,14 +300,17 @@ function buildCanUseTool(deps: CanUseToolDeps): CanUseTool {
   const { ctx } = deps;
   return (toolName, input, options) => {
     const callId = options.toolUseID;
-    if (isFirstPartyMcpTool(toolName) && !asksPerson(deps, toolName, input)) {
-      ctx.onToolAnnounced?.(callId, toolName, input);
-      return allowAutomatically(deps, toolName, input, callId);
-    }
+    const item = toolItemOfInput(toolName, input);
     if (
-      isAutoAllowedRead(toolName, input, deps.readRoots, ctx.hostProjectRoot)
+      item.type === "mcp_tool" &&
+      isFirstPartyMcpTool(toolName) &&
+      !asksPerson(deps, item)
     ) {
-      return allowAutomatically(deps, toolName, input, callId);
+      ctx.onToolAnnounced?.(callId, item);
+      return allowAutomatically(deps, { toolName, item }, input, callId);
+    }
+    if (isAutoAllowedRead(item, deps.readRoots, ctx.hostProjectRoot)) {
+      return allowAutomatically(deps, { toolName, item }, input, callId);
     }
     return bridgeCanUseTool(
       deps.bus,

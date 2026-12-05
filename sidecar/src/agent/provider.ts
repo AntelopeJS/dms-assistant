@@ -5,10 +5,9 @@ import type { SkillSource } from "../skills/types.js";
 import type { CurrentPage } from "../state/host-state.js";
 import type { AppSettings, TurnSettings } from "../state/settings-types.js";
 import type { TokenUsage } from "../state/types.js";
-import type { ToolArgs } from "./edit-targets.js";
-import type { ToolCallSubject } from "./held-calls.js";
 import type { PermissionBus } from "./permission-bus.js";
 import type { RunnerError, RunnerEvent } from "./runner-events.js";
+import type { McpToolItem } from "./tool-items.js";
 
 /**
  * A user turn before any provider-specific rendering. `text` is already grounded
@@ -34,12 +33,12 @@ export interface ToolCallHooks {
    * refusals. The bus reports its own decisions.
    */
   onToolDecision?: (decision: ToolDecision) => void;
-  /** A call the provider is about to run, with its id (see CallLedger). */
-  onToolAnnounced?: (callId: string, toolName: string, args: ToolArgs) => void;
+  /** An MCP call the provider is about to run, with its id (see CallLedger). */
+  onToolAnnounced?: (callId: string, call: McpToolItem) => void;
   /** Awaited before a mutating tool runs: the turn's checkpoint is taken. */
   beforeMutation?: () => Promise<void>;
   /**
-   * Awaited before a tool that reads the running app (see `isLiveReadTool`),
+   * Awaited before a tool that reads the running app (see `isLiveReadItem`),
    * after `beforeMutation`: every write so far must have reloaded.
    */
   beforeLiveRead?: () => Promise<void>;
@@ -48,7 +47,7 @@ export interface ToolCallHooks {
    * until someone confirms it: the DMS may run this one, so the person is
    * asked first.
    */
-  isHeldCall?: (call: ToolCallSubject) => boolean;
+  isHeldCall?: (call: McpToolItem) => boolean;
 }
 
 /** Everything a provider needs to open a session for one conversation. */

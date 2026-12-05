@@ -1,12 +1,13 @@
 import type { ToolArgs } from "./edit-targets.js";
-import { bareToolName } from "./tool-kinds.js";
+import { firstPartyTool } from "./item-kinds.js";
+import type { McpToolItem } from "./tool-items.js";
 
 /** Announced calls kept per conversation; older ones are long settled. */
 const MAX_ANNOUNCED_CALLS = 100;
 
 interface AnnouncedCall {
   callId: string;
-  toolName: string;
+  tool: string;
   argsKey: string;
 }
 
@@ -14,18 +15,14 @@ interface AnnouncedCall {
  * Pairs an MCP tool handler with the provider's id for the call. No MCP
  * transport hands the handler that id, so the provider announces each call as
  * it sees it (Claude's `canUseTool`, Codex's `item/started`) and the handler
- * claims it by tool name and arguments.
+ * claims it by the tool's own name and arguments. Only the chat's and the
+ * DMS's tools are kept: no handler of this sidecar serves another server's.
  */
 export interface CallLedger {
-  announce(
-    conversationId: string,
-    callId: string,
-    toolName: string,
-    args: ToolArgs,
-  ): void;
+  announce(conversationId: string, callId: string, item: McpToolItem): void;
   claim(
     conversationId: string,
-    toolName: string,
+    tool: string,
     args: ToolArgs,
   ): string | undefined;
   forget(conversationId: string): void;
@@ -42,25 +39,22 @@ function argsKey(args: ToolArgs): string {
 export function createCallLedger(): CallLedger {
   const byConversation = new Map<string, AnnouncedCall[]>();
   return {
-    announce(conversationId, callId, toolName, args) {
+    announce(conversationId, callId, item) {
+      const tool = firstPartyTool(item);
+      if (tool === undefined) return;
       const calls = byConversation.get(conversationId) ?? [];
       if (calls.some((call) => call.callId === callId)) return;
-      calls.push({
-        callId,
-        toolName: bareToolName(toolName),
-        argsKey: argsKey(args),
-      });
+      calls.push({ callId, tool, argsKey: argsKey(item.args) });
       byConversation.set(conversationId, calls.slice(-MAX_ANNOUNCED_CALLS));
     },
-    claim(conversationId, toolName, args) {
+    claim(conversationId, tool, args) {
       const calls = byConversation.get(conversationId) ?? [];
-      const name = bareToolName(toolName);
       const key = argsKey(args);
       const exact = calls.findIndex(
-        (c) => c.toolName === name && c.argsKey === key,
+        (c) => c.tool === tool && c.argsKey === key,
       );
       const index =
-        exact >= 0 ? exact : calls.findIndex((c) => c.toolName === name);
+        exact >= 0 ? exact : calls.findIndex((c) => c.tool === tool);
       if (index < 0) return undefined;
       const [claimed] = calls.splice(index, 1);
       return claimed?.callId;

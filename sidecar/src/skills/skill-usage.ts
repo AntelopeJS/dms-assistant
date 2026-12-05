@@ -1,13 +1,7 @@
-import { z } from "zod";
-import { bareToolName, isBashTool } from "../agent/tool-kinds.js";
-import { parseArgs } from "../audit/activity-target.js";
-import {
-  SKILL_FILE_NAME,
-  SKILL_TOOL_ARG_KEYS,
-  SKILL_TOOL_NAME,
-} from "../constants/tool-kinds.js";
+import { storedToolItem } from "../audit/activity-target.js";
+import { SKILL_FILE_NAME } from "../constants/skills.js";
+import type { ToolItem } from "../protocol/tool-items.js";
 import type { ConversationEntry } from "../state/conversations.js";
-import type { StoredMessage } from "../state/types.js";
 import {
   firstOfEachName,
   type SkillCatalog,
@@ -42,8 +36,6 @@ export interface SkillConflict {
   ignored: SkillOrigin[];
 }
 
-type ToolArgs = ReturnType<typeof parseArgs>;
-
 interface SkillUse {
   name: string;
   timestampMs: number;
@@ -63,31 +55,14 @@ function bareSkillName(name: string): string {
   return index < 0 ? name : name.slice(index + 1);
 }
 
-const ToolArgStringsSchema = z.record(
-  z.string(),
-  z.string().optional().catch(undefined),
-);
-
-function skillToolName(args: ToolArgs): string | undefined {
-  const parsed = ToolArgStringsSchema.safeParse(args);
-  if (!parsed.success) return undefined;
-  const value = SKILL_TOOL_ARG_KEYS.map((k) => parsed.data[k]).find(
-    (v) => v !== undefined,
-  );
-  return value === undefined ? undefined : bareSkillName(value);
-}
-
 /** Codex has no skill tool: it opens the SKILL.md file with a shell command. */
-function skillFileRead(args: ToolArgs, names: readonly string[]) {
-  const text = JSON.stringify(args ?? "");
-  return names.find((name) => text.includes(`${name}/${SKILL_FILE_NAME}`));
+function skillFileRead(command: string, names: readonly string[]) {
+  return names.find((name) => command.includes(`${name}/${SKILL_FILE_NAME}`));
 }
 
-function usedSkill(message: StoredMessage, names: readonly string[]) {
-  const toolName = bareToolName(message.toolName ?? "");
-  const args = parseArgs(message.content);
-  if (toolName === SKILL_TOOL_NAME) return skillToolName(args);
-  if (isBashTool(toolName)) return skillFileRead(args, names);
+function usedSkill(item: ToolItem, names: readonly string[]) {
+  if (item.type === "skill") return bareSkillName(item.name);
+  if (item.type === "command") return skillFileRead(item.command, names);
   return undefined;
 }
 
@@ -99,7 +74,10 @@ function collectUses(
     entry.conversation.messages
       .filter((m) => m.role === "tool_use")
       .flatMap((message) => {
-        const name = usedSkill(message, names);
+        const name = usedSkill(
+          storedToolItem(message.toolName ?? "", message.content),
+          names,
+        );
         return name === undefined
           ? []
           : [

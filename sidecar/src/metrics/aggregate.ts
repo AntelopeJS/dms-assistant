@@ -1,7 +1,7 @@
 import type { ActivityRecord } from "../audit/activity.js";
 import { REDO_TOOL_NAME, UNDO_TOOL_NAME } from "../audit/activity.js";
-import { toolSourceOf } from "../agent/tool-kinds.js";
-import { ALLOWED_BY_VALUES } from "../constants/audit.js";
+import { toolSourceOf } from "../agent/item-kinds.js";
+import { ALLOWED_BY_VALUES, type ToolSource } from "../constants/audit.js";
 import type { ConversationEntry } from "../state/conversations.js";
 import type { ChangeSetRecord } from "../state/types.js";
 import type {
@@ -312,18 +312,36 @@ function topCounts(
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit);
 }
 
+/**
+ * Where each tool comes from, read off the first call of the window that
+ * names it: only a call's full name and arguments say what it is, never the
+ * bare name the table shows.
+ */
+function sourcesByTool(
+  sources: MetricSources,
+  window: MetricWindow,
+): Map<string, ToolSource> {
+  const byTool = new Map<string, ToolSource>();
+  for (const record of inWindow(sources, window)) {
+    if (record.item === undefined || byTool.has(record.tool)) continue;
+    byTool.set(record.tool, toolSourceOf(record.item));
+  }
+  return byTool;
+}
+
 export function buildTopTools(
   sources: MetricSources,
   window: MetricWindow,
   limit: number,
 ): TopToolsPayload {
   const previousCounts = countsOver(sources, window, (r) => r.tool);
+  const sourceOf = sourcesByTool(sources, window);
   return {
     items: topCounts(sources, window, limit).map(([id, value]) => ({
       id,
       value,
       ...rowDelta(value, id, previousCounts),
-      source: toolSourceOf(id),
+      source: sourceOf.get(id) ?? "code",
     })),
   };
 }

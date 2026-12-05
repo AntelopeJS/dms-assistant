@@ -6,6 +6,7 @@ import {
   coreConfirmationGate,
   SESSION,
 } from "../helpers/core-confirmation-gate.js";
+import { toolUse } from "../helpers/tool-items.js";
 import { playTurn } from "../helpers/turn-events.js";
 
 const MODULE_FILE = "/proj/modules/mymod/src/a.ts";
@@ -52,12 +53,7 @@ describe("turnTypecheck", () => {
     };
     const { turn: deleted } = playTurn(
       ["first", "repeat"].flatMap((callId) => [
-        {
-          type: "tool_use",
-          callId,
-          toolName: "mcp__dms__builder_delete_resource",
-          args,
-        },
+        toolUse(callId, "mcp__dms__builder_delete_resource", args),
         answer(callId),
       ]),
     );
@@ -72,19 +68,13 @@ describe("turnTypecheck", () => {
 
   it("leaves a turn that edited a module to the safety net, whatever an untargeted typecheck read", () => {
     const { turn: edited } = playTurn([
-      {
-        type: "tool_use",
-        callId: "edit",
-        toolName: "Edit",
-        args: { file_path: MODULE_FILE, old_string: "1", new_string: '"x"' },
-      },
+      toolUse("edit", "Edit", {
+        file_path: MODULE_FILE,
+        old_string: "1",
+        new_string: '"x"',
+      }),
       { type: "tool_result", callId: "edit", result: "ok", isError: false },
-      {
-        type: "tool_use",
-        callId: "typecheck",
-        toolName: "mcp__dms__typecheck",
-        args: {},
-      },
+      toolUse("typecheck", "mcp__dms__typecheck"),
       {
         type: "tool_result",
         callId: "typecheck",

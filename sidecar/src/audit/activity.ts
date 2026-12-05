@@ -1,13 +1,12 @@
 import { createHash } from "node:crypto";
 import { ToolArgsSchema } from "../agent/edit-targets.js";
-import type { PendingRequest } from "../agent/permission-bus.js";
 import {
-  bareToolName,
-  isEditTool,
-  isMutatingBuilderTool,
-  isReadOnlyTool,
+  isMutatingBuilderItem,
+  isReadOnlyItem,
   permissionKindOf,
-} from "../agent/tool-kinds.js";
+} from "../agent/item-kinds.js";
+import type { PendingRequest } from "../agent/permission-bus.js";
+import { bareToolName } from "../agent/tool-items.js";
 import type {
   ActivityCategory,
   ActivityResult,
@@ -15,6 +14,8 @@ import type {
   ChangeSetState,
   PermissionKind,
 } from "../constants/audit.js";
+import type { ToolItem } from "../protocol/tool-items.js";
+import { toolItemOf, toolItemOfInput } from "../providers/tool-items.js";
 import type { ConversationEntry } from "../state/conversations.js";
 import {
   type ChangeSetRecord,
@@ -36,7 +37,10 @@ const STATE_CHANGE_TOOL: Partial<Record<ChangeSetState, string>> = {
 export interface ActivityRow {
   id: string;
   timestampMs: number;
+  /** The bare name the provider called the tool; `item` says what the call does. */
   tool: string;
+  /** What the call does, read from its provider's name and arguments; absent on undo and redo rows. */
+  item?: ToolItem;
   target: string;
   agent: ProviderName;
   allowedBy: AllowedBy;
@@ -123,9 +127,9 @@ function indexConversation(
  * A call no decision was recorded for (still running, or cut short) carries no
  * `allowedBy`: read it off what it does.
  */
-function undecidedAllowedBy(toolName: string): AllowedBy {
-  if (isReadOnlyTool(toolName)) return "read_auto";
-  return isMutatingBuilderTool(toolName) ? "builder_auto" : "approved";
+function undecidedAllowedBy(item: ToolItem): AllowedBy {
+  if (isReadOnlyItem(item)) return "read_auto";
+  return isMutatingBuilderItem(item) ? "builder_auto" : "approved";
 }
 
 function resultOf(
@@ -148,7 +152,9 @@ function resultOf(
 function isChange(record: ActivityRecord): boolean {
   if (record.result !== "done") return false;
   if (record.changeSetId !== undefined) return true;
-  return isEditTool(record.tool) || isMutatingBuilderTool(record.tool);
+  const { item } = record;
+  if (item === undefined) return false;
+  return item.type === "file_change" || isMutatingBuilderItem(item);
 }
 
 function categoriesOf(record: ActivityRecord): ActivityCategory[] {
@@ -190,24 +196,26 @@ function callRecord(input: RowInput, use: StoredMessage): ActivityRecord {
   const { entry, index } = input;
   const callId = use.callId ?? String(use.timestampMs);
   const toolName = use.toolName ?? "";
+  const args = parseArgs(use.content);
+  const item = toolItemOf(toolName, args);
   const result = index.results.get(callId);
   const permission = index.permissions.get(callId);
   const allowedBy =
     result?.allowedBy ??
     use.allowedBy ??
     permission?.allowedBy ??
-    undecidedAllowedBy(toolName);
+    undecidedAllowedBy(item);
   const changeSetId = result?.changeSetId ?? use.changeSetId;
   const changeSet =
     changeSetId === undefined ? undefined : index.changeSets.get(changeSetId);
-  const args = parseArgs(use.content);
   const isRunning = input.sources.running.has(entry.id);
   const record: ActivityRecord = {
     id: `${entry.id}:${callId}`,
     timestampMs: use.timestampMs,
     tool: bareToolName(toolName),
+    item,
     target: activityTarget(
-      toolName,
+      item,
       ToolArgsSchema.parse(args),
       input.sources.hostProjectRoot,
     ),
@@ -221,10 +229,10 @@ function callRecord(input: RowInput, use: StoredMessage): ActivityRecord {
     conversationTitle: entry.title,
     durationMs:
       result === undefined ? undefined : result.timestampMs - use.timestampMs,
-    isReadOnly: allowedBy === "read_auto" || isReadOnlyTool(toolName),
+    isReadOnly: allowedBy === "read_auto" || isReadOnlyItem(item),
     isAutoFix: use.isAutoFix === true,
     category: [],
-    kind: permissionKindOf(toolName),
+    kind: permissionKindOf(item),
     isAsked: permission !== undefined,
     isAlwaysAsk: permission?.alwaysAsk === true,
     args,
@@ -238,13 +246,15 @@ function callRecord(input: RowInput, use: StoredMessage): ActivityRecord {
 function permissionOnlyRecord(input: RowInput, permission: StoredMessage) {
   const { entry } = input;
   const toolName = permission.toolName ?? "";
-  const allowedBy = permission.allowedBy ?? undecidedAllowedBy(toolName);
+  const item = toolItemOfInput(toolName, permission.args);
+  const allowedBy = permission.allowedBy ?? undecidedAllowedBy(item);
   const record: ActivityRecord = {
     id: `${entry.id}:${permission.requestId === undefined ? (permission.callId ?? permission.timestampMs) : requestKey(permission.requestId)}`,
     timestampMs: permission.requestedAtMs ?? permission.timestampMs,
     tool: bareToolName(toolName),
+    item,
     target: activityTarget(
-      toolName,
+      item,
       ToolArgsSchema.parse(permission.args),
       input.sources.hostProjectRoot,
     ),
@@ -257,7 +267,7 @@ function permissionOnlyRecord(input: RowInput, permission: StoredMessage) {
     isReadOnly: false,
     isAutoFix: false,
     category: [],
-    kind: permission.kind ?? permissionKindOf(toolName),
+    kind: permission.kind ?? permissionKindOf(item),
     isAsked: true,
     isAlwaysAsk: permission.alwaysAsk === true,
     args: permission.args,
@@ -318,8 +328,9 @@ function pendingRecord(
     id: pendingRowId(input.entry.id, request),
     timestampMs: request.createdAtMs,
     tool: bareToolName(request.toolName),
+    item: request.item,
     target: activityTarget(
-      request.toolName,
+      request.item,
       ToolArgsSchema.parse(request.args),
       input.sources.hostProjectRoot,
     ),

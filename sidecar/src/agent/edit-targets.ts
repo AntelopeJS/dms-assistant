@@ -16,32 +16,6 @@ export function readStringArg(args: ToolArgs, key: string): string | undefined {
   return StringSchema.safeParse(args[key]).data;
 }
 
-function readString(args: ToolArgs, key: string): string | undefined {
-  const value = readStringArg(args, key);
-  return value !== undefined && value.length > 0 ? value : undefined;
-}
-
-function readStringList(args: ToolArgs, key: string): string[] {
-  const value = Object.hasOwn(args, key) ? args[key] : undefined;
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === "string");
-}
-
-/** Argument keys a file-writing tool names its target with. */
-const EDIT_PATH_KEYS: readonly string[] = ["file_path", "notebook_path"];
-/** Every file a Codex patch touches, when it touches several. */
-export const EDIT_PATHS_KEY = "file_paths";
-
-/** The files an edit writes, as given by the agent (absolute or relative). */
-export function editTargetPaths(args: ToolArgs): string[] {
-  const listed = readStringList(args, EDIT_PATHS_KEY);
-  if (listed.length > 0) return listed;
-  const single = EDIT_PATH_KEYS.map((key) => readString(args, key)).find(
-    (value) => value !== undefined,
-  );
-  return single === undefined ? [] : [single];
-}
-
 export function resolveInProject(root: string, target: string): string {
   return isAbsolute(target) ? resolve(target) : resolve(root, target);
 }

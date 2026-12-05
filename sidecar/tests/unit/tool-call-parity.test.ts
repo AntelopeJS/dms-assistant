@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { createEditTracker } from "../../src/agent/edit-tracker.js";
 import { createHeldCalls } from "../../src/agent/held-calls.js";
-import type { PendingRequest } from "../../src/agent/permission-bus.js";
-import type { RunnerEvent } from "../../src/agent/runner-events.js";
 import {
-  isLiveReadTool,
-  isMutatingTool,
-  isReadOnlyTool,
+  isLiveReadItem,
+  isMutatingItem,
+  isReadOnlyItem,
   permissionKindOf,
   toolSourceOf,
-} from "../../src/agent/tool-kinds.js";
+} from "../../src/agent/item-kinds.js";
+import type { PendingRequest } from "../../src/agent/permission-bus.js";
+import type { RunnerEvent } from "../../src/agent/runner-events.js";
 import { buildActivityRecords } from "../../src/audit/activity.js";
 import { diffFromArgs } from "../../src/audit/activity-query.js";
 import { messageToEvents } from "../../src/providers/claude/adapter.js";
@@ -26,6 +26,8 @@ import type {
   ConversationSnapshotEventType,
   RunProgressEventType,
 } from "../../src/protocol/events.js";
+import type { JsonValue } from "../../src/protocol/json.js";
+import type { ToolItem } from "../../src/protocol/tool-items.js";
 import type { StoredMessage } from "../../src/state/types.js";
 import { createTestBus } from "../helpers/permission-bus.js";
 import {
@@ -138,13 +140,21 @@ function playTurn(events: readonly RunnerEvent[]): PlayedTurn {
 interface Call {
   callId: string;
   toolName: string;
-  args: unknown;
+  args: JsonValue;
+  item: ToolItem;
 }
 
 function callsOf(events: readonly RunnerEvent[]): Call[] {
   return events.flatMap((event) =>
     event.type === "tool_use"
-      ? [{ callId: event.callId, toolName: event.toolName, args: event.args }]
+      ? [
+          {
+            callId: event.callId,
+            toolName: event.toolName,
+            args: event.args,
+            item: event.item,
+          },
+        ]
       : [],
   );
 }
@@ -152,11 +162,11 @@ function callsOf(events: readonly RunnerEvent[]): Call[] {
 function classify(call: Call) {
   return {
     callId: call.callId,
-    kind: permissionKindOf(call.toolName),
-    readOnly: isReadOnlyTool(call.toolName),
-    mutating: isMutatingTool(call.toolName),
-    liveRead: isLiveReadTool(call.toolName),
-    source: toolSourceOf(call.toolName),
+    kind: permissionKindOf(call.item),
+    readOnly: isReadOnlyItem(call.item),
+    mutating: isMutatingItem(call.item),
+    liveRead: isLiveReadItem(call.item),
+    source: toolSourceOf(call.item),
   };
 }
 
@@ -183,6 +193,7 @@ async function promptsFor(calls: readonly Call[], root: string) {
         conversationId: CONVERSATION_ID,
         toolName: call.toolName,
         args: call.args,
+        item: call.item,
         callId: call.callId,
       }),
     ),
@@ -326,6 +337,7 @@ async function wirePrompts(calls: readonly Call[], root: string) {
         conversationId: CONVERSATION_ID,
         toolName: call.toolName,
         args: call.args,
+        item: call.item,
         callId: call.callId,
       }),
     ),

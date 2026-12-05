@@ -28,7 +28,7 @@ import type { ToolItem } from "../../protocol/tool-items.js";
 import type { TurnSettings } from "../../state/settings-types.js";
 import { toolItemOf } from "../tool-items.js";
 import type { CodexFileChange, CodexMcpCall } from "./adapter.js";
-import type { CodexServerRequest } from "./client.js";
+import type { JsonRpcServerRequest } from "../json-rpc.js";
 import { type EscalationKind, escalationAnswer } from "./config.js";
 import {
   createPatchDirectories,
@@ -86,7 +86,7 @@ export interface CodexPermissionDeps {
 }
 
 export interface CodexPermissionHandler {
-  handle(request: CodexServerRequest): Promise<CodexServerRequestResponse>;
+  handle(request: JsonRpcServerRequest): Promise<CodexServerRequestResponse>;
   /** Declines everything still pending, used when a turn is interrupted. */
   cancelPending(): void;
   /** Lifts that refusal for the next turn, which the user is entitled to. */
@@ -254,7 +254,7 @@ function describeFileChange(
 
 function subjectDescriber(
   deps: CodexPermissionDeps,
-  request: CodexServerRequest,
+  request: JsonRpcServerRequest,
 ): (() => ApprovalSubject) | undefined {
   switch (request.method) {
     case CODEX_COMMAND_APPROVAL_METHOD:

@@ -89,8 +89,6 @@ export const CODEX_CLIENT_NAME = "antelopejs_dms_assistant";
 export const CODEX_STRICT_CONFIG_FLAG = "--strict-config";
 export const CODEX_APP_SERVER_COMMAND = "app-server";
 
-export const JSONRPC_VERSION = "2.0";
-export const JSONRPC_LINE_SEPARATOR = "\n";
 export const CODEX_LOG_PREFIX = "[dms-assistant codex]";
 
 /**
@@ -112,6 +110,12 @@ export const CODEX_CLIENT_ABORTED_MESSAGE = "codex app-server is gone";
  */
 export const CODEX_HANDSHAKE_TIMEOUT_MS = 30_000;
 export const CODEX_REQUEST_TIMEOUT_MESSAGE = "codex app-server did not answer";
+
+/** What the JSON-RPC client says when the app-server goes quiet or away. */
+export const CODEX_JSON_RPC_MESSAGES = {
+  transportClosed: CODEX_TRANSPORT_CLOSED_MESSAGE,
+  requestTimeout: CODEX_REQUEST_TIMEOUT_MESSAGE,
+};
 
 /**
  * Kept from the child's stderr and printed when it dies unexpectedly. The stream

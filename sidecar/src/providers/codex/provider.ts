@@ -42,7 +42,7 @@ import type { AppSettings, TurnSettings } from "../../state/settings-types.js";
 import { createCodexAdapter } from "./adapter.js";
 import { readAccountStatus } from "./chatgpt/credentials.js";
 import { buildCodexTurnInput } from "./attachments.js";
-import type { CodexClientHandlers, CodexNotification } from "./client.js";
+import type { JsonRpcHandlers, JsonRpcNotification } from "../json-rpc.js";
 import {
   buildDenialReminder,
   buildDmsAccessEdit,
@@ -277,7 +277,7 @@ function interruptTurn(backend: CodexBackend): void {
 
 function trackTurnId(
   backendRef: BackendRef,
-  notification: CodexNotification,
+  notification: JsonRpcNotification,
 ): void {
   if (notification.method !== CODEX_TURN_STARTED_NOTIFICATION) return;
   const params = turnStartedSchema.safeParse(notification.params);
@@ -297,7 +297,7 @@ function announceToolCall(ctx: ProviderSessionContext, event: RunnerEvent) {
  */
 function reportTokenUsage(
   ctx: ProviderSessionContext,
-  notification: CodexNotification,
+  notification: JsonRpcNotification,
 ): void {
   if (notification.method !== CODEX_TOKEN_USAGE_NOTIFICATION) return;
   if (ctx.onTokenUsage === undefined) return;
@@ -391,7 +391,7 @@ async function handshake(
 async function openCodexProcess(
   options: CodexProviderOptions,
   ctx: ProviderSessionContext,
-  handlers: CodexClientHandlers,
+  handlers: JsonRpcHandlers,
 ): Promise<OpenedCodexProcess> {
   const installation = assertUsableInstallation();
   if (!readAccountStatus().isSignedIn) {

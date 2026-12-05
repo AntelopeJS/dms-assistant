@@ -10,8 +10,10 @@ import { RECORDED_ROOT, recordedTurns } from "../helpers/acp-fixtures.js";
 
 const NOTE = `${RECORDED_ROOT}/notes/acp-note.md`;
 
-/** The turn of the real OpenCode recording that writes the note, and the one that calls an MCP tool. */
-const [MCP_TURN, WRITE_TURN] = recordedTurns("opencode");
+/** The turn of the real OpenCode recording that calls an MCP tool, and the one that writes the note. */
+const TURNS = recordedTurns("opencode");
+const MCP_TURN = TURNS.find((turn) => turn.match === "echo_note");
+const WRITE_TURN = TURNS.find((turn) => turn.match === "");
 
 function runTurn(updates: readonly SessionUpdate[]): RunnerEvent[] {
   const adapter = createAcpAdapter();

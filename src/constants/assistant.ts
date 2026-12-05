@@ -15,8 +15,6 @@ const MS_PER_MINUTE = 60_000;
 
 /** What the tokens Analyst reads data with may do: read, never write. */
 export const ANALYST_TOKEN_SCOPE = "read";
-/** The client an Analyst member token is issued to, which the audit trail records for it. */
-export const ANALYST_TOKEN_CLIENT = "dashboard-chat";
 /** How long one Analyst member token lives. */
 export const ANALYST_TOKEN_TTL_MS = 15 * MS_PER_MINUTE;
 /** How long before a token expires the bridge sends the sidecar a fresh one. */

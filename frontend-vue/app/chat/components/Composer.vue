@@ -32,7 +32,10 @@ interface Props {
 	mode: ConversationModeState;
 	provider: ProviderName;
 	builderAvailable: boolean;
-	/** The assistant modes the user may pick between; the switch shows for more than one. */
+	/**
+	 * The assistant modes the user may pick between: the switch shows for more
+	 * than one, a read-only label of the chat's mode otherwise.
+	 */
 	assistantModes: readonly AssistantMode[];
 	page: CurrentPage | null;
 	/** The mockup block the next message is about, handed over by the mockup editor. */
@@ -371,6 +374,14 @@ defineExpose({
 						<UIcon name="i-ph-caret-down" />
 					</button>
 				</UDropdownMenu>
+				<span
+					v-else
+					class="cb-mode-label composer-assistant-label"
+					:title="t(assistantLook.descriptionKey)"
+				>
+					<UIcon :name="assistantLook.icon" />
+					{{ t(assistantLook.labelKey) }}
+				</span>
 				<UDropdownMenu
 					v-if="isBuilder"
 					:items="scopeItems"
@@ -633,6 +644,18 @@ defineExpose({
 .cb-mode-btn:hover {
 	background: var(--ai-bg-hover);
 	color: var(--ui-text-highlighted);
+}
+
+.cb-mode-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 26px;
+	padding: 0 8px;
+	color: var(--ui-text-muted);
+	font-size: 12px;
+	font-weight: 550;
+	white-space: nowrap;
 }
 
 .cb-mode-btn.is-safe {

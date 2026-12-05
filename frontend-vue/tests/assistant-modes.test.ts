@@ -47,6 +47,7 @@ describe("an owner in development picks Builder or Analyst per conversation", ()
 	it("starts a new conversation in Builder, with its scope and approval mode", async () => {
 		const panel = await openPanel(createHarness());
 		expect(assistantSwitch(panel).text()).toContain("Builder");
+		expect(panel.find(".composer-assistant-label").exists()).toBe(false);
 		expect(composerBar(panel)).toContain(SCOPE_LABEL);
 		expect(composerBar(panel)).toContain(APPROVAL_LABEL);
 	});
@@ -95,6 +96,12 @@ describe("a user who may run the Analyst only", () => {
 		expect(panel.find("textarea").attributes("placeholder")).toBe(
 			"Ask a question about your data…",
 		);
+	});
+
+	it("sees the chat's mode as a read-only Analyst label where the switch would be (fails a bar that names no mode once the switch hides)", async () => {
+		const panel = await openPanel(createHarness(["analyst"]));
+		expect(panel.find(".composer-assistant-label").text()).toBe("Analyst");
+		expect(panel.find(".composer-assistant-label button").exists()).toBe(false);
 	});
 
 	it("is offered only questions about the data, on the home page and on a page (fails an Analyst offered the Builder's project or page explanations)", async () => {

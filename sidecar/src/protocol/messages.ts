@@ -254,6 +254,10 @@ export const ActorMsg = z.object({
   modes: z.array(z.enum(ASSISTANT_MODES)),
 });
 
+/** What a member token lets its holder do on `/dms/mcp`. */
+export const MEMBER_TOKEN_SCOPES = ["read", "read-write"] as const;
+export type MemberTokenScope = (typeof MEMBER_TOKEN_SCOPES)[number];
+
 /**
  * Backend -> server: the member token the socket's user reads data with on
  * `/dms/mcp`, replaced by a fresh one at each turn and before it expires.
@@ -262,6 +266,7 @@ export const ActorMsg = z.object({
 export const MemberTokenMsg = z.object({
   type: z.literal(MESSAGE_TYPES.MEMBER_TOKEN),
   token: z.string().max(MAX_ACTOR_FIELD_CHARS),
+  scope: z.enum(MEMBER_TOKEN_SCOPES).optional(),
   expiresAt: z.string().max(MAX_ACTOR_FIELD_CHARS),
 });
 

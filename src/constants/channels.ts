@@ -62,5 +62,10 @@ export const BRIDGE_CLOSE_CODE = 1001;
 export const ACTOR_FRAME_TYPE = "actor";
 /** The frame handing the sidecar a member token, which only the backend may send. */
 export const MEMBER_TOKEN_FRAME_TYPE = "member_token";
+/**
+ * The frame the sidecar asks the backend with for member tokens of another
+ * scope, which the bridge consumes and never forwards to the browser.
+ */
+export const MEMBER_TOKEN_REQUEST_FRAME_TYPE = "member_token_request";
 /** The browser frames that start a turn: each gets a fresh member token first. */
 export const TURN_START_FRAME_TYPES = ["user_message", "retry_turn"] as const;

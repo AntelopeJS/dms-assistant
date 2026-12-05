@@ -1,6 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { bareToolName } from "../../agent/tool-items.js";
+import { ANALYST_LIST_ACTIONS_TOOL_NAME } from "../../constants/analyst.js";
+import type { MemberTokenScope } from "../../protocol/messages.js";
 import { type JsonValue, JsonValueSchema } from "../../protocol/json.js";
 import type {
   DmsDataClient,
@@ -47,6 +49,12 @@ export interface DataToolMirror {
   names(): string[];
   /** Whether a served tool, by its bare or prefixed name, is one the DMS does not list as read-only. */
   isMemberConfirmed(toolName: string): boolean;
+  /**
+   * What the member's token must let them do for the tools the DMS serves:
+   * write once it lists the action tools, which it does only for a member
+   * who may act, and read otherwise.
+   */
+  neededScope(): MemberTokenScope;
 }
 
 const NO_TOKEN_ANSWER: McpToolResult = {
@@ -171,5 +179,9 @@ export function createDataToolMirror(deps: DataToolMirrorDeps): DataToolMirror {
       listed.some(
         (tool) => !tool.readOnly && bareToolName(toolName) === tool.name,
       ),
+    neededScope: () =>
+      listed.some((tool) => tool.name === ANALYST_LIST_ACTIONS_TOOL_NAME)
+        ? "read-write"
+        : "read",
   };
 }

@@ -1,7 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type WebSocket from "ws";
-import { ANALYST_LIST_PAGES_TOOL_NAME } from "../../src/constants/analyst.js";
-import type { DmsDataClient } from "../../src/mcp/dms-data-client.js";
+import { z } from "zod";
+import {
+  ANALYST_EXECUTE_ACTION_TOOL_NAME,
+  ANALYST_LIST_ACTIONS_TOOL_NAME,
+  ANALYST_LIST_PAGES_TOOL_NAME,
+  MEMBER_TOKEN_REQUEST_TYPE,
+} from "../../src/constants/analyst.js";
+import type {
+  DmsDataClient,
+  DmsListedTool,
+} from "../../src/mcp/dms-data-client.js";
+import { rawDataToText } from "../../src/server/raw-data.js";
 import { CODEX_FIXTURE, codexScript } from "../helpers/provider-fixtures.js";
 import {
   createCollector,
@@ -39,17 +49,68 @@ afterEach(async () => {
   delete process.env.MOCK_CODEX_SCRIPT;
 });
 
+const READ_TOKEN = "dmsm_read";
+const WRITE_TOKEN = "dmsm_write";
+
+function listed(name: string, readOnly: boolean): DmsListedTool {
+  return {
+    name,
+    description: name,
+    inputSchema: { type: "object", properties: {} },
+    readOnly,
+  };
+}
+
+const LIST_PAGES = listed(ANALYST_LIST_PAGES_TOOL_NAME, true);
+
+/**
+ * A `/dms/mcp` serving a member who may act: the read-only action tools to
+ * any token, and `execute_action` only to a read-write one.
+ */
+function actingDmsData(listedWith: string[]): DmsDataClient {
+  return {
+    forget: () => undefined,
+    listTools: async ({ token }) => {
+      listedWith.push(token);
+      const actions = [listed(ANALYST_LIST_ACTIONS_TOOL_NAME, true)];
+      if (token === WRITE_TOKEN) {
+        actions.push(listed(ANALYST_EXECUTE_ACTION_TOOL_NAME, false));
+      }
+      return [LIST_PAGES, ...actions];
+    },
+    callTool: async () => ({ content: [{ type: "text", text: "{}" }] }),
+  };
+}
+
+const TokenRequestSchema = z.object({
+  type: z.literal(MEMBER_TOKEN_REQUEST_TYPE),
+  scope: z.string(),
+});
+
+/** The scopes the sidecar asked the backend for on `client`, answering a read-write one with {@link WRITE_TOKEN}. */
+function answerTokenRequests(client: WebSocket): string[] {
+  const asked: string[] = [];
+  client.on("message", (data) => {
+    const request = TokenRequestSchema.safeParse(
+      JSON.parse(rawDataToText(data)),
+    );
+    if (!request.success) return;
+    asked.push(request.data.scope);
+    if (request.data.scope !== "read-write") return;
+    sendWire(client, {
+      type: "member_token",
+      token: WRITE_TOKEN,
+      scope: "read-write",
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    });
+  });
+  return asked;
+}
+
 function recordingDmsData(calls: RelayedCall[]): DmsDataClient {
   return {
     forget: () => undefined,
-    listTools: async () => [
-      {
-        name: ANALYST_LIST_PAGES_TOOL_NAME,
-        description: "Lists the pages.",
-        inputSchema: { type: "object", properties: {} },
-        readOnly: true,
-      },
-    ],
+    listTools: async () => [LIST_PAGES],
     callTool: async (name, _args, caller) => {
       calls.push({ name, token: caller.token, sessionId: caller.sessionId });
       return { content: [{ type: "text", text: '{"pages":[]}' }] };
@@ -57,13 +118,16 @@ function recordingDmsData(calls: RelayedCall[]): DmsDataClient {
   };
 }
 
-async function startProduction(calls: RelayedCall[]): Promise<WsHarness> {
+async function startProduction(
+  calls: RelayedCall[],
+  dmsData: DmsDataClient = recordingDmsData(calls),
+): Promise<WsHarness> {
   CODEX_FIXTURE.use("simple");
   process.env.MOCK_CODEX_SCRIPT = codexScript("mcp-data-list-pages.jsonl");
   harness = await startWsHarness({
     provider: "codex",
     isDevelopment: false,
-    dmsData: recordingDmsData(calls),
+    dmsData,
   });
   return harness;
 }
@@ -111,6 +175,44 @@ describe("an Analyst-only user's member token in production", () => {
           sessionId: "c-token",
         },
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "asks the backend for a read-write token only once /dms/mcp lists the action tools to a read token, and lists them again with it (fails a sidecar that keeps the read token, so execute_action never reaches the agent)",
+    async () => {
+      const listedWith: string[] = [];
+      const { port } = await startProduction([], actingDmsData(listedWith));
+      const ada = await connectAnalyst(port);
+      const asked = answerTokenRequests(ada.client);
+      sendWire(ada.client, {
+        type: "member_token",
+        token: READ_TOKEN,
+        scope: "read",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+      expect(await runTurn(ada, "c-act")).toBe("run_done");
+      expect(asked).toEqual(["read-write"]);
+      expect(listedWith).toEqual([READ_TOKEN, WRITE_TOKEN]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "asks for no other token when /dms/mcp lists no action tool (fails a sidecar that asks every member for a read-write token)",
+    async () => {
+      const { port } = await startProduction([]);
+      const ada = await connectAnalyst(port);
+      const asked = answerTokenRequests(ada.client);
+      sendWire(ada.client, {
+        type: "member_token",
+        token: READ_TOKEN,
+        scope: "read",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+      expect(await runTurn(ada, "c-read")).toBe("run_done");
+      expect(asked).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

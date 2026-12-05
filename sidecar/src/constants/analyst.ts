@@ -24,6 +24,10 @@ export const DATA_RELAY_TIMEOUT_MS = 60_000;
 export const DMS_MCP_PROTOCOL_VERSION = "2025-06-18";
 /** The `_meta` key of a `/dms/mcp` elicitation that carries an action's preview. */
 export const DMS_ACTION_PREVIEW_META_KEY = "antelopejs.dms/actionPreview";
+/** The frame the sidecar asks the backend with for member tokens of another scope. */
+export const MEMBER_TOKEN_REQUEST_TYPE = "member_token_request";
+/** How long a turn waits for the token it asked the backend for before it runs with the one it has. */
+export const MEMBER_TOKEN_WAIT_MS = 10_000;
 export const DATA_RELAY_LOG_PREFIX = "[dms-assistant analyst]";
 
 /** The most rows one data_read_rows call returns, as `/dms/mcp` caps it. */

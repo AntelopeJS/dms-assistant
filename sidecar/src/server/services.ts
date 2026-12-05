@@ -21,6 +21,7 @@ import type {
 } from "./host-socket-registry.js";
 import type { IdleShutdownController } from "./idle-shutdown.js";
 import type { LiveTurnStore } from "./live-turns.js";
+import type { MemberCredential } from "./member-credential.js";
 import type { NavigationCompleter } from "./navigation-completer.js";
 import type { PendingQueueStore } from "./pending-queue.js";
 import type { ReloadHold } from "./reload-hold.js";
@@ -80,14 +81,6 @@ export interface SidecarServices {
   turnActors: Map<string, Actor>;
   /** The credential of the socket behind each conversation's latest request. */
   turnCredentials: Map<string, MemberCredential>;
-}
-
-/**
- * The member token a socket's user reads data with, kept current by the
- * backend: one holder per socket, which every conversation it asked for reads.
- */
-export interface MemberCredential {
-  token?: string;
 }
 
 export interface RoutingConfig extends SidecarServices {

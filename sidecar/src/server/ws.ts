@@ -81,14 +81,15 @@ import {
   permissionPolicy,
 } from "./permission-events.js";
 import { rawDataToText } from "./raw-data.js";
-import {
-  applySettings,
-  buildConnectionContext,
-  dispatchMessage,
-} from "./routing.js";
-import type { RoutingConfig, SidecarServices } from "./services.js";
+import { applySettings, dispatchMessage } from "./routing.js";
+import type {
+  ConnectionContext,
+  RoutingConfig,
+  SidecarServices,
+} from "./services.js";
 import { createDataToolMirrors } from "./data-tool-mirrors.js";
 import { createMcpServerCache } from "./mcp-server-cache.js";
+import { createMemberCredential } from "./member-credential.js";
 import { createTurnRegistry } from "./turn-registry.js";
 
 export interface AttachWsServerOptions {
@@ -138,7 +139,11 @@ interface AttachWsServerResult {
 }
 
 function bindConnection(socket: WebSocket, config: RoutingConfig): void {
-  const ctx = buildConnectionContext(config);
+  const ctx: ConnectionContext = {
+    ...config,
+    actor: null,
+    credential: createMemberCredential((frame) => socket.send(frame)),
+  };
   config.idleController.increment();
   let isCounted = true;
   const uncount = (): void => {

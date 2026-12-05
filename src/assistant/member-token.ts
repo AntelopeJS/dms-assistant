@@ -2,12 +2,13 @@ import type { RequestContext } from "@antelopejs/interface-api";
 import {
   type IssuedMemberToken,
   issueMemberToken,
+  type MemberTokenScope,
   revokeMemberToken,
 } from "@antelopejs/interface-dms/auth";
 import { z } from "zod";
 import {
+  ANALYST_TOKEN_CLIENT,
   ANALYST_TOKEN_REFRESH_LEAD_MS,
-  ANALYST_TOKEN_SCOPE,
   ANALYST_TOKEN_TTL_MS,
 } from "../constants/assistant";
 import type { ChannelActor } from "../channels/bridge";
@@ -37,7 +38,7 @@ export function requestSessionId(ctx: RequestContext): string | undefined {
 
 /** Issues and revokes the member tokens Analyst reads the DMS's data with. */
 export interface MemberCredentials {
-  issue(): Promise<IssuedMemberToken>;
+  issue(scope: MemberTokenScope): Promise<IssuedMemberToken>;
   revoke(token: string): Promise<void>;
   /** How long before a token expires a fresh one is sent. */
   refreshLeadMs: number;
@@ -46,9 +47,10 @@ export interface MemberCredentials {
 }
 
 /**
- * The credentials of one stream's user: short-lived `read-write` member tokens for
- * their tenant, bound to the sign-in session the stream was opened with, so
- * signing out stops them. Only a user who may run Analyst, on a request that
+ * The credentials of one stream's user: short-lived member tokens for their
+ * tenant, of the scope asked for, issued to the dashboard chat's client and
+ * bound to the sign-in session the stream was opened with, so signing out
+ * stops them. Only a user who may run Analyst, on a request that
  * names a session, gets any.
  */
 export function analystCredentials(
@@ -59,13 +61,14 @@ export function analystCredentials(
     return undefined;
   }
   return {
-    issue: () =>
+    issue: (scope) =>
       issueMemberToken({
         userId: actor.userId,
         tenantId: actor.tenantId,
-        scope: ANALYST_TOKEN_SCOPE,
+        scope,
         ttlMs: ANALYST_TOKEN_TTL_MS,
         sessionId,
+        client: ANALYST_TOKEN_CLIENT,
       }),
     revoke: (token) => revokeMemberToken(token),
     refreshLeadMs: ANALYST_TOKEN_REFRESH_LEAD_MS,

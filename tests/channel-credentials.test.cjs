@@ -35,12 +35,17 @@ function fakeCredentials({
   const issued = [];
   /** @type {string[]} */
   const revoked = [];
+  /** @type {string[]} */
+  const scopes = [];
   return {
     issued,
     revoked,
-    issue: async () => {
+    scopes,
+    /** @param {"read" | "read-write"} scope */
+    issue: async (scope) => {
       const token = `dmsm_${issued.length + 1}`;
       issued.push(token);
+      scopes.push(scope);
       return { token, expiresAt: new Date(Date.now() + ttlMs) };
     },
     /** @param {string} token */
@@ -55,6 +60,7 @@ function fakeCredentials({
 const FrameSchema = z.looseObject({
   type: z.string(),
   token: z.string().optional(),
+  scope: z.string().optional(),
 });
 
 /** @param {string} text */
@@ -65,6 +71,11 @@ function typeOf(text) {
 /** @param {string} text */
 function tokenOf(text) {
   return FrameSchema.parse(JSON.parse(text)).token;
+}
+
+/** @param {string} text */
+function scopeOf(text) {
+  return FrameSchema.parse(JSON.parse(text)).scope;
 }
 
 afterEach(closeEverything);
@@ -146,7 +157,36 @@ void test("sends no token to a stream without credentials", async () => {
   assert.deepEqual(sidecar.received.map(typeOf), ["user_message"]);
 });
 
-void test("issues Analyst's member tokens to the dashboard-chat client, read-write, bound to the session", async (t) => {
+void test("issues read-only tokens until the sidecar asks for read-write, and read-only again once it asks for that, never showing the browser the request (fails a relay that always issues read-write)", async () => {
+  const sidecar = await startSidecar();
+  const credentials = fakeCredentials();
+  const opened = await openOn(sidecar, undefined, credentials);
+  await post(opened.connectionId, '{"type":"user_message","content":"hi"}');
+  await waitFor(() => sidecar.received.length === 2, "the turn");
+  const [socket] = sidecar.sockets;
+  assert.ok(socket);
+  socket.send('{"type":"member_token_request","scope":"read-write"}');
+  await waitFor(() => credentials.issued.length === 2, "a read-write token");
+  await post(opened.connectionId, '{"type":"user_message","content":"go"}');
+  await waitFor(() => credentials.issued.length === 3, "the next turn");
+  socket.send('{"type":"member_token_request","scope":"read"}');
+  socket.send('{"type":"member_token_request","scope":"admin"}');
+  await waitFor(() => credentials.issued.length === 4, "a read token");
+  await delay(SETTLE_MS);
+  assert.deepEqual(credentials.scopes, [
+    "read",
+    "read-write",
+    "read-write",
+    "read",
+  ]);
+  const sent = sidecar.received.filter(
+    (text) => typeOf(text) === "member_token",
+  );
+  assert.deepEqual(sent.map(scopeOf), credentials.scopes);
+  assert.ok(!opened.output.text.includes("member_token_request"));
+});
+
+void test("issues Analyst's member tokens to the dashboard-chat client, of the scope asked for, bound to the session", async (t) => {
   /** @type {unknown[]} */
   const grants = [];
   t.mock.method(
@@ -167,14 +207,15 @@ void test("issues Analyst's member tokens to the dashboard-chat client, read-wri
     },
     "session-1",
   );
-  await credentials?.issue();
+  await credentials?.issue("read");
   assert.deepEqual(grants, [
     {
       userId: "user-1",
       tenantId: "tenant-1",
-      scope: "read-write",
+      scope: "read",
       ttlMs: ANALYST_TOKEN_TTL_MS,
       sessionId: "session-1",
+      client: "dashboard-chat",
     },
   ]);
 });

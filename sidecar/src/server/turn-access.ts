@@ -16,13 +16,24 @@ export function isAnalystTurn(
   );
 }
 
-/** Lists the DMS's member tools again for an Analyst turn about to start. */
+/**
+ * Lists the DMS's member tools again for an Analyst turn about to start. When
+ * what they need differs from what the asker's token may do (the DMS lists
+ * the action tools to a read-only token, or no longer lists them), asks the
+ * backend for a token of the needed scope and, once it came, lists them
+ * again with it: only a member who may act holds a token that writes.
+ */
 export async function refreshAnalystTools(
   services: SidecarServices,
   conversationId: string,
 ): Promise<void> {
   if (!isAnalystTurn(services, conversationId)) return;
-  await services.dataToolMirrors.of(conversationId).refresh();
+  const mirror = services.dataToolMirrors.of(conversationId);
+  await mirror.refresh();
+  const credential = services.turnCredentials.get(conversationId);
+  const needed = mirror.neededScope();
+  if (credential === undefined || credential.scope === needed) return;
+  if (await credential.request(needed)) await mirror.refresh();
 }
 
 /**

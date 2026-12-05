@@ -12,6 +12,6 @@ export const handleActor = on(MESSAGE_TYPES.ACTOR, (socket, msg, ctx) => {
 export const handleMemberToken = on(
   MESSAGE_TYPES.MEMBER_TOKEN,
   (_socket, msg, ctx) => {
-    ctx.credential.token = msg.token;
+    ctx.credential.receive(msg.token, msg.scope);
   },
 );

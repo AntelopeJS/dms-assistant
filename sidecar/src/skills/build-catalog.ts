@@ -12,6 +12,8 @@ export interface SkillCatalogItem {
   tags: string[];
   provenance: string;
   body: string;
+  /** The absolute folder of the skill, the one that holds its SKILL.md and the files it names. */
+  dir: string;
 }
 
 export interface SkillCatalog {
@@ -44,7 +46,8 @@ async function scanDir(src: SkillSource): Promise<SkillCatalogItem[]> {
   const items: SkillCatalogItem[] = [];
   for (const e of entries) {
     if (!e.isDirectory() && !e.isSymbolicLink()) continue;
-    const file = path.join(src.dir, e.name, "SKILL.md");
+    const dir = path.join(src.dir, e.name);
+    const file = path.join(dir, "SKILL.md");
     let raw: string;
     try {
       raw = await readFile(file, "utf8");
@@ -56,6 +59,7 @@ async function scanDir(src: SkillSource): Promise<SkillCatalogItem[]> {
     items.push({
       id: `${src.module}:${parsed.name}`,
       provenance: src.module,
+      dir,
       ...parsed,
     });
   }
@@ -113,4 +117,15 @@ export async function buildSkillCatalog(
   const nested = await Promise.all(sources.map(scanDir));
   const items = withoutIdenticalCopies(nested.flat());
   return { items, duplicateNames: findDuplicateSkillNames(items) };
+}
+
+/**
+ * The skills a session loads, in source order: the first copy of each name.
+ * Claude's allowlist and the ACP agents' index and `load_skill` tool both come
+ * from this list, so the three agree on which copy a name means.
+ */
+export async function loadedSkills(
+  sources: readonly SkillSource[],
+): Promise<SkillCatalogItem[]> {
+  return firstOfEachName((await buildSkillCatalog(sources)).items);
 }

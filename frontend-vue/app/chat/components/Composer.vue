@@ -127,12 +127,18 @@ watch(
 
 const isAcp = computed(() => isAcpProvider(props.providers, props.provider));
 
-/** The one line the menus of an ACP agent carry: which agent, and why Safe and Plan are not offered. */
-const acpNote = computed(() =>
-	t("dms_assistant.panel.composer.acp_note", {
+/**
+ * The one line the menus of an ACP agent carry: which agent, and why Safe and
+ * Plan are not offered. It wraps instead of truncating, as a menu label would.
+ */
+const acpNote = computed(() => ({
+	type: "label" as const,
+	label: t("dms_assistant.panel.composer.acp_note", {
 		agent: providerDisplayName(t, props.providers, props.provider),
 	}),
-);
+	class: "max-w-64 font-normal",
+	ui: { itemLabel: "whitespace-normal text-clip" },
+}));
 
 const scopeItems = computed(() => {
 	const items = (
@@ -150,9 +156,7 @@ const scopeItems = computed(() => {
 		disabled: scope === "safe" && !props.builderAvailable,
 		onSelect: (): void => emit("setScope", scope),
 	}));
-	return isAcp.value
-		? [[{ type: "label" as const, label: acpNote.value }], items]
-		: items;
+	return isAcp.value ? [[acpNote.value], items] : items;
 });
 
 function modeDescriptionKey(look: ModeLook): string {
@@ -168,7 +172,7 @@ const modeItems = computed(() => [
 			type: "label" as const,
 			label: t("dms_assistant.panel.composer.mode_menu"),
 		},
-		...(isAcp.value ? [{ type: "label" as const, label: acpNote.value }] : []),
+		...(isAcp.value ? [acpNote.value] : []),
 	],
 	APPROVAL_MODES.filter((mode) => !isAcp.value || mode !== "plan").map(
 		(mode) => ({

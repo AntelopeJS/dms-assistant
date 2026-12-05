@@ -107,5 +107,12 @@ export function buildAcpHandler(
       return Promise.resolve();
     },
   });
-  return { handler, requestPermission, cancelConversation, decisions, order };
+  return {
+    handler,
+    adapter,
+    requestPermission,
+    cancelConversation,
+    decisions,
+    order,
+  };
 }

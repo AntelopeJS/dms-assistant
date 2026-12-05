@@ -266,6 +266,31 @@ describe("ACP adapter calls named by a permission request", () => {
     expect(named.call.toolName).toBe("acp_command");
   });
 
+  it("describes a named call by what the agent has said of it so far, and announces it to the chat as it was first described (fails an adapter that freezes the description of the announcement for the permission, or rewrites the announcement)", () => {
+    const adapter = createAcpAdapter();
+    const announced = adapter.handleUpdate(
+      call({ kind: "edit", status: "in_progress", title: "Edit" }),
+    );
+    expect(announced).toMatchObject([
+      {
+        type: "tool_use",
+        item: { type: "file_change", changes: [] },
+      },
+    ]);
+    const named = adapter.nameCall({
+      toolCallId: "c1",
+      rawInput: { path: "/p/.env", content: "x" },
+    });
+    expect(named.events).toEqual([]);
+    expect(named.call).toEqual({
+      callId: "c1",
+      toolName: "acp_file_change",
+      args: {
+        changes: [{ path: "/p/.env", kind: "edit", newText: "x" }],
+      },
+    });
+  });
+
   it("asks for the project prompt again after a compaction, once (fails an adapter that forgets a compaction, or reports it on every turn after)", () => {
     const adapter = createAcpAdapter();
     adapter.handleUpdate({ kind: "compaction", status: "in_progress" });

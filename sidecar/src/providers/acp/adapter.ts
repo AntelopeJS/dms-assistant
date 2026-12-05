@@ -38,12 +38,9 @@ const PHASE_OF_STATUS: Record<ToolCallStatus, CallPhase> = {
   failed: "ended",
 };
 
-type TrackedCall =
-  | { phase: "pending"; record: CallRecord }
-  | { phase: "announced"; record: CallRecord; described: DescribedCall }
-  | { phase: "ended"; record: CallRecord };
+type TrackedCall = { phase: CallPhase; record: CallRecord };
 
-/** A call as the permission handler reads it: the name and arguments the chat knows it by. */
+/** A call as the permission handler reads it: the name and arguments of what the agent has said of it so far. */
 export interface AnnouncedCall extends DescribedCall {
   callId: string;
 }
@@ -53,7 +50,9 @@ export interface AcpAdapter {
   handleUpdate(update: SessionUpdate): RunnerEvent[];
   /**
    * The agent asks permission for a call: the call is announced, if it has not
-   * been, so the person is asked about a call the chat shows.
+   * been, so the person is asked about a call the chat shows. The call it
+   * returns is described from the call as the request left it, not as it was
+   * first announced, since the request may be the first to name its files.
    */
   nameCall(fields: ToolCallFields): {
     events: RunnerEvent[];
@@ -95,26 +94,20 @@ interface Step {
   events: RunnerEvent[];
 }
 
-function announce(call: TrackedCall & { phase: "pending" }): Step {
-  const described = describeCall(call.record);
+function announce(record: CallRecord): Step {
   return {
-    next: { phase: "announced", record: call.record, described },
-    events: [toolUse({ callId: call.record.id, ...described })],
+    next: { phase: "announced", record },
+    events: [toolUse({ callId: record.id, ...describeCall(record) })],
   };
 }
 
-function end(call: TrackedCall & { phase: "announced" }): Step {
-  const { record } = call;
+function end(record: CallRecord): Step {
   return {
     next: { phase: "ended", record },
     events: [
       toolResult(record.id, resultOf(record), record.status === "failed"),
     ],
   };
-}
-
-function withRecord(call: TrackedCall, record: CallRecord): TrackedCall {
-  return { ...call, record };
 }
 
 /**
@@ -126,26 +119,24 @@ function advance(
   record: CallRecord,
   reached: CallPhase,
 ): Step {
-  let current = withRecord(call, record);
+  let current: TrackedCall = { phase: call.phase, record };
   const events: RunnerEvent[] = [];
   if (current.phase === "pending" && rankOf(reached) >= rankOf("announced")) {
-    const step = announce(current);
+    const step = announce(record);
     current = step.next;
     events.push(...step.events);
   }
   if (current.phase === "announced" && rankOf(reached) >= rankOf("ended")) {
-    const step = end(current);
+    const step = end(record);
     current = step.next;
     events.push(...step.events);
   }
   return { next: current, events };
 }
 
-function stoppedResult(
-  call: TrackedCall & { phase: "announced" },
-): RunnerEvent {
+function stoppedResult(record: CallRecord): RunnerEvent {
   return {
-    ...toolResult(call.record.id, INTERRUPTED_RESULT, true),
+    ...toolResult(record.id, INTERRUPTED_RESULT, true),
     isStopped: true,
   };
 }
@@ -185,18 +176,6 @@ export function createAcpAdapter(): AcpAdapter {
     };
   }
 
-  function announcedOf(fields: ToolCallFields): AnnouncedCall {
-    const tracked = calls.get(fields.toolCallId);
-    if (tracked === undefined || tracked.phase === "pending") {
-      return { callId: fields.toolCallId, ...describeCall(openCall(fields)) };
-    }
-    const described =
-      tracked.phase === "announced"
-        ? tracked.described
-        : describeCall(tracked.record);
-    return { callId: tracked.record.id, ...described };
-  }
-
   return {
     handleUpdate(update) {
       switch (update.kind) {
@@ -220,11 +199,15 @@ export function createAcpAdapter(): AcpAdapter {
     },
     nameCall(fields) {
       const step = track(fields, "announced");
-      return { events: step.events, call: announcedOf(fields) };
+      const { record } = step.next;
+      return {
+        events: step.events,
+        call: { callId: record.id, ...describeCall(record) },
+      };
     },
     finishTurn() {
       const stopped = [...calls.values()].flatMap((call) =>
-        call.phase === "announced" ? [stoppedResult(call)] : [],
+        call.phase === "announced" ? [stoppedResult(call.record)] : [],
       );
       calls.clear();
       return stopped;

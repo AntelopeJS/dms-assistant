@@ -190,6 +190,52 @@ describe("ACP permission answers for titles that look like a DMS tool", () => {
   });
 });
 
+describe("ACP permission answers for a call announced before it names its file", () => {
+  it.each(ACP_MODES)(
+    "declines a `.env` write in %s that the permission request names after the call was announced with no input, without asking (fails a handler that decides on the description frozen at the announcement, which has no path and so asks)",
+    async (mode) => {
+      const { handler, adapter, requestPermission, decisions } =
+        buildAcpHandler(acpSettings({ mode }));
+      adapter.handleUpdate({
+        kind: "tool_call_update",
+        call: {
+          toolCallId: "call-1",
+          kind: "edit",
+          title: "Edit",
+          status: "in_progress",
+        },
+      });
+      const answer = await handler.handle(
+        request({ locations: [{ path: `${ACP_PROJECT_ROOT}/.env` }] }),
+      );
+      expect(requestPermission).not.toHaveBeenCalled();
+      expect(pickedOf(answer)).toBe(ACP_REJECT_OPTION);
+      expect(decisions).toMatchObject([{ allowedBy: "blocked" }]);
+    },
+  );
+
+  it("shows the person the file the request names, not the empty edit the call was announced as (fails a handler that asks about the frozen description)", async () => {
+    const { handler, adapter, requestPermission } = buildAcpHandler(
+      acpSettings({ mode: "normal" }),
+    );
+    adapter.handleUpdate({
+      kind: "tool_call_update",
+      call: {
+        toolCallId: "call-1",
+        kind: "edit",
+        title: "Edit",
+        status: "in_progress",
+      },
+    });
+    await handler.handle(request({ locations: [{ path: INSIDE }] }));
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+    expect(requestPermission.mock.calls[0]?.[0].item).toMatchObject({
+      type: "file_change",
+      changes: [{ path: INSIDE }],
+    });
+  });
+});
+
 describe("ACP permission answers that fit no option", () => {
   it("falls back to allowing for good only when the agent offers nothing narrower (fails a handler that prefers the wider grant, or finds no option)", async () => {
     const { handler } = buildAcpHandler(acpSettings({ mode: "normal" }));

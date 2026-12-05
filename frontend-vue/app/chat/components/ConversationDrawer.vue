@@ -374,7 +374,7 @@ function onKeydown(event: KeyboardEvent): void {
 	display: block;
 	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 1.5)
 		calc(var(--spacing) * 1.5);
-	font: 600 10px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-text-muted);
@@ -438,7 +438,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 .convo__time {
 	align-self: center;
-	font: 500 10.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
@@ -448,7 +448,7 @@ function onKeydown(event: KeyboardEvent): void {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0 calc(var(--spacing) * 1.5);
-	font: 500 10.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-muted);
 }
 

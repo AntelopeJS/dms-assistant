@@ -58,7 +58,7 @@ const { t } = useChatI18n();
 }
 
 .cb-rules__title {
-	font: 600 10px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-text-muted);

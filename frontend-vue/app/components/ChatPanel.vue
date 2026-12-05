@@ -193,7 +193,8 @@ onMounted(() => {
 	border-radius: var(--radius-md);
 	background: var(--ui-bg-accented);
 	color: var(--ui-text-highlighted);
-	font: 500 12px var(--font-mono, ui-monospace, monospace);
+	font: var(--font-weight-medium) var(--text-xs)
+		var(--font-mono, ui-monospace, monospace);
 	text-align: left;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;

@@ -212,7 +212,7 @@ const expiredTool = computed<string>(() => {
 }
 
 .cb-notice__errors code {
-	font: 500 11.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);
 	overflow-wrap: anywhere;
 }
 </style>

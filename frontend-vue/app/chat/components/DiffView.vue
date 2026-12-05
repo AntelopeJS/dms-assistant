@@ -60,7 +60,8 @@ const shown = computed(() =>
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 	overflow: hidden;
-	font: 450 11.5px / 1.65 var(--font-mono);
+	font: var(--font-weight-medium) var(--text-xs) / var(--leading-relaxed)
+		var(--font-mono);
 }
 
 .diff__lines {
@@ -123,7 +124,7 @@ const shown = computed(() =>
 	border-top: 1px solid var(--ui-border);
 	background: var(--dms-bg-muted);
 	color: var(--ui-text-muted);
-	font: 500 11px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	text-align: left;
 	cursor: pointer;
 }

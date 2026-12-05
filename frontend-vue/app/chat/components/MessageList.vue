@@ -381,7 +381,7 @@ function canRetry(error: ErrorMessage): boolean {
 	align-items: center;
 	gap: calc(var(--spacing) * 2.5);
 	color: var(--ui-text-dimmed);
-	font: 600 10px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 }
@@ -423,7 +423,7 @@ function canRetry(error: ErrorMessage): boolean {
 	display: flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 1.5);
-	font: 500 10.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
@@ -474,7 +474,7 @@ function canRetry(error: ErrorMessage): boolean {
 }
 
 .cb-att__size {
-	font: 500 10.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
@@ -540,7 +540,7 @@ function canRetry(error: ErrorMessage): boolean {
 
 .thinking-clock {
 	margin-left: auto;
-	font: 500 11px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 

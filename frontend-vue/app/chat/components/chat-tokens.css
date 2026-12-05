@@ -11,13 +11,13 @@
 .chat-view .plus,
 .dms-assistant-chat-tokens .plus {
 	color: var(--ui-success);
-	font: 600 11.5px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-xs) var(--font-mono);
 }
 
 .chat-view .minus,
 .dms-assistant-chat-tokens .minus {
 	color: var(--ui-error);
-	font: 600 11.5px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-xs) var(--font-mono);
 }
 
 .chat-view .inline-code,
@@ -28,7 +28,7 @@
 	border-radius: var(--radius-sm);
 	background: var(--ui-bg-accented);
 	color: var(--ui-text-highlighted);
-	font: 500 12px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);
 }
 
 .chat-view .spin-ai,

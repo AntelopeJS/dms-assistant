@@ -115,7 +115,7 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 }
 
 .cb-steps__num {
-	font: 500 11px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 

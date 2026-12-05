@@ -159,7 +159,7 @@ function onRowClick(): void {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font: 450 11.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);
 	color: var(--ui-text-muted);
 }
 
@@ -167,7 +167,7 @@ function onRowClick(): void {
 	display: inline-flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 1.25);
-	font: 500 11px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 	white-space: nowrap;
 }
@@ -227,7 +227,8 @@ function onRowClick(): void {
 	border: 1px solid var(--ui-border);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
-	font: 450 11.5px / 1.5 var(--font-mono);
+	font: var(--font-weight-medium) var(--text-xs) / var(--leading-normal)
+		var(--font-mono);
 	color: var(--ui-text-toned);
 }
 
@@ -248,7 +249,8 @@ function onRowClick(): void {
 	border: 1px solid var(--ui-border);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
-	font: 450 11px / 1.5 var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) / var(--leading-normal)
+		var(--font-mono);
 	color: var(--ui-text-toned);
 	white-space: pre-wrap;
 	word-break: break-word;

@@ -297,7 +297,7 @@ function onKeydown(event: KeyboardEvent): void {
 .cb-ask__eyebrow {
 	flex: 1;
 	min-width: 0;
-	font: 600 10px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-assistant);
@@ -307,7 +307,7 @@ function onKeydown(event: KeyboardEvent): void {
 	display: inline-flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 1);
-	font: 500 11px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-muted);
 }
 
@@ -326,7 +326,7 @@ function onKeydown(event: KeyboardEvent): void {
 	border-radius: var(--radius-sm);
 	background: transparent;
 	color: var(--ui-text-muted);
-	font: 600 11px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-2xs) var(--font-mono);
 	cursor: pointer;
 }
 
@@ -362,7 +362,7 @@ function onKeydown(event: KeyboardEvent): void {
 	margin-top: 1px;
 	border: 1px solid var(--ui-border-accented);
 	border-radius: var(--radius-sm);
-	font: 600 10px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	color: var(--ui-text-muted);
 }
 
@@ -406,7 +406,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .cb-ask__count {
-	font: 500 10.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 </style>

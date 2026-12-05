@@ -296,7 +296,7 @@ defineExpose({ focusRequest });
 }
 
 .cb-approve__eyebrow {
-	font: 600 10px var(--font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-warning);
@@ -307,7 +307,7 @@ defineExpose({ focusRequest });
 	align-items: center;
 	gap: calc(var(--spacing) * 1.25);
 	margin-left: auto;
-	font: 500 11px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-muted);
 }
 
@@ -353,7 +353,7 @@ defineExpose({ focusRequest });
 
 .cb-expired__sub {
 	margin-top: calc(var(--spacing) * 0.5);
-	font: 450 11.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);
 	color: var(--ui-text-muted);
 	overflow-wrap: anywhere;
 }

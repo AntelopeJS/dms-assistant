@@ -259,12 +259,12 @@ function toggle(): void {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--ui-text-muted);
-	font: 450 11.5px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);
 }
 
 .cb-tools__num {
 	color: var(--ui-text-dimmed);
-	font: 500 11px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 }
 
 .cb-tools__caret {
@@ -291,7 +291,7 @@ function toggle(): void {
 	border-radius: 0;
 	background: transparent;
 	color: var(--ui-text-dimmed);
-	font: 500 11px var(--font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	text-align: left;
 	cursor: pointer;
 }

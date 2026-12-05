@@ -45,6 +45,14 @@ The org rulesets require `ci / checks` and `verdict`. In `.github/workflows/ci.y
 
 The release commit writes `CHANGELOG.md`. Upgrade notes for that version follow in a separate `docs(changelog)` pull request.
 
+## Design lint
+
+`pnpm run lint:design` checks `frontend-vue/` against the DMS design system: it runs ESLint there with the `@antelopejs/dms-eslint-plugin` preset. `pnpm run lint` runs it too, through `pnpm --dir frontend-vue lint`, after `dms-no-suppressions`.
+
+The check fails on a raw HTML control, a hard-coded colour, a CSS variable the design does not name, or a size off the type, spacing, radius, or shadow scale. It reads class attributes, `style` and `:style`, `<style>` blocks, `.css` files and `@apply` lines. Each message names the atom or token to use instead. After you write or change a file in `frontend-vue/`, run `pnpm run lint:design` and fix every finding.
+
+A design-lint finding is fixed, never recorded: no `eslint-suppressions.json` exists in this repository, and `dms-no-suppressions` fails when one does anywhere in it. Never run `eslint --suppress-all` or `--prune-suppressions`, and never add an `eslint-disable` for a `dms/*` rule.
+
 <!-- antelopejs-guardrails:start -->
 <!-- Managed by @antelopejs/tooling-configs. `antelopejs-sync` rewrites everything between these markers; write repository-specific guidance outside them. -->
 

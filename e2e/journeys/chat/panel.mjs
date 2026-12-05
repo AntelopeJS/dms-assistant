@@ -14,12 +14,13 @@ export const ALLOW_EDIT = { role: "button", name: "Allow edit" };
  * Signs the owner in on the development dashboard's home page and opens the chat panel from the header launcher.
  *
  * @param {Ctx} ctx The journey
+ * @param {string} [account] The account of the journey, `admin` by default; another account has a browser of its own, so its panel opens on a new chat
  * @returns {Promise<Tab>} The tab, with the panel open
  */
-export async function openChat(ctx) {
-  const tab = await ctx.tab();
+export async function openChat(ctx, account = "admin") {
+  const tab = await ctx.tab(account);
   await withoutPopup(tab);
-  await tab.signIn("admin");
+  await tab.signIn(account);
   await warmUp(ctx, tab, "/home");
   await tab.goto("/home");
   await tab.click({ role: "button", name: LAUNCHER, exact: true });

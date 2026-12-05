@@ -1,4 +1,5 @@
 import { integrationJourneys as access } from "../../e2e/journeys/access.mjs";
+import { integrationJourneys as acp } from "../../e2e/journeys/acp.mjs";
 import { integrationJourneys as activity } from "../../e2e/journeys/activity.mjs";
 import { integrationJourneys as changes } from "../../e2e/journeys/changes.mjs";
 import { integrationJourneys as codex } from "../../e2e/journeys/codex.mjs";
@@ -11,6 +12,7 @@ journeySuite(
   {},
   {
     access,
+    acp,
     activity,
     changes,
     codex,

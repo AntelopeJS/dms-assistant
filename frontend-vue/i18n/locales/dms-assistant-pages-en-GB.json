@@ -407,7 +407,9 @@
 			}
 		},
 		"errors": {
-			"outside_owner_ui": "This route answers the assistant's own UI only: send the {header} header."
+			"outside_owner_ui": "This route answers the assistant's own UI only: send the {header} header.",
+			"missing_token": "Missing token.",
+			"unknown_provider": "Unknown provider."
 		}
 	}
 }

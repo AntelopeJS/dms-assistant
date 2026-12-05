@@ -407,7 +407,9 @@
 			}
 		},
 		"errors": {
-			"outside_owner_ui": "Cette route ne répond qu'à l'interface de l'assistant : envoyez l'en-tête {header}."
+			"outside_owner_ui": "Cette route ne répond qu'à l'interface de l'assistant : envoyez l'en-tête {header}.",
+			"missing_token": "Jeton manquant.",
+			"unknown_provider": "Fournisseur inconnu."
 		}
 	}
 }

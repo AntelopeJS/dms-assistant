@@ -10,7 +10,9 @@ import {
 import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
 import { z } from "zod";
 import { HTTP_STATUS } from "../constants/http";
+import { I18N_SECTIONS } from "../constants/i18n";
 import { ROUTE_PREFIX } from "../constants/module";
+import { i18nKey } from "../vocabulary";
 import { OWNER_UI_HEADER, outsideOwnerUi } from "./owner-ui";
 import { relay } from "./sidecar-results";
 
@@ -70,8 +72,12 @@ function noStore(answer: HTTPResult | HTTPBody): HTTPResult {
   return HTTPResult.withHeaders(answer, NO_STORE);
 }
 
-function invalid(message: string): HTTPResult {
-  return noStore(new HTTPResult(HTTP_STATUS.BAD_REQUEST, { message }));
+function invalid(error: "missing_token" | "unknown_provider"): HTTPResult {
+  return noStore(
+    new HTTPResult(HTTP_STATUS.BAD_REQUEST, {
+      message: i18nKey(I18N_SECTIONS.ERRORS, error),
+    }),
+  );
 }
 
 /**
@@ -101,7 +107,7 @@ export class AIOnboardingController extends Controller(ROUTE_PREFIX) {
     const refused = outsideOwnerUi(marker);
     if (refused) return refused;
     const parsed = ClaudeTokenBodySchema.safeParse(body);
-    if (!parsed.success) return invalid("Missing token.");
+    if (!parsed.success) return invalid("missing_token");
     return noStore(
       await relay<ClaudeTokenCheck, ClaudeTokenCheck>(
         CLAUDE_TOKEN_PATH,
@@ -115,7 +121,7 @@ export class AIOnboardingController extends Controller(ROUTE_PREFIX) {
   @Post(PROVIDER_PATH)
   async provider(@JSONBody() body?: unknown): Promise<HTTPResult> {
     const parsed = ProviderBodySchema.safeParse(body);
-    if (!parsed.success) return invalid("Unknown provider.");
+    if (!parsed.success) return invalid("unknown_provider");
     return noStore(
       await relay<OnboardingState, OnboardingState>(
         PROVIDER_PATH,

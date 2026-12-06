@@ -39,7 +39,8 @@ export const { journeys, integrationJourneys } = byRunner(
         same("the status says it is never cached", status.status, 200),
         same("no banner when all is well", banner.status, 204),
         same("the probe", [pick(info.body, "isRunning"), pick(info.body, "hasGivenUp"), pick(info.body, "disabled")], [true, false, false]),
-        same("the probe leaks neither the port nor a credential", Object.keys(info.body ?? {}).sort(), ["disabled", "hasGivenUp", "isRunning"]),
+        same("the probe leaks neither the port nor a credential", Object.keys(info.body ?? {}).sort(), ["disabled", "hasGivenUp", "isRunning", "modes"]),
+        same("the owner of a development backend runs both modes", pick(info.body, "modes"), ["builder", "analyst"]),
       ]);
       recordRaw(ctx, health, [same("health answers 200 with no session", health.status, 200), same("health body", health.json, { ok: true, module: "ai" })]);
     },

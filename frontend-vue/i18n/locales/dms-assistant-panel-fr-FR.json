@@ -112,6 +112,7 @@
 				"raw_json": "JSON brut",
 				"named_args": "Arguments nommés",
 				"waiting_position": "{index} sur {total} · ci-dessous",
+				"hidden_from_ai": "Masqué à l'IA : l'assistant ne peut ni lire ni modifier ces données. Un membre les modifie dans le tableau de bord.",
 				"state": {
 					"done": "terminé",
 					"running": "en cours",

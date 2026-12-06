@@ -112,6 +112,7 @@
 				"raw_json": "Raw JSON",
 				"named_args": "Named arguments",
 				"waiting_position": "{index} of {total} · below",
+				"hidden_from_ai": "Hidden from AI: the assistant cannot read or change this data. A member changes it in the dashboard.",
 				"state": {
 					"done": "done",
 					"running": "running",

@@ -33,10 +33,10 @@ describe("system prompt", () => {
     expect(loopStep).toMatch(/never derive, guess or construct a URL/);
   });
 
-  it("forbids a Safe mode substitute for what no builder tool can build, and asks to switch instead (fails when a percentage KPI may be built as a count)", () => {
+  it("forbids an MCP mode substitute for what no builder tool can build, and asks to switch instead (fails when a percentage KPI may be built as a count)", () => {
     const safeMode = prompt
       .split("\n")
-      .find((line) => line.startsWith("- SAFE: "));
+      .find((line) => line.startsWith("- MCP: "));
     expect(safeMode).toMatch(/never build something else in its place/);
     expect(safeMode).toMatch(/ask permission to switch to Code mode/);
   });

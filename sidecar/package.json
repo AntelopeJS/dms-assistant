@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
     "test": "vitest run --passWithNoTests --exclude \"tests/integration/*acceptance.test.ts\"",
     "test:acceptance": "vitest run tests/integration/codex-acceptance.test.ts tests/integration/codex-analyst-acceptance.test.ts",
+    "test:acceptance:acp": "vitest run tests/integration/acp-local-skills-acceptance.test.ts",
     "generate:codex-types": "node scripts/generate-codex-types.mjs",
     "test:e2e": "echo 'no e2e yet' && exit 0",
     "knip": "knip --dependencies",
@@ -26,7 +27,7 @@
     "zod": "^4.2.0"
   },
   "devDependencies": {
-    "@antelopejs/interface-dms-builder": "~0.6.4",
+    "@antelopejs/interface-dms-builder": "0.6.7-next.1231.geb9a4c7",
     "@antelopejs/tooling-configs": "~0.10.22",
     "@openai/codex": "0.172.0",
     "@types/node": "^22.20.7",

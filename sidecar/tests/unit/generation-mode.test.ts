@@ -28,10 +28,21 @@ describe("effective generation mode", () => {
   });
 
   it("re-engages safe once the builder appears", () => {
-    const stored = DEFAULT_SETTINGS.generationMode;
+    const stored = "safe";
     setBuilderAvailable(false);
     expect(effectiveGenerationMode(stored)).toBe("vibe");
     setBuilderAvailable(true);
     expect(effectiveGenerationMode(stored)).toBe("safe");
+  });
+});
+
+describe("fresh settings", () => {
+  it("start a conversation in Code mode, whether the builder is present or not (fails a default that is still the builder-only scope)", () => {
+    for (const present of [true, false]) {
+      setBuilderAvailable(present);
+      expect(effectiveGenerationMode(DEFAULT_SETTINGS.generationMode)).toBe(
+        "vibe",
+      );
+    }
   });
 });

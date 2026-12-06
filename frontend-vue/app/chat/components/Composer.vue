@@ -5,6 +5,7 @@ import {
 	SEND_HOTKEY,
 } from "../constants/conversation";
 import { APPROVAL_MODES } from "../constants/modes";
+import { clearOfStrip } from "../constants/strip";
 import { useChatI18n } from "../composables/useChatI18n";
 import { useComposerAttachments } from "../composables/useComposerAttachments";
 import type { CurrentPage } from "../types/conversation";
@@ -393,7 +394,7 @@ defineExpose({
 				<UDropdownMenu
 					v-if="assistantModes.length > 1"
 					:items="assistantItems"
-					:content="{ side: 'top', align: 'start' }"
+					:content="clearOfStrip({ side: 'top', align: 'start' })"
 				>
 					<button
 						type="button"
@@ -416,7 +417,7 @@ defineExpose({
 				<UDropdownMenu
 					v-if="isBuilder"
 					:items="scopeItems"
-					:content="{ side: 'top', align: 'start' }"
+					:content="clearOfStrip({ side: 'top', align: 'start' })"
 				>
 					<button
 						type="button"
@@ -436,7 +437,7 @@ defineExpose({
 				<UDropdownMenu
 					v-if="isBuilder"
 					:items="modeItems"
-					:content="{ side: 'top', align: 'start' }"
+					:content="clearOfStrip({ side: 'top', align: 'start' })"
 				>
 					<button type="button" class="cb-mode-btn">
 						<UIcon :name="modeLook.icon" />

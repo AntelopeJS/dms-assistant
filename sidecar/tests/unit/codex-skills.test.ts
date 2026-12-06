@@ -150,6 +150,7 @@ function catalogItem(name: string, provenance: string): SkillCatalogItem {
     tags: [],
     provenance,
     body: "body",
+    dir: `/skills/${provenance}/${name}`,
   };
 }
 

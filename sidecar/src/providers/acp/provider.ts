@@ -1,3 +1,4 @@
+import os from "node:os";
 import type {
   AgentProvider,
   AgentProviderOptions,
@@ -19,6 +20,9 @@ import {
   ACP_TURN_ABORTED_MESSAGE,
 } from "../../constants/acp.js";
 import type { McpHttpRegistry } from "../../mcp/http-binding.js";
+import { buildSkillIndex } from "../../prompts/skill-index.js";
+import { loadedSkills } from "../../skills/build-catalog.js";
+import { resolveSkillSources } from "../../skills/resolve-sources.js";
 import type { AiMcpServerDeps } from "../../mcp/types.js";
 import type { TurnSettings } from "../../state/settings-types.js";
 import { createRunnerEventStream } from "../event-stream.js";
@@ -32,6 +36,7 @@ import {
   makeRoomForSession,
   trackLiveSession,
 } from "./live-sessions.js";
+import { applyLocalSkillsSwitch } from "./local-skills.js";
 import { mcpServersFor } from "./mcp-servers.js";
 import { createAcpPermissionHandler } from "./permissions.js";
 import { spawnAcpProcess, type AcpProcess } from "./process.js";
@@ -66,6 +71,7 @@ interface AcpBackend {
   capabilities: AgentCapabilities;
   adapter: AcpAdapter;
   live: { settings: TurnSettings };
+  skillIndex: string;
   /** The project prompt as the agent was last given it, absent until the first prompt. */
   sentSystemPrompt: string | null;
   conversationId: string;
@@ -207,6 +213,10 @@ function sendPrompt(
     });
 }
 
+function withSkillIndex(systemPrompt: string, skillIndex: string): string {
+  return skillIndex === "" ? systemPrompt : `${systemPrompt}\n\n${skillIndex}`;
+}
+
 /**
  * Hands one turn to the agent. The turn's checkpoint is taken first, since no
  * write the agent makes can be held back: whatever it writes between here and
@@ -222,7 +232,10 @@ async function submitTurn(
 ): Promise<void> {
   backend.resumeApprovals();
   await ctx.beforeMutation?.();
-  const systemPrompt = await buildProjectSystemPrompt(backend.hostProjectRoot);
+  const systemPrompt = withSkillIndex(
+    await buildProjectSystemPrompt(backend.hostProjectRoot),
+    backend.skillIndex,
+  );
   const isCompacted = backend.adapter.takeCompaction();
   const isDue = isCompacted || systemPrompt !== backend.sentSystemPrompt;
   const blocks = await buildPromptBlocks(
@@ -257,6 +270,7 @@ interface OpenedAgent {
   model: string | undefined;
   /** Releases the conversation's MCP endpoint, when it registered one. */
   releaseMcp: () => Promise<void>;
+  skillIndex: string;
 }
 
 /**
@@ -270,11 +284,15 @@ async function openAgent(
   ctx: ProviderSessionContext,
   handlers: Parameters<typeof spawnAcpProcess>[0]["handlers"],
 ): Promise<OpenedAgent> {
-  const launch = resolveAcpLaunch(
+  const resolved = resolveAcpLaunch(
     options.agent,
     currentLookup(ctx.hostProjectRoot),
   );
-  if (launch === undefined) throw new Error(cliMissingReason(options.agent));
+  if (resolved === undefined) throw new Error(cliMissingReason(options.agent));
+  const launch = await applyLocalSkillsSwitch(options.agent, resolved, {
+    allowLocalSkills: ctx.settings.allowLocalSkills,
+    hostProjectRoot: ctx.hostProjectRoot,
+  });
   const { label } = ACP_AGENTS[options.agent];
   const agentProcess = spawnAcpProcess({
     agent: options.agent,
@@ -286,7 +304,14 @@ async function openAgent(
   let releaseMcp = (): Promise<void> => Promise.resolve();
   try {
     const capabilities = await initializeAgent(agentProcess.client, label);
-    const mcp = await mcpServersFor(options, ctx, capabilities);
+    const skills = await loadedSkills(
+      resolveSkillSources(
+        options.skillDirs ?? [],
+        ctx.settings.allowLocalSkills,
+        os.homedir(),
+      ),
+    );
+    const mcp = await mcpServersFor(options, ctx, capabilities, skills);
     releaseMcp = mcp.releaseMcp;
     const opened = await openAgentSession(agentProcess.client, capabilities, {
       label,
@@ -295,7 +320,13 @@ async function openAgent(
       savedSessionId: ctx.savedSessionId,
     });
     recordAcpSignIn(options.agent, "signed-in");
-    return { process: agentProcess, capabilities, releaseMcp, ...opened };
+    return {
+      process: agentProcess,
+      capabilities,
+      releaseMcp,
+      skillIndex: buildSkillIndex(mcp.servedSkills),
+      ...opened,
+    };
   } catch (error) {
     await agentProcess.dispose();
     await releaseMcp().catch(() => undefined);
@@ -380,6 +411,7 @@ async function createProviderSession(
     capabilities: opened.capabilities,
     adapter,
     live: { settings: ctx.settings },
+    skillIndex: opened.skillIndex,
     sentSystemPrompt: null,
     conversationId: ctx.conversationId,
     hostProjectRoot: ctx.hostProjectRoot,

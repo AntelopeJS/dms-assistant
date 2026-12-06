@@ -122,7 +122,7 @@ describe("mode mapping", () => {
   });
 
   it.each(CHAT_MODES)(
-    "declines every escalation in safe %s (fails a table that lets a mode outrank safe mode)",
+    "declines every escalation in MCP mode %s (fails a table that lets a mode outrank MCP mode)",
     (mode) => {
       withBuilder(() => {
         const safe = settings({ mode, generationMode: "safe" });
@@ -132,7 +132,7 @@ describe("mode mapping", () => {
     },
   );
 
-  it("degrades safe mode to vibe when the Builder is absent (fails a table that declines in safe mode without the Builder)", () => {
+  it("degrades MCP mode to vibe when the Builder is absent (fails a table that declines in MCP mode without the Builder)", () => {
     expect(
       escalationAnswer(
         "fileChange",

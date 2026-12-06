@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
-describe("plan mode in safe mode", () => {
+describe("plan mode in MCP mode", () => {
   beforeAll(() => setBuilderAvailable(true));
   afterAll(() => setBuilderAvailable(false));
 

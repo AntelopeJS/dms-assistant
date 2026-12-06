@@ -129,7 +129,7 @@ function checkedLabel(card: VueWrapper, row: number): string | undefined {
 		.text();
 }
 
-const SAFE_MODE = "Safe mode";
+const SAFE_MODE = "MCP mode";
 const LOCAL_SKILLS = "Use machine-local skills";
 const DEPENDENCIES = "Adding or removing dependencies";
 
@@ -149,7 +149,7 @@ const REFUSED = Object.assign(new Error("Forbidden"), {
 
 describe("saving a guard rail from the Guard rails card", () => {
 	it.each([
-		["Safe mode", SAFE_MODE, { safeMode: false }],
+		["MCP mode", SAFE_MODE, { safeMode: false }],
 		[
 			"Adding or removing dependencies",
 			"Adding or removing dependencies",
@@ -289,7 +289,7 @@ describe("what the Guard rails card shows", () => {
 		expect(authFetch).not.toHaveBeenCalled();
 	});
 
-	it("turns Safe mode off the table, saying why, while the Builder is missing", async () => {
+	it("turns MCP mode off the table, saying why, while the Builder is missing", async () => {
 		answer = { ...SETTINGS, builderAvailable: false };
 		const card = await mountCard();
 		const control = switchOf(card, SAFE_MODE);

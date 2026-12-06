@@ -23,10 +23,8 @@ import {
 } from "../runtime/assistant-activity";
 import {
 	type AssistantCommandActions,
-	launcherAction,
 	paletteAssistant,
 	paletteSource,
-	registerLauncher,
 } from "../runtime/assistant-commands";
 import {
 	ASSISTANT_ACTIONS_KEY,
@@ -60,13 +58,12 @@ import {
 	followAnalystActions,
 	installDashboardRefresh,
 } from "../runtime/dashboard-actions";
-import { isEmbedded } from "../runtime/embedding";
+import { isEmbedded, isPreviewFrame } from "../runtime/embedding";
 import {
 	createHostCommandDispatcher,
 	createNavigator,
 } from "../runtime/host-commands";
 import { createLauncherState } from "../runtime/launcher-state";
-import { createMockupFold } from "../runtime/mockup-fold";
 import { mountFoldBar } from "../runtime/fold-bar";
 import {
 	createMockupRuns,
@@ -115,21 +112,21 @@ interface DashboardDeps {
 	router: ReturnType<typeof useDmsRouter>;
 }
 
-function installFold(app: App, session: AssistantSession): () => void {
-	const router = useDmsRouter();
-	const fold = createMockupFold({
-		path: computed(() => router.currentRoute.value.path),
-		panel: session.panel,
-	});
-	const unmountBar = mountFoldBar(app, fold, session.launcherState);
-	const stopPrompts = installAssistantPromptListener((prompt) => {
-		session.intents.push(routePrompt(prompt, session.runs));
-		fold.unfold();
-	});
+/**
+ * The panel's strip on the right edge, for every user who chats. The mockup
+ * editor's prompts reach only a user who may run the Builder.
+ */
+function installStrip(app: App, session: AssistantSession): () => void {
+	const unmountBar = mountFoldBar(app, session.panel, session.launcherState);
+	const stopPrompts = hasBuilder(session)
+		? installAssistantPromptListener((prompt) => {
+				session.intents.push(routePrompt(prompt, session.runs));
+				session.panel.open();
+			})
+		: () => undefined;
 	return () => {
 		stopPrompts();
 		unmountBar();
-		fold.stop();
 	};
 }
 
@@ -159,11 +156,6 @@ function registerDashboardEntries(
 	session: AssistantSession,
 	i18n: ChatI18n,
 ): () => void {
-	const stopWatchingLauncher = registerLauncher(
-		i18n.t,
-		session.launcherState,
-		registerHeaderAction,
-	);
 	registerCommandPaletteSource(
 		paletteSource(i18n.t, session.pendingApprovals, {
 			ask: () => {
@@ -179,11 +171,6 @@ function registerDashboardEntries(
 			paletteAssistant(i18n.t, session.currentPage),
 		);
 	return () => {
-		stopWatchingLauncher();
-		registerHeaderAction({
-			...launcherAction(i18n.t, session.launcherState.value),
-			isVisible: () => false,
-		});
 		unregisterCommandPaletteSource(COMMAND_PALETTE_SOURCE_ID);
 		unregisterCommandPaletteAssistant(COMMAND_PALETTE_ASSISTANT_ID);
 	};
@@ -246,12 +233,10 @@ function registerOnceMounted(
 		if (!isActive) return;
 		context.runWithContext(() => {
 			const stopEntries = registerDashboardEntries(session, i18n);
-			const stopFold = hasBuilder(session)
-				? installFold(context.vueApp, session)
-				: () => undefined;
+			const stopStrip = installStrip(context.vueApp, session);
 			stop = () => {
 				stopEntries();
-				stopFold();
+				stopStrip();
 			};
 		});
 	});
@@ -483,14 +468,17 @@ async function startAssistant(
  * probe that finds no dms-assistant backend, refuses the user, or finds the
  * sidecar disabled leaves no trace. The modes it answers decide what the tab
  * offers: an owner in development runs the Builder too, with the onboarding
- * and the mockup fold, everyone else the Analyst. The session and the
+ * and the mockup editor's prompts, everyone else the Analyst. The session and the
  * onboarding are provided at once, empty until that probe answers, so the panel the server rendered open and the workspace pages
  * follow them, and another module's layer finds the public onboarding. A
  * dashboard drawn in a frame (the mockup beside a build's comparison) runs no
- * assistant of its own: it would open a second stream of the same chats.
+ * assistant of its own: it would open a second stream of the same chats. A
+ * `/dms-preview` frame runs nothing at all: no probe, and no panel to withdraw,
+ * as `side-panel.ts` registers none there.
  */
 export function assistantPlugin(features: AssistantFeatures) {
 	return defineDmsPlugin((context) => {
+		if (isPreviewFrame()) return;
 		const provided: ProvidedAssistant = {
 			session: shallowRef<AssistantSession | null>(null),
 			onboarding: shallowRef<OnboardingController | null>(null),

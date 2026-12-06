@@ -145,7 +145,7 @@ export const { journeys, integrationJourneys } = byRunner(
         pageHas(tab, "the last call first, as its tool and target", /Find files =SUM\(1,2\),"q"\s*Read-only, automatic\s*Done\s*Add a revenue chart/),
         pageHas(tab, "a failed call", /Run command pnpm lint\s*Allowed by a rule\s*Failed/),
         pageHas(tab, "a denied call with its reason", /Run command rm -rf dist\s*Denied by you\s*Not run\s*use the Builder/),
-        pageHas(tab, "a blocked call", /Edit file src\/notes\/c\.txt\s*Blocked · safe mode\s*Blocked\s*Blocked by safe mode/),
+        pageHas(tab, "a blocked call", /Edit file src\/notes\/c\.txt\s*Blocked · MCP mode\s*Blocked\s*Blocked by MCP mode/),
         pageHas(tab, "an expired call", /Run command pnpm build\s*Expired\s*Expired\s*Request expired/),
         pageHas(tab, "a stopped call", /Run command pnpm test\s*Allowed by a rule\s*Stopped/),
         pageHas(tab, "a call approved by you", /Edit file src\/notes\/b\.txt\s*Approved by you\s*Done/),

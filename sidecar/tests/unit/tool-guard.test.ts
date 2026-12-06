@@ -390,7 +390,7 @@ describe("the PreToolUse guard in Safe scope", () => {
     },
   );
 
-  it("lets the dms mockup and database tools added since through: reading a spec, applying it to a page, reading the project's databases (fails when Safe mode blocks mockup_read_spec)", async () => {
+  it("lets the dms mockup and database tools added since through: reading a spec, applying it to a page, reading the project's databases (fails when MCP mode blocks mockup_read_spec)", async () => {
     const calls = [
       "mockup_read_spec",
       "mockup_apply_to_page",

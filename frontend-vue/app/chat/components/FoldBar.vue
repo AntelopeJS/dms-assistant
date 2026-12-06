@@ -1,67 +1,74 @@
 <script setup lang="ts">
 import { computed, type Ref } from "vue";
+import { launcherLabel } from "../../runtime/assistant-commands";
+import { SIDE_PANEL_DOM_ID } from "../../runtime/constants";
 import type { LauncherState } from "../../runtime/launcher-state";
 import { useChatI18n } from "../composables/useChatI18n";
-import { shortcutLabel } from "../utils/platform";
+import { STRIP_WIDTH_PX } from "../constants/strip";
 
 interface Props {
-	isFolded: Readonly<Ref<boolean>>;
+	isOpen: Readonly<Ref<boolean>>;
 	state: Readonly<Ref<LauncherState>>;
-	onUnfold: () => void;
+	onToggle: () => void;
 }
 
 const props = defineProps<Props>();
 const { t } = useChatI18n();
 
-const TOGGLE_KEY = "k";
+const STRIP_WIDTH = `${STRIP_WIDTH_PX}px`;
 
-const label = computed(
-	() =>
-		`${t("dms_assistant.panel.fold.open")} (${shortcutLabel(TOGGLE_KEY, true)})`,
-);
+const label = computed(() => launcherLabel(t, props.state.value));
 </script>
 
 <template>
-	<Transition name="dms-assistant-fold">
-		<aside
-			v-if="props.isFolded.value"
-			class="dms-assistant-chat-tokens dms-assistant-fold"
-			data-dms-side-rail
-			:data-state="props.state.value"
+	<aside
+		class="dms-assistant-chat-tokens dms-assistant-fold"
+		data-dms-side-rail
+		:aria-label="t('dms_assistant.panel.assistant')"
+		:data-state="props.state.value"
+	>
+		<button
+			type="button"
+			class="dms-assistant-fold__button"
+			:aria-label="label"
+			:aria-expanded="props.isOpen.value"
+			:aria-controls="props.isOpen.value ? SIDE_PANEL_DOM_ID : undefined"
+			:title="label"
+			@click="props.onToggle"
 		>
-			<button
-				type="button"
-				class="dms-assistant-fold__button"
-				:aria-label="label"
-				:title="label"
-				@click="props.onUnfold"
-			>
-				<span class="dms-assistant-fold__tile" aria-hidden="true">
-					<UIcon name="i-ph-sparkle" />
-				</span>
-				<span class="dms-assistant-fold__dot" aria-hidden="true" />
-				<span class="dms-assistant-fold__name">
-					{{ t("dms_assistant.panel.assistant") }}
-				</span>
-				<UIcon
-					name="i-ph-caret-double-left"
-					class="dms-assistant-fold__caret"
-				/>
-			</button>
-		</aside>
-	</Transition>
+			<span class="dms-assistant-fold__tile" aria-hidden="true">
+				<UIcon name="i-ph-sparkle" />
+			</span>
+			<span class="dms-assistant-fold__dot" aria-hidden="true" />
+			<span class="dms-assistant-fold__name">
+				{{ t("dms_assistant.panel.assistant") }}
+			</span>
+			<UIcon
+				:name="
+					props.isOpen.value
+						? 'i-ph-caret-double-right'
+						: 'i-ph-caret-double-left'
+				"
+				class="dms-assistant-fold__caret"
+			/>
+		</button>
+	</aside>
 </template>
 
 <style scoped>
 .dms-assistant-fold {
 	position: fixed;
-	top: var(--ui-header-height);
+	top: var(--dms-side-panel-top, 0px);
 	right: 0;
 	bottom: 0;
-	z-index: 40;
-	width: 40px;
+	z-index: 0;
+	width: v-bind("STRIP_WIDTH");
 	border-left: 1px solid var(--ui-border);
 	background: var(--dms-bg-sidebar, var(--ui-bg));
+}
+
+:global(body:not(:has([data-dms-docks-side-panel])) .dms-assistant-fold) {
+	display: none;
 }
 
 .dms-assistant-fold__button {
@@ -133,19 +140,6 @@ const label = computed(
 	margin-top: auto;
 }
 
-.dms-assistant-fold-enter-active,
-.dms-assistant-fold-leave-active {
-	transition:
-		transform 180ms ease,
-		opacity 180ms ease;
-}
-
-.dms-assistant-fold-enter-from,
-.dms-assistant-fold-leave-to {
-	transform: translateX(100%);
-	opacity: 0;
-}
-
 @keyframes dms-assistant-fold-pulse {
 	50% {
 		opacity: 0.35;
@@ -153,11 +147,6 @@ const label = computed(
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.dms-assistant-fold-enter-active,
-	.dms-assistant-fold-leave-active {
-		transition: none;
-	}
-
 	.dms-assistant-fold[data-state="working"] .dms-assistant-fold__dot {
 		animation: none;
 	}

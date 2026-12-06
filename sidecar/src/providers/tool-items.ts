@@ -1,6 +1,7 @@
 import {
   bareFirstPartyToolItem,
   genericToolItem,
+  loadSkillItem,
   mcpToolItem,
 } from "../agent/tool-items.js";
 import { type JsonValue, JsonValueSchema } from "../protocol/json.js";
@@ -18,6 +19,7 @@ import { codexToolItem } from "./codex/tool-items.js";
  */
 export function toolItemOf(name: string, args: JsonValue): ToolItem {
   return (
+    loadSkillItem(name, args) ??
     mcpToolItem(name, args) ??
     bareFirstPartyToolItem(name, args) ??
     claudeToolItem(name, args) ??

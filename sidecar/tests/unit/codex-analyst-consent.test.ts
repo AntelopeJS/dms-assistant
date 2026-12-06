@@ -43,7 +43,11 @@ const CREATE_CALL = {
 };
 
 /** A permission handler for an Analyst session with these MCP calls in flight. */
-function setupAnalyst(settings: TurnSettings, calls: StartedCall[]) {
+function setupAnalyst(
+  settings: TurnSettings,
+  calls: StartedCall[],
+  isMemberConfirmed: (toolName: string) => boolean = () => false,
+) {
   const adapter = createCodexAdapter();
   for (const call of calls) {
     adapter.handle({
@@ -65,6 +69,7 @@ function setupAnalyst(settings: TurnSettings, calls: StartedCall[]) {
     moduleRoots: [],
     getPendingMcpCalls: () => adapter.pendingMcpCalls(),
     onToolDecision: (decision) => decisions.push(decision),
+    isMemberConfirmed,
     profile: "analyst",
   });
   return { handler, decisions, requestPermission };
@@ -116,6 +121,22 @@ describe("an Analyst session's call consent on Codex", () => {
       ]);
     },
   );
+
+  it("accepts a tool the member confirms without recording read_auto: a session that did would audit execute_action as a read", async () => {
+    const execute = {
+      id: "call_execute",
+      server: DMS_ASSISTANT_SERVER,
+      tool: "execute_action",
+      arguments: { proposalId: "p-1" },
+    };
+    const { handler, decisions } = setupAnalyst(
+      TURN_SETTINGS,
+      [execute],
+      (toolName) => toolName === "mcp__dms-assistant__execute_action",
+    );
+    expect(await handler.handle(toolConsent(execute))).toEqual(ACCEPTED);
+    expect(decisions).toEqual([]);
+  });
 
   it("declines a chat tool and a DMS MCP tool that a Builder session runs (fails an Analyst session that accepts every auto-allowed tool)", async () => {
     const { handler, decisions } = setupAnalyst(TURN_SETTINGS, [

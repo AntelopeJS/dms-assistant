@@ -1,9 +1,15 @@
 import { Logging } from "@antelopejs/interface-core/logging";
+import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import type WebSocket from "ws";
 import { z } from "zod";
 import type { MemberCredentials } from "../assistant/member-token";
 import {
+  ANALYST_ACT_TOKEN_SCOPE,
+  ANALYST_TOKEN_SCOPE,
+} from "../constants/assistant";
+import {
   MEMBER_TOKEN_FRAME_TYPE,
+  MEMBER_TOKEN_REQUEST_FRAME_TYPE,
   TURN_START_FRAME_TYPES,
 } from "../constants/channels";
 import { SIDECAR_LOG_PREFIX } from "../constants/sidecar";
@@ -12,11 +18,36 @@ const TypedFrameSchema = z.object({ type: z.string() });
 const TURN_START_SPELLINGS = TURN_START_FRAME_TYPES.map((type) =>
   Buffer.from(type),
 );
+const TokenRequestSchema = z.object({
+  type: z.literal(MEMBER_TOKEN_REQUEST_FRAME_TYPE),
+  scope: z
+    .enum([ANALYST_TOKEN_SCOPE, ANALYST_ACT_TOKEN_SCOPE])
+    .optional()
+    .catch(undefined),
+});
+
+/** A sidecar frame asking for tokens, with the scope it asks for when it names a known one. */
+interface TokenRequest {
+  scope?: MemberTokenScope;
+}
 
 /** Hands the sidecar the member tokens one stream's turns read data with. */
 export interface CredentialRelay {
+  /**
+   * Sends the stream's first token, once the sidecar knows its user, so it
+   * learns before any turn whether the DMS serves them its action tools. It
+   * is not renewed until a turn starts.
+   */
+  start(): void;
   /** Sends a fresh token ahead of a browser frame that starts a turn. */
   beforeForward(message: Buffer): Promise<void>;
+  /**
+   * Takes a sidecar frame asking for tokens of another scope: from then on
+   * the stream's tokens have that scope, and a fresh one is sent at once. A
+   * request naming no known scope changes nothing. True when the frame was
+   * such a request, which is not the browser's.
+   */
+  fromSidecar(frame: string): boolean;
   /** Stops refreshing and revokes every token the stream was given. */
   close(): void;
 }
@@ -38,8 +69,19 @@ function startsTurn(message: Buffer): boolean {
   }
 }
 
+function tokenRequestOf(frame: string): TokenRequest | undefined {
+  if (!frame.includes(MEMBER_TOKEN_REQUEST_FRAME_TYPE)) return undefined;
+  try {
+    return TokenRequestSchema.safeParse(JSON.parse(frame)).data;
+  } catch {
+    return undefined;
+  }
+}
+
 const NO_RELAY: CredentialRelay = {
+  start: () => undefined,
   beforeForward: () => Promise.resolve(),
+  fromSidecar: (frame) => tokenRequestOf(frame) !== undefined,
   close: () => undefined,
 };
 
@@ -47,11 +89,13 @@ const NO_RELAY: CredentialRelay = {
 const LIVE_TOKENS = 2;
 
 /**
- * Issues a member token at the start of every turn and sends it to the
- * sidecar as a frame only the backend may send, then a fresh one before the
- * last expires, until no turn has started for a token's lifetime: the next
- * turn issues one again. Only the current token and the one it replaced stay
- * live; older ones, and every one on close, are revoked. The tokens never
+ * Issues a member token when the stream opens and at the start of every turn,
+ * and sends it to the sidecar as a frame only the backend may send, with its
+ * scope, then a fresh one before the last expires, until no turn has started
+ * for a token's lifetime: the next turn issues one again. Tokens only read
+ * until the sidecar asks for the scope the DMS's action tools need, and read
+ * again once it asks for that. Only the current token and the one it replaced
+ * stay live; older ones, and every one on close, are revoked. The tokens never
  * leave the backend and its sidecar.
  */
 export function relayCredentials(
@@ -63,6 +107,7 @@ export function relayCredentials(
   let timer: NodeJS.Timeout | undefined;
   let lastTurnAt = 0;
   let isOpen = true;
+  let scope: MemberTokenScope = ANALYST_TOKEN_SCOPE;
 
   function revoke(token: string): void {
     void credentials?.revoke(token).catch(() => undefined);
@@ -82,7 +127,8 @@ export function relayCredentials(
   async function refresh(): Promise<void> {
     if (!isOpen || credentials === undefined) return;
     try {
-      const { token, expiresAt } = await credentials.issue();
+      const issuedScope = scope;
+      const { token, expiresAt } = await credentials.issue(issuedScope);
       if (!isOpen) {
         revoke(token);
         return;
@@ -91,6 +137,7 @@ export function relayCredentials(
         JSON.stringify({
           type: MEMBER_TOKEN_FRAME_TYPE,
           token,
+          scope: issuedScope,
           expiresAt: expiresAt.toISOString(),
         }),
       );
@@ -111,10 +158,21 @@ export function relayCredentials(
   }
 
   return {
+    start() {
+      void refresh();
+    },
     beforeForward(message) {
       if (!startsTurn(message)) return Promise.resolve();
       lastTurnAt = Date.now();
       return refresh();
+    },
+    fromSidecar(frame) {
+      const asked = tokenRequestOf(frame);
+      if (asked === undefined) return false;
+      if (asked.scope === undefined) return true;
+      scope = asked.scope;
+      void refresh();
+      return true;
     },
     close() {
       isOpen = false;

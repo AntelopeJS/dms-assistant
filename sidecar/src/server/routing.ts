@@ -38,11 +38,7 @@ import {
   viewerOf,
 } from "./message-gate.js";
 import { interruptConversation } from "./permission-events.js";
-import type {
-  ConnectionContext,
-  RoutingConfig,
-  SidecarServices,
-} from "./services.js";
+import type { ConnectionContext, SidecarServices } from "./services.js";
 import {
   broadcastQueueState,
   buildQueueStateEvent,
@@ -301,6 +297,9 @@ const handlePermissionResponse = onConversation(
       rule: msg.rule,
       feedback: msg.feedback,
       actor: ctx.actor?.name,
+      answeredBy: ctx.actor?.userId,
+      mayAnswerAny: mayRunBuilder(accessScope(ctx)),
+      confirmText: msg.confirmText,
     });
   },
 );
@@ -573,11 +572,4 @@ export function dispatchMessage(
   const handler = MESSAGE_HANDLERS[msg.type];
   if (handler === undefined) return;
   void handler(socket, msg, ctx);
-}
-
-/** A connection's context: the shared services, and no actor until told. */
-export function buildConnectionContext(
-  config: RoutingConfig,
-): ConnectionContext {
-  return { ...config, actor: null, credential: {} };
 }

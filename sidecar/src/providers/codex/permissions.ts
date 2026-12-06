@@ -20,7 +20,7 @@ import {
   CODEX_UNKNOWN_APPROVAL_METHOD,
 } from "../../constants/codex.js";
 import { resolveReadRoots } from "../../agent/read-access.js";
-import { ANALYST_ALLOWED_TOOL_NAMES } from "../../constants/mcp.js";
+import { isAnalystToolName } from "../../constants/mcp.js";
 import type { AssistantMode } from "../../state/assistant-mode.js";
 import type { McpToolItem } from "../../agent/tool-items.js";
 import type { JsonValue } from "../../protocol/json.js";
@@ -79,6 +79,7 @@ export interface CodexPermissionDeps {
   /** Awaited before a tool that reads the running app, after `beforeMutation`. */
   beforeLiveRead?: () => Promise<void>;
   isHeldCall?: (call: McpToolItem) => boolean;
+  isMemberConfirmed?: (toolName: string) => boolean;
   /** Analyst refuses every request; absent, the session is Builder's. */
   profile?: AssistantMode;
 }
@@ -199,7 +200,9 @@ async function answerElicitation(
   if (asksPerson(item, deps.getSettings(), deps.isHeldCall)) {
     return askBeforeMcpCall(deps, decision, item);
   }
-  deps.onToolDecision?.(decision);
+  if (deps.isMemberConfirmed?.(decision.toolName) !== true) {
+    deps.onToolDecision?.(decision);
+  }
   if (isMutatingItem(item)) await deps.beforeMutation?.();
   await beforeLiveReadOf(deps, item);
   return ACCEPTED_ELICITATION;
@@ -268,7 +271,7 @@ function judgeElicitation(
   return decideElicitation(
     params.data,
     deps.getPendingMcpCalls(),
-    deps.profile === "analyst" ? ANALYST_ALLOWED_TOOL_NAMES : undefined,
+    deps.profile === "analyst" ? isAnalystToolName : undefined,
   );
 }
 

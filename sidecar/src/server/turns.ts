@@ -39,6 +39,7 @@ import { startTurnProgress } from "./turn-progress.js";
 import {
   admitTurn,
   createTurnMcpServer,
+  refreshAnalystTools,
   savedSessionHooks,
 } from "./turn-access.js";
 
@@ -240,6 +241,8 @@ function buildRunnerContext(
     },
     beforeLiveRead: () => services.reloadHold.releaseAll(),
     isHeldCall: (call) => services.heldCalls.isHeld(conversationId, call),
+    isMemberConfirmed: (toolName) =>
+      services.dataToolMirrors.of(conversationId).isMemberConfirmed(toolName),
     onTokenUsage: (usage) => addTurnUsage(services, conversationId, usage),
     onModelUsed: (model) =>
       services.conversationStore.markModel(conversationId, model),
@@ -431,6 +434,7 @@ async function streamTurn(
   });
   try {
     assertOpen(services, conversationId);
+    await refreshAnalystTools(services, conversationId);
     const stream = services.runner.start(
       request.content,
       buildRunnerContext(services, request),

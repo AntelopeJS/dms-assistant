@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { useChatI18n } from "../composables/useChatI18n";
 import type { ToolCallMessage, ToolRowState } from "../types/conversation";
+import { isHiddenFromAiRefusal } from "../utils/dms-refusal";
 import { formatDuration, stringifyValue } from "../utils/format";
 import { describeTool, namedArguments, toolVerb } from "../utils/tool-lexicon";
 import { toolDurationMs, type WaitingPosition } from "../utils/tool-state";
@@ -39,6 +40,7 @@ const verb = computed(() => toolVerb(description.value, t));
 const args = computed(() => namedArguments(props.tool.args));
 const rawArgs = computed(() => stringifyValue(props.tool.args));
 const resultText = computed(() => stringifyValue(props.tool.result));
+const isHiddenFromAi = computed(() => isHiddenFromAiRefusal(props.tool.result));
 
 const stateLabel = computed<string>(() => {
 	if (props.state === "done") {
@@ -80,6 +82,10 @@ function onRowClick(): void {
 				{{ stateLabel }}
 			</span>
 		</button>
+		<p v-if="isHiddenFromAi" class="cb-tool__hidden" role="note">
+			<UIcon name="i-ph-eye-slash" class="cb-tool__hidden-icon" />
+			{{ t("dms_assistant.panel.tool.hidden_from_ai") }}
+		</p>
 		<div v-if="isOpen" class="cb-tool__detail">
 			<dl v-if="!isRaw && args.length > 0" class="cb-kv">
 				<template v-for="arg in args" :key="arg.name">
@@ -200,6 +206,23 @@ function onRowClick(): void {
 
 .cb-tool.is-open {
 	background: var(--ai-bg-hover);
+}
+
+.cb-tool__hidden {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	margin: 2px 10px 6px 34px;
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--ui-warning);
+}
+
+.cb-tool__hidden-icon {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	margin-top: 1px;
 }
 
 .cb-tool__detail {

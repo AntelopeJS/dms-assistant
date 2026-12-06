@@ -104,6 +104,7 @@ async function startHarness(answer: PermissionOutcome): Promise<Harness> {
     },
     resolvePermission: () => {},
     conversationOf: () => undefined,
+    answerableBy: () => undefined,
     getPendingForConversation: () => [],
     countPending: () => 0,
     cancelConversation: () => {},

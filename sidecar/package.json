@@ -24,7 +24,7 @@
     "@anthropic-ai/claude-code": "^2.1.337",
     "@modelcontextprotocol/sdk": "1.32.2",
     "ws": "^8.18.0",
-    "zod": "^4.0.0"
+    "zod": "^4.2.0"
   },
   "devDependencies": {
     "@antelopejs/interface-dms-builder": "0.6.7-next.1231.geb9a4c7",

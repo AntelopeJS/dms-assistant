@@ -82,6 +82,8 @@ interface Props {
 	/** Where a build or a comment run is recorded once it is sent. */
 	runs: Pick<MockupRuns, "begin">;
 	page: CurrentPage | null;
+	/** Whether Analyst may propose dashboard actions the user confirms. */
+	canAct: boolean;
 	/** The sidecar is coming back up: the transcript stays, under a banner. */
 	isReviving: boolean;
 	api: ChatApi | null;
@@ -527,6 +529,7 @@ onBeforeUnmount(() => {
 				:page="page"
 				:scope="mode.current.value.generationMode"
 				:assistant="mode.current.value.assistant"
+				:can-act="canAct"
 				@suggest="setDraft"
 			/>
 			<MessageList

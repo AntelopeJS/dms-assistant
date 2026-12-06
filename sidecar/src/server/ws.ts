@@ -81,13 +81,15 @@ import {
   permissionPolicy,
 } from "./permission-events.js";
 import { rawDataToText } from "./raw-data.js";
-import {
-  applySettings,
-  buildConnectionContext,
-  dispatchMessage,
-} from "./routing.js";
-import type { RoutingConfig, SidecarServices } from "./services.js";
+import { applySettings, dispatchMessage } from "./routing.js";
+import type {
+  ConnectionContext,
+  RoutingConfig,
+  SidecarServices,
+} from "./services.js";
+import { createDataToolMirrors } from "./data-tool-mirrors.js";
 import { createMcpServerCache } from "./mcp-server-cache.js";
+import { createMemberCredential } from "./member-credential.js";
 import { createTurnRegistry } from "./turn-registry.js";
 
 export interface AttachWsServerOptions {
@@ -137,7 +139,11 @@ interface AttachWsServerResult {
 }
 
 function bindConnection(socket: WebSocket, config: RoutingConfig): void {
-  const ctx = buildConnectionContext(config);
+  const ctx: ConnectionContext = {
+    ...config,
+    actor: null,
+    credential: createMemberCredential((frame) => socket.send(frame)),
+  };
   config.idleController.increment();
   let isCounted = true;
   const uncount = (): void => {
@@ -185,6 +191,7 @@ function buildMcpDepsFactory(
       ),
     requestQuestion: (req) => askUser(services(holder), req),
     currentAsker: () => askerOf(services(holder), conversationId),
+    dataTools: services(holder).dataToolMirrors.of(conversationId),
   });
 }
 
@@ -341,6 +348,15 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     hostCommandsOf,
   );
   const idleController = options.idleController ?? NOOP_IDLE_CONTROLLER;
+  const dataToolMirrors = createDataToolMirrors({
+    client: options.mcpDeps.dmsData,
+    permissionBus: () => services(holder).permissionBus,
+    askerOf: (conversationId) => askerOf(services(holder), conversationId),
+    notify: (conversationId, event) =>
+      services(holder).chatSocketRegistry.send(conversationId, event),
+    claimCallId: (conversationId, toolName, args) =>
+      services(holder).callLedger.claim(conversationId, toolName, args),
+  });
   const builderServers = createMcpServerCache(createMcpDeps);
   const analystServers = createMcpServerCache(
     createMcpDeps,
@@ -356,7 +372,9 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     forgetMcpServers: (conversationId) => {
       builderServers.forget(conversationId);
       analystServers.forget(conversationId);
+      dataToolMirrors.forget(conversationId);
     },
+    dataToolMirrors,
     isDevelopment: options.isDevelopment,
     questionBus: buildQuestionBus(holder),
     editTracker: parts.editTracker,

@@ -1,6 +1,5 @@
 import type { AnyMcpToolDefinition } from "./define-tool.js";
 import { buildAskUserTool } from "./tools/ask-user.js";
-import { buildDataRelayTools } from "./tools/data-relay.js";
 import { buildFindPagesUsingTool } from "./tools/find-pages-using.js";
 import { buildGetCurrentPageTool } from "./tools/get-current-page.js";
 import { buildLoadSkillTool } from "./tools/load-skill.js";
@@ -44,28 +43,15 @@ export function buildToolDefinitions(
 }
 
 /**
- * The tools Analyst reads the signed-in user's data with, relayed to the
- * DMS's `/dms/mcp` with the member token of whoever asked for the turn.
- */
-export function buildAnalystDataToolDefinitions(
-  deps: AiMcpServerDeps,
-): AnyMcpToolDefinition[] {
-  return buildDataRelayTools({
-    client: deps.dmsData,
-    conversationId: deps.conversationId,
-    currentAsker: deps.currentAsker ?? (() => undefined),
-  });
-}
-
-/**
- * Analyst's whole tool list: its data tools, and asking the user. No file,
- * shell, web, Builder, page or database-catalog tool is ever among them.
+ * Analyst's own tool: asking the user. Its server also serves the tools the
+ * DMS's `/dms/mcp` lists for the user who asks (`AiMcpServerDeps.dataTools`).
+ * No file, shell, web, Builder, page or database-catalog tool is ever among
+ * them.
  */
 export function buildAnalystToolDefinitions(
   deps: AiMcpServerDeps,
 ): AnyMcpToolDefinition[] {
   return [
-    ...buildAnalystDataToolDefinitions(deps),
     buildAskUserTool({
       conversationId: deps.conversationId,
       requestQuestion: deps.requestQuestion,

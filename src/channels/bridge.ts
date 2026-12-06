@@ -10,7 +10,7 @@ import {
 } from "../constants/channels";
 import { rawDataToText } from "../lifecycle/raw-data";
 import type { AssistantMode } from "../constants/assistant";
-import { relayCredentials } from "./credential-relay";
+import { type CredentialRelay, relayCredentials } from "./credential-relay";
 import type { SseStream } from "./sse-stream";
 
 const EMPTY_PAYLOAD = "{}";
@@ -106,10 +106,16 @@ function forwardTo(socket: WebSocket, message: Buffer): Promise<boolean> {
   });
 }
 
-function relayFrames(socket: WebSocket, stream: SseStream): void {
+function relayFrames(
+  socket: WebSocket,
+  stream: SseStream,
+  credentials: CredentialRelay,
+): void {
   let isPaused = false;
   socket.on("message", (data) => {
-    if (stream.send(CHANNEL_EVENTS.FRAME, rawDataToText(data))) return;
+    const frame = rawDataToText(data);
+    if (credentials.fromSidecar(frame)) return;
+    if (stream.send(CHANNEL_EVENTS.FRAME, frame)) return;
     if (stream.isClosed() || isPaused) return;
     isPaused = true;
     socket.pause();
@@ -158,8 +164,9 @@ export function openBridge(options: BridgeOptions): ChannelBridge {
     teardown();
   });
   stream.onClose(teardown);
-  relayFrames(socket, stream);
+  relayFrames(socket, stream, credentials);
   socket.send(actorFrame(options.actor));
+  credentials.start();
   stream.send(
     CHANNEL_EVENTS.READY,
     JSON.stringify({ connectionId: bridge.id }),

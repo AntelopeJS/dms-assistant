@@ -127,7 +127,50 @@ export interface HeldToolPreview {
 	args: JsonObject;
 }
 
+/** One field an edit changes on one row: one language of it for a translated field. */
+export interface ActionChange {
+	field: string;
+	label?: string;
+	language?: string;
+	before: JsonValue;
+	after: JsonValue;
+}
+
+/** One value of the action's dialog the agent filled in, with the dialog's label for it. */
+export interface ActionField {
+	id: string;
+	label?: string;
+	value: JsonValue;
+}
+
+/**
+ * A dashboard action the DMS asks the user to confirm before it runs it as
+ * them, as the DMS previewed it.
+ */
+export interface ActionPreview {
+	type: "action";
+	proposalId: string;
+	expiresAt: string;
+	action: { id: string; label: string; kind: string; destructive: boolean };
+	page: { path: string; title?: string };
+	table: { title: string; location: string };
+	rows: { count: number; named: Array<{ id: string; label: string }> };
+	diff?: Array<{ rowId: string; label: string; changes: ActionChange[] }>;
+	values?: JsonObject;
+	fields?: ActionField[];
+	dialog?: {
+		title?: string;
+		description?: string;
+		impact?: Array<{ label: string; count?: number }>;
+		confirmText?: string;
+		confirmTextCaseInsensitive?: boolean;
+		tone?: string;
+	};
+	undoOf?: string;
+}
+
 export type PermissionPreview =
+	| ActionPreview
 	| DiffPreview
 	| CommandPreview
 	| DestructivePreview
@@ -332,6 +375,7 @@ export interface PermissionResponseMessage extends ConversationRequest<
 	decision: "allow_once" | "allow_rule" | "deny" | "deny_all";
 	rule?: PermissionRule;
 	feedback?: string;
+	confirmText?: string;
 }
 
 export interface QuestionResponseMessage extends ConversationRequest<

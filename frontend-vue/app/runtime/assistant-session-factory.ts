@@ -36,6 +36,7 @@ export interface SessionParts {
 	activity: AssistantActivity;
 	launcher: LauncherStateHandle;
 	currentPage: Ref<CurrentPage | null>;
+	canAct: Readonly<Ref<boolean>>;
 	navigate: Navigator;
 	runs: MockupRuns;
 }
@@ -63,6 +64,7 @@ export function createSession(parts: SessionParts): AssistantSession {
 		intents,
 		runs: parts.runs,
 		currentPage: readonly(parts.currentPage),
+		canAct: parts.canAct,
 		api: parts.api,
 		lastError: activity.lastError,
 		restart: async () => {

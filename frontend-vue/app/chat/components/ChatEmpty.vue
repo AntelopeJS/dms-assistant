@@ -9,6 +9,8 @@ interface Props {
 	page: CurrentPage | null;
 	scope: Scope;
 	assistant: AssistantMode;
+	/** Whether Analyst may propose dashboard actions the user confirms. */
+	canAct: boolean;
 }
 
 interface Emits {
@@ -30,6 +32,13 @@ const title = computed(() => {
 		? t("dms_assistant.panel.empty.title_page", { page: name.value })
 		: t("dms_assistant.panel.empty.title");
 });
+const text = computed(() => {
+	if (!isAnalyst.value)
+		return t(`dms_assistant.panel.empty.text_${props.scope}`);
+	return props.canAct
+		? t("dms_assistant.panel.empty.text_analyst_act")
+		: t("dms_assistant.panel.empty.text_analyst");
+});
 const suggestions = computed(() =>
 	pageSuggestions(props.page, props.assistant).map((suggestion) => ({
 		...suggestion,
@@ -47,11 +56,7 @@ const suggestions = computed(() =>
 			{{ title }}
 		</h3>
 		<p>
-			{{
-				isAnalyst
-					? t("dms_assistant.panel.empty.text_analyst")
-					: t(`dms_assistant.panel.empty.text_${scope}`)
-			}}
+			{{ text }}
 		</p>
 		<div class="cb-suggest">
 			<button

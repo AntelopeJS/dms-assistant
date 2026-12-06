@@ -20,6 +20,7 @@ import {
 } from "../state/settings-types.js";
 import { ASSISTANT_MODES } from "../state/assistant-mode.js";
 import { PROVIDER_NAMES } from "../state/types.js";
+import { ActionPreviewSchema } from "./action-preview.js";
 import { JsonValueSchema } from "./json.js";
 import { NoticeSchema } from "./notices.js";
 import { ProviderStatusMapSchema } from "./provider-status.js";
@@ -56,6 +57,8 @@ export const EVENT_TYPES = {
   NOTICE: "notice",
   CHANGE_SET: "change_set",
   USAGE: "usage",
+  ANALYST_ACTIONS: "analyst_actions",
+  DASHBOARD_DATA_CHANGED: "dashboard_data_changed",
 } as const;
 
 export const STATUS = {
@@ -374,6 +377,7 @@ export const PermissionPreviewSchema = z.discriminatedUnion("type", [
   GenericPreviewSchema,
   HeldPreviewSchema,
   HeldToolPreviewSchema,
+  ActionPreviewSchema,
 ]);
 
 /**
@@ -395,6 +399,8 @@ export const PermissionRequestEvent = z.object({
   alwaysAsk: z.boolean(),
   preview: PermissionPreviewSchema,
   ruleOptions: z.array(PermissionRuleSchema),
+  /** The only user whose answer settles the request: the one an action would run as. */
+  answerableBy: z.string().optional(),
   createdAtMs: z.number(),
   expiresAtMs: z.number(),
 });
@@ -526,6 +532,24 @@ export const UserMessageEchoEvent = z.object({
   timestampMs: z.number(),
 });
 
+/**
+ * Whether Analyst may propose dashboard actions to the socket's user: the DMS
+ * serves them its action tools. Sent when the sidecar first learns it, and
+ * whenever it changes.
+ */
+export const AnalystActionsEvent = z.object({
+  type: z.literal(EVENT_TYPES.ANALYST_ACTIONS),
+  canAct: z.boolean(),
+});
+
+/** A dashboard action the user confirmed ran: the page that shows its table, named by its data route, reads its data again. */
+export const DashboardDataChangedEvent = z.object({
+  type: z.literal(EVENT_TYPES.DASHBOARD_DATA_CHANGED),
+  conversationId: z.string(),
+  page: z.string(),
+  table: z.string(),
+});
+
 export const AnyServerEvent = z.discriminatedUnion("type", [
   AssistantMessageChunkEvent,
   ToolCallStartEvent,
@@ -552,6 +576,8 @@ export const AnyServerEvent = z.discriminatedUnion("type", [
   ChangeSetEvent,
   UsageEvent,
   ReloadHoldEvent,
+  AnalystActionsEvent,
+  DashboardDataChangedEvent,
 ]);
 export type AnyServerEventType = z.infer<typeof AnyServerEvent>;
 export type RunProgressEventType = z.infer<typeof RunProgressEvent>;

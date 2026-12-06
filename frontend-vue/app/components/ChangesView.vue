@@ -242,7 +242,7 @@ const emptyActions = computed(() =>
 					:change-set-id="selectedId"
 				/>
 			</DmsMasterDetail>
-			<div v-if="hasMore" class="flex lg:w-[380px] lg:justify-center">
+			<div v-if="hasMore" class="flex lg:w-95 lg:justify-center">
 				<UButton
 					color="neutral"
 					variant="outline"

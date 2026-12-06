@@ -206,7 +206,7 @@ function toggle(): void {
 	align-items: center;
 	gap: calc(var(--spacing) * 2);
 	width: 100%;
-	height: 34px;
+	height: calc(var(--spacing) * 8.5);
 	padding: 0 calc(var(--spacing) * 2.5);
 	border: 0;
 	border-radius: 0;
@@ -229,8 +229,8 @@ function toggle(): void {
 }
 
 .cb-tools__tone {
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	flex: none;
 }
 
@@ -266,8 +266,8 @@ function toggle(): void {
 }
 
 .cb-tools__caret {
-	width: 13px;
-	height: 13px;
+	width: calc(var(--spacing) * 3.25);
+	height: calc(var(--spacing) * 3.25);
 	color: var(--ui-text-dimmed);
 }
 
@@ -283,7 +283,7 @@ function toggle(): void {
 .cb-tools__more {
 	display: block;
 	width: 100%;
-	height: 24px;
+	height: calc(var(--spacing) * 6);
 	padding: 0 calc(var(--spacing) * 2.5) 0 calc(var(--spacing) * 8.5);
 	border: 0;
 	border-radius: 0;

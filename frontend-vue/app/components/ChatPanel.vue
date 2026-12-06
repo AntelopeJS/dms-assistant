@@ -188,7 +188,7 @@ onMounted(() => {
 
 .dms-assistant-panel-error {
 	display: block;
-	max-width: 320px;
+	max-width: calc(var(--spacing) * 80);
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
 	border-radius: var(--radius-md);
 	background: var(--ui-bg-accented);
@@ -213,8 +213,8 @@ onMounted(() => {
 }
 
 .dms-assistant-panel-spinner {
-	width: 22px;
-	height: 22px;
+	width: calc(var(--spacing) * 5.5);
+	height: calc(var(--spacing) * 5.5);
 	border: 2px solid var(--dms-assistant-line);
 	border-top-color: var(--ui-secondary);
 	animation: dms-assistant-spin 0.7s linear infinite;

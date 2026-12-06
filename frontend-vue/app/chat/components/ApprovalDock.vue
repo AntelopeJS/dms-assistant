@@ -290,8 +290,8 @@ defineExpose({ focusRequest });
 }
 
 .cb-approve__icon {
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	color: var(--ui-warning);
 }
 
@@ -332,8 +332,8 @@ defineExpose({ focusRequest });
 .cb-expired__icon {
 	display: grid;
 	place-items: center;
-	width: 28px;
-	height: 28px;
+	width: calc(var(--spacing) * 7);
+	height: calc(var(--spacing) * 7);
 	flex: none;
 	border-radius: var(--radius-md);
 	background: var(--ui-bg-accented);

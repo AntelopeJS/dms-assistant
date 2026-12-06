@@ -72,8 +72,8 @@ const reasonText = computed(() =>
 }
 
 .cb-provider__icon {
-	width: 16px;
-	height: 16px;
+	width: calc(var(--spacing) * 4);
+	height: calc(var(--spacing) * 4);
 	flex: none;
 	margin-top: 1px;
 	color: var(--ui-error);

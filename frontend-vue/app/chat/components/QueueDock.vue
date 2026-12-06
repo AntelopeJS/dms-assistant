@@ -200,7 +200,7 @@ function onDrop(index: number): void {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	min-height: 24px;
+	min-height: calc(var(--spacing) * 6);
 }
 
 .cb-queue__title {
@@ -213,7 +213,7 @@ function onDrop(index: number): void {
 .cb-queue__list {
 	display: grid;
 	gap: calc(var(--spacing) * 1.5);
-	max-height: 168px;
+	max-height: calc(var(--spacing) * 42);
 	margin: 0;
 	padding: 0;
 	overflow: auto;
@@ -224,7 +224,7 @@ function onDrop(index: number): void {
 	display: flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 2);
-	min-height: 32px;
+	min-height: calc(var(--spacing) * 8);
 	padding: calc(var(--spacing) * 1) calc(var(--spacing) * 1)
 		calc(var(--spacing) * 1) calc(var(--spacing) * 1.5);
 	border: 1px dashed var(--ui-border-accented);
@@ -258,8 +258,8 @@ function onDrop(index: number): void {
 	font: inherit;
 	display: grid;
 	place-items: center;
-	width: 18px;
-	height: 22px;
+	width: calc(var(--spacing) * 4.5);
+	height: calc(var(--spacing) * 5.5);
 	padding: 0;
 	border: 0;
 	border-radius: var(--radius-sm);
@@ -298,7 +298,7 @@ function onDrop(index: number): void {
 	align-items: center;
 	gap: calc(var(--spacing) * 1);
 	padding: 0 calc(var(--spacing) * 1.5);
-	height: 20px;
+	height: calc(var(--spacing) * 5);
 	border: 1px solid var(--ui-border);
 	border-radius: var(--radius-sm);
 	font-size: var(--text-2xs);

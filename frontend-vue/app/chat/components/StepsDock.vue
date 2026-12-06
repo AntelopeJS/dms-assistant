@@ -94,8 +94,8 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 }
 
 .cb-steps__icon {
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	color: var(--ui-assistant);
 }
 
@@ -118,13 +118,13 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 }
 
 .cb-steps__caret {
-	width: 13px;
-	height: 13px;
+	width: calc(var(--spacing) * 3.25);
+	height: calc(var(--spacing) * 3.25);
 	color: var(--ui-text-dimmed);
 }
 
 .cb-steps__bar {
-	height: 3px;
+	height: calc(var(--spacing) * 0.75);
 	margin: calc(var(--spacing) * 2) 0 calc(var(--spacing) * 1.5);
 	border-radius: var(--radius-xs);
 	background: var(--ui-bg-accented);
@@ -139,7 +139,7 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 }
 
 .cb-steps__list {
-	max-height: 132px;
+	max-height: calc(var(--spacing) * 33);
 	margin: 0;
 	padding: 0;
 	overflow: auto;
@@ -150,7 +150,7 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 	display: flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 2);
-	min-height: 24px;
+	min-height: calc(var(--spacing) * 6);
 	font-size: var(--text-xs);
 	color: var(--ui-text-toned);
 }
@@ -175,8 +175,8 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 }
 
 .cb-step__ring {
-	width: 12px;
-	height: 12px;
+	width: calc(var(--spacing) * 3);
+	height: calc(var(--spacing) * 3);
 	border: 1.5px solid var(--ui-border-accented);
 }
 </style>

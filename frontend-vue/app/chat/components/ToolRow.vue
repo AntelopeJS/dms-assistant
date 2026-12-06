@@ -119,7 +119,7 @@ function onRowClick(): void {
 	align-items: center;
 	gap: calc(var(--spacing) * 2);
 	width: 100%;
-	min-height: 28px;
+	min-height: calc(var(--spacing) * 7);
 	padding: 0 calc(var(--spacing) * 2.5);
 	border: 0;
 	border-radius: 0;
@@ -141,8 +141,8 @@ function onRowClick(): void {
 }
 
 .cb-tool__icon {
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	color: var(--ui-text-muted);
 }
 
@@ -171,8 +171,8 @@ function onRowClick(): void {
 }
 
 .cb-tool__state-icon {
-	width: 13px;
-	height: 13px;
+	width: calc(var(--spacing) * 3.25);
+	height: calc(var(--spacing) * 3.25);
 }
 
 .cb-tool.is-done .cb-tool__state-icon {
@@ -241,7 +241,7 @@ function onRowClick(): void {
 
 .cb-raw {
 	margin: 0;
-	max-height: 260px;
+	max-height: calc(var(--spacing) * 65);
 	overflow: auto;
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
 	border: 1px solid var(--ui-border);

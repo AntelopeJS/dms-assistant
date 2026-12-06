@@ -11,7 +11,7 @@ import type { SidecarStatus } from "./sidecar-status";
 /**
  * Whether the assistant panel is open, and the ways to change it. The DMS owns
  * the state (`useSidePanel`): it remembers it in a cookie, renders the panel
- * docked next to the page, and the header launcher toggles it.
+ * docked next to the page, and the strip toggles it.
  */
 export interface ChatPanelState {
 	isOpen: Readonly<Ref<boolean>>;
@@ -61,7 +61,7 @@ export interface AssistantSession {
 	holdStream: () => () => void;
 	/** Requests waiting for an answer, across every chat. */
 	pendingApprovals: Readonly<Ref<number>>;
-	/** What the header launcher shows of the assistant. */
+	/** What the strip shows of the assistant. */
 	launcherState: Readonly<Ref<LauncherState>>;
 	/** What the panel was asked to do and has not done yet. */
 	intents: PanelIntents;

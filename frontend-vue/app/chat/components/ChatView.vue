@@ -50,7 +50,7 @@ import type { QuestionReply } from "../types/question";
 import type { PendingAttachment } from "../utils/attachments";
 import { changingBlock } from "../utils/block-target";
 import { composerPlaceholderKey } from "../utils/composer-placeholder";
-import { formatTokens } from "../utils/format";
+import { composerUsageLabel } from "../utils/composer-usage";
 import { newUuid } from "../utils/ids";
 import {
 	type MockupRequest,
@@ -227,23 +227,13 @@ const statusLabel = computed<string>(() =>
 	),
 );
 
-const usageLabel = computed<string>(() => {
-	if (!isConnected.value)
-		return t("dms_assistant.panel.composer.usage_offline");
-	const usage = conversation.usage.value;
-	if (usage === null || usage.newTokens + usage.cacheReadTokens === 0) {
-		return conversation.messages.value.length === 0
-			? t("dms_assistant.panel.composer.usage_new")
-			: "";
-	}
-	const count = formatTokens(usage.newTokens);
-	if (usage.cacheReadTokens === 0)
-		return t("dms_assistant.panel.composer.usage", { count });
-	return t("dms_assistant.panel.composer.usage_cached", {
-		count,
-		cached: formatTokens(usage.cacheReadTokens),
-	});
-});
+const usageLabel = computed<string>(() =>
+	composerUsageLabel(t, {
+		isConnected: isConnected.value,
+		usage: conversation.usage.value,
+		isNew: conversation.messages.value.length === 0,
+	}),
+);
 
 const placeholder = computed<string>(() =>
 	t(

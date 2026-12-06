@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useChatI18n } from "../composables/useChatI18n";
+import { clearOfStrip } from "../constants/strip";
 import type { ActiveRule } from "../types/protocol";
 import { ruleIcon } from "../utils/permission-view";
 import { shortcutLabel } from "../utils/platform";
@@ -124,7 +125,7 @@ const moreItems = computed(() => [
 			<UDropdownMenu
 				v-if="hasBuilder"
 				:items="moreItems"
-				:content="{ align: 'end' }"
+				:content="clearOfStrip({ align: 'end' })"
 			>
 				<UButton
 					size="sm"

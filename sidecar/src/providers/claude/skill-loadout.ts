@@ -2,10 +2,7 @@ import path from "node:path";
 import type { SdkPluginConfig } from "@anthropic-ai/claude-agent-sdk";
 import { SKILL_PLUGIN_WRAPPER_DIR } from "../../constants/claude.js";
 import { STATE_DIR_SEGMENTS } from "../../constants/paths.js";
-import {
-  buildSkillCatalog,
-  firstOfEachName,
-} from "../../skills/build-catalog.js";
+import { loadedSkills } from "../../skills/build-catalog.js";
 import { ensurePluginWrapper } from "../../skills/plugin-wrapper.js";
 import type { SkillSource } from "../../skills/types.js";
 
@@ -38,13 +35,13 @@ export async function buildSkillLoadout(
   const wrappers = await Promise.all(
     sources.map((s) => ensurePluginWrapper(s, base)),
   );
-  const catalog = await buildSkillCatalog(sources);
-  if (catalog.items.length === 0) return undefined;
+  const skills = await loadedSkills(sources);
+  if (skills.length === 0) return undefined;
   return {
     plugins: wrappers.map((w) => ({
       type: "local" as const,
       path: w.pluginPath,
     })),
-    skills: firstOfEachName(catalog.items).map((i) => i.id),
+    skills: skills.map((skill) => skill.id),
   };
 }

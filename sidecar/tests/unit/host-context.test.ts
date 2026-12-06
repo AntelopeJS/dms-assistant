@@ -35,7 +35,7 @@ describe("host context block", () => {
         "page: /dashboard\n" +
         "title: unknown\n" +
         "file: unknown\n" +
-        "mode: safe\n" +
+        "mode: mcp\n" +
         HOST_CONTEXT_CLOSE,
     );
   });

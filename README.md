@@ -42,7 +42,7 @@ A mockup is `mockups/<name>/spec.json` in your repo, drawn by the real DMS rende
 
 - Docks a chat panel next to any page, with the page as context. `Ctrl` `Shift` `K` opens it.
 - Runs a coding agent in a local sidecar. The agent is Claude Code by default, OpenAI's Codex, or one of the second-tier ACP agents, Gemini CLI, GitHub Copilot CLI and OpenCode, and it reads the project, its loaded modules and their skills.
-- Edits pages through the builder tools of the DMS MCP server in Safe mode, or writes code in Code mode. It then typechecks and shows the result live.
+- Edits pages through the builder tools of the DMS MCP server in MCP mode, or writes code in Code mode. It then typechecks and shows the result live.
 - Saves every turn that touches the project as a change set you can review, undo and redo.
 - Adds an **Assistant** module for owners, with the **Settings**, **Changes** and **Activity** pages.
 
@@ -107,7 +107,7 @@ dms: {
 | `backendUrl`              | `http://localhost:5010`     | The origin the sidecar reaches the backend on. Point it at the origin the `api` module reserved. |
 | `builder.api.enabled`     | `true` in development only  | Turns the database connect routes on or off, whatever the mode.                                |
 
-Claude Code runs with its own credentials, either its login or `ANTHROPIC_API_KEY` in the backend's environment. Codex runs on your ChatGPT plan and uses no OpenAI API key. To use Codex, install `@openai/codex` at a version `peerDependencies` accepts, then press **Sign in with ChatGPT** in **Assistant** › **Settings**. On a DMS that runs on another machine, finish the sign-in with **Paste the return address**. Gemini CLI, GitHub Copilot CLI and OpenCode are CLIs you install (`@google/gemini-cli`, `@github/copilot`, `opencode-ai`) and sign in to in a terminal (`gemini`, `copilot login`, `opencode auth login`), then pick under **Coding agent**. They have no Safe mode and no Plan only, and each turn's edits are one change set you can undo.
+Claude Code runs with its own credentials, either its login or `ANTHROPIC_API_KEY` in the backend's environment. Codex runs on your ChatGPT plan and uses no OpenAI API key. To use Codex, install `@openai/codex` at a version `peerDependencies` accepts, then press **Sign in with ChatGPT** in **Assistant** › **Settings**. On a DMS that runs on another machine, finish the sign-in with **Paste the return address**. Gemini CLI, GitHub Copilot CLI and OpenCode are CLIs you install (`@google/gemini-cli`, `@github/copilot`, `opencode-ai`) and sign in to in a terminal (`gemini`, `copilot login`, `opencode auth login`), then pick under **Coding agent**. They have no MCP mode and no Plan only, and each turn's edits are one change set you can undo.
 
 Start the backend with `ajs project dev -w`, then the frontend with `ajs dms dev`. Sign in as an owner. Press `Ctrl` `Shift` `K` (`⌘` `⇧` `K` on macOS) for the assistant. To start the backend without the sidecar, set `DMS_ASSISTANT=0`.
 
@@ -115,15 +115,15 @@ Start the backend with `ajs project dev -w`, then the frontend with `ajs dms dev
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                                     | Supported | Tested with |
-| ------------------------------------------- | --------- | ----------- |
-| `@antelopejs/agent-skills`                  | `~0.11.0` | `0.11.2`    |
-| `@antelopejs/dms`                           | `~0.25.7` | `0.25.10`   |
-| `@antelopejs/interface-api`                 | `~0.3.4`  | `0.3.5`     |
-| `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.4`     |
-| `@antelopejs/interface-database-decorators` | `~0.5.4`  | `0.5.4`     |
-| `@antelopejs/interface-dms`                 | `~0.17.3` | `0.17.7`    |
-| `@antelopejs/interface-dms-builder`         | `~0.6.4`  | `0.6.6`     |
+| Package                                     | Supported                    | Tested with                  |
+| ------------------------------------------- | ---------------------------- | ---------------------------- |
+| `@antelopejs/agent-skills`                  | `~0.11.0`                    | `0.11.2`                     |
+| `@antelopejs/dms`                           | `0.25.11-next.1231.geb9a4c7` | `0.25.11-next.1231.geb9a4c7` |
+| `@antelopejs/interface-api`                 | `~0.3.4`                     | `0.3.5`                      |
+| `@antelopejs/interface-core`                | `~0.5.2`                     | `0.5.4`                      |
+| `@antelopejs/interface-database-decorators` | `~0.5.4`                     | `0.5.4`                      |
+| `@antelopejs/interface-dms`                 | `0.17.8-next.1231.geb9a4c7`  | `0.17.8-next.1231.geb9a4c7`  |
+| `@antelopejs/interface-dms-builder`         | `0.6.7-next.1231.geb9a4c7`   | `0.6.7-next.1231.geb9a4c7`   |
 
 <!-- antelopejs-docs-compat:end -->
 
@@ -139,7 +139,7 @@ The dashboard runs on `@antelopejs/dms-frontend` 0.11.11 or later, below 0.12.0.
 - [Installation](https://dms.antelopejs.com/docs/modules/assistant/installation)
 - [Onboarding](https://dms.antelopejs.com/docs/modules/assistant/onboarding): connect Claude, Codex or another agent, then start from scratch or from a database
 - [Mockups](https://dms.antelopejs.com/docs/modules/assistant/mockups): draft the pages, comment on them, and build them
-- [Configuration](https://dms.antelopejs.com/docs/modules/assistant/configuration), with the agent providers, Codex, the ACP agents, Safe mode, the chat's MCP servers and remote access
+- [Configuration](https://dms.antelopejs.com/docs/modules/assistant/configuration), with the agent providers, Codex, the ACP agents, MCP mode, the chat's MCP servers and remote access
 - [Usage](https://dms.antelopejs.com/docs/modules/assistant/usage/chat)
 - [Extending](https://dms.antelopejs.com/docs/modules/assistant/extending)
 - [FAQ](https://dms.antelopejs.com/docs/modules/assistant/faq)

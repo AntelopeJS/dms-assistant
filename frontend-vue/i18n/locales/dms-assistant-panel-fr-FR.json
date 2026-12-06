@@ -12,7 +12,7 @@
 				"plan": "Plan seulement"
 			},
 			"scope": {
-				"safe": "Mode sûr",
+				"safe": "Mode MCP",
 				"vibe": "Mode code"
 			},
 			"cancel": "Annuler",
@@ -81,7 +81,7 @@
 			"empty": {
 				"title": "Que voulez-vous modifier ?",
 				"title_page": "Que voulez-vous modifier sur {page} ?",
-				"text_safe": "Je peux ajouter ou réorganiser des blocs, créer des pages et des tables, ou expliquer vos données. En mode sûr, je passe uniquement par le Builder.",
+				"text_safe": "Je modifie vos pages et vos données uniquement via les outils DMS, jamais votre code.",
 				"text_vibe": "Je peux ajouter ou réorganiser des blocs, créer des pages et des tables, écrire du code sur mesure, ou expliquer vos données.",
 				"read_only": "lecture seule",
 				"suggest": {
@@ -116,7 +116,7 @@
 					"running": "en cours",
 					"waiting": "attend votre réponse",
 					"denied": "refusé",
-					"blocked": "bloqué · mode sûr",
+					"blocked": "bloqué · mode MCP",
 					"failed": "échec",
 					"stopped": "arrêté",
 					"held": "retenu jusqu'à votre accord"
@@ -306,9 +306,9 @@
 				"stop": "Arrêter",
 				"stop_hint": "Arrêter · Échap",
 				"scope_desc": {
-					"safe": "Modifications Builder uniquement, jamais de code brut",
-					"vibe": "Peut modifier n'importe quel fichier du projet",
-					"safe_unavailable": "Nécessite le Builder"
+					"safe": "Modifie les pages et les données uniquement via les outils DMS. Ne touche jamais au code.",
+					"vibe": "Modifie n'importe quel fichier du projet, lance des commandes et utilise les outils DMS.",
+					"safe_unavailable": "Nécessite le Builder, qui n'est pas lancé."
 				},
 				"mode_menu": "Mode d'approbation · cette conversation",
 				"mode_desc": {
@@ -385,16 +385,13 @@
 				"assistant": "Assistant",
 				"placeholder": "Posez une question sur cette page ou le projet…",
 				"answer": {
-					"read_only": "Réponse en lecture seule · Plan seulement, mode sûr",
+					"read_only": "Réponse en lecture seule · Plan seulement, mode MCP",
 					"thinking": "Réflexion…",
 					"waiting": "L'assistant attend votre réponse : continuez dans l'assistant pour répondre.",
 					"continue": "Continuer dans l'assistant",
 					"close": "Fermer",
 					"not_running": "L'assistant ne tourne pas dans cet onglet."
 				}
-			},
-			"fold": {
-				"open": "Ouvrir l’assistant"
 			},
 			"mockup_label": {
 				"name": "« {name} »",
@@ -425,6 +422,7 @@
 			"propose_plan": "Proposer un plan",
 			"ask_you": "Vous demander",
 			"use_skill": "Utiliser la compétence",
+			"read_skill_file": "Lire un fichier de compétence",
 			"read_current_page": "Lire la page affichée",
 			"open_page": "Ouvrir la page",
 			"find_pages": "Trouver des pages",

@@ -9,6 +9,7 @@ import {
   NAVIGATE_TOOL_NAME,
 } from "../constants/mcp.js";
 import { FIND_PAGES_TOOL_NAME } from "../constants/pages.js";
+import { LOAD_SKILL_TOOL_NAME } from "../constants/skills.js";
 import {
   BUILDER_MUTATING_TOOL_NAMES,
   BUILDER_READ_TOOL_NAMES,
@@ -88,11 +89,30 @@ export function mcpToolItem(
   };
 }
 
+/**
+ * A `load_skill` call without a `file` as the skill item the chat shows and
+ * the Skills page counts; undefined for any other call, one with a `file`
+ * included, which stays an MCP item.
+ */
+export function loadSkillItem(
+  name: string,
+  args: JsonValue,
+): ToolItemOf<"skill"> | undefined {
+  const isLoadSkill =
+    name === LOAD_SKILL_TOOL_NAME ||
+    name === mcpToolName(MCP_SERVER_KEY, LOAD_SKILL_TOOL_NAME);
+  if (!isLoadSkill) return undefined;
+  const parsed = itemArgs(args);
+  if (textArg(parsed, "file") !== "") return undefined;
+  return { type: "skill", name: textArg(parsed, "name") };
+}
+
 /** The tools the dms-assistant MCP server serves; the DMS serves the other listed ones. */
 const ASSISTANT_SERVER_TOOL_NAMES: readonly string[] = [
   ASK_USER_TOOL_NAME,
   FIND_PAGES_TOOL_NAME,
   GET_CURRENT_PAGE_TOOL_NAME,
+  LOAD_SKILL_TOOL_NAME,
   NAVIGATE_TOOL_NAME,
 ];
 
@@ -101,6 +121,7 @@ const FIRST_PARTY_TOOL_NAMES: readonly string[] = [
   ...BUILDER_MUTATING_TOOL_NAMES,
   ...PROJECT_READ_TOOL_NAMES,
   ASK_USER_TOOL_NAME,
+  LOAD_SKILL_TOOL_NAME,
 ];
 
 /**

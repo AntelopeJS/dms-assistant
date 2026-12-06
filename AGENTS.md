@@ -21,7 +21,7 @@ The root `package.json` is the published CommonJS package, so it has no `"type":
 
 - The Codex CLI must be the `@openai/codex` version the sidecar's pin in `sidecar/package.json` names, or a later 0.x release: the sidecar ships the pinned version's app-server protocol types, generated into `sidecar/src/providers/codex/protocol` by `pnpm --dir sidecar generate:codex-types`.
 - `frontend-vue/package.json` pins the supported `@antelopejs/dms-frontend` minor in `engines`.
-- The ACP agents (Gemini CLI, GitHub Copilot CLI, OpenCode) are the curated table in `sidecar/src/constants/acp-agents.ts`; a fourth agent is one entry and one test. They are a second tier: no Safe mode, no Plan mode, and each turn's edits are recorded as one change set. Only the sidecar's ACP table and tests name an agent: the dashboard reads them from the sidecar.
+- The ACP agents (Gemini CLI, GitHub Copilot CLI, OpenCode) are the curated table in `sidecar/src/constants/acp-agents.ts`; a fourth agent is one entry and one test. They are a second tier: no MCP mode, no Plan mode, and each turn's edits are recorded as one change set. Only the sidecar's ACP table and tests name an agent: the dashboard reads them from the sidecar.
 - See `sidecar/src/constants/providers.ts` for provider availability. An unavailable provider reports an error rather than falling back to another provider.
 
 ## Tests

@@ -1,8 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { computed, createApp, nextTick, ref, type Ref } from "vue";
-import { createI18n } from "vue-i18n";
+import { nextTick, ref, type Ref } from "vue";
 import { assistantPlugin } from "../app/plugins/ai.client";
 import type { SidecarInfoRead } from "../app/runtime/sidecar-status";
+import { hostRoute } from "./support/dms-frontend-module";
+import { pluginContext } from "./support/plugin-context";
 
 const plugin = assistantPlugin({ builderEnabled: false });
 
@@ -60,21 +61,12 @@ function loadPlugin(
 		useAuthFetch,
 		unregisterSidePanel,
 		useSidePanel,
-		run: () =>
-			plugin({
-				provide: vi.fn(),
-				vueApp: createApp({}),
-				$i18n: Object.assign(
-					createI18n({ legacy: false, locale: "en-GB", messages: {} }).global,
-					{ locales: computed(() => []), setLocale: async () => {} },
-				),
-				hook: vi.fn(),
-				runWithContext: <T>(callback: () => T) => callback(),
-			}),
+		run: () => plugin(pluginContext()),
 	};
 }
 
 afterEach(() => {
+	hostRoute.path = "/";
 	vi.unstubAllGlobals();
 });
 
@@ -117,5 +109,16 @@ it("wires nothing and keeps the docked panel when the session ends during the fi
 	probe.answer();
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	expect(harness.useSidePanel).not.toHaveBeenCalled();
+	expect(harness.unregisterSidePanel).not.toHaveBeenCalled();
+});
+
+it("probes nothing and touches no panel in a /dms-preview frame (fails when each frame of the mockup viewer asks the sidecar)", async () => {
+	hostRoute.path = "/dms-preview";
+	const probe = vi.fn(disabledSidecarRead);
+	const harness = loadPlugin(ref(true), probe);
+	await harness.run();
+	await new Promise((resolve) => setTimeout(resolve, 0));
+	expect(probe).not.toHaveBeenCalled();
+	expect(harness.useAuthFetch).not.toHaveBeenCalled();
 	expect(harness.unregisterSidePanel).not.toHaveBeenCalled();
 });

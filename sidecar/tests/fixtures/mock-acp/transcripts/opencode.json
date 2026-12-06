@@ -1,6 +1,6 @@
 {
   "agent": "opencode",
-  "provenance": "Recorded from opencode 1.19.6 over ACP on a host with no sign-in: the file-writing turn creates notes/acp-note.md, the MCP turn calls echo_note of a stdio MCP server named dms. The project root is written {{cwd}}.",
+  "provenance": "Recorded from opencode 1.19.6 over ACP on a host with no sign-in: the file-writing turn creates notes/acp-note.md, the MCP turn calls echo_note of a stdio MCP server named dms. The project root is written {{cwd}}. The skill turn, matched by \"Use the dms-pages skill\", is written to the recorded call shape of the MCP turn (a pending tool_call with empty rawInput, then an in_progress update that names the input) and is not recorded: the stub really calls load_skill on the dms-assistant HTTP server session/new named, and the result it ends the call with is what the tool returned.",
   "signedOutMessage": "Authentication required",
   "initialize": {
     "protocolVersion": 1,
@@ -321,6 +321,65 @@
           "outputTokens": 17,
           "totalTokens": 11428,
           "cachedReadTokens": 11264
+        },
+        "_meta": {}
+      }
+    },
+    {
+      "match": "Use the dms-pages skill",
+      "steps": [
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "call_load_skill_dms_pages",
+            "title": "dms-assistant_load_skill",
+            "kind": "other",
+            "status": "pending",
+            "locations": [],
+            "rawInput": {}
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_load_skill_dms_pages",
+            "status": "in_progress",
+            "kind": "other",
+            "title": "dms-assistant_load_skill",
+            "locations": [],
+            "rawInput": {
+              "name": "dms-pages"
+            }
+          }
+        },
+        {
+          "mcpCall": {
+            "toolCallId": "call_load_skill_dms_pages",
+            "server": "dms-assistant",
+            "tool": "load_skill",
+            "arguments": {
+              "name": "dms-pages"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "messageId": "msg_load_skill_dms_pages",
+            "content": {
+              "type": "text",
+              "text": "I loaded the dms-pages skill."
+            }
+          }
+        }
+      ],
+      "result": {
+        "stopReason": "end_turn",
+        "usage": {
+          "inputTokens": 10,
+          "outputTokens": 8,
+          "totalTokens": 18,
+          "cachedReadTokens": 0
         },
         "_meta": {}
       }

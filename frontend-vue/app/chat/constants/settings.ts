@@ -7,7 +7,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 	provider: "claude",
 	defaultModes: { claude: "auto", codex: "normal", acp: "normal" },
 	thinking: "medium",
-	generationMode: "safe",
+	generationMode: "vibe",
 	allowLocalSkills: false,
 	notifyRequests: true,
 	requestTimeoutMinutes: DEFAULT_REQUEST_TIMEOUT_MINUTES,

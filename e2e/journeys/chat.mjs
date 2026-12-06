@@ -6,6 +6,7 @@ import { projectRoot, writeProjectFile } from "../seed.mjs";
 import { scriptedTurn, withMockClaude } from "./chat/mock-claude.mjs";
 import { putSettings } from "./settings/helpers.mjs";
 import { warmUp, withoutPopup } from "../dev-dashboard.mjs";
+import { stripJourneys } from "./chat/strip.mjs";
 import { ALLOW_EDIT, COMPOSER, LAUNCHER, openChat, send, TURN_TIMEOUT_MS } from "./chat/panel.mjs";
 
 /** @typedef {import("../ai.mjs").Ctx} Ctx */
@@ -91,8 +92,8 @@ async function approvedNoteTurn(ctx, file, after) {
 export const journeys = guarded([
   {
     id: "a-production-dashboard-shows-the-assistant",
-    title: "the production dashboard of the run shows the owner the Assistant launcher, and Ctrl+Shift+K opens the side panel's composer, on every page",
-    entryPoint: "the dashboard header, Ctrl+Shift+K, /ai/sidecar-info",
+    title: "the production dashboard of the run shows the owner the Assistant strip, and Ctrl+Shift+K opens the side panel's composer, on every page",
+    entryPoint: "the Assistant strip, Ctrl+Shift+K, /ai/sidecar-info",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
       const info = await ai(ctx, "sidecar info", "GET", "/sidecar-info");
@@ -109,9 +110,9 @@ export const journeys = guarded([
     },
   },
   {
-    id: "a-cold-development-load-names-the-launcher-in-english-and-in-french",
-    title: "on a cold load of the development dashboard the header launcher is named Assistant (Ctrl+Shift+K) without any interaction, in English and, once the owner chose Français, in another browser in French",
-    entryPoint: "the header launcher of `ajs dms dev`, Settings > Language & region",
+    id: "a-cold-development-load-names-the-strip-in-english-and-in-french",
+    title: "on a cold load of the development dashboard the assistant strip is named Assistant (Ctrl+Shift+K) without any interaction, in English and, once the owner chose Français, in another browser in French",
+    entryPoint: "the assistant strip of `ajs dms dev`, Settings > Language & region",
     frontend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
@@ -121,7 +122,7 @@ export const journeys = guarded([
       await tab.signIn("admin");
       await warmUp(ctx, tab, "/settings");
       await tab.goto("/settings");
-      await ctx.verify("English: the launcher is named", [
+      await ctx.verify("English: the strip is named", [
         tab.visible({ role: "heading", name: "Settings", exact: true }, { timeoutMs: 60_000 }),
         tab.visible({ role: "button", name: LAUNCHER, exact: true }, { timeoutMs: 30_000 }),
       ]);
@@ -134,16 +135,17 @@ export const journeys = guarded([
       await withoutPopup(french);
       await french.signIn("admin-fr");
       await french.goto("/settings");
-      await ctx.verify("French, in another browser: the launcher is named", [
+      await ctx.verify("French, in another browser: the strip is named", [
         french.visible({ role: "heading", name: "Paramètres", exact: true }, { timeoutMs: 60_000 }),
         french.visible({ role: "button", name: LAUNCHER, exact: true }, { timeoutMs: 30_000 }),
       ]);
     },
   },
+  ...stripJourneys,
   {
     id: "a-message-sent-from-the-panel-gets-the-reply-claude-streams-and-its-token-count",
-    title: "on the development dashboard the owner opens the chat panel from the header launcher and sends a message; the panel shows the message, then the reply Claude (the fake provider) streams for the turn, once and whole, and the tokens the turn reported",
-    entryPoint: "the header launcher of `ajs dms dev`, the chat panel's composer",
+    title: "on the development dashboard the owner opens the chat panel from the assistant strip and sends a message; the panel shows the message, then the reply Claude (the fake provider) streams for the turn, once and whole, and the tokens the turn reported",
+    entryPoint: "the assistant strip of `ajs dms dev`, the chat panel's composer",
     frontend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       await withMockClaude(ctx, scriptedTurn({ reply: REPLY, usage: { input: 120, output: 34 } }), async () => {

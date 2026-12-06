@@ -1,23 +1,31 @@
 import { type App, h, type Ref, render } from "vue";
 import FoldBar from "../chat/components/FoldBar.vue";
 import type { LauncherState } from "./launcher-state";
-import type { MockupFold } from "./mockup-fold";
+import type { ChatPanelState } from "./assistant-session";
+
+const OVERLAYS_ID = "dms-overlays";
 
 /**
- * Draws the folded panel's bar on the page, outside the side panel the DMS
- * owns, with the app's context so it reaches its components and i18n.
+ * Draws the panel's strip on the page, outside the side panel the DMS owns,
+ * with the app's context so it reaches its components and i18n. The strip stays
+ * drawn while the panel is open. The strip's host sits in the body right before
+ * the DMS's overlay layer (menus, popovers, tooltips) and after the page, and
+ * the strip is at z-index 0: it paints above the page and below the overlay
+ * layer, which come before and after it in the body.
  */
 export function mountFoldBar(
 	app: App,
-	fold: MockupFold,
+	panel: ChatPanelState,
 	state: Readonly<Ref<LauncherState>>,
 ): () => void {
 	const host = document.createElement("div");
-	document.body.append(host);
+	const overlays = document.getElementById(OVERLAYS_ID);
+	if (overlays) overlays.before(host);
+	else document.body.append(host);
 	const bar = h(FoldBar, {
-		isFolded: fold.isFolded,
+		isOpen: panel.isOpen,
 		state,
-		onUnfold: fold.unfold,
+		onToggle: panel.toggle,
 	});
 	bar.appContext = app._context;
 	render(bar, host);

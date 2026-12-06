@@ -1,5 +1,6 @@
 import { DELETED_ID_RETENTION_MS } from "../constants/state.js";
 import type { Store } from "./store.js";
+import type { AssistantMode } from "./assistant-mode.js";
 import type { ChatMode, GenerationMode } from "./settings-types.js";
 import {
   EMPTY_TOKEN_USAGE,
@@ -27,6 +28,7 @@ export interface ConversationEntry {
 export interface ConversationModesPatch {
   mode?: ChatMode;
   generationMode?: GenerationMode;
+  assistant?: AssistantMode;
 }
 
 type StoredMessagePatch = Partial<StoredMessage>;
@@ -257,6 +259,7 @@ function setModes(
   if (patch.generationMode !== undefined) {
     conversation.generationMode = patch.generationMode;
   }
+  if (patch.assistant !== undefined) conversation.assistant = patch.assistant;
   persistCache(state);
 }
 
@@ -268,7 +271,13 @@ function saveSession(
   const conversation = ensureConversation(state, conversationId);
   if (conversation === null) return;
   const saved = conversation.savedSession;
-  if (saved?.provider === session.provider && saved.id === session.id) return;
+  if (
+    saved?.provider === session.provider &&
+    saved.assistant === session.assistant &&
+    saved.id === session.id
+  ) {
+    return;
+  }
   conversation.savedSession = { ...session };
   persistCache(state);
 }
@@ -330,6 +339,7 @@ function summarize(
     provider: conversation.provider,
     totalTokens: conversation.tokenUsage?.totalTokens ?? 0,
     cacheReadTokens: conversation.tokenUsage?.cacheReadTokens ?? 0,
+    assistant: conversation.assistant,
   };
 }
 

@@ -92,8 +92,17 @@
 					"create_table": "Créer une table avec ses routes d'API",
 					"explain_project": "Expliquer l'organisation de ce projet",
 					"add_block": "Ajouter un bloc à {page}",
-					"rename": "Renommer des libellés sur {page}"
-				}
+					"rename": "Renommer des libellés sur {page}",
+					"analyst_count": "Combien d'enregistrements compte {page} ?",
+					"analyst_summarise": "Résumer les chiffres de {page}",
+					"analyst_stands_out": "Qu'est-ce qui ressort des données de {page} ?",
+					"analyst_explore": "Quelles données puis-je explorer ici ?",
+					"analyst_key_figures": "Quels sont les chiffres clés de mes données ?",
+					"analyst_largest": "Quelles tables comptent le plus d'enregistrements ?"
+				},
+				"title_analyst": "Que voulez-vous savoir ?",
+				"title_page_analyst": "Que voulez-vous savoir sur {page} ?",
+				"text_analyst": "Je réponds aux questions sur vos données, telles que vous les voyez. Je ne lis que ce que vous pouvez lire, et je ne modifie rien."
 			},
 			"tool": {
 				"using": "En cours",
@@ -323,6 +332,14 @@
 				"usage_new": "nouvelle conversation",
 				"usage_offline": "hors ligne",
 				"remove_block": "Retirer le bloc",
+				"placeholder_idle_analyst": "Posez une question sur vos données…",
+				"assistant": {
+					"menu": "Assistant · cette conversation",
+					"builder": "Builder",
+					"builder_desc": "Modifie le projet : pages, modèles de données et code",
+					"analyst": "Analyste",
+					"analyst_desc": "Répond aux questions sur vos données, telles que vous les voyez"
+				},
 				"acp_note": "{agent} écrit les fichiers lui-même : la conversation ne peut ni le limiter au builder ni arrêter ses écritures. Chaque tour est enregistré comme un seul lot de modifications que vous pouvez annuler."
 			},
 			"drawer": {

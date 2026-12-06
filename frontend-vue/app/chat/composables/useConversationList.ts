@@ -14,7 +14,11 @@ import {
 import type { ConversationSummary } from "../types/conversation";
 import type { ClientMessage } from "../types/protocol";
 import { parseEvent, type WireEnvelope } from "../utils/wire-envelope";
-import { PROVIDER_NAME_SCHEMA, SCOPE_SCHEMA } from "../utils/wire-schemas";
+import {
+	ASSISTANT_MODE_SCHEMA,
+	PROVIDER_NAME_SCHEMA,
+	SCOPE_SCHEMA,
+} from "../utils/wire-schemas";
 
 export interface UseConversationListOptions {
 	send: (msg: ClientMessage) => boolean;
@@ -53,6 +57,7 @@ const CONVERSATION_SUMMARY_SCHEMA: z.ZodType<ConversationSummary> = z.object({
 	pendingApprovals: z.number().optional(),
 	pendingQuestions: z.number().optional(),
 	generationMode: SCOPE_SCHEMA.optional(),
+	assistant: ASSISTANT_MODE_SCHEMA.optional(),
 });
 
 const CONVERSATION_LIST_SCHEMA = z.object({

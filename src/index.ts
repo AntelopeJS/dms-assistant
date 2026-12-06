@@ -12,6 +12,10 @@ import { closeReloadHost } from "./lifecycle/reload-host";
 import { collectSkillSources } from "./lifecycle/skill-sources";
 import { spawnSidecar } from "./lifecycle/spawn-sidecar";
 import { startLogCapture } from "./logging/log-buffer";
+import {
+  registerAssistantPermission,
+  unregisterAssistantPermission,
+} from "./assistant/permission";
 import "./pages";
 import "./routes";
 import { frontendModule } from "./frontend-module";
@@ -38,6 +42,7 @@ export async function start() {
       void syncProjectMcpJson(projectPath);
     });
   }
+  registerAssistantPermission();
   await AddFrontendModule(frontendModule(getConfig(), { dev }));
   const hostProjectRoot = process.cwd();
   const [moduleRoots, skillDirs] = await Promise.all([
@@ -57,11 +62,13 @@ export async function start() {
 }
 
 /**
- * Ends every browser stream and sidecar socket this instance bridged. A hot
+ * Ends every browser stream and sidecar socket this instance bridged, and
+ * withdraws the assistant permission. A hot
  * reload replaces the module with a fresh copy, so anything left open here would
  * outlive it; the browser reconnects to the new instance on its own.
  */
 export async function destroy(): Promise<void> {
   closeAllBridges();
   await closeReloadHost();
+  unregisterAssistantPermission();
 }

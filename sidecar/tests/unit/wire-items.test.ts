@@ -3,8 +3,8 @@ import type { PermissionPrompt } from "../../src/agent/permission-bus.js";
 import {
   AnyServerEvent,
   type AnyServerEventType,
-  NoticeSchema,
 } from "../../src/protocol/events.js";
+import { NoticeSchema } from "../../src/protocol/notices.js";
 import type { ToolItem } from "../../src/protocol/tool-items.js";
 import {
   buildSnapshotEvent,
@@ -38,6 +38,7 @@ function snapshotOf(messages: StoredMessage[]) {
           conversationId: CONVERSATION_ID,
           mode: "normal",
           generationMode: "vibe",
+          assistant: "builder",
         }),
       },
     },

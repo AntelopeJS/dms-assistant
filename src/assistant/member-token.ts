@@ -1,0 +1,74 @@
+import type { RequestContext } from "@antelopejs/interface-api";
+import {
+  type IssuedMemberToken,
+  issueMemberToken,
+  revokeMemberToken,
+} from "@antelopejs/interface-dms/auth";
+import { z } from "zod";
+import {
+  ANALYST_TOKEN_REFRESH_LEAD_MS,
+  ANALYST_TOKEN_SCOPE,
+  ANALYST_TOKEN_TTL_MS,
+} from "../constants/assistant";
+import type { ChannelActor } from "../channels/bridge";
+
+const BEARER_SCHEME = /^Bearer\s+(\S+)$/i;
+const JWT_PAYLOAD_INDEX = 1;
+const SessionClaimSchema = z.object({ sessionId: z.string().min(1) });
+
+/**
+ * The sign-in session the request's bearer token claims. Read only from a
+ * request whose token the route's auth decorator has already verified.
+ */
+export function requestSessionId(ctx: RequestContext): string | undefined {
+  const header = ctx.rawRequest?.headers?.authorization;
+  const token = header?.match(BEARER_SCHEME)?.[1];
+  const payload = token?.split(".")[JWT_PAYLOAD_INDEX];
+  if (payload === undefined) return undefined;
+  try {
+    const claims = SessionClaimSchema.safeParse(
+      JSON.parse(Buffer.from(payload, "base64url").toString("utf8")),
+    );
+    return claims.success ? claims.data.sessionId : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Issues and revokes the member tokens Analyst reads the DMS's data with. */
+export interface MemberCredentials {
+  issue(): Promise<IssuedMemberToken>;
+  revoke(token: string): Promise<void>;
+  /** How long before a token expires a fresh one is sent. */
+  refreshLeadMs: number;
+  /** How long without a turn before tokens stop being refreshed. */
+  idleMs: number;
+}
+
+/**
+ * The credentials of one stream's user: short-lived `read` member tokens for
+ * their tenant, bound to the sign-in session the stream was opened with, so
+ * signing out stops them. Only a user who may run Analyst, on a request that
+ * names a session, gets any.
+ */
+export function analystCredentials(
+  actor: ChannelActor,
+  sessionId: string | undefined,
+): MemberCredentials | undefined {
+  if (sessionId === undefined || !actor.modes.includes("analyst")) {
+    return undefined;
+  }
+  return {
+    issue: () =>
+      issueMemberToken({
+        userId: actor.userId,
+        tenantId: actor.tenantId,
+        scope: ANALYST_TOKEN_SCOPE,
+        ttlMs: ANALYST_TOKEN_TTL_MS,
+        sessionId,
+      }),
+    revoke: (token) => revokeMemberToken(token),
+    refreshLeadMs: ANALYST_TOKEN_REFRESH_LEAD_MS,
+    idleMs: ANALYST_TOKEN_TTL_MS,
+  };
+}

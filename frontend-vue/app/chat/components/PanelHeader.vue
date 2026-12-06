@@ -13,6 +13,11 @@ interface Props {
 	/** "Working · 0:14 · Claude Code". */
 	statusLabel: string;
 	rules: ActiveRule[];
+	/**
+	 * The user may run the Builder: its rules and the owner's pages (changes,
+	 * activity, settings) are offered.
+	 */
+	hasBuilder: boolean;
 }
 
 interface Emits {
@@ -118,6 +123,7 @@ const moreItems = computed(() => [
 				@click="emit('newChat')"
 			/>
 			<UDropdownMenu
+				v-if="hasBuilder"
 				:items="moreItems"
 				:content="clearOfStrip({ align: 'end' })"
 			>

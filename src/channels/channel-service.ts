@@ -6,6 +6,7 @@ import {
 } from "../constants/channels";
 import { SIDECAR_UNAVAILABLE_BODY } from "../constants/sidecar";
 import { connectSidecarSocket } from "../lifecycle/sidecar-socket";
+import type { MemberCredentials } from "../assistant/member-token";
 import { type ChannelActor, openBridge } from "./bridge";
 import {
   findOwnedBridge,
@@ -42,6 +43,7 @@ export async function openChannel(
   ctx: RequestContext,
   actor: ChannelActor,
   connect: SidecarConnector = connectSidecarSocket,
+  credentials?: MemberCredentials,
 ): Promise<HTTPResult | undefined> {
   const { userId } = actor;
   if (!reserveSocket(userId, CHANNEL_MAX_SOCKETS_PER_USER)) {
@@ -56,6 +58,7 @@ export async function openChannel(
   }
   openBridge({
     actor,
+    credentials,
     socket,
     stream: openSseStream(ctx),
     onOpened: trackBridge,

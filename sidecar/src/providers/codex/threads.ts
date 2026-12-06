@@ -5,7 +5,8 @@ import {
   CODEX_THREAD_RESUME_METHOD,
   CODEX_THREAD_START_METHOD,
 } from "../../constants/codex.js";
-import { buildDeveloperInstructions, CODEX_THREAD_POLICY } from "./config.js";
+import type { AssistantMode } from "../../state/assistant-mode.js";
+import { buildThreadInstructions, CODEX_THREAD_POLICY } from "./config.js";
 import type { CodexProcess } from "./process.js";
 import { HANDSHAKE } from "./handshake.js";
 import type { v2 } from "./protocol/index.js";
@@ -18,7 +19,11 @@ import { threadStartResponseSchema } from "./skills.js";
  */
 type ThreadResumeParams = Pick<
   v2.ThreadStartParams,
-  "cwd" | "approvalPolicy" | "permissions" | "developerInstructions"
+  | "cwd"
+  | "approvalPolicy"
+  | "permissions"
+  | "baseInstructions"
+  | "developerInstructions"
 > & {
   threadId: string;
   /** The app-server answers with the thread alone, not its turns. */
@@ -33,6 +38,7 @@ interface OpenedThread {
 async function startThread(
   process: CodexProcess,
   ctx: ProviderSessionContext,
+  profile: AssistantMode | undefined,
 ): Promise<OpenedThread> {
   const started = await process.client.requestDecoded(
     threadStartResponseSchema,
@@ -40,7 +46,7 @@ async function startThread(
     {
       cwd: ctx.hostProjectRoot,
       ...CODEX_THREAD_POLICY,
-      developerInstructions: buildDeveloperInstructions(ctx.settings),
+      ...buildThreadInstructions(ctx.settings, profile),
       ephemeral: false,
     } satisfies v2.ThreadStartParams,
     HANDSHAKE,
@@ -52,6 +58,7 @@ async function resumeThread(
   process: CodexProcess,
   ctx: ProviderSessionContext,
   threadId: string,
+  profile: AssistantMode | undefined,
 ): Promise<OpenedThread> {
   const resumed = await process.client.requestDecoded(
     threadStartResponseSchema,
@@ -60,7 +67,7 @@ async function resumeThread(
       threadId,
       cwd: ctx.hostProjectRoot,
       ...CODEX_THREAD_POLICY,
-      developerInstructions: buildDeveloperInstructions(ctx.settings),
+      ...buildThreadInstructions(ctx.settings, profile),
       excludeTurns: true,
     } satisfies ThreadResumeParams,
     HANDSHAKE,
@@ -73,12 +80,14 @@ async function resumeThread(
  * conversation's own Codex home, so a later sidecar resumes it: with a saved
  * thread id the session opens on that thread, and a thread the app-server no
  * longer has starts a new one. The thread's id is reported once it is open.
+ * `profile` names an Analyst thread, which runs on the Analyst prompt.
  */
 export async function openThread(
   process: CodexProcess,
   ctx: ProviderSessionContext,
+  profile: AssistantMode | undefined,
 ): Promise<OpenedThread> {
-  const thread = await openThreadOnce(process, ctx);
+  const thread = await openThreadOnce(process, ctx, profile);
   ctx.onSessionSaved?.(thread.threadId);
   return thread;
 }
@@ -86,15 +95,18 @@ export async function openThread(
 async function openThreadOnce(
   process: CodexProcess,
   ctx: ProviderSessionContext,
+  profile: AssistantMode | undefined,
 ): Promise<OpenedThread> {
-  if (ctx.savedSessionId === undefined) return startThread(process, ctx);
+  if (ctx.savedSessionId === undefined) {
+    return startThread(process, ctx, profile);
+  }
   try {
-    return await resumeThread(process, ctx, ctx.savedSessionId);
+    return await resumeThread(process, ctx, ctx.savedSessionId, profile);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     console.warn(
       `${CODEX_LOG_PREFIX} ${CODEX_THREAD_RESUME_FAILED_MESSAGE} ${reason}`,
     );
-    return startThread(process, ctx);
+    return startThread(process, ctx, profile);
   }
 }

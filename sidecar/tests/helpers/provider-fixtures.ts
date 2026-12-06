@@ -278,6 +278,10 @@ const TRACED_CLAUDE_ENTRY = z.object({
     })
     .optional(),
   permissionMode: z.string().optional(),
+  tools: z.array(z.string()).optional(),
+  systemPrompt: z
+    .union([z.string(), z.looseObject({ type: z.string() })])
+    .optional(),
   name: z.string().optional(),
   input: ToolArgsSchema.optional(),
   decidedBy: z.string().optional(),

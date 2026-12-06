@@ -5,8 +5,8 @@ minimumReleaseAgeExclude:
   - "@antelopejs/*"
 overrides:
   "@antelopejs/interface-core": "~0.5.2"
-  "@antelopejs/dms>@antelopejs/interface-dms": "0.17.8-next.1217.g1aeb59b"
-  "@antelopejs/dms>@antelopejs/interface-dms-builder": "0.6.7-next.1213.g7569f59"
+  "@antelopejs/dms>@antelopejs/interface-dms": "0.17.8-next.1231.geb9a4c7"
+  "@antelopejs/dms>@antelopejs/interface-dms-builder": "0.6.7-next.1231.geb9a4c7"
 allowBuilds:
   "@anthropic-ai/claude-code": false
   esbuild: false

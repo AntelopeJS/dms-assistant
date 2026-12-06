@@ -2,7 +2,11 @@
 	"dms_assistant": {
 		"module": {
 			"title": "Assistant",
-			"description": "L'assistant IA : ses réglages, ce que vous pouvez annuler et ce qu'il a fait"
+			"description": "L'assistant IA : ses réglages, ce que vous pouvez annuler et ce qu'il a fait",
+			"permission": {
+				"title": "Utiliser l'assistant IA",
+				"description": "Discuter avec l'assistant en mode Analyste, qui ne lit les données qu'à travers les tableaux que ce rôle peut lister"
+			}
 		},
 		"pages": {
 			"changes": {

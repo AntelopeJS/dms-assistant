@@ -46,15 +46,17 @@ async function isFile(file: string): Promise<boolean> {
 
 /**
  * Replaces the home's copy of the project's instructions with the project's
- * current ones, and removes it when the project has none now: the home outlives
- * the app-server, so its copy may be older than the project.
+ * current ones, and removes it when the project has none now, or when the
+ * session reads none (`hostProjectRoot` undefined): the home outlives the
+ * app-server, so its copy may be older than the project.
  */
 async function copyProjectInstructions(
-  hostProjectRoot: string,
+  hostProjectRoot: string | undefined,
   codexHome: string,
 ): Promise<void> {
   const target = path.join(codexHome, CODEX_HOME_INSTRUCTIONS_FILE_NAME);
   await rm(target, { force: true });
+  if (hostProjectRoot === undefined) return;
   for (const name of CODEX_PROJECT_INSTRUCTION_FILE_NAMES) {
     const source = path.join(hostProjectRoot, name);
     if (await isFile(source)) {
@@ -68,19 +70,20 @@ async function copyProjectInstructions(
  * Makes the conversation's home ready for an app-server. The home is the
  * conversation's for as long as its saved Codex session: it holds the thread's
  * rollout, so it is created when missing and kept as it is, and only the files
- * the sidecar owns are written again.
+ * the sidecar owns are written again. `instructionsRoot` is the project whose
+ * instructions the session reads, undefined for a session that reads none.
  */
 export async function prepareHome(
   stateDir: string,
   conversationId: string,
-  hostProjectRoot: string,
+  instructionsRoot: string | undefined,
   configToml: string,
 ): Promise<string> {
   const codexHome = codexHomeFor(stateDir, conversationId);
   await releasingHomes.get(codexHome);
   mkdirSync(codexHome, { recursive: true });
   await writeFile(path.join(codexHome, CODEX_CONFIG_FILE_NAME), configToml);
-  await copyProjectInstructions(hostProjectRoot, codexHome);
+  await copyProjectInstructions(instructionsRoot, codexHome);
   return codexHome;
 }
 

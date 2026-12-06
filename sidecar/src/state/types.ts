@@ -1,3 +1,4 @@
+import type { AssistantMode } from "./assistant-mode.js";
 import { ACP_AGENT_NAMES, isAcpAgentName } from "../constants/acp-agents.js";
 import type {
   AllowedBy,
@@ -175,6 +176,11 @@ export const DEFAULT_PROVIDER_NAME: ProviderName = PROVIDER_NAMES[0];
 /** A conversation's agent session as its provider names it: what a session opened by a later sidecar resumes. */
 export interface SavedSession {
   provider: ProviderName;
+  /**
+   * The mode the session ran in, which only a turn in that mode resumes;
+   * absent on a session saved before modes, which ran in Builder.
+   */
+  assistant?: AssistantMode;
   /** Claude: the CLI's session id. Codex: the app-server's thread id. An ACP agent: its session id. */
   id: string;
 }
@@ -243,6 +249,8 @@ export interface StoredConversation {
    * `isVisibleTo` for who may use it then.
    */
   ownerId?: string;
+  /** Builder or Analyst, pinned like the approval mode. */
+  assistant?: AssistantMode;
   /** Absent until a provider names the session it opened for the conversation. */
   savedSession?: SavedSession;
 }
@@ -263,6 +271,7 @@ export interface StoredConversationSummary {
   provider?: ProviderName;
   totalTokens: number;
   cacheReadTokens: number;
+  assistant?: AssistantMode;
 }
 
 /** A conversation as the history drawer lists it: stored plus live state. */

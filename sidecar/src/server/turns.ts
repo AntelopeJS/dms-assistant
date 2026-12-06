@@ -36,6 +36,11 @@ import {
   type ToolCallServices,
 } from "./tool-calls.js";
 import { startTurnProgress } from "./turn-progress.js";
+import {
+  admitTurn,
+  createTurnMcpServer,
+  savedSessionHooks,
+} from "./turn-access.js";
 
 const AUTO_FIX_TITLE_PREFIX = "Auto-fix: ";
 
@@ -208,8 +213,6 @@ function buildRunnerContext(
   request: TurnRequest,
 ): RunnerContext {
   const { conversationId } = request;
-  const { provider } = services.settingsStore.get();
-  const saved = services.conversationStore.get(conversationId)?.savedSession;
   return {
     conversationId,
     hostProjectRoot: services.hostProjectRoot,
@@ -219,7 +222,7 @@ function buildRunnerContext(
     focusBlock: request.focusBlock,
     permissionBus: services.permissionBus,
     requestQuestion: (req) => services.questionBus.requestQuestion(req),
-    createMcpServer: () => services.createMcpServer(conversationId),
+    createMcpServer: () => createTurnMcpServer(services, conversationId),
     onToolDecision: (decision) => {
       if (decision.callId === undefined || decision.callId === "") return;
       services.callAudit.record(conversationId, decision.callId, {
@@ -249,9 +252,7 @@ function buildRunnerContext(
       }),
     onAutoRefused: (model) =>
       fallBackToAskFirst(services, conversationId, model),
-    savedSessionId: saved?.provider === provider ? saved.id : undefined,
-    onSessionSaved: (id) =>
-      services.conversationStore.saveSession(conversationId, { provider, id }),
+    ...savedSessionHooks(services, conversationId),
   };
 }
 
@@ -275,6 +276,7 @@ function fallBackToAskFirst(
  */
 function beginTurn(services: SidecarServices, request: TurnRequest): void {
   const { conversationId } = request;
+  admitTurn(services, conversationId);
   services.liveTurns.begin(conversationId);
   services.conversationStore.markProvider(
     conversationId,

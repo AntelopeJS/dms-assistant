@@ -64,6 +64,7 @@ export const APPROVAL_MODE_SCHEMA = z.enum([
 	"plan",
 ]);
 export const SCOPE_SCHEMA = z.enum(["safe", "vibe"]);
+export const ASSISTANT_MODE_SCHEMA = z.enum(["builder", "analyst"]);
 
 const RULE_KIND_SCHEMA = z.enum(["file", "directory", "command", "domain"]);
 
@@ -350,8 +351,12 @@ export const CHANGE_SET_SCHEMA: z.ZodType<ChangeSetSummary> = z.object({
 	builderOps: z.number(),
 });
 
-/** What the chat keeps of a conversation's mode: both halves, or none. */
+/**
+ * What the chat keeps of a conversation's mode: both halves, or none. A
+ * conversation that names no assistant is a Builder one.
+ */
 export const MODE_STATE_SCHEMA: z.ZodType<ConversationModeState> = z.object({
+	assistant: ASSISTANT_MODE_SCHEMA.default("builder"),
 	mode: APPROVAL_MODE_SCHEMA,
 	generationMode: SCOPE_SCHEMA,
 });

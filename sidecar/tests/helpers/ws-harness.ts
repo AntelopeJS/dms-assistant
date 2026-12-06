@@ -1,3 +1,5 @@
+import { INERT_DMS_DATA } from "./dms-data.js";
+import type { DmsDataClient } from "../../src/mcp/dms-data-client.js";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { rawDataToText } from "../../src/server/raw-data.js";
 import { tmpdir } from "node:os";
@@ -74,11 +76,29 @@ export interface HarnessOptions {
   storedState?: string;
   /** Told of every connection that counts toward the sidecar's idle shutdown. */
   idleController?: IdleShutdownController;
+  /** Core's development flag; on unless a test runs as production. */
+  isDevelopment?: boolean;
+  /** Where Analyst's data tools are relayed; refused everywhere otherwise. */
+  dmsData?: DmsDataClient;
   /**
    * The files of an earlier stack, left by its `stop()`: this one starts over
    * them, as a restarted sidecar does. Its `close()` removes them.
    */
   resumeDir?: string;
+}
+
+/**
+ * The actor frame's fields for an owner the backend lets run Builder and
+ * Analyst, as it announces one in development.
+ */
+export function developmentOwner(userId: string, name: string) {
+  return {
+    userId,
+    name,
+    tenantId: "default",
+    isOwner: true,
+    modes: ["builder", "analyst"],
+  };
 }
 
 export interface WsHarness {
@@ -223,6 +243,7 @@ export async function startWsHarness(
   const hostSocketRegistry = createHostSocketRegistry();
   const navigationCompleter = createNavigationCompleter();
   const ws = attachWsServer(server, {
+    isDevelopment: options.isDevelopment ?? true,
     clientToken: CLIENT_TOKEN,
     hostProjectRoot: projectRoot,
     checkpoints,
@@ -232,7 +253,10 @@ export async function startWsHarness(
     skillDirs: options.skillDirs,
     conversationStore,
     settingsStore,
-    mcpDeps: buildInertStaticMcpDeps(HOST_ROOT),
+    mcpDeps: {
+      ...buildInertStaticMcpDeps(HOST_ROOT),
+      dmsData: options.dmsData ?? INERT_DMS_DATA,
+    },
     logsClient: { getLogs: async () => [] },
     providerRuntime: buildProviderRuntime(
       join(tmpDir, STATE_DIR_NAME),
@@ -315,6 +339,8 @@ const wireMessageSchema = z.looseObject({
   messages: z.array(wireNodeSchema).optional(),
   conversations: z.array(wireNodeSchema).optional(),
   changeSet: wireNodeSchema.optional(),
+  conversationId: z.string().optional(),
+  assistant: z.string().optional(),
 });
 
 export type WireNode = z.infer<typeof wireNodeSchema>;

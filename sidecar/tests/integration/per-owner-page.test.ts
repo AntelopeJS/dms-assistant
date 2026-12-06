@@ -17,13 +17,14 @@ import {
   type WireCollector,
   type WsHarness,
   waitForHandled,
+  developmentOwner,
 } from "../helpers/ws-harness.js";
 
 const WAIT_MS = 5_000;
 const TEST_TIMEOUT_MS = WAIT_MS * 3;
 const SETTLE_MS = 250;
-const CAMILLE = { userId: "u-camille", name: "Camille" };
-const DANA = { userId: "u-dana", name: "Dana" };
+const CAMILLE = developmentOwner("u-camille", "Camille");
+const DANA = developmentOwner("u-dana", "Dana");
 const CAMILLE_CONVERSATION = "conv-camille";
 const DANA_CONVERSATION = "conv-dana";
 

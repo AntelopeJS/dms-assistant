@@ -57,6 +57,32 @@ async function seedSource(ctx, name) {
 }
 
 /**
+ * What one live check of the popup, such as `schema`, shows: its status and text, read in one call that answers at
+ * once, so a popup that moves on to the analysis between two reads cannot leave a read waiting for a check it removed.
+ *
+ * @param {Tab} tab The tab
+ * @param {string} key The check
+ * @returns {Promise<string | null>} `<status>: <text>`, or null when the popup shows no such check
+ */
+function checkShown(tab, key) {
+  return tab.page
+    .locator(`[data-check="${key}"]`)
+    .evaluateAll((items) => (items[0] instanceof HTMLElement ? `${items[0].getAttribute("data-status")}: ${items[0].innerText.trim()}` : null));
+}
+
+/**
+ * The value of the connect step's URL field, read in one call that answers at once.
+ *
+ * @param {Tab} tab The tab
+ * @returns {Promise<string | null>} The value, or null when the popup shows no URL field
+ */
+function urlShown(tab) {
+  return tab.page
+    .getByRole(URL_FIELD.role, { name: URL_FIELD.name })
+    .evaluateAll((fields) => (fields[0] instanceof HTMLInputElement ? fields[0].value : null));
+}
+
+/**
  * Waits until one live check of the popup, such as `schema`, reaches a status.
  *
  * @param {Tab} tab The tab
@@ -69,11 +95,8 @@ async function checkReaches(tab, key, status, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
   let seen = "absent";
   while (Date.now() < deadline) {
-    const item = tab.page.locator(`[data-check="${key}"]`).first();
-    if ((await item.count()) > 0) {
-      seen = `${await item.getAttribute("data-status")}: ${(await item.innerText()).trim()}`;
-      if (seen.startsWith(`${status}:`)) break;
-    }
+    seen = (await checkShown(tab, key)) ?? seen;
+    if (seen.startsWith(`${status}:`)) break;
     await tab.page.waitForTimeout(500);
   }
   return check(`the ${key} check is ${status}`, seen.startsWith(`${status}:`), seen);
@@ -137,8 +160,7 @@ async function connectAfterACorrection(ctx, tab, url) {
  */
 async function followedWithoutTheUrl(tab, when, status, timeoutMs) {
   const open = await tab.visible(STEP_HEADING, { timeoutMs: 60_000 });
-  const field = tab.page.getByRole("textbox", { name: "Connection URL" });
-  const value = (await field.count()) > 0 ? await field.inputValue() : null;
+  const value = await urlShown(tab);
   const schema = await checkReaches(tab, "schema", status, timeoutMs);
   return [
     check(`${when}: the popup is open on its connect step`, open.pass, open.detail),
@@ -158,16 +180,15 @@ async function followedWithoutTheUrl(tab, when, status, timeoutMs) {
  */
 async function followedOrFinished(tab, when) {
   const deadline = Date.now() + 90_000;
-  const field = tab.page.getByRole("textbox", { name: "Connection URL" });
   let seen = "no connect step and no analysis";
   while (Date.now() < deadline) {
     if ((await tab.page.getByRole("heading", { name: ANALYSIS_HEADING }).count()) > 0) {
       return { checks: [check(`${when}: the analysis finished before the popup opened and shows`, true, "the analysis heading is shown")], running: false };
     }
-    const item = tab.page.locator('[data-check="schema"]').first();
-    const value = (await field.count()) > 0 ? await field.inputValue() : null;
-    if ((await item.count()) > 0) {
-      seen = `${await item.getAttribute("data-status")}: ${(await item.innerText()).trim()}`;
+    const value = await urlShown(tab);
+    const schema = await checkShown(tab, "schema");
+    if (schema !== null) {
+      seen = schema;
       if (seen.startsWith("running:")) {
         return {
           checks: [
@@ -179,7 +200,7 @@ async function followedOrFinished(tab, when) {
       }
     } else if (value === "" && (await tab.page.getByRole("heading", { name: STEP_HEADING.name }).count()) > 0) {
       await tab.page.waitForTimeout(1_000);
-      if ((await item.count()) === 0) {
+      if ((await checkShown(tab, "schema")) === null) {
         return { checks: [check(`${when}: the analysis finished before the popup opened, so it opens on the empty connect step`, true, "no schema check, the URL field is empty")], running: false };
       }
     }

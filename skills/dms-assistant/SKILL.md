@@ -1,6 +1,6 @@
 ---
 name: dms-assistant
-description: Sets up and troubleshoots @antelopejs/dms-assistant, the AI development assistant of the AntelopeJS DMS (chat panel, sidecar running Claude Code or Codex, settings, change sets with undo and audit log pages under /modules/ai). Use when installing or configuring dms-assistant (backendUrl, DMS_ASSISTANT, providers, Codex), when the assistant is offline, or when a module must ship skills to it through antelopeJs.skills.
+description: Sets up and troubleshoots @antelopejs/dms-assistant, the AI assistant of the AntelopeJS DMS (Builder and Analyst modes, chat panel, sidecar running Claude Code or Codex, settings, change sets with undo and audit log pages under /modules/ai). Use when installing or configuring dms-assistant (backendUrl, DMS_ASSISTANT, providers, Codex), when the assistant is offline, or when a module must ship skills to it through antelopeJs.skills.
 icon: i-lucide-sparkles
 category: ai
 tags: [ai, assistant, sidecar, claude-code, codex, skills]
@@ -8,7 +8,7 @@ tags: [ai, assistant, sidecar, claude-code, codex, skills]
 
 # dms-assistant
 
-An owner-only development assistant. The backend starts a sidecar (child process, `127.0.0.1` only) that runs the agent in the project folder; the browser reaches it only through the DMS frontend server. User docs: https://dms.antelopejs.com/docs/modules/assistant (source: `docs/` of this package).
+An AI assistant with two modes per conversation: Builder (owners, development only) edits the project; Analyst (any user holding the `ai.assistant` permission, development and production) answers questions about the data, reading only what that user may see, with no file, shell, web, builder or `dms` MCP tool. The backend starts a sidecar (child process, `127.0.0.1` only) that runs the agent in the project folder; the browser reaches it only through the DMS frontend server. User docs: https://dms.antelopejs.com/docs/modules/assistant (source: `docs/` of this package).
 
 ## Setup
 
@@ -27,7 +27,7 @@ The sidecar loads the DMS workflow skills of `@antelopejs/agent-skills` (`dms-pa
 
 ## Gotchas
 
-- Refuses to run with `NODE_ENV=production`; `DMS_ASSISTANT=0` starts the backend without the sidecar.
+- In production (a built project, core's development flag off) only Analyst runs and the sidecar refuses Builder; `DMS_ASSISTANT=0` starts the backend without the sidecar.
 - Settings is the landing page of the module, then Changes and Activity. Activity opens with the DMS `PageToolbar` (period only, no live: "updated" + refresh). `/ai/activity` filters on the `from` / `to` the table sends; the CSV export ignores them.
 - Offline assistant: Restart on the Settings banner; lists and settings answer `503` while the sidecar is down.
 - Remote over plain HTTP: start the frontend with `DMS_COOKIE_SECURE=false`.

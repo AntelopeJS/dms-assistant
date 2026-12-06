@@ -1,12 +1,10 @@
 import os from "node:os";
-import path from "node:path";
 import type {
   CanUseTool,
   McpServerConfig,
   PermissionMode,
   PermissionResult,
   SDKUserMessage,
-  SdkPluginConfig,
   SettingSource,
   ThinkingConfig,
 } from "@anthropic-ai/claude-agent-sdk";
@@ -45,24 +43,22 @@ import {
 import {
   SDK_INCLUDE_PARTIAL_MESSAGES,
   SDK_SETTING_SOURCES_PROJECT,
-  SKILL_PLUGIN_WRAPPER_DIR,
   SYSTEM_PROMPT_PRESET_NAME,
   SYSTEM_PROMPT_PRESET_TYPE,
 } from "../../constants/claude.js";
-import { STATE_DIR_SEGMENTS } from "../../constants/paths.js";
 import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
 import type { ToolItem } from "../../protocol/tool-items.js";
 import type { AiMcpServer } from "../../mcp/types.js";
-import { loadedSkills } from "../../skills/build-catalog.js";
-import { ensurePluginWrapper } from "../../skills/plugin-wrapper.js";
 import { resolveSkillSources } from "../../skills/resolve-sources.js";
-import type { SkillSource } from "../../skills/types.js";
+import type { AssistantMode } from "../../state/assistant-mode.js";
 import type { TurnSettings } from "../../state/settings-types.js";
+import { buildAnalystSessionOptions } from "./analyst-options.js";
 import { buildTurnContent, type TurnContent } from "./attachments.js";
 import { toolItemOfInput } from "../tool-items.js";
 import { isFirstPartyMcpTool } from "./tool-guard.js";
 import {
   disallowedToolsFor,
+  FIXED_TOOL_SURFACE,
   releaseIdleQuery,
   type SurfaceBackend,
   syncToolSurface,
@@ -92,8 +88,14 @@ import {
   SDK_SESSION_SETTINGS,
 } from "./session-settings.js";
 import { type LiveSettings, toRunnerEvents } from "./session-stream.js";
+import { buildSkillLoadout, type SkillLoadout } from "./skill-loadout.js";
 import { type LoadedSdk, loadSdk } from "./sdk-loader.js";
 import { resolveResumableSession } from "./saved-session.js";
+import type {
+  ProviderConfig,
+  SessionOptions,
+  SessionOptionsBuilder,
+} from "./session-options.js";
 
 interface PromptOptions {
   systemPrompt: {
@@ -116,20 +118,10 @@ interface PromptOptions {
   mcpServers?: Record<string, McpServerConfig>;
   disallowedTools?: string[];
   resume?: string;
-  plugins?: SdkPluginConfig[];
+  plugins?: SkillLoadout["plugins"];
   skills?: string[];
   abortController: AbortController;
   env: ClaudeProcessEnv;
-}
-
-/**
- * The plugins + explicit allowlist needed to load module/local skills. Built
- * once per session: a flipped `allowLocalSkills` only affects sessions created
- * afterwards — live conversations keep their loadout.
- */
-interface SkillLoadout {
-  plugins: SdkPluginConfig[];
-  skills: string[];
 }
 
 interface PromptOptionsInput {
@@ -191,36 +183,6 @@ function buildPromptOptions(input: PromptOptionsInput): PromptOptions {
     ...withMcp,
     plugins: input.skillLoadout.plugins,
     skills: input.skillLoadout.skills,
-  };
-}
-
-/**
- * Resolves the skill sources, synthesizes their plugin wrappers, and returns the
- * SDK plugins + the explicit `plugin:skill` allowlist. Returns undefined when
- * there are no loadable skills so the options omit `plugins`/`skills` entirely.
- * Never returns `skills: 'all'`, which leaks every machine skill into context.
- */
-async function buildSkillLoadout(
-  sources: readonly SkillSource[],
-  hostProjectRoot: string,
-): Promise<SkillLoadout | undefined> {
-  if (sources.length === 0) return undefined;
-  const base = path.join(
-    hostProjectRoot,
-    ...STATE_DIR_SEGMENTS,
-    SKILL_PLUGIN_WRAPPER_DIR,
-  );
-  const wrappers = await Promise.all(
-    sources.map((s) => ensurePluginWrapper(s, base)),
-  );
-  const skills = await loadedSkills(sources);
-  if (skills.length === 0) return undefined;
-  return {
-    plugins: wrappers.map((w) => ({
-      type: "local" as const,
-      path: w.pluginPath,
-    })),
-    skills: skills.map((skill) => skill.id),
   };
 }
 
@@ -338,13 +300,6 @@ function resolveCanUseTool(
   });
 }
 
-interface ProviderConfig {
-  sdk?: LoadedSdk;
-  timeoutMs: number;
-  moduleRoots: string[];
-  skillDirs: SkillSource[];
-}
-
 /**
  * The Claude half of a session: the SDK stream, the prompt queue it consumes,
  * and the settings cell the safe-mode hook reads live.
@@ -448,7 +403,7 @@ async function buildSessionOptions(
   live: LiveSettings,
   writeGroups: WriteGroups,
   abortController: AbortController,
-): Promise<PromptOptions> {
+): Promise<SessionOptions> {
   const skillSources = resolveSkillSources(
     config.skillDirs,
     ctx.settings.allowLocalSkills,
@@ -487,7 +442,7 @@ async function createProviderSession(
   const abortController = new AbortController();
   const live: LiveSettings = { settings: ctx.settings };
   const writeGroups = createWriteGroups();
-  const built = await buildSessionOptions(
+  const built = await config.buildOptions(
     config,
     ctx,
     live,
@@ -508,7 +463,10 @@ async function createProviderSession(
     model: createModelTrack(),
     sdk,
     options,
-    surface: toolSurfaceFor(ctx.settings),
+    surface:
+      config.profile === "analyst"
+        ? FIXED_TOOL_SURFACE
+        : toolSurfaceFor(ctx.settings),
     isReleased: false,
   };
   const state: SessionState = {
@@ -539,6 +497,12 @@ function resolveTimeoutMs(options: AgentProviderOptions | undefined): number {
   return options.timeoutMs;
 }
 
+const SESSION_OPTIONS_BY_PROFILE: Record<AssistantMode, SessionOptionsBuilder> =
+  {
+    builder: buildSessionOptions,
+    analyst: buildAnalystSessionOptions,
+  };
+
 export function createClaudeProvider(
   options?: AgentProviderOptions,
 ): AgentProvider {
@@ -546,6 +510,8 @@ export function createClaudeProvider(
     timeoutMs: resolveTimeoutMs(options),
     moduleRoots: options?.moduleRoots ?? [],
     skillDirs: options?.skillDirs ?? [],
+    buildOptions: SESSION_OPTIONS_BY_PROFILE[options?.profile ?? "builder"],
+    profile: options?.profile ?? "builder",
   };
   return { createSession: (ctx) => createProviderSession(config, ctx) };
 }

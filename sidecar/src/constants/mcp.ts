@@ -1,3 +1,4 @@
+import { ANALYST_TOOL_NAMES } from "./analyst.js";
 import { FIND_PAGES_TOOL_NAME, LIST_PAGES_TOOL_NAME } from "./pages.js";
 import { REQUEST_TIMEOUT_MINUTES } from "../state/settings-types.js";
 import { QUESTION_TIMEOUT_MS } from "./questions.js";
@@ -116,6 +117,13 @@ const CHAT_TOOL_NAMES: readonly string[] = [
  */
 export const FIRST_PARTY_AUTO_ALLOW_TOOL_NAMES: ReadonlySet<string> = new Set(
   CHAT_TOOL_NAMES.map((name) => `${MCP_TOOL_NAME_PREFIX}${name}`),
+);
+
+/** The only tools an Analyst session may call: its data tools and ask_user. */
+export const ANALYST_ALLOWED_TOOL_NAMES: ReadonlySet<string> = new Set(
+  [...ANALYST_TOOL_NAMES, ASK_USER_TOOL_NAME].map(
+    (name) => `${MCP_TOOL_NAME_PREFIX}${name}`,
+  ),
 );
 
 /**

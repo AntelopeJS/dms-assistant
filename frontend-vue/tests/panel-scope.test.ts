@@ -33,7 +33,7 @@ describe("the generation mode of a fresh chat", () => {
 		const panel = await openPanel(harness);
 		deliver(harness, { type: "settings_update", builderAvailable: true });
 		await nextTick();
-		const picker = panel.get(".cb-mode-btn");
+		const picker = panel.get(".cb-mode-btn:not(.composer-assistant)");
 		expect(picker.text()).toBe("Code mode");
 		expect(picker.attributes("title")).toBe(
 			"Edits any project file, runs commands, and uses the DMS tools.",
@@ -88,6 +88,7 @@ describe("the history drawer", () => {
 				conversations: [summary(generationMode)],
 				activeId: "",
 				nowMs: 0,
+				showsAssistant: false,
 			},
 			global: { provide: providedSession(null), stubs: PANEL_STUBS },
 		});

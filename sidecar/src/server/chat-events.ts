@@ -8,11 +8,11 @@ import {
   type ConversationSnapshotEventType,
   type ConversationSummaryType,
   EVENT_TYPES,
-  type NoticeType,
   type PermissionRequestEventType,
   type SettingsUpdateEventType,
   type SnapshotMessageType,
 } from "../protocol/events.js";
+import type { NoticeType } from "../protocol/notices.js";
 import { storedToolItem } from "../audit/activity-target.js";
 import type { Checkpoints } from "../checkpoints/checkpoints.js";
 import { getProviderStatuses } from "../providers/registry.js";
@@ -119,6 +119,7 @@ function enrichSummary(
     pendingApprovals: services.permissionBus.countPending(id),
     pendingQuestions: services.questionBus.countPending(id),
     generationMode: services.conversationModes.describe(id).generationMode,
+    assistant: services.conversationModes.describe(id).assistant,
   };
 }
 

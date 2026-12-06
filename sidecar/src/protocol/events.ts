@@ -59,6 +59,7 @@ export const EVENT_TYPES = {
   USAGE: "usage",
   ANALYST_ACTIONS: "analyst_actions",
   DASHBOARD_DATA_CHANGED: "dashboard_data_changed",
+  DATA_RESULT: "data_result",
 } as const;
 
 export const STATUS = {
@@ -158,8 +159,10 @@ export const QuestionAnswerRecordSchema = z.object({
 
 /**
  * Roles: user | assistant | tool_use | tool_result | error | notice |
- * change_set | question_answer. A `change_set` entry carries
- * only its id; the summary is in the snapshot's changeSets list.
+ * change_set | question_answer | data_result. A `change_set` entry carries
+ * only its id; the summary is in the snapshot's changeSets list. A
+ * `data_result` entry's content is the value the DMS addressed to the user
+ * alone, which the model never received.
  */
 export const ConversationSnapshotMessage = z.object({
   role: z.string(),
@@ -550,6 +553,15 @@ export const DashboardDataChangedEvent = z.object({
   table: z.string(),
 });
 
+/** A value the DMS addressed to the user alone, shown in the chat as a card; the model never receives it. */
+export const DataResultEvent = z.object({
+  type: z.literal(EVENT_TYPES.DATA_RESULT),
+  conversationId: z.string(),
+  callId: z.string().optional(),
+  content: z.string(),
+  timestampMs: z.number(),
+});
+
 export const AnyServerEvent = z.discriminatedUnion("type", [
   AssistantMessageChunkEvent,
   ToolCallStartEvent,
@@ -578,8 +590,10 @@ export const AnyServerEvent = z.discriminatedUnion("type", [
   ReloadHoldEvent,
   AnalystActionsEvent,
   DashboardDataChangedEvent,
+  DataResultEvent,
 ]);
 export type AnyServerEventType = z.infer<typeof AnyServerEvent>;
+export type DataResultEventType = z.infer<typeof DataResultEvent>;
 export type RunProgressEventType = z.infer<typeof RunProgressEvent>;
 export type ConversationSnapshotEventType = z.infer<
   typeof ConversationSnapshotEvent

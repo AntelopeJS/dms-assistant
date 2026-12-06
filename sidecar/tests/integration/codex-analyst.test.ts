@@ -108,7 +108,10 @@ const DMS_LISTED_TOOLS = createDataToolMirror({
         readOnly: false,
       },
     ],
-    callTool: async () => ({ content: [], isError: true }),
+    callTool: async () => ({
+      model: { content: [], isError: true },
+      user: [],
+    }),
   },
   conversationId: CONVERSATION,
   currentAsker: () => ({ userId: "ada", tenantId: "t", memberToken: "dmsm" }),

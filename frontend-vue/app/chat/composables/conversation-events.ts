@@ -9,6 +9,7 @@ import type { ChangeSetSummary, WireAttachment } from "../types/protocol";
 import type { PendingAttachment } from "../utils/attachments";
 import {
 	buildAssistantMessage,
+	buildDataResultMessage,
 	buildErrorMessage,
 	buildUserMessage,
 	closedStatus,
@@ -104,6 +105,12 @@ const USER_MESSAGE_ECHO_SCHEMA = z.object({
 
 const NOTICE_EVENT_SCHEMA = z.object({ notice: NOTICE_SCHEMA.optional() });
 
+const DATA_RESULT_SCHEMA = z.object({
+	content: z.string(),
+	callId: z.string().optional(),
+	timestampMs: z.number().optional(),
+});
+
 const CHANGE_SET_EVENT_SCHEMA = z.object({
 	changeSet: CHANGE_SET_SCHEMA.optional(),
 });
@@ -118,6 +125,7 @@ type SnapshotEvent = z.infer<typeof SNAPSHOT_SCHEMA>;
 type QueueStateEvent = z.infer<typeof QUEUE_STATE_SCHEMA>;
 type UserMessageEchoEvent = z.infer<typeof USER_MESSAGE_ECHO_SCHEMA>;
 type NoticeEvent = z.infer<typeof NOTICE_EVENT_SCHEMA>;
+type DataResultEvent = z.infer<typeof DATA_RESULT_SCHEMA>;
 type ChangeSetEvent = z.infer<typeof CHANGE_SET_EVENT_SCHEMA>;
 type UsageEvent = z.infer<typeof USAGE_SCHEMA>;
 
@@ -229,7 +237,8 @@ function isTurnStart(msg: ConversationMessage): boolean {
 function isOutOfTurn(msg: ConversationMessage): boolean {
 	return (
 		msg.role === MESSAGE_ROLES.NOTICE ||
-		msg.role === MESSAGE_ROLES.QUESTION_ANSWER
+		msg.role === MESSAGE_ROLES.QUESTION_ANSWER ||
+		msg.role === MESSAGE_ROLES.DATA_RESULT
 	);
 }
 
@@ -372,6 +381,20 @@ function appendNotice(state: ConversationState, event: NoticeEvent): void {
 	});
 }
 
+function appendDataResult(
+	state: ConversationState,
+	event: DataResultEvent,
+): void {
+	appendMessage(
+		state,
+		buildDataResultMessage(
+			event.content,
+			event.callId,
+			event.timestampMs ?? Date.now(),
+		),
+	);
+}
+
 function hasCardFor(state: ConversationState, changeSetId: string): boolean {
 	return state.messages.value.some(
 		(msg) =>
@@ -430,6 +453,7 @@ const EVENT_HANDLERS: ReadonlyMap<string, EventHandler> = new Map([
 	],
 	[SERVER_EVENT_TYPES.CONVERSATION_MODE, folds(MODE_SCHEMA, applyMode)],
 	[SERVER_EVENT_TYPES.NOTICE, folds(NOTICE_EVENT_SCHEMA, appendNotice)],
+	[SERVER_EVENT_TYPES.DATA_RESULT, folds(DATA_RESULT_SCHEMA, appendDataResult)],
 	[
 		SERVER_EVENT_TYPES.CHANGE_SET,
 		folds(CHANGE_SET_EVENT_SCHEMA, applyChangeSet),

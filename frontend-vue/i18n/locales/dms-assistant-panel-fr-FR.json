@@ -165,6 +165,11 @@
 				"model_fallback_title": "Passage à {model}.",
 				"model_fallback_text": "Le modèle demandé, {requested}, a été refusé (inconnu, ou sans accès avec cet abonnement). Cette réponse vient de {model}, le modèle par défaut."
 			},
+			"data_result": {
+				"title": "Vous seul le voyez",
+				"hint": "L'IA n'a pas reçu cette valeur, seulement son statut et sa forme.",
+				"error_title": "Le calcul a échoué."
+			},
 			"errors": {
 				"turn_title": "Le tour s'est arrêté.",
 				"local_title": "Non envoyé.",

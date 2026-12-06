@@ -24,6 +24,8 @@ import type { ChatMode, GenerationMode } from "./settings-types.js";
  *   separately.
  * - `question_answer` holds the answers given to an ask_user question, kept for
  *   the transcript.
+ * - `data_result` is a value the DMS addressed to the user alone (a strict
+ *   workspace's computation): shown in the chat, never sent to the model.
  */
 export const STORED_MESSAGE_ROLES = [
   "user",
@@ -35,6 +37,7 @@ export const STORED_MESSAGE_ROLES = [
   "notice",
   "change_set",
   "question_answer",
+  "data_result",
 ] as const;
 
 type StoredMessageRole = (typeof STORED_MESSAGE_ROLES)[number];

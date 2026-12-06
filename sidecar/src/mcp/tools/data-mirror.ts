@@ -29,6 +29,11 @@ export interface DataToolMirrorDeps {
    * error, with that question: what the DMS asked them, and then did.
    */
   onConfirmedCall?: (request: DmsElicitation) => void;
+  /**
+   * Shows the user a value the DMS addressed to them alone, which the model
+   * never receives; `callId` is the one `claimCallId` gave the call.
+   */
+  deliverToUser?: (text: string, callId: string | undefined) => void;
   /** The provider's id for a call the handler is about to relay, claimed by tool name and arguments. */
   claimCallId?: (
     toolName: string,
@@ -110,7 +115,7 @@ export function createDataToolMirror(deps: DataToolMirrorDeps): DataToolMirror {
     if (asker === undefined || token === undefined) return NO_TOKEN_ANSWER;
     const callId = deps.claimCallId?.(name, args);
     let confirmed: DmsElicitation | undefined;
-    const result = await deps.client.callTool(name, args, {
+    const answer = await deps.client.callTool(name, args, {
       token,
       sessionId: deps.conversationId,
       onElicitation: async (request) => {
@@ -119,10 +124,11 @@ export function createDataToolMirror(deps: DataToolMirrorDeps): DataToolMirror {
         return answer;
       },
     });
-    if (confirmed !== undefined && result.isError !== true) {
+    if (confirmed !== undefined && answer.model.isError !== true) {
       deps.onConfirmedCall?.(confirmed);
     }
-    return result;
+    for (const text of answer.user) deps.deliverToUser?.(text, callId);
+    return answer.model;
   };
 
   const register = (server: McpServer, tool: DmsListedTool): Registered =>

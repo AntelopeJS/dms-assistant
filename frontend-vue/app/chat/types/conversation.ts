@@ -96,6 +96,18 @@ export interface QuestionAnswerMessage {
 }
 
 /**
+ * A value the DMS addressed to the user alone: only the user sees it, the AI
+ * never received it. `content` is the text the DMS sent, JSON for a computation.
+ */
+export interface DataResultMessage {
+	id: string;
+	role: "data_result";
+	content: string;
+	callId?: string;
+	timestampMs: number;
+}
+
+/**
  * What the running turn is doing, as last reported by the sidecar.
  * `receivedAtMs` is the local time of that report, from which the elapsed and
  * quiet durations keep counting until the next one.
@@ -136,7 +148,8 @@ export type ConversationMessage =
 	| ErrorMessage
 	| NoticeMessage
 	| ChangeSetMessage
-	| QuestionAnswerMessage;
+	| QuestionAnswerMessage
+	| DataResultMessage;
 
 export interface QueuedMessage {
 	id: string;

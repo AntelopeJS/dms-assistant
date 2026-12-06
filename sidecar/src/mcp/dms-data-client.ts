@@ -50,6 +50,17 @@ export interface DmsCaller {
   onElicitation?: (request: DmsElicitation) => Promise<DmsElicitationAnswer>;
 }
 
+/**
+ * What a `tools/call` answered, split at the client so no code past it can
+ * hand the user's value to a provider: `model` holds every block not
+ * addressed only to the user, `user` the text of each block whose audience is
+ * exactly the user.
+ */
+export interface DmsToolAnswer {
+  model: McpToolResult;
+  user: string[];
+}
+
 /** Calls `/dms/mcp`'s member tools as the member a token names. */
 export interface DmsDataClient {
   /** The tools the DMS serves this member now, or `undefined` when it could not be asked. */
@@ -58,7 +69,7 @@ export interface DmsDataClient {
     name: string,
     args: Record<string, JsonValue | undefined>,
     caller: DmsCaller,
-  ): Promise<McpToolResult>;
+  ): Promise<DmsToolAnswer>;
   /** Drops what the client keeps for a session, once its conversation is gone. */
   forget(sessionId: string): void;
 }
@@ -79,8 +90,17 @@ const DECLINED: DmsElicitationAnswer = { action: "decline" };
 const BAD_ANSWER = "The DMS answered something unreadable.";
 const ANSWER_REFUSED = "answer_not_accepted";
 
+const USER_AUDIENCE = "user";
 const ToolResultSchema = z.object({
-  content: z.array(z.object({ type: z.literal("text"), text: z.string() })),
+  content: z.array(
+    z.object({
+      type: z.literal("text"),
+      text: z.string(),
+      annotations: z
+        .object({ audience: z.array(z.string()).optional() })
+        .optional(),
+    }),
+  ),
   isError: z.boolean().optional(),
 });
 const RpcIdSchema = z.union([z.string(), z.number()]);
@@ -121,15 +141,42 @@ const BytesSchema = z.instanceof(Uint8Array);
 type RpcAnswer = z.infer<typeof RpcAnswerSchema>;
 type ElicitationRequest = z.infer<typeof ElicitationRequestSchema>;
 
-function failure(code: string, detail: string): McpToolResult {
+function failure(code: string, detail: string): DmsToolAnswer {
   return {
-    content: [
-      {
-        type: "text",
-        text: JSON.stringify({ ok: false, error: { code, detail } }),
-      },
-    ],
-    isError: true,
+    model: {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({ ok: false, error: { code, detail } }),
+        },
+      ],
+      isError: true,
+    },
+    user: [],
+  };
+}
+
+type ToolResult = z.infer<typeof ToolResultSchema>;
+
+function isUserOnly(block: ToolResult["content"][number]): boolean {
+  const audience = block.annotations?.audience;
+  return (
+    audience !== undefined &&
+    audience.length === 1 &&
+    audience[0] === USER_AUDIENCE
+  );
+}
+
+function splitAnswer(result: ToolResult): DmsToolAnswer {
+  const model: McpToolResult = {
+    content: result.content
+      .filter((block) => !isUserOnly(block))
+      .map((block) => ({ type: block.type, text: block.text })),
+  };
+  if (result.isError !== undefined) model.isError = result.isError;
+  return {
+    model,
+    user: result.content.filter(isUserOnly).map((block) => block.text),
   };
 }
 
@@ -378,8 +425,9 @@ function listedToolsOf(result: JsonValue): DmsListedTool[] | undefined {
  * initialized once per token, declaring that it answers elicitations, so the
  * DMS can ask the user to confirm an action while its call runs; only its
  * current token is remembered, until the session is forgotten. Every request
- * also declares elicitation in its `mcp-client-capabilities` header, so a DMS
- * instance that never saw the session's `initialize` asks the user too.
+ * also declares elicitation and user-content in its `mcp-client-capabilities`
+ * header, so a DMS instance that never saw the session's `initialize` asks the
+ * user too, and addresses a strict workspace's values to the user alone.
  */
 export function createDmsDataClient(opts: DmsDataClientOptions): DmsDataClient {
   const logger = opts.logger ?? console;
@@ -420,7 +468,9 @@ export function createDmsDataClient(opts: DmsDataClientOptions): DmsDataClient {
         const result = ToolResultSchema.safeParse(
           await request(caller, "tools/call", { name, arguments: args }),
         );
-        return result.success ? result.data : failure("bad_answer", BAD_ANSWER);
+        return result.success
+          ? splitAnswer(result.data)
+          : failure("bad_answer", BAD_ANSWER);
       } catch (err) {
         if (err instanceof RelayFailure) {
           if (err.code === ANSWER_REFUSED) {

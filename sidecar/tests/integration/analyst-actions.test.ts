@@ -90,7 +90,10 @@ function actingDms(
     ],
     callTool: async (name, _args, caller) => {
       if (name !== ANALYST_EXECUTE_ACTION_TOOL_NAME) {
-        return { content: [{ type: "text", text: "{}" }], isError: true };
+        return {
+          model: { content: [{ type: "text", text: "{}" }], isError: true },
+          user: [],
+        };
       }
       const answer = (await caller.onElicitation?.({
         message: "Archive 2 rows?",
@@ -98,7 +101,10 @@ function actingDms(
         meta: { [DMS_ACTION_PREVIEW_META_KEY]: preview },
       })) ?? { action: "decline" };
       answers.push(answer);
-      return { content: [{ type: "text", text: JSON.stringify(answer) }] };
+      return {
+        model: { content: [{ type: "text", text: JSON.stringify(answer) }] },
+        user: [],
+      };
     },
   };
 }
@@ -406,7 +412,9 @@ describe("a dashboard action through a DMS instance that never saw the conversat
       expect(dms.answers).toEqual(["accept"]);
       expect(dms.ranUnasked).toBe(0);
       expect(dms.declared.length).toBeGreaterThan(0);
-      expect(new Set(dms.declared)).toEqual(new Set(["elicitation"]));
+      expect(new Set(dms.declared)).toEqual(
+        new Set(["elicitation, user-content"]),
+      );
     },
     TEST_TIMEOUT_MS,
   );

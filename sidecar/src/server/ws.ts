@@ -48,6 +48,7 @@ import type { SettingsStore } from "../state/settings-store.js";
 import { buildAssistantRunner } from "./assistant-runners.js";
 import {
   broadcastConversationList,
+  emitDataResult,
   sendConversationMode,
 } from "./chat-events.js";
 import { isClientAuthorized } from "./client-auth.js";
@@ -356,6 +357,8 @@ function buildServices(parts: ServiceParts): RoutingConfig {
       services(holder).chatSocketRegistry.send(conversationId, event),
     claimCallId: (conversationId, toolName, args) =>
       services(holder).callLedger.claim(conversationId, toolName, args),
+    deliverToUser: (conversationId, text, callId) =>
+      emitDataResult(services(holder), conversationId, text, callId),
   });
   const builderServers = createMcpServerCache(createMcpDeps);
   const analystServers = createMcpServerCache(

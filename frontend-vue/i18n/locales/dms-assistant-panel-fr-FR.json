@@ -326,7 +326,7 @@
 					"normal": "Demande avant toute modification, requête web ou commande, même en lecture seule.",
 					"acceptEdits": "Applique les modifications de fichiers, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Demande avant chaque commande et requête web.",
 					"plan": "Lit et propose un plan. Ne modifie rien.",
-					"auto": "Un contrôle de sécurité approuve les modifications de fichiers courantes et l'accès au web. Les commandes shell, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord.",
+					"auto": "Un contrôle de sécurité approuve les modifications de fichiers courantes, les commandes shell dans le projet et l'accès au web. Les installations, les lanceurs de paquets, les commandes hors du projet, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord.",
 					"auto_codex": "Avec Codex, qui n'a pas de contrôle de sécurité, applique les modifications de fichiers comme Accepter les modifications : les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les fichiers hors du projet demandent encore, ainsi que chaque commande.",
 					"auto_acp": "Comme Accepter les modifications avec cet agent.",
 					"normal_acp": "Vous montre chaque demande d'autorisation de l'agent. L'agent choisit ce qu'il demande : un agent qui ne demande rien agit sans vous demander.",

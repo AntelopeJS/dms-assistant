@@ -5,7 +5,10 @@ export const INERT_DMS_DATA: DmsDataClient = {
   forget: () => undefined,
   listTools: async () => [],
   callTool: async () => ({
-    content: [{ type: "text", text: '{"ok":false}' }],
-    isError: true,
+    model: {
+      content: [{ type: "text", text: '{"ok":false}' }],
+      isError: true,
+    },
+    user: [],
   }),
 };

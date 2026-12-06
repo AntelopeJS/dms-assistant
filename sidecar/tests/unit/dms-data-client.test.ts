@@ -155,7 +155,8 @@ describe("the /dms/mcp client", () => {
     });
     expect(sent[2]?.headers.get("authorization")).toBe("Bearer dmsm_1");
     expect(result).toEqual({
-      content: [{ type: "text", text: '{"ok":true}' }],
+      model: { content: [{ type: "text", text: '{"ok":true}' }] },
+      user: [],
     });
   });
 
@@ -209,6 +210,101 @@ describe("the /dms/mcp client", () => {
   });
 });
 
+describe("the /dms/mcp client's user-addressed blocks", () => {
+  const SECRET = "Q3 revenue: 4,217,090 EUR";
+  const MODEL_BLOCK = {
+    type: "text",
+    text: '{"delivery":"user","structure":"number"}',
+  };
+
+  async function answerWith(content: unknown[], isError?: boolean) {
+    const { sent, fetchImpl } = fakeDms((one) =>
+      Response.json({
+        jsonrpc: "2.0",
+        id: one.body.id,
+        result: isError === undefined ? { content } : { content, isError },
+      }),
+    );
+    const answer = await client(fetchImpl).callTool(
+      "data_compute",
+      {},
+      { token: "dmsm_1", sessionId: "conv-1" },
+    );
+    return { answer, sent };
+  }
+
+  it("keeps a block addressed to the user alone out of what the model gets and hands its text over separately (fails a client that returns every block as the model's)", async () => {
+    const { answer } = await answerWith([
+      MODEL_BLOCK,
+      {
+        type: "text",
+        text: JSON.stringify({ result: SECRET }),
+        annotations: { audience: ["user"] },
+      },
+    ]);
+    expect(JSON.stringify(answer.model)).not.toContain(SECRET);
+    expect(answer.model.content).toEqual([MODEL_BLOCK]);
+    expect(answer.user).toEqual([JSON.stringify({ result: SECRET })]);
+  });
+
+  it("sends a block with another audience, or none, to the model (fails a client that treats any audience annotation as user-only)", async () => {
+    const shared = {
+      type: "text",
+      text: "both",
+      annotations: { audience: ["user", "assistant"] },
+    };
+    const assistant = {
+      type: "text",
+      text: "model",
+      annotations: { audience: ["assistant"] },
+    };
+    const { answer } = await answerWith([MODEL_BLOCK, shared, assistant]);
+    expect(answer.user).toEqual([]);
+    expect(answer.model.content.map((block) => block.text)).toEqual([
+      MODEL_BLOCK.text,
+      "both",
+      "model",
+    ]);
+  });
+
+  it("keeps isError on the model's part and a script's full error on the user's (fails a client that drops the error flag with the user block)", async () => {
+    const error = JSON.stringify({
+      ok: false,
+      error: { code: "script_error", detail: "boom" },
+    });
+    const { answer } = await answerWith(
+      [
+        { type: "text", text: '{"ok":false,"delivery":"user"}' },
+        { type: "text", text: error, annotations: { audience: ["user"] } },
+      ],
+      true,
+    );
+    expect(answer.model.isError).toBe(true);
+    expect(answer.user).toEqual([error]);
+  });
+
+  it("declares elicitation and user-content on every request (fails a client that declares user-content without keeping the block, or keeps it undeclared)", async () => {
+    const { answer, sent } = await answerWith([MODEL_BLOCK]);
+    expect(answer.user).toEqual([]);
+    for (const one of sent) {
+      expect(one.headers.get("mcp-client-capabilities")).toBe(
+        "elicitation, user-content",
+      );
+    }
+  });
+
+  it("answers no user text when the call fails (fails a client that leaks a partial user block into a failure)", async () => {
+    const { fetchImpl } = fakeDms(() => new Response(null, { status: 500 }));
+    const answer = await client(fetchImpl).callTool(
+      "data_compute",
+      {},
+      { token: "dmsm_1", sessionId: "conv-1" },
+    );
+    expect(answer.user).toEqual([]);
+    expect(answer.model.isError).toBe(true);
+  });
+});
+
 describe("the /dms/mcp client's sessions", () => {
   it("keeps only a session's current token and nothing once the session is forgotten: a client that kept every (session, token) pair would grow with each token rotation and skip these initializes", async () => {
     const { sent, fetchImpl } = fakeDms((one) =>
@@ -248,8 +344,9 @@ describe("the /dms/mcp client's answers to the DMS", () => {
         onElicitation: async () => ({ action: "accept" }),
       },
     );
-    expect(result.isError).toBe(true);
-    expect(JSON.parse(result.content[0]?.text ?? "{}")).toMatchObject({
+    expect(result.model.isError).toBe(true);
+    expect(result.user).toEqual([]);
+    expect(JSON.parse(result.model.content[0]?.text ?? "{}")).toMatchObject({
       ok: false,
       error: { code: "answer_not_accepted" },
     });

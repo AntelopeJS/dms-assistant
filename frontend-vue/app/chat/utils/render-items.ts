@@ -3,6 +3,7 @@ import type {
 	AssistantMessage,
 	ChangeSetMessage,
 	ConversationMessage,
+	DataResultMessage,
 	ErrorMessage,
 	NoticeMessage,
 	QuestionAnswerMessage,
@@ -19,7 +20,8 @@ interface SeparatorItem {
 }
 
 interface MessageItem {
-	kind: "user" | "assistant" | "error" | "notice" | "change" | "answers";
+	kind:
+		"user" | "assistant" | "error" | "notice" | "change" | "answers" | "data";
 	key: string;
 	message:
 		| UserMessage
@@ -27,7 +29,8 @@ interface MessageItem {
 		| ErrorMessage
 		| NoticeMessage
 		| ChangeSetMessage
-		| QuestionAnswerMessage;
+		| QuestionAnswerMessage
+		| DataResultMessage;
 }
 
 interface ToolsItem {
@@ -89,6 +92,8 @@ function messageItem(message: ConversationMessage): MessageItem | null {
 			return { kind: "change", key: message.id, message };
 		case MESSAGE_ROLES.QUESTION_ANSWER:
 			return { kind: "answers", key: message.id, message };
+		case MESSAGE_ROLES.DATA_RESULT:
+			return { kind: "data", key: message.id, message };
 		default:
 			return null;
 	}

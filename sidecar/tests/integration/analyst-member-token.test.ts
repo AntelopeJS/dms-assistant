@@ -78,7 +78,10 @@ function actingDmsData(listedWith: string[]): DmsDataClient {
       }
       return [LIST_PAGES, ...actions];
     },
-    callTool: async () => ({ content: [{ type: "text", text: "{}" }] }),
+    callTool: async () => ({
+      model: { content: [{ type: "text", text: "{}" }] },
+      user: [],
+    }),
   };
 }
 
@@ -113,8 +116,24 @@ function recordingDmsData(calls: RelayedCall[]): DmsDataClient {
     listTools: async () => [LIST_PAGES],
     callTool: async (name, _args, caller) => {
       calls.push({ name, token: caller.token, sessionId: caller.sessionId });
-      return { content: [{ type: "text", text: '{"pages":[]}' }] };
+      return {
+        model: { content: [{ type: "text", text: '{"pages":[]}' }] },
+        user: [],
+      };
     },
+  };
+}
+
+function strictDmsData(): DmsDataClient {
+  return {
+    forget: () => undefined,
+    listTools: async () => [LIST_PAGES],
+    callTool: async () => ({
+      model: {
+        content: [{ type: "text", text: '{"delivery":"user","structure":{}}' }],
+      },
+      user: ['{"result":"ONLY-THE-USER-SEES-THIS"}'],
+    }),
   };
 }
 
@@ -231,6 +250,41 @@ describe("an Analyst-only user's member token in production", () => {
       const ada = await connectAnalyst(port);
       expect(await runTurn(ada, "c-none")).toBe("run_done");
       expect(calls).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "shows a value the DMS addressed to the user in the chat and stores it in the transcript (fails a sidecar that drops it, or that keeps it only live so a reload loses it)",
+    async () => {
+      const { port } = await startProduction([], strictDmsData());
+      const ada = await connectAnalyst(port);
+      sendWire(ada.client, {
+        type: "member_token",
+        token: TOKEN,
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+      expect(await runTurn(ada, "c-strict")).toBe("run_done");
+      const [live, ...others] = ada.collector.events.filter(
+        (e) => e.type === "data_result",
+      );
+      expect(others).toEqual([]);
+      expect(live).toMatchObject({
+        conversationId: "c-strict",
+        callId: "call_pages",
+        content: '{"result":"ONLY-THE-USER-SEES-THIS"}',
+      });
+      sendHello(ada.client, "c-strict");
+      const snapshot = await ada.collector.next(
+        (e) => e.type === "conversation_snapshot",
+      );
+      const stored = snapshot.messages?.filter((m) => m.role === "data_result");
+      expect(stored).toMatchObject([
+        {
+          content: '{"result":"ONLY-THE-USER-SEES-THIS"}',
+          callId: "call_pages",
+        },
+      ]);
     },
     TEST_TIMEOUT_MS,
   );

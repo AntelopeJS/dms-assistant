@@ -29,7 +29,7 @@ const onboarding = useOnboarding();
 		</h2>
 		<p
 			v-if="lede || $slots.lede"
-			class="text-toned mt-1.5 max-w-[29rem] text-sm/6 text-pretty"
+			class="text-toned mt-1.5 max-w-116 text-sm/6 text-pretty"
 		>
 			<slot name="lede">{{ lede }}</slot>
 		</p>

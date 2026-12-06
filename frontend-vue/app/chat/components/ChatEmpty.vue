@@ -74,8 +74,8 @@ const suggestions = computed(() =>
 .ai-tile--lg {
 	display: grid;
 	place-items: center;
-	width: 44px;
-	height: 44px;
+	width: calc(var(--spacing) * 11);
+	height: calc(var(--spacing) * 11);
 	border-radius: var(--radius-lg);
 	background: var(--dms-assistant-tint);
 	outline: 1px solid var(--dms-assistant-line);
@@ -113,7 +113,7 @@ const suggestions = computed(() =>
 	display: flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 2.5);
-	min-height: 36px;
+	min-height: calc(var(--spacing) * 9);
 	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
 	border: 1px solid var(--ui-border);
 	border-radius: var(--radius-md);
@@ -131,8 +131,8 @@ const suggestions = computed(() =>
 }
 
 .cb-suggest__icon {
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	flex: none;
 	color: var(--ui-assistant);
 }

@@ -484,7 +484,7 @@ defineExpose({
 	align-items: center;
 	gap: calc(var(--spacing) * 1.5);
 	max-width: 100%;
-	height: 26px;
+	height: calc(var(--spacing) * 6.5);
 	padding: 0 calc(var(--spacing) * 1) 0 calc(var(--spacing) * 1.5);
 	border: 1px solid var(--ui-border);
 	border-radius: var(--radius-md);
@@ -497,8 +497,8 @@ defineExpose({
 	font: inherit;
 	display: grid;
 	place-items: center;
-	width: 18px;
-	height: 18px;
+	width: calc(var(--spacing) * 4.5);
+	height: calc(var(--spacing) * 4.5);
 	padding: 0;
 	border: 0;
 	border-radius: var(--radius-sm);
@@ -527,14 +527,14 @@ defineExpose({
 }
 
 .att__thumb {
-	width: 18px;
-	height: 18px;
+	width: calc(var(--spacing) * 4.5);
+	height: calc(var(--spacing) * 4.5);
 	border-radius: var(--radius-sm);
 	object-fit: cover;
 }
 
 .att__name {
-	max-width: 160px;
+	max-width: calc(var(--spacing) * 40);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -568,8 +568,8 @@ defineExpose({
 .cb-input__field :deep(textarea) {
 	display: block;
 	width: 100%;
-	min-height: 44px;
-	max-height: 160px;
+	min-height: calc(var(--spacing) * 11);
+	max-height: calc(var(--spacing) * 40);
 	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3)
 		calc(var(--spacing) * 1);
 	border: 0;
@@ -602,7 +602,7 @@ defineExpose({
 	display: inline-flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 1.25);
-	height: 26px;
+	height: calc(var(--spacing) * 6.5);
 	padding: 0 calc(var(--spacing) * 2);
 	border: 1px solid transparent;
 	border-radius: var(--radius-md);

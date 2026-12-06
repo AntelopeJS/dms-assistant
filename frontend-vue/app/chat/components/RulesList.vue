@@ -52,7 +52,7 @@ const { t } = useChatI18n();
 .cb-rules {
 	display: grid;
 	gap: calc(var(--spacing) * 2.5);
-	width: 320px;
+	width: calc(var(--spacing) * 80);
 	max-width: 100%;
 	padding: calc(var(--spacing) * 3);
 }
@@ -79,8 +79,8 @@ const { t } = useChatI18n();
 }
 
 .cb-rules__icon {
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	flex: none;
 	color: var(--ui-text-muted);
 }

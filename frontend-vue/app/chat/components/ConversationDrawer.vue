@@ -307,7 +307,7 @@ function onKeydown(event: KeyboardEvent): void {
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	width: 330px;
+	width: calc(var(--spacing) * 82.5);
 	max-width: 88%;
 	height: 100%;
 	border-right: 1px solid var(--dms-border-top);
@@ -338,7 +338,7 @@ function onKeydown(event: KeyboardEvent): void {
 	margin: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3)
 		calc(var(--spacing) * 1.5);
 	padding: 0 calc(var(--spacing) * 1.5) 0 calc(var(--spacing) * 2);
-	height: 30px;
+	height: calc(var(--spacing) * 7.5);
 	border: 1px solid var(--ui-border-accented);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
@@ -355,8 +355,8 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .cb-drawer__search-icon {
-	width: 14px;
-	height: 14px;
+	width: calc(var(--spacing) * 3.5);
+	height: calc(var(--spacing) * 3.5);
 	color: var(--ui-text-dimmed);
 }
 
@@ -420,8 +420,8 @@ function onKeydown(event: KeyboardEvent): void {
 
 .convo__mode {
 	grid-row: span 2;
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	margin-top: calc(var(--spacing) * 0.5);
 	color: var(--dms-accent);
 }

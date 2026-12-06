@@ -70,8 +70,8 @@ const labelKey = computed<string>(() =>
 }
 
 .cb-banner__icon {
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	flex: none;
 	color: var(--ui-warning);
 }

@@ -65,7 +65,7 @@ const shown = computed(() =>
 }
 
 .diff__lines {
-	max-height: 280px;
+	max-height: calc(var(--spacing) * 70);
 	padding: calc(var(--spacing) * 1) 0;
 	overflow: auto;
 }

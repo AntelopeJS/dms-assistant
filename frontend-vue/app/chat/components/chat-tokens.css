@@ -34,8 +34,8 @@
 .chat-view .spin-ai,
 .dms-assistant-chat-tokens .spin-ai {
 	display: inline-block;
-	width: 12px;
-	height: 12px;
+	width: calc(var(--spacing) * 3);
+	height: calc(var(--spacing) * 3);
 	flex: none;
 	border: 1.5px solid var(--ui-assistant);
 	border-right-color: transparent;

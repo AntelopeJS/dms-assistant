@@ -331,8 +331,8 @@ onBeforeUnmount(() => emit("handle", null));
 .perm__icon {
 	display: grid;
 	place-items: center;
-	width: 28px;
-	height: 28px;
+	width: calc(var(--spacing) * 7);
+	height: calc(var(--spacing) * 7);
 	flex: none;
 	border-radius: var(--radius-md);
 	background: var(--dms-warning-tint);
@@ -444,7 +444,7 @@ onBeforeUnmount(() => emit("handle", null));
 }
 
 .perm__kv.is-full {
-	max-height: 320px;
+	max-height: calc(var(--spacing) * 80);
 	overflow: auto;
 }
 

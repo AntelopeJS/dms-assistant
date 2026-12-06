@@ -129,7 +129,7 @@ function toggle(view: FileView): void {
 			data-diff-file
 		>
 			<header
-				class="text-toned flex h-[30px] items-center gap-1.75 bg-(--dms-bg-muted) pr-2 pl-2.5"
+				class="text-toned flex h-7.5 items-center gap-1.75 bg-(--dms-bg-muted) pr-2 pl-2.5"
 				:class="isExpanded(view) && 'border-default border-b'"
 			>
 				<UIcon

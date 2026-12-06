@@ -441,7 +441,7 @@ function canRetry(error: ErrorMessage): boolean {
 	display: inline-flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 1.5);
-	max-width: 220px;
+	max-width: calc(var(--spacing) * 55);
 	padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
 	border: 1px solid var(--ui-border);
 	border-radius: var(--radius-md);
@@ -456,14 +456,14 @@ function canRetry(error: ErrorMessage): boolean {
 }
 
 .cb-att__thumb {
-	max-width: 180px;
-	max-height: 180px;
+	max-width: calc(var(--spacing) * 45);
+	max-height: calc(var(--spacing) * 45);
 	object-fit: contain;
 }
 
 .cb-att__icon {
-	width: 14px;
-	height: 14px;
+	width: calc(var(--spacing) * 3.5);
+	height: calc(var(--spacing) * 3.5);
 	color: var(--ui-text-muted);
 }
 
@@ -519,8 +519,8 @@ function canRetry(error: ErrorMessage): boolean {
 }
 
 .cb-thinking__dots i {
-	width: 6px;
-	height: 6px;
+	width: calc(var(--spacing) * 1.5);
+	height: calc(var(--spacing) * 1.5);
 	background: var(--ui-assistant);
 	animation: dms-assistant-bounce 1.1s ease-in-out infinite;
 }
@@ -558,8 +558,8 @@ function canRetry(error: ErrorMessage): boolean {
 }
 
 .run-stalled__icon {
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	color: var(--ui-warning);
 }
 

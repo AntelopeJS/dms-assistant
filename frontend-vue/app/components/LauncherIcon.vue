@@ -21,14 +21,14 @@ const state = computed<LauncherState>(
 .dms-assistant-launcher {
 	position: relative;
 	display: inline-flex;
-	width: 18px;
-	height: 18px;
+	width: calc(var(--spacing) * 4.5);
+	height: calc(var(--spacing) * 4.5);
 	flex: none;
 }
 
 .dms-assistant-launcher__icon {
-	width: 18px;
-	height: 18px;
+	width: calc(var(--spacing) * 4.5);
+	height: calc(var(--spacing) * 4.5);
 	transform-origin: center;
 	transition:
 		color 0.2s ease,
@@ -39,8 +39,8 @@ const state = computed<LauncherState>(
 	position: absolute;
 	right: -3px;
 	bottom: -3px;
-	width: 7px;
-	height: 7px;
+	width: calc(var(--spacing) * 1.75);
+	height: calc(var(--spacing) * 1.75);
 	box-sizing: border-box;
 	background: currentColor;
 	outline: 1.5px solid var(--ui-bg);

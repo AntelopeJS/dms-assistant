@@ -320,8 +320,8 @@ function onKeydown(event: KeyboardEvent): void {
 
 .cb-ask__page {
 	padding: 0 calc(var(--spacing) * 1.5);
-	min-width: 22px;
-	height: 20px;
+	min-width: calc(var(--spacing) * 5.5);
+	height: calc(var(--spacing) * 5);
 	border: 0;
 	border-radius: var(--radius-sm);
 	background: transparent;
@@ -357,8 +357,8 @@ function onKeydown(event: KeyboardEvent): void {
 .opt-card__k {
 	display: grid;
 	place-items: center;
-	width: 18px;
-	height: 18px;
+	width: calc(var(--spacing) * 4.5);
+	height: calc(var(--spacing) * 4.5);
 	margin-top: 1px;
 	border: 1px solid var(--ui-border-accented);
 	border-radius: var(--radius-sm);

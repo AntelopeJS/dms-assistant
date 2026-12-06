@@ -211,8 +211,8 @@ const hint = computed<string>(() => {
 }
 
 .cb-change__eyebrow-icon {
-	width: 13px;
-	height: 13px;
+	width: calc(var(--spacing) * 3.25);
+	height: calc(var(--spacing) * 3.25);
 }
 
 .cb-change__title {
@@ -250,15 +250,15 @@ const hint = computed<string>(() => {
 	display: flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 2);
-	height: 26px;
+	height: calc(var(--spacing) * 6.5);
 	padding: 0 calc(var(--spacing) * 3);
 	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);
 	color: var(--ui-text-toned);
 }
 
 .cb-file__icon {
-	width: 14px;
-	height: 14px;
+	width: calc(var(--spacing) * 3.5);
+	height: calc(var(--spacing) * 3.5);
 	flex: none;
 	color: var(--ui-text-muted);
 }

@@ -58,7 +58,7 @@ const label = computed(
 	right: 0;
 	bottom: 0;
 	z-index: 40;
-	width: 40px;
+	width: calc(var(--spacing) * 10);
 	border-left: 1px solid var(--ui-border);
 	background: var(--dms-bg-sidebar, var(--ui-bg));
 }
@@ -92,8 +92,8 @@ const label = computed(
 .dms-assistant-fold__tile {
 	display: grid;
 	place-items: center;
-	width: 26px;
-	height: 26px;
+	width: calc(var(--spacing) * 6.5);
+	height: calc(var(--spacing) * 6.5);
 	border-radius: var(--radius-md);
 	background: var(--dms-assistant-tint);
 	outline: 1px solid var(--dms-assistant-line);
@@ -103,8 +103,8 @@ const label = computed(
 }
 
 .dms-assistant-fold__dot {
-	width: 6px;
-	height: 6px;
+	width: calc(var(--spacing) * 1.5);
+	height: calc(var(--spacing) * 1.5);
 	background: var(--ui-success);
 }
 
@@ -129,8 +129,8 @@ const label = computed(
 }
 
 .dms-assistant-fold__caret {
-	width: 14px;
-	height: 14px;
+	width: calc(var(--spacing) * 3.5);
+	height: calc(var(--spacing) * 3.5);
 	margin-top: auto;
 }
 

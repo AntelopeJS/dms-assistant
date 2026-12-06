@@ -157,8 +157,8 @@ const moreItems = computed(() => [
 .ai-tile {
 	display: grid;
 	place-items: center;
-	width: 28px;
-	height: 28px;
+	width: calc(var(--spacing) * 7);
+	height: calc(var(--spacing) * 7);
 	flex: none;
 	border-radius: var(--radius-md);
 	background: var(--dms-assistant-tint);
@@ -195,8 +195,8 @@ const moreItems = computed(() => [
 }
 
 .cb__dot {
-	width: 6px;
-	height: 6px;
+	width: calc(var(--spacing) * 1.5);
+	height: calc(var(--spacing) * 1.5);
 	flex: none;
 	color: var(--ui-success);
 	background: currentColor;

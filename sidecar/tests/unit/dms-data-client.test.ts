@@ -283,7 +283,23 @@ describe("the /dms/mcp client's user-addressed blocks", () => {
     expect(answer.user).toEqual([error]);
   });
 
-  it("declares elicitation and user-content on every request (fails a client that declares user-content without keeping the block, or keeps it undeclared)", async () => {
+  it("answers the model only an unreadable answer when a block's annotations do not parse (fails a client that reads a malformed audience as none and hands the block to the model)", async () => {
+    for (const annotations of [
+      { audience: "user" },
+      { audience: ["user", null] },
+      null,
+    ]) {
+      const { answer } = await answerWith([
+        MODEL_BLOCK,
+        { type: "text", text: JSON.stringify({ result: SECRET }), annotations },
+      ]);
+      expect(JSON.stringify(answer.model)).not.toContain(SECRET);
+      expect(answer.model.isError).toBe(true);
+      expect(answer.user).toEqual([]);
+    }
+  });
+
+  it("declares elicitation and user-content on every request (fails a client that leaves user-content undeclared, so a strict DMS sends no value at all)", async () => {
     const { answer, sent } = await answerWith([MODEL_BLOCK]);
     expect(answer.user).toEqual([]);
     for (const one of sent) {
@@ -293,7 +309,7 @@ describe("the /dms/mcp client's user-addressed blocks", () => {
     }
   });
 
-  it("answers no user text when the call fails (fails a client that leaks a partial user block into a failure)", async () => {
+  it("answers no user text and an error for the model when the DMS refuses the call (fails a client that reports a refused call as an empty success)", async () => {
     const { fetchImpl } = fakeDms(() => new Response(null, { status: 500 }));
     const answer = await client(fetchImpl).callTool(
       "data_compute",

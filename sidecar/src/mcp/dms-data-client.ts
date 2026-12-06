@@ -98,8 +98,7 @@ const ToolResultSchema = z.object({
       text: z.string(),
       annotations: z
         .object({ audience: z.array(z.string()).optional() })
-        .optional()
-        .catch(undefined),
+        .optional(),
     }),
   ),
   isError: z.boolean().optional(),

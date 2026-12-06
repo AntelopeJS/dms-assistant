@@ -6,7 +6,7 @@ import { openChat } from "./panel.mjs";
 
 const QUESTION = "Total sales per region";
 const COMPUTE = "data_compute";
-const WARNING = "Only the first 500 rows were read.";
+const WARNING = "The dataset sales was dropped: load it again.";
 const RECORDS = { result: [{ region: "North", total: 120 }, { region: "South", total: 80 }], warning: WARNING };
 const GROUPING = { result: { "A-north": 120, "A-south": 80 } };
 const HISTORY = { role: "button", name: "Conversations", exact: true };

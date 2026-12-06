@@ -56,7 +56,7 @@ describe("classifying a value addressed to the user", () => {
 		});
 	});
 
-	it("draws a scalar as a figure, null included", () => {
+	it("draws a scalar as a figure, null included (fails a classifier that shows null as an empty card)", () => {
 		expect(classifyDataResult(wrap(4217090.5)).view).toEqual({
 			kind: "figure",
 			text: "4217090.5",
@@ -71,13 +71,13 @@ describe("classifying a value addressed to the user", () => {
 		});
 	});
 
-	it("draws a list that is not all plain objects as JSON, never as a table", () => {
+	it("draws a list that is not all plain objects as JSON (fails a classifier that tables a list of scalars)", () => {
 		expect(classifyDataResult(wrap([1, 2])).view.kind).toBe("json");
 		expect(classifyDataResult(wrap([{ a: 1 }, 2])).view.kind).toBe("json");
 		expect(classifyDataResult(wrap([])).view.kind).toBe("json");
 	});
 
-	it("shows a script's full error by its detail", () => {
+	it("shows a script's full error by its detail (fails a classifier that reads the failure as a result envelope)", () => {
 		expect(
 			classifyDataResult(
 				JSON.stringify({
@@ -92,7 +92,7 @@ describe("classifying a value addressed to the user", () => {
 		});
 	});
 
-	it("carries the DMS's warning only when it is a string", () => {
+	it("carries the DMS's warning only when it is a string (fails a classifier that passes a number through as the warning)", () => {
 		expect(classifyDataResult(wrap(1, { warning: "Truncated." })).warning).toBe(
 			"Truncated.",
 		);
@@ -107,7 +107,7 @@ describe("classifying a value addressed to the user", () => {
 });
 
 describe("a value addressed to the user reaches the transcript", () => {
-	it("is drawn from a stored snapshot message, with its call", () => {
+	it("is drawn from a stored snapshot message, with its call (fails a chat that drops an unknown stored role)", () => {
 		const [message] = snapshotToMessages([
 			{
 				role: "data_result",
@@ -181,7 +181,7 @@ describe("a value addressed to the user reaches the transcript", () => {
 });
 
 describe("the data result card", () => {
-	it("labels the value as the user's alone and draws a table inside a scrolling box", () => {
+	it("labels the value as the user's alone and draws a table inside a scrolling box (fails a card without the label or the scroll box)", () => {
 		const wrapper = mount(DataResultCard, {
 			props: { content: wrap([{ a: 1 }, { a: 2 }], { warning: "Partial." }) },
 			global: { stubs: PANEL_STUBS },
@@ -193,7 +193,7 @@ describe("the data result card", () => {
 		expect(wrapper.text()).toContain("Partial.");
 	});
 
-	it("is drawn by the message list for a stored value", () => {
+	it("is drawn by the message list for a stored value (fails a message list that has no branch for the data item)", () => {
 		const wrapper = mount(MessageList, {
 			props: {
 				messages: [

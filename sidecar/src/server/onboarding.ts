@@ -156,6 +156,7 @@ async function postAcpCheck(
   }
   await checkAcpAgent(body.data.provider, {
     hostProjectRoot: deps.hostProjectRoot,
+    allowLocalSkills: deps.settingsStore.get().allowLocalSkills,
   });
   const services = deps.services();
   if (services !== undefined) {

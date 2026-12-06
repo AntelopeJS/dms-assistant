@@ -162,7 +162,7 @@ export type ProviderName = (typeof PROVIDER_NAMES)[number];
 /**
  * How a provider is driven: `native` has a driver of its own, `acp` is an
  * agent the sidecar speaks to over the Agent Client Protocol. The second tier
- * has no Safe mode and no Plan mode: the agent writes files itself.
+ * has no MCP mode and no Plan mode: the agent writes files itself.
  */
 export const PROVIDER_TIERS = ["native", "acp"] as const;
 export type ProviderTier = (typeof PROVIDER_TIERS)[number];

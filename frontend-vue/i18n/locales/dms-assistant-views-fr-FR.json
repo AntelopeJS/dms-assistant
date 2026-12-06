@@ -28,7 +28,7 @@
 				"codex": "Codex"
 			},
 			"scope": {
-				"safe": "Mode sûr",
+				"safe": "Mode MCP",
 				"vibe": "Mode code"
 			},
 			"typecheck": {
@@ -50,7 +50,7 @@
 				"rule": "Autorisé par une règle",
 				"auto_approved": "Autorisé par la revue automatique",
 				"auto_denied": "Bloqué par la revue automatique",
-				"blocked": "Bloqué · mode sûr",
+				"blocked": "Bloqué · mode MCP",
 				"denied": "Refusé par vous",
 				"expired": "Expiré, sans réponse"
 			},
@@ -69,7 +69,7 @@
 				"search": "Rechercher des fichiers ou des modifications",
 				"filter_label": "Portée",
 				"filter_all": "Tout",
-				"filter_safe": "Sûr",
+				"filter_safe": "MCP",
 				"filter_code": "Code",
 				"list_label": "Lots de modifications · {count}",
 				"eyebrow": "Lot #{number} · point de restauration avant {time}",
@@ -204,7 +204,7 @@
 					"expired_claude": "Votre connexion Claude a expiré. Reconnectez-la pour continuer à l’utiliser.",
 					"expired_codex": "Votre connexion ChatGPT a expiré. Reconnectez-vous pour continuer à l’utiliser.",
 					"use": "Utiliser cette connexion",
-					"acp_text": "Second niveau : ni Mode sûr ni Plan seulement. Se connecte avec sa propre ligne de commande.",
+					"acp_text": "Second niveau : ni Mode MCP ni Plan seulement. Se connecte avec sa propre ligne de commande.",
 					"not_installed": "Non installé",
 					"found_acp": "{agent} est connecté sur cette machine. Nous l’utiliserons, aucune connexion nécessaire."
 				},
@@ -316,7 +316,7 @@
 					"check": "Vérifier à nouveau",
 					"still_signed_out": "{agent} n’est pas encore connecté. Terminez la connexion dans le terminal, puis vérifiez à nouveau.",
 					"still_missing": "{agent} n’est toujours pas installé sur cette machine.",
-					"second_tier": "{agent} est un agent de second niveau : il n’a ni Mode sûr ni Plan seulement, car il écrit les fichiers lui-même. Chaque tour est enregistré comme un seul lot de modifications que vous pouvez annuler."
+					"second_tier": "{agent} est un agent de second niveau : il n’a ni Mode MCP ni Plan seulement, car il écrit les fichiers lui-même. Chaque tour est enregistré comme un seul lot de modifications que vous pouvez annuler."
 				}
 			}
 		}

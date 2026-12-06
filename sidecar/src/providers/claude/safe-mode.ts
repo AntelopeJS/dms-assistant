@@ -116,7 +116,7 @@ function allowSessionToolResults(
 }
 
 /**
- * Enforces safe mode as a `PreToolUse` hook. The CLI runs hooks before it
+ * Enforces MCP mode as a `PreToolUse` hook. The CLI runs hooks before it
  * applies the permission mode, and a hook denial is final, so the refusal holds
  * in `acceptEdits` and `auto`, where `canUseTool` is never asked about an
  * edit, and in `plan`. The generation mode is read on every call: a safe/vibe flip applies

@@ -12,6 +12,7 @@ export const MCP_TOOL_TITLES = {
   data_read_rows: "Read table rows",
   data_load: "Load a dataset",
   data_compute: "Compute over datasets",
+  load_skill: "Load a skill",
 } as const satisfies Readonly<Record<string, string>>;
 
 /** The snake_case name of an MCP tool dms-assistant serves. */

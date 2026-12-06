@@ -74,7 +74,7 @@ describe("resolvePermissionMode", () => {
   afterEach(() => setBuilderAvailable(false));
 
   it.each(CHAT_MODES)(
-    "never hands the SDK bypassPermissions in safe mode (%s)",
+    "never hands the SDK bypassPermissions in MCP mode (%s)",
     (mode) => {
       setBuilderAvailable(true);
       expect(resolvePermissionMode(settingsFor(mode, "safe"))).not.toBe(
@@ -98,7 +98,7 @@ describe("resolvePermissionMode", () => {
   });
 });
 
-describe("safe mode on the Claude provider, whatever the permission mode", () => {
+describe("MCP mode on the Claude provider, whatever the permission mode", () => {
   let dir: string;
   let traceFile: string;
   let prompts: PendingRequest[];
@@ -181,7 +181,7 @@ describe("safe mode on the Claude provider, whatever the permission mode", () =>
   );
 
   it(
-    "shows why canUseTool cannot carry safe mode: vibe + acceptEdits runs the edit unasked",
+    "shows why canUseTool cannot carry MCP mode: vibe + acceptEdits runs the edit unasked",
     async () => {
       await runTurn(
         openRunner(settingsFor("acceptEdits", "vibe"), "edit-file.json"),

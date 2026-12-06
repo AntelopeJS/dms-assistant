@@ -237,6 +237,7 @@ export async function startWsHarness(
     settingsStore,
     settingsApplier,
     bridge,
+    getSkillSources: () => options.skillDirs ?? [],
   });
   const hostState = createHostState();
   const hostSocketRegistry = createHostSocketRegistry();

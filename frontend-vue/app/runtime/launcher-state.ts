@@ -2,7 +2,7 @@ import { readonly, type Ref, ref, watch } from "vue";
 import { LAUNCHER_FINISHED_HOLD_MS } from "./constants";
 
 /**
- * What the header launcher shows of the assistant. `finished` marks work that
+ * What the strip shows of the assistant. `finished` marks work that
  * ended: until the panel opens when nobody saw it end, for
  * `LAUNCHER_FINISHED_HOLD_MS` when the panel was open to see it.
  */

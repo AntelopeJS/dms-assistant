@@ -72,7 +72,7 @@ function pickMode(row: ModeRow, value: unknown): void {
 	if (mode) void guard.save(row.field, mode);
 }
 
-/** Safe mode needs the Builder: without it the switch stays, off, saying why. */
+/** MCP mode needs the Builder: without it the switch stays, off, saying why. */
 function isBuilderMissing(row: SwitchRow): boolean {
 	return (
 		row.field === "safeMode" && guard.values.value?.builderAvailable === false

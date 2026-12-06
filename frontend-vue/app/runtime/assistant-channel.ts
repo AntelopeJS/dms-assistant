@@ -9,6 +9,8 @@ import {
 	CHANNEL_STATUS_RECONNECTING,
 	HELLO_MESSAGE_TYPE,
 	HOST_ROLE,
+	PAGE_HIDE_EVENT,
+	PAGE_SHOW_EVENT,
 	SIDECAR_STATUS_CONNECTED,
 	SIDECAR_STATUS_REVIVING,
 	VISIBILITY_CHANGE_EVENT,
@@ -78,7 +80,7 @@ export function createAssistantChannel(deps: ChannelDeps): AssistantChannel {
 /** What keeps the tab's stream open. */
 export interface StreamNeeds {
 	panel: ChatPanelState;
-	activity: AssistantActivity;
+	activity: Pick<AssistantActivity, "isBusy">;
 	holds: StreamHolds;
 }
 
@@ -86,7 +88,9 @@ export interface StreamNeeds {
  * The stream is open while the panel is, while the tab shows a chat that
  * works or waits, so its events (and their toasts) still arrive, and while the
  * command palette streams an answer; otherwise it gives its connection back
- * shortly after.
+ * shortly after. It closes at once when the page is hidden for a navigation: a
+ * stream still in flight in the old page stalls the next page's document
+ * request in Chrome. A page restored from the back-forward cache reopens it.
  */
 export function followPanel(
 	needs: StreamNeeds,
@@ -110,12 +114,20 @@ export function followPanel(
 		[panel.isOpen, activity.isBusy, holds.isHeld],
 		follow,
 	);
+	const release = (): void => {
+		clearStopTimer();
+		client.stop();
+	};
 	document.addEventListener(VISIBILITY_CHANGE_EVENT, follow);
+	window.addEventListener(PAGE_HIDE_EVENT, release);
+	window.addEventListener(PAGE_SHOW_EVENT, follow);
 	follow();
 	return () => {
 		clearStopTimer();
 		stopWatching();
 		document.removeEventListener(VISIBILITY_CHANGE_EVENT, follow);
+		window.removeEventListener(PAGE_HIDE_EVENT, release);
+		window.removeEventListener(PAGE_SHOW_EVENT, follow);
 	};
 }
 

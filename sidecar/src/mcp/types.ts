@@ -8,6 +8,7 @@ import type { ImportsScanner } from "../pages/imports-scanner.js";
 import type { RegistryClient } from "../pages/registry-client.js";
 import type { AnyServerEventType } from "../protocol/events.js";
 import type { LandingWait } from "../server/navigation-completer.js";
+import type { SkillCatalogItem } from "../skills/build-catalog.js";
 import type { CurrentPage } from "../state/host-state.js";
 import type { DmsDataClient } from "./dms-data-client.js";
 
@@ -35,6 +36,11 @@ export interface AiMcpServerDeps extends AiMcpServerStaticDeps {
   requestQuestion: (req: QuestionRequest) => Promise<QuestionAnswers>;
   /** Who asked for the conversation's running turn: whom Analyst's data tools read as. */
   currentAsker?: () => TurnAsker | undefined;
+  /**
+   * The skills the `load_skill` tool serves. Set only for an agent that has no
+   * skills mechanism the sidecar trusts; the tool is absent otherwise.
+   */
+  skills?: readonly SkillCatalogItem[];
 }
 
 /** The signed-in user a turn runs for, as the backend bridge named them. */

@@ -110,12 +110,25 @@ function isPatternPlaceable(item: ReadItem): boolean {
  */
 export function isAutoAllowedRead(
   item: ToolItem,
-  roots: string[],
+  roots: readonly string[],
   cwd: string,
 ): boolean {
   if (!isReadItem(item) || !isPatternPlaceable(item)) return false;
-  const path = asTheCliReadsIt(item.path);
-  if (hasPaddedSegment(path)) return false;
-  const target = resolve(path.length === 0 ? cwd : resolve(cwd, path));
+  return isPathInsideRoots(item.path, roots, cwd);
+}
+
+/**
+ * Whether `path`, read as the CLI reads it and resolved against `cwd`, lies
+ * under one of `roots`. A blank path means `cwd`; a path with a segment padded
+ * with white space is never inside.
+ */
+export function isPathInsideRoots(
+  path: string,
+  roots: readonly string[],
+  cwd: string,
+): boolean {
+  const read = asTheCliReadsIt(path);
+  if (hasPaddedSegment(read)) return false;
+  const target = resolve(read.length === 0 ? cwd : resolve(cwd, read));
   return roots.some((root) => isWithin(root, target));
 }

@@ -64,7 +64,7 @@ export function createDataToolMirrors(
             type: EVENT_TYPES.DASHBOARD_DATA_CHANGED,
             conversationId,
             page: preview.page.path,
-            table: preview.table.id,
+            table: preview.table.location,
           });
         },
         claimCallId: (toolName, args) =>

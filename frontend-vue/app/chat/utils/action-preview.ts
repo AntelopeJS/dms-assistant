@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { Translate } from "../composables/useChatI18n";
 import type { JsonValue } from "../types/json";
 import type { ActionPreview } from "../types/protocol";
@@ -15,9 +16,48 @@ export function dmsLabel(label: string, t: Translate): string {
 		: label;
 }
 
+const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+const TEXT_BY_LANGUAGE_SCHEMA = z
+	.record(z.string().regex(LANGUAGE_TAG), z.string().nullable())
+	.refine((texts) => Object.keys(texts).length > 0);
+
 function valueText(value: JsonValue, t: Translate): string {
 	if (value === null) return t("dms_assistant.panel.approvals.empty_value");
 	return toText(value) ?? JSON.stringify(value);
+}
+
+/** A language by its name in the interface language, by its tag when the browser cannot name it. */
+function languageName(language: string, locale: string): string {
+	try {
+		return (
+			new Intl.DisplayNames([locale], { type: "language" }).of(language) ??
+			language
+		);
+	} catch {
+		return language;
+	}
+}
+
+function inLanguage(name: string, language: string, locale: string): string {
+	return `${name} (${languageName(language, locale)})`;
+}
+
+/**
+ * The lines of one value: one per language for a translated field's text,
+ * which the DMS sends by language, one line otherwise.
+ */
+function valueLines(
+	name: string,
+	value: JsonValue,
+	t: Translate,
+	locale: string,
+): NamedArgument[] {
+	const texts = TEXT_BY_LANGUAGE_SCHEMA.safeParse(value);
+	if (!texts.success) return [{ name, value: valueText(value, t) }];
+	return Object.entries(texts.data).map(([language, text]) => ({
+		name: inLanguage(name, language, locale),
+		value: valueText(text, t),
+	}));
 }
 
 /**
@@ -30,9 +70,8 @@ export function actionCardText(
 	t: Translate,
 ): PermissionCardText {
 	const { count } = preview.rows;
-	const table = preview.table.title;
 	const sub = [
-		table === undefined ? "" : dmsLabel(table, t),
+		dmsLabel(preview.table.title, t),
 		count > 0
 			? t("dms_assistant.panel.approvals.action_rows", { count }, count)
 			: "",
@@ -68,30 +107,37 @@ function rowsLine(preview: ActionPreview, t: Translate): NamedArgument[] {
 
 /**
  * What an action card lists: its rows, three by name and a count, the
- * changes of an edit, each value of the action's dialog by its label, the
- * values of an add the dialog does not name, and the impact lines of the
- * action's own dialog.
+ * changes of an edit, a translated field's once per language it changes in,
+ * each value of the action's dialog by its label, the values of an add the
+ * dialog does not name, a translated text once per language, and the impact
+ * lines of the action's own dialog. `locale` names the languages.
  */
 export function actionPreviewRows(
 	preview: ActionPreview,
 	t: Translate,
+	locale: string,
 ): NamedArgument[] {
 	const changes = (preview.diff ?? []).flatMap((row) =>
-		row.changes.map((change) => ({
-			name: `${row.label} · ${dmsLabel(change.label ?? change.field, t)}`,
-			value: `${valueText(change.before, t)} → ${valueText(change.after, t)}`,
-		})),
+		row.changes.map((change) => {
+			const field = `${row.label} · ${dmsLabel(change.label ?? change.field, t)}`;
+			return {
+				name:
+					change.language === undefined
+						? field
+						: inLanguage(field, change.language, locale),
+				value: `${valueText(change.before, t)} → ${valueText(change.after, t)}`,
+			};
+		}),
 	);
-	const fields = (preview.fields ?? []).map((field) => ({
-		name: dmsLabel(field.label ?? field.id, t),
-		value: valueText(field.value, t),
-	}));
+	const fields = (preview.fields ?? []).flatMap((field) =>
+		valueLines(dmsLabel(field.label ?? field.id, t), field.value, t, locale),
+	);
 	const named = new Set((preview.fields ?? []).map((field) => field.id));
 	const values = Object.entries(preview.values ?? {}).flatMap(
 		([field, value]) =>
 			value === undefined || named.has(field)
 				? []
-				: [{ name: field, value: valueText(value, t) }],
+				: valueLines(field, value, t, locale),
 	);
 	const impact = (preview.dialog?.impact ?? []).map((line) => ({
 		name: dmsLabel(line.label, t),

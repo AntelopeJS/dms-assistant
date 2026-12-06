@@ -127,17 +127,18 @@ export interface HeldToolPreview {
 	args: JsonObject;
 }
 
-/** One field an edit changes on one row. */
+/** One field an edit changes on one row: one language of it for a translated field. */
 export interface ActionChange {
 	field: string;
 	label?: string;
+	language?: string;
 	before: JsonValue;
 	after: JsonValue;
 }
 
 /** One value of the action's dialog the agent filled in, with the dialog's label for it. */
 export interface ActionField {
-	field: string;
+	id: string;
 	label?: string;
 	value: JsonValue;
 }
@@ -152,7 +153,7 @@ export interface ActionPreview {
 	expiresAt: string;
 	action: { id: string; label: string; kind: string; destructive: boolean };
 	page: { path: string; title?: string };
-	table: { id: string; location: string; title?: string };
+	table: { title: string; location: string };
 	rows: { count: number; named: Array<{ id: string; label: string }> };
 	diff?: Array<{ rowId: string; label: string; changes: ActionChange[] }>;
 	values?: JsonObject;

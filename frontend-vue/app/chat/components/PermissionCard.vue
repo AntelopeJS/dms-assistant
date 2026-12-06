@@ -38,7 +38,7 @@ interface Emits {
 
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
-const { t } = useChatI18n();
+const { t, locale } = useChatI18n();
 
 const ONCE_SCOPE = "once";
 
@@ -60,7 +60,7 @@ const actionDialog = computed(() =>
 );
 function namedRows(): NamedArgument[] {
 	if (preview.value.type === "action")
-		return actionPreviewRows(preview.value, t);
+		return actionPreviewRows(preview.value, t, locale.value);
 	if (preview.value.type === "held")
 		return heldPreviewRows(preview.value.details);
 	if (preview.value.type === "generic" || preview.value.type === "held_tool")

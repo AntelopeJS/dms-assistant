@@ -16,7 +16,7 @@ const ACTION = {
     destructive: false,
   },
   page: { path: "/sales", title: "Sales" },
-  table: { id: "content", location: "/api/sales" },
+  table: { title: "Orders", location: "/api/sales" },
   rows: { count: 1, named: [{ id: "r1", label: "Order 1" }] },
 };
 
@@ -47,7 +47,7 @@ describe("a dashboard action's approval request", () => {
       alwaysAsk: true,
       ruleOptions: [],
       answerableBy: "ada",
-      summary: "Edit on Sales",
+      summary: "Edit on Sales · Orders",
       preview: { type: "action", ...ACTION },
     });
     t.bus.cancelConversation("conv-1");
@@ -128,6 +128,7 @@ describe("a dashboard action's approval request", () => {
         ...ACTION,
         action: { ...ACTION.action, label: "$page.sales.actions.edit" },
         page: { path: "/sales", title: "$page.sales.title" },
+        table: { ...ACTION.table, title: "$page.sales.table" },
       }),
     );
     const [prompt] = await t.waitForPrompts(1);
@@ -177,6 +178,41 @@ describe("a dashboard action's card and answer", () => {
     );
     const [prompt] = await t.waitForPrompts(1);
     expect(prompt?.preview).toEqual({ type: "action", ...action });
+    t.bus.cancelConversation("conv-1");
+  });
+
+  it("shows the card of a preview as the DMS sends it, with a translated field's change per language: a schema that asked for a table id the DMS never sends would decline every action, and one that stripped `language` would show identical changes", async () => {
+    const t = createTestBus({ timeoutMs: 5_000 });
+    const shown = {
+      ...ACTION,
+      table: { title: "Orders", location: "/api/orders" },
+      diff: [
+        {
+          rowId: "r1",
+          label: "Order 1",
+          changes: [
+            { field: "title", language: "en", before: "Old", after: "New" },
+            { field: "title", language: "fr", before: null, after: "Neuf" },
+          ],
+        },
+      ],
+    };
+    const confirm = createActionConfirmation(t.bus, "conv-1");
+    void confirm(
+      {
+        message: "Edit?",
+        requestedSchema: { type: "object", properties: {} },
+        meta: {
+          [DMS_ACTION_PREVIEW_META_KEY]: {
+            code: "confirmation_required",
+            ...shown,
+          },
+        },
+      },
+      { userId: "ada", tenantId: "t1", memberToken: "dmsm_ada" },
+    );
+    const [prompt] = await t.waitForPrompts(1);
+    expect(prompt?.preview).toEqual({ type: "action", ...shown });
     t.bus.cancelConversation("conv-1");
   });
 

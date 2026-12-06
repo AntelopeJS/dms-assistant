@@ -4,6 +4,7 @@ import { JsonValueSchema } from "./json.js";
 const ActionChangeSchema = z.object({
   field: z.string(),
   label: z.string().optional(),
+  language: z.string().optional(),
   before: JsonValueSchema,
   after: JsonValueSchema,
 });
@@ -17,9 +18,10 @@ const ActionFieldSchema = z.object({
 /**
  * A dashboard action the DMS asks the user to confirm before it runs it, as
  * the DMS previewed it: what it does, on which page, table and rows, the
- * changes of an edit or the values of an add, each value of the action's
- * dialog with its label, and what the action's own dialog says. The user's answer goes back to the DMS, which runs it only on
- * a confirmation.
+ * changes of an edit, one per language for a translated field, or the values
+ * of an add, each value of the action's dialog with its label, and what the
+ * action's own dialog says. The user's answer goes back to the DMS, which runs
+ * it only on a confirmation.
  */
 export const ActionPreviewSchema = z.object({
   type: z.literal("action"),
@@ -32,11 +34,7 @@ export const ActionPreviewSchema = z.object({
     destructive: z.boolean(),
   }),
   page: z.object({ path: z.string(), title: z.string().optional() }),
-  table: z.object({
-    id: z.string(),
-    location: z.string(),
-    title: z.string().optional(),
-  }),
+  table: z.object({ title: z.string(), location: z.string() }),
   rows: z.object({
     count: z.number(),
     named: z.array(z.object({ id: z.string(), label: z.string() })),

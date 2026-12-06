@@ -55,7 +55,7 @@ function previewOf(confirmText?: string): JsonValue {
       destructive: false,
     },
     page: { path: "/sales", title: "Sales" },
-    table: { id: "content", location: "/api/sales" },
+    table: { title: "Sales", location: "/api/sales" },
     rows: {
       count: 2,
       named: [
@@ -304,7 +304,7 @@ describe("a dashboard action the DMS asks an Analyst user to confirm", () => {
           type: "dashboard_data_changed",
           conversationId: "c-confirm",
           page: "/sales",
-          table: "content",
+          table: "/api/sales",
         },
       ]);
     },

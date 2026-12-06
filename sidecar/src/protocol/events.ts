@@ -542,7 +542,7 @@ export const AnalystActionsEvent = z.object({
   canAct: z.boolean(),
 });
 
-/** A dashboard action the user confirmed ran: the page that shows its table reads its data again. */
+/** A dashboard action the user confirmed ran: the page that shows its table, named by its data route, reads its data again. */
 export const DashboardDataChangedEvent = z.object({
   type: z.literal(EVENT_TYPES.DASHBOARD_DATA_CHANGED),
   conversationId: z.string(),

@@ -24,7 +24,7 @@ const EDIT: ActionPreview = {
 		destructive: false,
 	},
 	page: { path: "/sales", title: "Sales" },
-	table: { id: "content", location: "/api/sales" },
+	table: { title: "Sales", location: "/api/sales" },
 	rows: {
 		count: 5,
 		named: [
@@ -131,7 +131,6 @@ describe("the card of a dashboard action", () => {
 			table: { ...EDIT.table, title: "Open orders" },
 		});
 		expect(plain.find(".perm__sub").text()).toBe("Open orders · 5 rows");
-		expect(mountCard(EDIT).find(".perm__sub").text()).toBe("5 rows");
 	});
 
 	it("lists every value of the action's dialog under its label, so the member sees each value they confirm (fails a card that drops the agent's dialog values)", () => {
@@ -179,6 +178,90 @@ describe("the card of a dashboard action", () => {
 		await card.find(".perm__allow").trigger("click");
 		expect(card.emitted("answer")).toEqual([
 			[{ decision: "allow_once", confirmText: "ORDERS" }],
+		]);
+	});
+});
+
+describe("the card of an action on a translated field", () => {
+	it("reads a translated field's changes off the wire with their language (fails a schema that strips `language`, so every language's change would look the same)", () => {
+		const preview: ActionPreview = {
+			...EDIT,
+			diff: [
+				{
+					rowId: "r1",
+					label: "Order 1",
+					changes: [
+						{
+							field: "title",
+							label: "Title",
+							language: "fr",
+							before: "Vieux",
+							after: "Neuf",
+						},
+					],
+				},
+			],
+		};
+		expect(PERMISSION_PREVIEW_SCHEMA.parse(preview)).toEqual(preview);
+	});
+
+	it("lists a translated field's change once per language, by the language's name (fails a card that shows two identical `Order 1 · Title` lines)", () => {
+		const card = mountCard({
+			...EDIT,
+			diff: [
+				{
+					rowId: "r1",
+					label: "Order 1",
+					changes: [
+						{
+							field: "title",
+							label: "Title",
+							language: "en",
+							before: "Old",
+							after: "New",
+						},
+						{
+							field: "title",
+							label: "Title",
+							language: "fr",
+							before: null,
+							after: "Neuf",
+						},
+					],
+				},
+			],
+		});
+		const rows = card.find(".perm__kv");
+		expect(rows.findAll("dt").map((cell) => cell.text())).toEqual([
+			"5 rows",
+			"Order 1 · Title (English)",
+			"Order 1 · Title (French)",
+		]);
+		expect(rows.findAll("dd").map((cell) => cell.text())).toEqual([
+			"Order 1, Order 2, Order 3 and 2 more",
+			"Old → New",
+			"(empty) → Neuf",
+		]);
+	});
+
+	it("lists a translated text an add sends by language once per language (fails a card that shows its raw JSON)", () => {
+		const card = mountCard({
+			...EDIT,
+			action: { ...EDIT.action, kind: "add", label: "Add" },
+			rows: { count: 0, named: [] },
+			diff: undefined,
+			values: { title: { en: "Hello", fr: "Bonjour" }, price: 12 },
+		});
+		const rows = card.find(".perm__kv");
+		expect(rows.findAll("dt").map((cell) => cell.text())).toEqual([
+			"title (English)",
+			"title (French)",
+			"price",
+		]);
+		expect(rows.findAll("dd").map((cell) => cell.text())).toEqual([
+			"Hello",
+			"Bonjour",
+			"12",
 		]);
 	});
 });

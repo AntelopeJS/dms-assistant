@@ -150,6 +150,7 @@ const HELD_TOOL_PREVIEW_SCHEMA = z.object({
 const ACTION_CHANGE_SCHEMA = z.object({
 	field: z.string(),
 	label: z.string().optional(),
+	language: z.string().optional(),
 	before: JSON_VALUE_SCHEMA,
 	after: JSON_VALUE_SCHEMA,
 });
@@ -165,11 +166,7 @@ const ACTION_PREVIEW_SCHEMA = z.object({
 		destructive: z.boolean(),
 	}),
 	page: z.object({ path: z.string(), title: z.string().optional() }),
-	table: z.object({
-		id: z.string(),
-		location: z.string(),
-		title: z.string().optional(),
-	}),
+	table: z.object({ title: z.string(), location: z.string() }),
 	rows: z.object({
 		count: z.number(),
 		named: z.array(z.object({ id: z.string(), label: z.string() })),

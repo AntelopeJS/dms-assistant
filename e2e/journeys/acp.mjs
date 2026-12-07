@@ -137,7 +137,7 @@ async function onboardingStates(ctx) {
       tab.visible({ role: "heading", name: "Which AI do you use?" }, { timeoutMs: 90_000 }),
       tab.visible(agentCard("Gemini CLI")),
       tab.visible(agentCard("OpenCode")),
-      pageHas(tab, "Copilot's card reads not installed", /Not installed\s*GitHub Copilot CLI/),
+      pageHas(tab, "Copilot's card reads not installed", /GitHub Copilot CLI\s*Not installed/),
     ], { critical: true });
     await tab.click(agentCard("GitHub Copilot CLI"));
     await tab.click({ role: "button", name: "Continue" });

@@ -301,27 +301,43 @@ function loadModule(dev) {
       },
       "./frontend-module": { frontendModule: () => ({}) },
       "./config": require("../dist/config.js"),
+      "./runtime-mode": { isDevelopment: async () => dev },
+      "./dms-ai": {
+        readDmsAiConfig: async () => ({
+          analyst: "data",
+          actions: false,
+          subscription: "member",
+        }),
+      },
+      "./pages/environment": { setPagesEnvironment() {} },
+      "./lifecycle/production-profile": { productionProfile: () => ({}) },
+      "./pages": {},
+      "./routes": {},
     },
     true,
     module,
   );
-  try {
-    delete require.cache[require.resolve("../dist/index.js")];
-    return { ...require("../dist/index.js"), listeners, synced };
-  } finally {
-    restore();
-  }
+  delete require.cache[require.resolve("../dist/index.js")];
+  return { ...require("../dist/index.js"), listeners, synced, restore };
 }
 
 void test("the step runs in development once every module started, after core's own write, and not in production (fails a step that races core's start or never runs)", async () => {
   const dev = loadModule(true);
-  await dev.construct({});
-  await dev.start();
-  assert.deepEqual(dev.synced, []);
-  for (const listener of dev.listeners) listener();
-  assert.deepEqual(dev.synced, [dir]);
+  try {
+    await dev.construct({});
+    await dev.start();
+    assert.deepEqual(dev.synced, []);
+    for (const listener of dev.listeners) listener();
+    assert.deepEqual(dev.synced, [dir]);
+  } finally {
+    dev.restore();
+  }
   const production = loadModule(false);
-  await production.construct({});
-  await production.start();
-  assert.equal(production.listeners.length, 0);
+  try {
+    await production.construct({});
+    await production.start();
+    assert.equal(production.listeners.length, 0);
+  } finally {
+    production.restore();
+  }
 });

@@ -4,6 +4,7 @@ import type {
   FormField,
   FormSection,
 } from "@antelopejs/interface-dms/base/form-types";
+import type { AccessSubscription } from "../../constants/production";
 import {
   PROVIDER_OPTIONS,
   REQUEST_TIMEOUT_OPTIONS,
@@ -101,7 +102,8 @@ const UNANSWERED_GROUP: FieldGroup = {
   ],
 };
 
-const AI: FormSection = {
+/** The agent's settings. */
+const AI_SECTION: FormSection = {
   id: "ai",
   label: settingsText("sections", "ai", "label"),
   description: settingsText("sections", "ai", "description"),
@@ -124,7 +126,8 @@ const RETENTION_FIELD: FormField = {
   required: true,
 };
 
-const BUILDER: FormSection = {
+/** The Builder's settings, which apply in development only. */
+export const BUILDER_SECTION: FormSection = {
   id: "builder",
   label: settingsText("sections", "builder", "label"),
   description: settingsText("sections", "builder", "description"),
@@ -133,8 +136,23 @@ const BUILDER: FormSection = {
 };
 
 /**
- * The settings form's sections: the agent, then the Builder. The guard rails
- * are not here: a form's save cannot send the assistant UI's header, which
- * `PUT /ai/settings` requires to write them (see the Guard rails card).
+ * The agent's section as `subscription` shows it: the agent is the project's
+ * to choose only under a server subscription, and the machine's own in
+ * development, so a member's subscription leaves no agent to pick.
  */
-export const SETTINGS_SECTIONS: FormSection[] = [AI, BUILDER];
+export function agentSection(subscription: AccessSubscription): FormSection {
+  if (subscription !== "member") return AI_SECTION;
+  return {
+    ...AI_SECTION,
+    fields: AI_SECTION.fields.filter(
+      (entry) => !("id" in entry) || entry.id !== "provider",
+    ),
+  };
+}
+
+/**
+ * Every section of the settings forms: the agent, then the Builder. The guard
+ * rails are not here: a form's save cannot send the assistant UI's header,
+ * which `PUT /ai/settings` requires to write them (see the Guard rails card).
+ */
+export const SETTINGS_SECTIONS: FormSection[] = [AI_SECTION, BUILDER_SECTION];

@@ -44,7 +44,21 @@ function pageController(id, menu, layout) {
  * @typedef {ReturnType<typeof pageController>} RegisteredPage
  */
 
-function loadPages() {
+/**
+ * @typedef {import("../src/pages/environment").PagesEnvironment} PagesEnvironment
+ */
+
+/** @type {PagesEnvironment} */
+const DEVELOPMENT = { development: true, subscription: "machine" };
+/** @type {PagesEnvironment[]} */
+const ENVIRONMENTS = [
+  DEVELOPMENT,
+  { development: false, subscription: "server" },
+  { development: false, subscription: "member" },
+];
+
+/** @param {PagesEnvironment} [environment] - Where the project runs; development by default. */
+function loadPages(environment = DEVELOPMENT) {
   /** @type {{ modules: ModuleInfo[]; pages: RegisteredPage[] }} */
   const registered = { modules: [], pages: [] };
   const pageApi = {
@@ -69,6 +83,7 @@ function loadPages() {
         delete require.cache[file];
       }
     }
+    require("../dist/pages/environment.js").setPagesEnvironment(environment);
     require("../dist/pages/index.js");
   } finally {
     restoreRequire();
@@ -162,38 +177,40 @@ void test("registers the three AI pages, in order, with translated menu entries"
 });
 
 void test("titles every block and child of the AI pages for the role editor", async () => {
-  const { pages } = loadPages();
   const locales = PAGE_LOCALES.map(readLocale);
-  for (const page of pages) {
-    /** @type {Position[]} */
-    const positions = [];
-    for (const [key, component] of staticComponents(page)) {
-      await collectPositions(`${page.pageId}.${key}`, component, positions);
-    }
-    assert.ok(positions.length > 0, `${page.pageId} declares blocks`);
-    for (const { path: where, metadata } of positions) {
-      assert.match(metadata.name, /^\$dms_assistant\.blocks\./, where);
-      const description = metadata.description ?? "";
-      assert.match(description, /^\$dms_assistant\.blocks\./, where);
-      assert.ok(metadata.icon, `${where} has an icon`);
-      for (const locale of locales) {
-        assert.ok(isTranslated(locale, metadata.name), where);
-        assert.ok(isTranslated(locale, description), where);
+  for (const { pages } of ENVIRONMENTS.map(loadPages)) {
+    for (const page of pages) {
+      /** @type {Position[]} */
+      const positions = [];
+      for (const [key, component] of staticComponents(page)) {
+        await collectPositions(`${page.pageId}.${key}`, component, positions);
+      }
+      assert.ok(positions.length > 0, `${page.pageId} declares blocks`);
+      for (const { path: where, metadata } of positions) {
+        assert.match(metadata.name, /^\$dms_assistant\.blocks\./, where);
+        const description = metadata.description ?? "";
+        assert.match(description, /^\$dms_assistant\.blocks\./, where);
+        assert.ok(metadata.icon, `${where} has an icon`);
+        for (const locale of locales) {
+          assert.ok(isTranslated(locale, metadata.name), where);
+          assert.ok(isTranslated(locale, description), where);
+        }
       }
     }
   }
 });
 
 void test("translates every $dms_assistant key the AI pages serve, in English and French", async () => {
-  const { modules, pages } = loadPages();
   /** @type {Set<string>} */
   const keys = new Set();
-  collectKeys(modules, keys);
-  for (const page of pages) {
-    collectKeys(page.menu, keys);
-    collectKeys(page.layout, keys);
-    for (const [, component] of staticComponents(page)) {
-      collectKeys(await component.serialize(), keys);
+  for (const { modules, pages } of ENVIRONMENTS.map(loadPages)) {
+    collectKeys(modules, keys);
+    for (const page of pages) {
+      collectKeys(page.menu, keys);
+      collectKeys(page.layout, keys);
+      for (const [, component] of staticComponents(page)) {
+        collectKeys(await component.serialize(), keys);
+      }
     }
   }
   assert.ok(keys.size > 0);
@@ -201,6 +218,33 @@ void test("translates every $dms_assistant key the AI pages serve, in English an
     const locale = readLocale(file);
     const missing = [...keys].filter((key) => !isTranslated(locale, key));
     assert.deepEqual(missing, [], file);
+  }
+});
+
+/** The Settings page's blocks, top to bottom, by where the project runs and whose subscription the agent uses. */
+const SETTINGS_BLOCKS = [
+  [
+    DEVELOPMENT,
+    ["attention", "settings", "connection", "guardRails", "builder", "usage"],
+  ],
+  [
+    { development: false, subscription: "server" },
+    ["attention", "settings", "connection", "usage"],
+  ],
+  [
+    { development: false, subscription: "member" },
+    ["attention", "settings", "usage"],
+  ],
+];
+
+void test("lays the Settings page out as State, AI agent, Connection, Guard rails, Builder and Usage, the Connection only on a server's or the machine's subscription and the guard rails and Builder in development only (fails a page that shows a member a Connection, or production the guard rails)", () => {
+  for (const [environment, blocks] of SETTINGS_BLOCKS) {
+    const settings = findPage(loadPages(environment).pages, "settings");
+    assert.deepEqual(
+      staticComponents(settings).map(([key]) => key),
+      blocks,
+      JSON.stringify(environment),
+    );
   }
 });
 

@@ -8,11 +8,13 @@ import {
   ANALYST_TOKEN_SCOPE,
 } from "../constants/assistant";
 import {
+  MEMBER_AI_CREDENTIAL_FRAME_TYPE,
   MEMBER_TOKEN_FRAME_TYPE,
   MEMBER_TOKEN_REQUEST_FRAME_TYPE,
   TURN_START_FRAME_TYPES,
 } from "../constants/channels";
 import { SIDECAR_LOG_PREFIX } from "../constants/sidecar";
+import type { MemberAiCredential } from "../dms-ai";
 
 const TypedFrameSchema = z.object({ type: z.string() });
 const TURN_START_SPELLINGS = TURN_START_FRAME_TYPES.map((type) =>
@@ -31,7 +33,7 @@ interface TokenRequest {
   scope?: MemberTokenScope;
 }
 
-/** Hands the sidecar the member tokens one stream's turns read data with. */
+/** Hands the sidecar the member tokens one stream's turns read data with, and the member's own agent credential. */
 export interface CredentialRelay {
   /**
    * Sends the stream's first token, once the sidecar knows its user, so it
@@ -96,7 +98,10 @@ const LIVE_TOKENS = 2;
  * until the sidecar asks for the scope the DMS's action tools need, and read
  * again once it asks for that. Only the current token and the one it replaced
  * stay live; older ones, and every one on close, are revoked. The tokens never
- * leave the backend and its sidecar.
+ * leave the backend and its sidecar. Where the stream's turns run on the
+ * member's own agent credential, it is sent beside each token, `null` when they
+ * linked none or it cannot be read, so a turn never runs on a credential it was
+ * not given; the secret is logged nowhere.
  */
 export function relayCredentials(
   socket: WebSocket,
@@ -157,14 +162,32 @@ export function relayCredentials(
     }
   }
 
+  async function sendAiCredential(): Promise<void> {
+    if (credentials === undefined) return;
+    let credential: MemberAiCredential | null | undefined;
+    try {
+      credential = await credentials.aiCredential();
+    } catch {
+      Logging.Warn(
+        `${SIDECAR_LOG_PREFIX} could not read the member's agent credential`,
+      );
+      credential = null;
+    }
+    if (credential === undefined || !isOpen) return;
+    socket.send(
+      JSON.stringify({ type: MEMBER_AI_CREDENTIAL_FRAME_TYPE, credential }),
+    );
+  }
+
   return {
     start() {
       void refresh();
+      void sendAiCredential();
     },
-    beforeForward(message) {
-      if (!startsTurn(message)) return Promise.resolve();
+    async beforeForward(message) {
+      if (!startsTurn(message)) return;
       lastTurnAt = Date.now();
-      return refresh();
+      await Promise.all([refresh(), sendAiCredential()]);
     },
     fromSidecar(frame) {
       const asked = tokenRequestOf(frame);

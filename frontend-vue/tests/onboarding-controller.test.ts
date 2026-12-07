@@ -68,6 +68,26 @@ describe("the onboarding another module opens", () => {
 	});
 });
 
+describe("the New mockup form onboarding opens", () => {
+	it("closes the popup and opens the Mockups page on its form, so a project starts with a mockup (fails when the popup stays open or starts a conversation itself)", async () => {
+		const { controller, assistant } = harnessed({
+			state: onboardingState({ claude: CLAUDE_LOGIN }),
+		});
+		await controller.load();
+		controller.open();
+		controller.send({ type: "use-login" });
+		expect(controller.flow.value.view).toEqual({ kind: "start" });
+
+		controller.openNewMockup();
+
+		expect(controller.isOpen.value).toBe(false);
+		expect(assistant.navigate).toHaveBeenCalledExactlyOnceWith(
+			"/mockups?new=1",
+		);
+		expect(assistant.startConversation).not.toHaveBeenCalled();
+	});
+});
+
 describe("an ACP agent the assistant runs on, unchecked since the sidecar started", () => {
 	const options = {
 		state: onboardingState(

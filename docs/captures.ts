@@ -129,38 +129,6 @@ export default defineScenes([
     output: "docs/images/captures/ai-onboarding-ready.webp",
   },
   {
-    id: "ai-onboarding-paths",
-    route: DASHBOARD,
-    steps: onboardingSteps(
-      { action: "click", selector: 'button:has-text("Use this login")' },
-      { action: "wait", selector: 'text="Where do you start from?"' },
-    ),
-    crop: POPUP,
-    output: "docs/images/captures/ai-onboarding-paths.webp",
-  },
-  {
-    id: "ai-onboarding-database",
-    route: DASHBOARD,
-    steps: onboardingSteps(
-      { action: "click", selector: 'button:has-text("Use this login")' },
-      { action: "click", selector: 'text="Start from an existing database"' },
-      { action: "wait", selector: 'text="Connect your database"' },
-    ),
-    crop: POPUP,
-    output: "docs/images/captures/ai-onboarding-database.webp",
-  },
-  {
-    id: "ai-onboarding-scratch",
-    route: DASHBOARD,
-    steps: onboardingSteps(
-      { action: "click", selector: 'button:has-text("Use this login")' },
-      { action: "click", selector: 'text="Start from scratch"' },
-      { action: "wait", selector: 'text="What are you building?"' },
-    ),
-    crop: POPUP,
-    output: "docs/images/captures/ai-onboarding-scratch.webp",
-  },
-  {
     id: "ai-changes",
     route: "/modules/ai/changes",
     steps: CLOSE_ONBOARDING,

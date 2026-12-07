@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { memberCodexTokens } from "./chatgpt/member-tokens.js";
 import {
   CHATGPT_ACCESS_TOKEN_PATH,
   OPENAI_API_KEY_ENV_VAR,
@@ -217,6 +218,7 @@ export const codexModule: ProviderModule = {
    * session is: a conversation that moved to Claude may still have one left.
    */
   discardSession: async (stateDir, conversationId) => {
+    memberCodexTokens.forget(conversationId);
     await removeCodexHome(stateDir, conversationId);
   },
 };

@@ -11,11 +11,7 @@ import {
   CLOSED_CONVERSATION_MESSAGES,
   truncateTitle,
 } from "../state/conversations.js";
-import {
-  type ChangeSetRecord,
-  sumTokenUsage,
-  type TokenUsage,
-} from "../state/types.js";
+import type { ChangeSetRecord } from "../state/types.js";
 import {
   broadcastConversationList,
   broadcastingStatusChanges,
@@ -35,7 +31,13 @@ import {
   stopOpenCalls,
   type ToolCallServices,
 } from "./tool-calls.js";
+import { addTurnUsage, recordUsage } from "./turn-usage.js";
 import { startTurnProgress } from "./turn-progress.js";
+import {
+  memberCredentialOf,
+  TurnRefusedError,
+  turnProvider,
+} from "./member-turn.js";
 import {
   admitTurn,
   createTurnMcpServer,
@@ -173,6 +175,7 @@ const TURN_EVENT_HANDLERS: TurnEventHandlers = {
       conversationId,
       error: ev.message,
       isRetryable: ev.isRetryable,
+      code: ev.code,
     };
   },
   activity: () => null,
@@ -196,19 +199,6 @@ export function handleTurnEvent(
   dispatch(services, conversationId, wireEvent, isTerminal);
 }
 
-function addTurnUsage(
-  services: SidecarServices,
-  conversationId: string,
-  usage: TokenUsage,
-): void {
-  const turn = services.turns.get(conversationId);
-  if (turn !== undefined) {
-    turn.usage = sumTokenUsage(turn.usage, usage);
-    return;
-  }
-  services.conversationStore.recordTurnUsage(conversationId, usage, Date.now());
-}
-
 function buildRunnerContext(
   services: SidecarServices,
   request: TurnRequest,
@@ -218,6 +208,7 @@ function buildRunnerContext(
     conversationId,
     hostProjectRoot: services.hostProjectRoot,
     getCurrentPage: () => pageOf(services, conversationId),
+    memberCredential: memberCredentialOf(services, conversationId),
     attachments: request.attachments,
     includePageContext: request.includePageContext,
     focusBlock: request.focusBlock,
@@ -283,7 +274,7 @@ function beginTurn(services: SidecarServices, request: TurnRequest): void {
   services.liveTurns.begin(conversationId);
   services.conversationStore.markProvider(
     conversationId,
-    services.settingsStore.get().provider,
+    turnProvider(services, conversationId),
   );
   services.conversationModes.pinDefaults(conversationId);
   services.turns.begin({
@@ -360,7 +351,7 @@ async function recordChangeSet(
     title: truncateTitle(
       turn.isAutoFix ? `${AUTO_FIX_TITLE_PREFIX}${turn.request}` : turn.request,
     ),
-    agent: services.settingsStore.get().provider,
+    agent: turnProvider(services, conversationId),
     scope: effectiveGenerationMode(mode.generationMode),
     isAutoFix: turn.isAutoFix,
     askedBy: turn.askedBy,
@@ -371,25 +362,6 @@ async function recordChangeSet(
   });
   if (record !== null) publishChangeSet(services, record, turn.mutatingCallIds);
   return record;
-}
-
-function recordUsage(services: SidecarServices, conversationId: string): void {
-  const usage = services.turns.get(conversationId)?.usage;
-  if (usage !== undefined && usage.totalTokens > 0) {
-    services.conversationStore.recordTurnUsage(
-      conversationId,
-      usage,
-      Date.now(),
-    );
-  }
-  const conversation = services.conversationStore.get(conversationId);
-  services.chatSocketRegistry.send(conversationId, {
-    type: EVENT_TYPES.USAGE,
-    conversationId,
-    totalTokens: conversation?.tokenUsage?.totalTokens ?? 0,
-    cacheReadTokens: conversation?.tokenUsage?.cacheReadTokens ?? 0,
-    model: conversation?.model,
-  });
 }
 
 async function finishTurn(
@@ -463,6 +435,7 @@ async function streamTurnOrFail(
     handleTurnEvent(services, request.conversationId, {
       type: "error",
       message,
+      code: err instanceof TurnRefusedError ? err.code : undefined,
     });
     return undefined;
   }

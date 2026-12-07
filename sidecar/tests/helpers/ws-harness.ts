@@ -41,6 +41,7 @@ import {
   createConversationStore,
 } from "../../src/state/conversations.js";
 import { createHostState } from "../../src/state/host-state.js";
+import type { ProductionProfile } from "../../src/state/production-profile.js";
 import type { SettingsStore } from "../../src/state/settings-store.js";
 import type {
   AppSettings,
@@ -78,6 +79,8 @@ export interface HarnessOptions {
   idleController?: IdleShutdownController;
   /** Core's development flag; on unless a test runs as production. */
   isDevelopment?: boolean;
+  /** What the backend derives from its config in production; absent in development. */
+  productionProfile?: ProductionProfile;
   /** Where Analyst's data tools are relayed; refused everywhere otherwise. */
   dmsData?: DmsDataClient;
   /**
@@ -239,12 +242,14 @@ export async function startWsHarness(
     settingsApplier,
     bridge,
     getSkillSources: () => options.skillDirs ?? [],
+    productionProfile: options.productionProfile,
   });
   const hostState = createHostState();
   const hostSocketRegistry = createHostSocketRegistry();
   const navigationCompleter = createNavigationCompleter();
   const ws = attachWsServer(server, {
     isDevelopment: options.isDevelopment ?? true,
+    productionProfile: options.productionProfile,
     clientToken: CLIENT_TOKEN,
     hostProjectRoot: projectRoot,
     checkpoints,

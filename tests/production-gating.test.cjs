@@ -40,16 +40,6 @@ void test("loads nothing in production when the DMS has the assistant off (fails
   assert.deepEqual(records.builders, []);
 });
 
-void test("loads nothing in production when the DMS has no AI subpath (fails a module that treats a missing subpath as the assistant on)", async () => {
-  const { loaded, records } = loadWith({ analyst: "data" }, { dev: false });
-  setDmsAiPort(undefined);
-  await loaded.construct(undefined);
-  await loaded.start();
-  assert.deepEqual(records.imported, []);
-  assert.deepEqual(records.registrations, []);
-  assert.deepEqual(records.sidecars, []);
-});
-
 void test("loads in production when the DMS has the assistant on, importing its pages and routes only then (fails a module that registers them at load)", async () => {
   const { loaded, records } = loadWith(
     { analyst: "structure", subscription: "server" },

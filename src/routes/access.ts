@@ -85,12 +85,12 @@ async function readAccess(
   user: User,
   tenantId: string,
 ): Promise<AssistantAccess> {
-  const [dev, status, myAgentsPath, state] = await Promise.all([
+  const [dev, status, state] = await Promise.all([
     isDevelopment(),
     readStatus(user),
-    readMyAgentsPath(),
     readMemberState(user._id, tenantId).catch(() => undefined),
   ]);
+  const myAgentsPath = readMyAgentsPath();
   const inputs = { user, state, status, myAgentsPath };
   return dev ? developmentAccess(inputs) : productionAccess(inputs);
 }

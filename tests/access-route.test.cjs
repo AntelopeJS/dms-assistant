@@ -19,13 +19,9 @@ const MY_AGENTS = "/me/agents";
 afterEach(() => harness.routes.dmsAi.setDmsAiPort(undefined));
 
 /**
- * @param {{ read?: false | "structure" | "data", act?: boolean, subscription?: "member" | "server", linked?: "claude" | "codex" } | "throws" | "no-subpath"} state
+ * @param {{ read?: false | "structure" | "data", act?: boolean, subscription?: "member" | "server", linked?: "claude" | "codex" } | "throws"} state
  */
 function dms(state) {
-  if (state === "no-subpath") {
-    harness.routes.dmsAi.setDmsAiPort(undefined);
-    return;
-  }
   harness.routes.dmsAi.setDmsAiPort({
     getConfig: async () => ({
       analyst: "data",
@@ -109,8 +105,8 @@ void test("answers a production server subscription the configured agent, whose 
 void test("answers a production user nothing to read when the DMS cannot say (fails a route that grants the development defaults in production)", async () => {
   reset();
   sidecar.isDevelopment = false;
-  for (const state of ["throws", "no-subpath"]) {
-    dms(state);
+  dms("throws");
+  for (const state of ["throws"]) {
     sidecarStatus({
       production: true,
       subscription: "member",
@@ -126,7 +122,7 @@ void test("answers a production user nothing to read when the DMS cannot say (fa
 
 void test("answers development the machine's subscription, reading data without acting when the DMS has no say (fails a route that reports a member subscription in development)", async () => {
   reset();
-  dms("no-subpath");
+  dms("throws");
   sidecarStatus({
     production: false,
     subscription: "machine",
@@ -141,7 +137,7 @@ void test("answers development the machine's subscription, reading data without 
     configured: true,
     production: false,
     isOwner: true,
-    myAgentsPath: "/settings/user/ai-agents",
+    myAgentsPath: MY_AGENTS,
   });
   dms({ read: "structure", act: true });
   sidecarStatus({

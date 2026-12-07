@@ -24,6 +24,7 @@ export default defineConfig({
       source: { type: "local", path: "node_modules/@antelopejs/dms" },
       config: {
         homepage: "/home",
+        ai: { analyst: "data" },
         meta: { title: "AntelopeJS AI", description: "AI verification" },
         auth: {
           jwtSecret: process.env.DMS_JWT_SECRET ?? "dev",

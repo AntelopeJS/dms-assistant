@@ -15,32 +15,32 @@ importers:
         specifier: 0.25.11-next.1250.g60ea082
         version: 0.25.11-next.1250.g60ea082(@antelopejs/core@1.25.3(mocha@12.0.3))(bare-buffer@3.7.4)(typescript@6.0.3)
       '@antelopejs/interface-api':
-        specifier: ~0.3.4
-        version: 0.3.5(@antelopejs/interface-core@0.5.4)
+        specifier: 0.3.6-next.144.gd69ab66
+        version: 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util':
         specifier: ~0.3.3
-        version: 0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+        version: 0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core':
         specifier: ~0.5.2
         version: 0.5.4
       '@antelopejs/interface-data-api':
-        specifier: ~0.8.2
-        version: 0.8.3(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
+        specifier: 0.8.4-next.178.g31382f5
+        version: 0.8.4-next.178.g31382f5(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-database':
-        specifier: ~0.4.3
-        version: 0.4.5(@antelopejs/interface-core@0.5.4)
+        specifier: 0.4.6-next.160.ge6d2fb7
+        version: 0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-decorators':
-        specifier: ~0.5.4
-        version: 0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
+        specifier: 0.5.5-next.166.gb31e846
+        version: 0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-dms':
         specifier: 0.17.8-next.1250.g60ea082
-        version: 0.17.8-next.1250.g60ea082(0677a9a47f92af3fb35a88b56ea9ec23)
+        version: 0.17.8-next.1250.g60ea082(de6d9b1eab92222e9cdfe843f0c6aa61)
       '@antelopejs/interface-dms-builder':
         specifier: 0.6.7-next.1242.g190a3ad
         version: 0.6.7-next.1242.g190a3ad(@antelopejs/interface-core@0.5.4)
       '@antelopejs/mongodb':
-        specifier: ~1.8.11
-        version: 1.8.15
+        specifier: 1.8.16-next.266.gd45e3b5
+        version: 1.8.16-next.266.gd45e3b5
       '@antelopejs/mysql':
         specifier: ~0.2.7
         version: 0.2.11(@types/node@24.19.4)
@@ -113,11 +113,6 @@ packages:
       '@antelopejs/interface-api': '>=0.3.3 <0.4.0'
       '@antelopejs/interface-core': ~0.5.2
 
-  '@antelopejs/interface-api@0.3.5':
-    resolution: {integrity: sha512-t7seagrP7wxr+bWe0+wTmOftVHtmByXhgKj3bSWaCOGGrM0nhg0bxx+dHfLOXC6gpta9NWcM+DqO+T9+KXrhDg==}
-    peerDependencies:
-      '@antelopejs/interface-core': ~0.5.2
-
   '@antelopejs/interface-api@0.3.6-next.144.gd69ab66':
     resolution: {integrity: sha512-g9nscSKiQIFokXBHMxMEyR2/P7mJ/HBn8YU9WDmt0wRz0Ft+bNoAPFsSyDdE3RhlyGyGd19T+MAlyCve1WTdzQ==}
     peerDependencies:
@@ -125,15 +120,6 @@ packages:
 
   '@antelopejs/interface-core@0.5.4':
     resolution: {integrity: sha512-5IzF8eGvXugI5KNHj2q+ux3J5AE09Sagul4Sl1k2FFRlfm7WSRE1uzmjL8CT2cqJvWExqW6SGX17InOddI/t/g==}
-
-  '@antelopejs/interface-data-api@0.8.3':
-    resolution: {integrity: sha512-Q+4zQmXpVPOfBeNT8jd3Icc3KoKcWmVW5liHf8PfggzwWSrJsc8k4vnptCyuc35XGeUKBr/qIuAPg5NFJW++kQ==}
-    peerDependencies:
-      '@antelopejs/interface-api': '>=0.3.0 <0.4.0'
-      '@antelopejs/interface-api-util': '>=0.3.0 <0.4.0'
-      '@antelopejs/interface-core': ~0.5.2
-      '@antelopejs/interface-database': '>=0.4.1 <0.5.0'
-      '@antelopejs/interface-database-decorators': '>=0.5.0 <0.6.0'
 
   '@antelopejs/interface-data-api@0.8.4-next.178.g31382f5':
     resolution: {integrity: sha512-R/lz6CeDwUEkqfSHOKx0LuKNJ4SSGwZ7TISYrFRvEPLUm5FEctJ6S9yyg9Y3hnAY04JvlyZ4s+OWB6bnK0s9hQ==}
@@ -148,13 +134,6 @@ packages:
     resolution: {integrity: sha512-XQEX7YQfmSH4PxCyD/5kTWkHJVXg8YHgRTs9sskqmHDo+HmoAnA85PkWhTFI/UNatrH6Rf6/JichrjmTEAfoYw==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
-
-  '@antelopejs/interface-database-decorators@0.5.4':
-    resolution: {integrity: sha512-N+cQB3fDqGQo8zd1OBiqfrUJRIRch2Y2jYadqeqnZnB94uWxb6y816rOBswDuFp+T9ztbFyNxUQTlWttONxLyg==}
-    peerDependencies:
-      '@antelopejs/interface-api': '>=0.3.3 <0.4.0'
-      '@antelopejs/interface-core': ~0.5.2
-      '@antelopejs/interface-database': '>=0.4.1 <0.5.0'
 
   '@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846':
     resolution: {integrity: sha512-FZLhp6YTbqUUnuFX0+05I2KMnEATpQnRIZ9UiVy6DUmrMhpUTvfljtFK3A9iFR521tcwupy0g18y/9D7Xl/ykA==}
@@ -204,8 +183,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
-  '@antelopejs/interface-mongodb@0.0.8':
-    resolution: {integrity: sha512-sAJDFv29Zz2RFZaSvN/qIPW57/zpYFVHaOTaBi2dgDn650Z0hpD9gJx9LVp5NiCC3EmD+DeQggmA5ada+4zatA==}
+  '@antelopejs/interface-mongodb@0.0.9':
+    resolution: {integrity: sha512-jbf0JcVmnXI3ZACtcPXa4gvheQ5QwE7EobXKoPyO96ZUdlhtC6w0Mw87e15n0beZaSdluNPW8K63Btiyqcr9Fw==}
 
   '@antelopejs/interface-redis@0.0.11':
     resolution: {integrity: sha512-akKbIWtihN2dxgibvtt/0PXjIbFZw1SKni45sMJtqkOd+uHw7Q2sOnucdgMM7PZw3gIiZVeMswbR/IHKJ5VODg==}
@@ -217,8 +196,9 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
-  '@antelopejs/mongodb@1.8.15':
-    resolution: {integrity: sha512-0k9LiAmjz/hVMbtO3AyGNXmKKNB71nNr5lVjvgQA4637myyqR+FaQKDNWoIA0tLrM/ouWgk/a07fkI0a7D+UUg==}
+  '@antelopejs/mongodb@1.8.16-next.266.gd45e3b5':
+    resolution: {integrity: sha512-DAv9guJAX3M+suXYQjTytIX6UCvHDgm0WUJpuYC/unxRJMgS+3t9kccJbKhLeqQETCW17HL4ezftvI9hKm/7Kw==}
+    engines: {node: '>=20.19.0'}
 
   '@antelopejs/mysql@0.2.11':
     resolution: {integrity: sha512-ITt6gUs3BTDk8mEjbKJLjXEszhRO0FFQs+6ltPQRhFvykumwnw9fvJlw+7qibqjW6uTxKQFO9i1ig6lZlzw8Bg==}
@@ -402,8 +382,8 @@ packages:
   '@types/webidl-conversions@7.0.3':
     resolution: {integrity: sha512-CiJJvcRtIgzadHCYXw7dqEnMNRjhGZlYK05Mj9OyktqV8uVT8fD2BFOB7S1uwBE3Kj2Z+4UyPmFw/Ixgw/LAlA==}
 
-  '@types/whatwg-url@11.0.5':
-    resolution: {integrity: sha512-coYR071JRaHa+xoEvvYqvnIHaVqaYrLPbsufM9BF63HkwI5Lgmy2QR8Q5K/lYDYo5AK82wOvSOS0UsLTpTG7uQ==}
+  '@types/whatwg-url@13.0.0':
+    resolution: {integrity: sha512-N8WXpbE6Wgri7KUSvrmQcqrMllKZ9uxkYWMt+mCSGwNc0Hsw9VQTW7ApqI4XNrx6/SaM2QQJCzMPDEXE058s+Q==}
 
   abort-controller@3.0.0:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
@@ -522,9 +502,9 @@ packages:
   browser-stdout@1.3.1:
     resolution: {integrity: sha512-qhAVI1+Av2X7qelOfAIYwXONood6XlZE/fXaBSmW/T5SzLAmCgzi+eiWE7fUvbHaeNBQH13UftjpXxsfLkMpgw==}
 
-  bson@6.10.4:
-    resolution: {integrity: sha512-WIsKqkSC0ABoBJuT1LEX+2HEvNmNKKgnTAyd0fL8qzK4SH2i9NXg+t08YtdZp/V9IZ33cxe3iV4yM0qg8lMQng==}
-    engines: {node: '>=16.20.1'}
+  bson@7.3.4:
+    resolution: {integrity: sha512-eb33j2Ha6xgygjJ8bhI3sYaI9cLAbSaopZLRJQ5/rxk32XyBSoVVcbeHIzVGJx1SyQpyyoElkoEZgQrg+RVVoA==}
+    engines: {node: '>=20.19.0'}
 
   buffer-crc32@1.0.0:
     resolution: {integrity: sha512-Db1SbgBS/fg/392AblrMJk97KggmvYhr4pB5ZIMTWtaivCPMWLkmb7m21cJvpvgK+J3nsU2CmmixNBZx4vFj/w==}
@@ -897,20 +877,21 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
-  mongodb-connection-string-url@3.0.2:
-    resolution: {integrity: sha512-rMO7CGo/9BFwyZABcKAWL8UJwH/Kc2x0g72uhDWzG48URRax5TCIcJ7Rc3RZqffZzO/Gwff/jyKwCU9TN8gehA==}
+  mongodb-connection-string-url@7.0.3:
+    resolution: {integrity: sha512-5I/pX3C2gPEz1EDdYMdZwBx1b/jE/f+J+KItSUJ02uQZ66bbe7kHKjv2uqCHJWaMCagem3dyfWqoAcv+XYZ6aw==}
+    engines: {node: '>=20.19.0'}
 
-  mongodb@6.22.0:
-    resolution: {integrity: sha512-k9YPpPXZEVyT4kjglCen99LCDToxzM+R89x3cMp8kSWb1gnXDvrsEJQh3FQ4t4jS9+ZA4yBOojHNS1oAB5qwQg==}
-    engines: {node: '>=16.20.1'}
+  mongodb@7.10.0:
+    resolution: {integrity: sha512-BQuCo2KC+3iqWKYDJNMX3m/v5brHryW8HFzNLhZ0JVhfAxmAYd9n7bnFrbUj01vhQB6jc3EibillgxioT9ruxw==}
+    engines: {node: '>=20.19.0'}
     peerDependencies:
-      '@aws-sdk/credential-providers': ^3.188.0
-      '@mongodb-js/zstd': ^1.1.0 || ^2.0.0
-      gcp-metadata: ^5.2.0
-      kerberos: ^2.0.1
-      mongodb-client-encryption: '>=6.0.0 <7'
+      '@aws-sdk/credential-providers': ^3.806.0
+      '@mongodb-js/zstd': ^7.0.0
+      gcp-metadata: ^7.0.1
+      kerberos: ^7.0.0
+      mongodb-client-encryption: ^7.2.0
       snappy: ^7.3.2
-      socks: ^2.7.1
+      socks: ^2.8.6
     peerDependenciesMeta:
       '@aws-sdk/credential-providers':
         optional: true
@@ -1252,10 +1233,6 @@ packages:
     resolution: {integrity: sha512-FTxc8u8Kl2tz0Lat1u8ksvcy8bwHRyEMawwTWybo51JqaC6O7SvfuhAKg+Ld6VqyIe2QRJBzY9HA7y2WyFRT2w==}
     engines: {node: '>=16'}
 
-  tr46@5.1.1:
-    resolution: {integrity: sha512-hdF5ZgjTqgAntKkklYw0R03MG2x/bSzTtkxmIRw/sTNV8YXsCJ1tfLAX23lhxhHJlEf3CRCOCGGWw3vI3GaSPw==}
-    engines: {node: '>=18'}
-
   tr46@6.0.0:
     resolution: {integrity: sha512-bLVMLPtstlZ4iMQHpFHTR7GAGj2jxi8Dg0s2h2MafAE4uSWF98FC/3MomU51iQAMf8/qDUbKWf5GxuvvVcXEhw==}
     engines: {node: '>=20'}
@@ -1302,10 +1279,6 @@ packages:
     resolution: {integrity: sha512-o8qghlI8NZHU1lLPrpi2+Uq7abh4GGPpYANlalzWxyWteJOCsr/P+oPBA49TOLu5FTZO4d3F9MnWJfiMo4BkmA==}
     engines: {node: '>=18'}
 
-  webidl-conversions@7.0.0:
-    resolution: {integrity: sha512-VwddBukDzu71offAQR975unBIGqfKZpM+8ZX6ySk8nYhVoo5CYaZyzt3YBvYtRtO+aoGlqxPg/B87NGVZ/fu6g==}
-    engines: {node: '>=12'}
-
   webidl-conversions@8.0.1:
     resolution: {integrity: sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==}
     engines: {node: '>=20'}
@@ -1314,9 +1287,9 @@ packages:
     resolution: {integrity: sha512-sXcNcHOC51uPGF0P/D4NVtrkjSU2fNsm9iog4ZvZJsL3rjoDAzXZhkm2MWt1y+PUdggKAYVoMAIYcs78wJ51Cw==}
     engines: {node: '>=20'}
 
-  whatwg-url@14.2.0:
-    resolution: {integrity: sha512-De72GdQZzNTUBBChsXueQUnPKDkg/5A5zp7pFDuQAj5UFoENpiACU0wlCvzpAGnTkj++ihpKwKyYewn/XNUbKw==}
-    engines: {node: '>=18'}
+  whatwg-url@15.1.0:
+    resolution: {integrity: sha512-2ytDk0kiEj/yu90JOAp44PVPUkO9+jVhyf+SybKlRHSDlvOOZhdPIrr7xTH64l4WixO2cP+wQIcgujkGBPPz6g==}
+    engines: {node: '>=20'}
 
   whatwg-url@16.0.1:
     resolution: {integrity: sha512-1to4zXBxmXHV3IiSSEInrreIlu02vUOvrhxJJH5vcxYTBDAx51cqZiKdyTxlecdKNSjj8EcxGBxNf6Vg+945gw==}
@@ -1408,10 +1381,10 @@ snapshots:
       '@antelopejs/interface-api': 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
-      '@antelopejs/interface-data-api': 0.8.4-next.178.g31382f5(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
+      '@antelopejs/interface-data-api': 0.8.4-next.178.g31382f5(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-database': 0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-decorators': 0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
-      '@antelopejs/interface-dms': 0.17.8-next.1250.g60ea082(f462656eb9b188cc1fe115f3424c3e1c)
+      '@antelopejs/interface-dms': 0.17.8-next.1250.g60ea082(de6d9b1eab92222e9cdfe843f0c6aa61)
       '@antelopejs/interface-dms-builder': 0.6.7-next.1242.g190a3ad(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-email': 0.2.2(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-file-storage': 0.1.10(@antelopejs/interface-core@0.5.4)
@@ -1451,18 +1424,9 @@ snapshots:
       - react-native-b4a
       - supports-color
 
-  '@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)':
-    dependencies:
-      '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-core': 0.5.4
-
   '@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-api': 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-core': 0.5.4
-
-  '@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4)':
-    dependencies:
       '@antelopejs/interface-core': 0.5.4
 
   '@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)':
@@ -1473,18 +1437,10 @@ snapshots:
     dependencies:
       reflect-metadata: 0.2.2
 
-  '@antelopejs/interface-data-api@0.8.3(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))':
-    dependencies:
-      '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-core': 0.5.4
-      '@antelopejs/interface-database': 0.4.5(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-database-decorators': 0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
-
-  '@antelopejs/interface-data-api@0.8.4-next.178.g31382f5(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))':
+  '@antelopejs/interface-data-api@0.8.4-next.178.g31382f5(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))':
     dependencies:
       '@antelopejs/interface-api': 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
       '@antelopejs/interface-database': 0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-decorators': 0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
@@ -1492,14 +1448,6 @@ snapshots:
   '@antelopejs/interface-database-catalog@0.1.2(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
-
-  '@antelopejs/interface-database-decorators@0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))':
-    dependencies:
-      '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-core': 0.5.4
-      '@antelopejs/interface-database': 0.4.5(@antelopejs/interface-core@0.5.4)
-      randomstring: 1.3.2
-      reflect-metadata: 0.2.2
 
   '@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))':
     dependencies:
@@ -1526,24 +1474,12 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/interface-dms@0.17.8-next.1250.g60ea082(0677a9a47f92af3fb35a88b56ea9ec23)':
-    dependencies:
-      '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-core': 0.5.4
-      '@antelopejs/interface-data-api': 0.8.3(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
-      '@antelopejs/interface-database': 0.4.5(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-database-decorators': 0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
-      '@antelopejs/interface-file-storage': 0.1.10(@antelopejs/interface-core@0.5.4)
-      randomstring: 1.3.2
-      zod: 4.6.7
-
-  '@antelopejs/interface-dms@0.17.8-next.1250.g60ea082(f462656eb9b188cc1fe115f3424c3e1c)':
+  '@antelopejs/interface-dms@0.17.8-next.1250.g60ea082(de6d9b1eab92222e9cdfe843f0c6aa61)':
     dependencies:
       '@antelopejs/interface-api': 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
-      '@antelopejs/interface-data-api': 0.8.4-next.178.g31382f5(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
+      '@antelopejs/interface-data-api': 0.8.4-next.178.g31382f5(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-database': 0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-decorators': 0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-file-storage': 0.1.10(@antelopejs/interface-core@0.5.4)
@@ -1558,9 +1494,9 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/interface-mongodb@0.0.8':
+  '@antelopejs/interface-mongodb@0.0.9':
     dependencies:
-      mongodb: 6.22.0
+      mongodb: 7.10.0
     transitivePeerDependencies:
       - '@aws-sdk/credential-providers'
       - '@mongodb-js/zstd'
@@ -1585,19 +1521,19 @@ snapshots:
       rethinkdb-ts: 2.7.0
     optional: true
 
-  '@antelopejs/mongodb@1.8.15':
+  '@antelopejs/mongodb@1.8.16-next.266.gd45e3b5':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
-      '@antelopejs/interface-database': 0.4.5(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-database': 0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-catalog': 0.1.2(@antelopejs/interface-core@0.5.4)
       chai: 4.5.0
-      mongodb: 6.22.0
-      mongodb-connection-string-url: 3.0.2
+      mongodb: 7.10.0
+      mongodb-connection-string-url: 7.0.3
       randomstring: 1.3.2
       reflect-metadata: 0.2.2
       uuid: 11.1.1
     optionalDependencies:
-      '@antelopejs/interface-mongodb': 0.0.8
+      '@antelopejs/interface-mongodb': 0.0.9
     transitivePeerDependencies:
       - '@aws-sdk/credential-providers'
       - '@mongodb-js/zstd'
@@ -1791,7 +1727,7 @@ snapshots:
 
   '@types/webidl-conversions@7.0.3': {}
 
-  '@types/whatwg-url@11.0.5':
+  '@types/whatwg-url@13.0.0':
     dependencies:
       '@types/webidl-conversions': 7.0.3
 
@@ -1903,7 +1839,7 @@ snapshots:
   browser-stdout@1.3.1:
     optional: true
 
-  bson@6.10.4: {}
+  bson@7.3.4: {}
 
   buffer-crc32@1.0.0: {}
 
@@ -2295,16 +2231,16 @@ snapshots:
       workerpool: 10.0.3
     optional: true
 
-  mongodb-connection-string-url@3.0.2:
+  mongodb-connection-string-url@7.0.3:
     dependencies:
-      '@types/whatwg-url': 11.0.5
-      whatwg-url: 14.2.0
+      '@types/whatwg-url': 13.0.0
+      whatwg-url: 15.1.0
 
-  mongodb@6.22.0:
+  mongodb@7.10.0:
     dependencies:
       '@mongodb-js/saslprep': 1.6.3
-      bson: 6.10.4
-      mongodb-connection-string-url: 3.0.2
+      bson: 7.3.4
+      mongodb-connection-string-url: 7.0.3
 
   ms@2.1.3: {}
 
@@ -2625,10 +2561,6 @@ snapshots:
     dependencies:
       tldts: 7.6.4
 
-  tr46@5.1.1:
-    dependencies:
-      punycode: 2.3.1
-
   tr46@6.0.0:
     dependencies:
       punycode: 2.3.1
@@ -2664,16 +2596,14 @@ snapshots:
     dependencies:
       xml-name-validator: 5.0.0
 
-  webidl-conversions@7.0.0: {}
-
   webidl-conversions@8.0.1: {}
 
   whatwg-mimetype@5.0.0: {}
 
-  whatwg-url@14.2.0:
+  whatwg-url@15.1.0:
     dependencies:
-      tr46: 5.1.1
-      webidl-conversions: 7.0.0
+      tr46: 6.0.0
+      webidl-conversions: 8.0.1
 
   whatwg-url@16.0.1:
     dependencies:

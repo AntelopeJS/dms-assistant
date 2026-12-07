@@ -127,11 +127,11 @@ Start the backend with `ajs project dev -w`, then the frontend with `ajs dms dev
 | ------------------------------------------- | ---------------------------- | ---------------------------- |
 | `@antelopejs/agent-skills`                  | `~0.11.0`                    | `0.11.2`                     |
 | `@antelopejs/dms`                           | `0.25.11-next.1250.g60ea082` | `0.25.11-next.1250.g60ea082` |
-| `@antelopejs/interface-api`                 | `~0.3.4`                     | `0.3.5`                      |
+| `@antelopejs/interface-api`                 | `0.3.6-next.144.gd69ab66`    | `0.3.6-next.144.gd69ab66`    |
 | `@antelopejs/interface-core`                | `~0.5.2`                     | `0.5.4`                      |
-| `@antelopejs/interface-database-decorators` | `~0.5.4`                     | `0.5.4`                      |
+| `@antelopejs/interface-database-decorators` | `0.5.5-next.166.gb31e846`    | `0.5.5-next.166.gb31e846`    |
 | `@antelopejs/interface-dms`                 | `0.17.8-next.1250.g60ea082`  | `0.17.8-next.1250.g60ea082`  |
-| `@antelopejs/interface-dms-builder`         | `0.6.7-next.1231.geb9a4c7`   | `0.6.7-next.1231.geb9a4c7`   |
+| `@antelopejs/interface-dms-builder`         | `0.6.7-next.1242.g190a3ad`   | `0.6.7-next.1242.g190a3ad`   |
 
 <!-- antelopejs-docs-compat:end -->
 

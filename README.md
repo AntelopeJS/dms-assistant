@@ -25,7 +25,7 @@ The first time an owner opens the dashboard, the assistant's window opens on its
 - **New mockup**: give a title, describe the product, attach files and optionally pick a database, and the assistant drafts a mockup.
 - **Connect a new database**: paste a Postgres, MySQL/MariaDB or MongoDB connection string and press **Connect and analyse**. The assistant lists the tables and the screens it proposes, then you **Generate a first mockup**. It sees your schema and counts, never the values in your rows.
 
-<img data-illustration alt="The assistant finds the Claude login on the machine. Start from an existing database is chosen, a PostgreSQL connection string is typed, and Connect and analyse lists 12 tables and the screens it proposes, with Generate a first mockup." src="./docs/images/onboarding.gif">
+<img data-illustration alt="The assistant finds the Claude login on the machine. Connect a new database is chosen, a PostgreSQL connection string is typed, and Connect and analyse lists 12 tables and the screens it proposes, with Generate a first mockup." src="./docs/images/onboarding.gif">
 
 ### Mockups
 
@@ -137,7 +137,7 @@ The dashboard runs on `@antelopejs/dms-frontend` 0.11.11 or later, below 0.12.0.
 
 - [Introduction](https://dms.antelopejs.com/docs/modules/assistant/introduction)
 - [Installation](https://dms.antelopejs.com/docs/modules/assistant/installation)
-- [Onboarding](https://dms.antelopejs.com/docs/modules/assistant/onboarding): connect Claude, Codex or another agent, then start from scratch or from a database
+- [Onboarding](https://dms.antelopejs.com/docs/modules/assistant/onboarding): connect Claude, Codex or another agent, then start with a New mockup, from scratch or from a database
 - [Mockups](https://dms.antelopejs.com/docs/modules/assistant/mockups): draft the pages, comment on them, and build them
 - [Configuration](https://dms.antelopejs.com/docs/modules/assistant/configuration), with the agent providers, Codex, the ACP agents, MCP mode, the chat's MCP servers and remote access
 - [Usage](https://dms.antelopejs.com/docs/modules/assistant/usage/chat)

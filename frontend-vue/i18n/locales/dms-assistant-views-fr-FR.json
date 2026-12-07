@@ -166,7 +166,7 @@
 					"lede_after": ".",
 					"ai_title": "Connecter Claude ou Codex",
 					"ai_text": "Utilisez votre abonnement actuel. Environ une minute.",
-					"start_title": "Choisir un point de départ",
+					"start_title": "Commencer une maquette",
 					"start_text": "Commencez par une maquette, de zéro ou depuis une base de données.",
 					"shape_title": "Le façonner",
 					"shape_text": "Itérez sur une maquette vivante, puis construisez-la pour de vrai.",
@@ -237,7 +237,7 @@
 					"title_claude": "Claude est connecté",
 					"title_codex": "Codex est connecté",
 					"lede": "L’assistant est prêt. Dites-nous maintenant d’où vous partez.",
-					"next": "Ouvrir la nouvelle maquette",
+					"next": "Commencer une maquette",
 					"title_acp": "{agent} est connecté"
 				},
 				"start": {

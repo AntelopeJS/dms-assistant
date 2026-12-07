@@ -166,7 +166,7 @@
 					"lede_after": "button.",
 					"ai_title": "Connect Claude or Codex",
 					"ai_text": "Use your existing subscription. About a minute.",
-					"start_title": "Pick a starting point",
+					"start_title": "Start a mockup",
 					"start_text": "Start with a mockup, from scratch or from a database.",
 					"shape_title": "Shape it",
 					"shape_text": "Iterate on a live mockup, then build it for real.",
@@ -237,7 +237,7 @@
 					"title_claude": "Claude is connected",
 					"title_codex": "Codex is connected",
 					"lede": "The assistant is ready. Next, tell us where you start from.",
-					"next": "Open the New mockup form",
+					"next": "Start a mockup",
 					"title_acp": "{agent} is connected"
 				},
 				"start": {

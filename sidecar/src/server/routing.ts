@@ -433,14 +433,16 @@ export interface SettingsApplyDeps {
 /**
  * Single source of truth for applying a settings change, whether it arrives over
  * the chat WS (mode bar) or the HTTP API (Settings admin page). Always
- * broadcasts the new settings to every connected chat so both stay in sync.
+ * broadcasts the new settings to every connected chat so both stay in sync. The
+ * runner is handed what the store holds afterwards, so a key the production
+ * profile locks never reaches it changed.
  */
 export function applySettings(
   deps: SettingsApplyDeps,
   next: AppSettings,
 ): void {
   deps.settingsStore.set(next);
-  deps.runner.applySettings(next);
+  deps.runner.applySettings(deps.settingsStore.get());
   deps.chatSocketRegistry.broadcast(buildSettingsUpdateEvent(deps));
 }
 
@@ -451,7 +453,7 @@ function applySettingsPatch(
 ): AppSettings {
   const next = mergeSettings(deps.settingsStore.get(), patch);
   applySettings(deps, next);
-  return next;
+  return deps.settingsStore.get();
 }
 
 const handleSetSettings = on(MESSAGE_TYPES.SET_SETTINGS, (_s, msg, ctx) => {

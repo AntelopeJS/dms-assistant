@@ -1,5 +1,7 @@
 export const SIDECAR_LOCK_FILE_NAME = "sidecar.lock";
 export const SIDECAR_BUILD_ID_FLAG = "--build-id";
+/** Passed by the backend in production only: its config as JSON, see `ProductionProfile`. */
+export const SIDECAR_PRODUCTION_PROFILE_FLAG = "--production-profile";
 export const IDLE_SHUTDOWN_MS = 900_000;
 export const IDLE_SHUTDOWN_ENV_VAR = "DMS_ASSISTANT_IDLE_SHUTDOWN_MS";
 export const MAX_TIMER_DELAY_MS = 2_147_483_647;

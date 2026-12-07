@@ -123,6 +123,7 @@ function buildSettingsStore(settings: AppSettings): SettingsStore {
   let current = settings;
   return {
     get: () => current,
+    lockedKeys: () => [],
     set: (next) => {
       current = next;
     },

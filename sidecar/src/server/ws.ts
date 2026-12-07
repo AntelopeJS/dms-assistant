@@ -44,6 +44,7 @@ import type { SkillSource } from "../skills/types.js";
 import { createChangeSetStore } from "../state/change-sets.js";
 import type { ConversationStore } from "../state/conversations.js";
 import type { HostState } from "../state/host-state.js";
+import type { ProductionProfile } from "../state/production-profile.js";
 import type { SettingsStore } from "../state/settings-store.js";
 import { buildAssistantRunner } from "./assistant-runners.js";
 import {
@@ -120,6 +121,8 @@ export interface AttachWsServerOptions {
   bridge?: SidecarBridge;
   /** Core's development flag: Builder runs only when it is set. */
   isDevelopment: boolean;
+  /** What the backend derived from its config in production; absent in development. */
+  productionProfile?: ProductionProfile;
 }
 
 const NOOP_IDLE_CONTROLLER: IdleShutdownController = {
@@ -130,6 +133,7 @@ const NOOP_IDLE_CONTROLLER: IdleShutdownController = {
 
 const NOOP_SETTINGS_STORE: SettingsStore = {
   get: () => DEFAULT_SETTINGS,
+  lockedKeys: () => [],
   set: () => {},
   load: () => Promise.resolve(),
   flush: () => Promise.resolve(),
@@ -379,6 +383,7 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     },
     dataToolMirrors,
     isDevelopment: options.isDevelopment,
+    profile: options.productionProfile,
     questionBus: buildQuestionBus(holder),
     editTracker: parts.editTracker,
     logsClient: options.logsClient,

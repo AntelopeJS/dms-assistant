@@ -1,9 +1,13 @@
 const path = require("node:path");
-const { test } = require("node:test");
+const { afterEach, test } = require("node:test");
 const assert = require("node:assert/strict");
-const { interceptRequire } = require("./helpers/intercept-require.cjs");
+const { loadModule: load } = require("./helpers/load-module.cjs");
+const { setDmsAiPort } = require("../dist/dms-ai.js");
 
 const BACKEND_URL = "http://127.0.0.1:41234";
+
+/** @type {(() => void)[]} */
+const restores = [];
 
 /**
  * @param {unknown[]} registrations - Receives each frontend module registered.
@@ -15,65 +19,33 @@ function loadModule(
   sidecars,
   { dev = true, builders = [] } = {},
 ) {
-  const filename = require.resolve("../dist/index.js");
-  /** @type {Record<string, unknown>} */
-  const mocks = {
-    "@antelopejs/interface-dms/page": {
-      /** @param {unknown} registration - The frontend module being registered. */
-      AddFrontendModule: (registration) => registrations.push(registration),
-    },
-    "@antelopejs/interface-core/logging": {
-      Logging: { Error() {} },
-    },
-    "@antelopejs/interface-core/runtime": {
-      GetRuntimeInfo: async () => ({
-        dev,
-        projectPath: "/app",
-        env: "default",
-      }),
-    },
-    "@antelopejs/interface-core/modules": {
-      Events: { ModulesStarted: { register() {} } },
-    },
-    "./builder": {
-      /** @param {unknown} config - The builder config the module constructs it with. */
-      construct: async (config) => {
-        builders.push(config);
-      },
-    },
-    "./builder/frontend-module": require("../dist/builder/frontend-module.js"),
-    "./lifecycle/module-roots": {
-      collectModuleRoots: () => ["fixture-module"],
-    },
-    "./lifecycle/skill-sources": {
-      collectSkillSources: () => ["fixture-skills"],
-    },
-    "./lifecycle/spawn-sidecar": {
-      /** @param {unknown} options - The options the sidecar is spawned with. */
-      spawnSidecar: async (options) => {
-        sidecars.push(options);
-      },
-    },
-    "./logging/log-buffer": { startLogCapture() {} },
-    "./assistant/permission": {
-      registerAssistantPermission() {},
-      unregisterAssistantPermission() {},
-    },
-    "./frontend-module": require("../dist/frontend-module.js"),
-    "node:path": path,
-    zod: require("zod"),
-    "./constants/sidecar": require("../dist/constants/sidecar.js"),
-    "./config": require("../dist/config.js"),
-  };
-  const restoreRequire = interceptRequire(mocks, true, module);
-  try {
-    delete require.cache[filename];
-    return require("../dist/index.js");
-  } finally {
-    restoreRequire();
-    delete require.cache[filename];
-  }
+  setDmsAiPort({
+    getConfig: () => ({
+      analyst: "data",
+      actions: false,
+      subscription: "member",
+    }),
+    getMemberCredential: async () => undefined,
+    getMemberState: async () => ({
+      read: "data",
+      act: false,
+      subscription: "member",
+    }),
+    myAgentsPath: "/me/agents",
+  });
+  const { loaded, records, restore } = load({ dev });
+  restores.push(restore);
+  records.registrations = registrations;
+  records.sidecars = sidecars;
+  records.builders = builders;
+  return loaded;
 }
+
+afterEach(() => {
+  for (const restore of restores.splice(0)) restore();
+  setDmsAiPort(undefined);
+});
+
 void test("registers one Vue frontend with its /ai backend prefix and preserves sidecar inputs without launching an agent", async () => {
   /** @type {unknown[]} */
   const registrations = [];

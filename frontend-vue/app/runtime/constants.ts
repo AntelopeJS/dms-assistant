@@ -90,6 +90,7 @@ export const COMMAND_PALETTE_SOURCE_ID = "dms-assistant";
 export const COMMAND_PALETTE_ORDER = 60;
 /** The backend's view of the sidecar: pending approvals, last start error. */
 export const STATUS_PATH = "/ai/status";
+export const ACCESS_PATH = "/ai/access";
 export const RESTART_PATH = "/ai/sidecar/restart";
 export const CHANGES_PATH = "/modules/ai/changes";
 /**

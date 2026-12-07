@@ -4,6 +4,8 @@ export interface ComposerPlaceholderState {
 	hasQuestion: boolean;
 	isRunning: boolean;
 	isBuilder: boolean;
+	/** The DMS says the user cannot use the assistant now. */
+	isUnavailable?: boolean;
 }
 
 /** The key of the composer's placeholder: what the user can do next. */
@@ -12,6 +14,8 @@ export function composerPlaceholderKey(
 ): string {
 	if (!state.isConnected)
 		return "dms_assistant.panel.composer.placeholder_offline";
+	if (state.isUnavailable === true)
+		return "dms_assistant.panel.composer.placeholder_unavailable";
 	if (state.hasQuestion)
 		return "dms_assistant.panel.composer.placeholder_question";
 	if (state.isRunning)

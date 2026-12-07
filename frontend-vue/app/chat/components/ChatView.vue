@@ -49,6 +49,7 @@ import type { AssistantMode, UserTurnExtras } from "../types/protocol";
 import type { QuestionReply } from "../types/question";
 import type { PendingAttachment } from "../utils/attachments";
 import { changingBlock } from "../utils/block-target";
+import { accessBlock, type AssistantAccess } from "../utils/access";
 import { composerPlaceholderKey } from "../utils/composer-placeholder";
 import { composerUsageLabel } from "../utils/composer-usage";
 import { newUuid } from "../utils/ids";
@@ -61,6 +62,7 @@ import { isRunStalled, runElapsedMs } from "../utils/run-status";
 import { describeStatus, type StatusKind } from "../utils/status-label";
 import { latestTodos } from "../utils/todos";
 import { parseEvent, type WireEnvelope } from "../utils/wire-envelope";
+import AccessLine from "./AccessLine.vue";
 import ApprovalDock from "./ApprovalDock.vue";
 import BlockOutline from "./BlockOutline.vue";
 import ChatEmpty from "./ChatEmpty.vue";
@@ -84,6 +86,8 @@ interface Props {
 	page: CurrentPage | null;
 	/** Whether Analyst may propose dashboard actions the user confirms. */
 	canAct: boolean;
+	/** What the DMS says of the user's assistant access, `null` until it answers. */
+	access: AssistantAccess | null;
 	/** The sidecar is coming back up: the transcript stays, under a banner. */
 	isReviving: boolean;
 	api: ChatApi | null;
@@ -237,6 +241,8 @@ const usageLabel = computed<string>(() =>
 	}),
 );
 
+const isUnavailable = computed(() => accessBlock(props.access) !== null);
+
 const placeholder = computed<string>(() =>
 	t(
 		composerPlaceholderKey({
@@ -244,6 +250,7 @@ const placeholder = computed<string>(() =>
 			hasQuestion: questions.queue.value.length > 0,
 			isRunning: isRunning.value,
 			isBuilder: mode.isBuilder.value,
+			isUnavailable: isUnavailable.value,
 		}),
 	),
 );
@@ -513,6 +520,13 @@ onBeforeUnmount(() => {
 			@revoke-rule="permissions.revokeRule"
 		/>
 
+		<AccessLine
+			v-if="access"
+			:access="access"
+			:providers="settings.providers"
+			@open="navigate"
+		/>
+
 		<ConnectionBanner
 			:status="channel.connectionStatus.value"
 			:is-reviving="isReviving"
@@ -530,7 +544,9 @@ onBeforeUnmount(() => {
 				:scope="mode.current.value.generationMode"
 				:assistant="mode.current.value.assistant"
 				:can-act="canAct"
+				:access="access"
 				@suggest="setDraft"
+				@open-access="navigate"
 			/>
 			<MessageList
 				v-else
@@ -601,7 +617,7 @@ onBeforeUnmount(() => {
 			/>
 			<Composer
 				ref="composerRef"
-				:is-disabled="!isConnected || providerProblem"
+				:is-disabled="!isConnected || providerProblem || isUnavailable"
 				:is-running="isRunning"
 				:mode="mode.current.value"
 				:provider="settings.provider"

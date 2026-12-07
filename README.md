@@ -149,6 +149,7 @@ The dashboard runs on `@antelopejs/dms-frontend` 0.11.11 or later, below 0.12.0.
 - [Mockups](https://dms.antelopejs.com/docs/modules/assistant/mockups): draft the pages, comment on them, and build them
 - [Configuration](https://dms.antelopejs.com/docs/modules/assistant/configuration), with the agent providers, Codex, the ACP agents, MCP mode, the chat's MCP servers and remote access
 - [Usage](https://dms.antelopejs.com/docs/modules/assistant/usage/chat)
+- [Production](https://dms.antelopejs.com/docs/modules/assistant/production): the module keys, what the DMS decides, and member or server subscriptions
 - [Extending](https://dms.antelopejs.com/docs/modules/assistant/extending)
 - [FAQ](https://dms.antelopejs.com/docs/modules/assistant/faq)
 - [Database connection](https://dms.antelopejs.com/docs/modules/assistant/database-connection): the routes that connect an existing database

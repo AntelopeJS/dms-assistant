@@ -151,8 +151,7 @@
 					"databases": "Databases",
 					"project": "Project",
 					"external": "{name} · External",
-					"new_scratch": "New: from scratch",
-					"connect": "Connect a DB"
+					"new_mockup": "New mockup"
 				},
 				"progress": "Step {step} of 3",
 				"widget": {
@@ -167,8 +166,8 @@
 					"lede_after": "button.",
 					"ai_title": "Connect Claude or Codex",
 					"ai_text": "Use your existing subscription. About a minute.",
-					"start_title": "Pick a starting point",
-					"start_text": "From scratch, or from an existing database.",
+					"start_title": "Start a mockup",
+					"start_text": "Start with a mockup, from scratch or from a database.",
 					"shape_title": "Shape it",
 					"shape_text": "Iterate on a live mockup, then build it for real.",
 					"skip": "Skip for now",
@@ -238,27 +237,15 @@
 					"title_claude": "Claude is connected",
 					"title_codex": "Codex is connected",
 					"lede": "The assistant is ready. Next, tell us where you start from.",
-					"next": "Choose a starting point",
+					"next": "Start a mockup",
 					"title_acp": "{agent} is connected"
 				},
-				"paths": {
-					"title": "Where do you start from?",
-					"lede": "Pick one. You can always do the other later.",
-					"scratch_title": "Start from scratch",
-					"scratch_text": "Describe your product. We draft a live mockup you refine before anything is built.",
-					"database_title": "Start from an existing database",
-					"database_text": "Connect {engines}. We read the schema and propose the screens.",
+				"start": {
+					"title": "Start with a mockup",
+					"lede": "Give a title, describe what you need, attach files and pick a database if you have one. The assistant drafts a live mockup you refine before anything is built.",
+					"card_title": "New mockup",
+					"card_text": "Describe your product, attach references, optionally start from a database.",
 					"explore": "I’ll explore first"
-				},
-				"scratch": {
-					"title": "What are you building?",
-					"lede": "A few sentences is enough. The assistant asks what it needs, then shows you a mockup.",
-					"placeholder": "A back office for my bike rental shop: bikes, customers, rentals, and a dashboard of revenue per week…",
-					"suggestion_crm": "CRM for a small agency",
-					"suggestion_inventory": "Inventory & suppliers",
-					"suggestion_events": "Event registrations",
-					"suggestion_support": "Support tickets",
-					"start": "Start the mockup"
 				},
 				"database": {
 					"title": "Connect your database",
@@ -305,7 +292,6 @@
 					"kind_status": "table + status",
 					"kind_tabs": "table + tabs",
 					"loading": "Reading the analysis…",
-					"build": "Build directly",
 					"mockup": "Generate a first mockup"
 				},
 				"acp": {

@@ -183,19 +183,12 @@ function openMockup(mockup: Mockup): void {
 			<OnboardingDontShow />
 			<span class="flex-1" />
 			<UButton
-				:label="t('dms_assistant.views.onboarding.continue.new_scratch')"
+				:label="t('dms_assistant.views.onboarding.continue.new_mockup')"
 				icon="i-ph-plus"
 				color="neutral"
 				variant="ghost"
-				@click="onboarding.send({ type: 'pick', path: 'scratch' })"
-			/>
-			<UButton
-				v-if="onboarding.canConnectDatabase"
-				:label="t('dms_assistant.views.onboarding.continue.connect')"
-				icon="i-ph-database"
-				color="neutral"
-				variant="ghost"
-				@click="onboarding.send({ type: 'pick', path: 'connect-database' })"
+				data-new-mockup
+				@click="onboarding.openNewMockup()"
 			/>
 		</template>
 	</OnboardingFrame>

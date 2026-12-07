@@ -1,5 +1,13 @@
 /** The agent and model a production assistant runs on when the module config names none; the sidecar's table validates the agent. */
 export const DEFAULT_PROVIDER = "claude";
+
+/** The agents a production assistant runs on; the second tier is a development choice. */
+export const PRODUCTION_PROVIDERS = ["claude", "codex"] as const;
+export type ProductionProvider = (typeof PRODUCTION_PROVIDERS)[number];
+
+/** Why a production project that names another agent does not start. */
+export const UNSUPPORTED_PRODUCTION_PROVIDER_MESSAGE =
+  "In production the assistant supports only Claude or Codex (dmsAssistant.provider).";
 export const DEFAULT_MODEL = "claude-opus-5-5";
 
 export const THINKING_LEVELS = ["off", "low", "medium", "high"] as const;

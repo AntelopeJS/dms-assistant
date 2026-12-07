@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { test } = require("node:test");
+const { before, test } = require("node:test");
 const { z } = require("zod");
 const {
   answer,
@@ -19,6 +19,13 @@ const {
 const { agentEntry } = require("../dist/vocabulary/index.js");
 
 const harness = useRouteHarness();
+
+before(() => {
+  harness.routes.environment.setPagesEnvironment({
+    development: true,
+    subscription: "machine",
+  });
+});
 const MARKER = "1";
 
 const ItemSchema = z.object({

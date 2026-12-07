@@ -310,7 +310,10 @@ function loadModule(dev) {
         }),
       },
       "./pages/environment": { setPagesEnvironment() {} },
-      "./lifecycle/production-profile": { productionProfile: () => ({}) },
+      "./lifecycle/production-profile": {
+        productionProfile: () => ({}),
+        assertProductionProvider: () => undefined,
+      },
       "./pages": {},
       "./routes": {},
     },

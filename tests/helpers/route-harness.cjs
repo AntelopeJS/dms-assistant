@@ -160,6 +160,7 @@ function loadControllers() {
       ...require("../../dist/pages/settings/availability.js"),
       config: require("../../dist/config.js"),
       dmsAi: require("../../dist/dms-ai.js"),
+      environment: require("../../dist/pages/environment.js"),
     };
   } finally {
     restoreRequire();

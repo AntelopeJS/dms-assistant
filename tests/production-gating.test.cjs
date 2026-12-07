@@ -121,3 +121,24 @@ void test("spawns a production sidecar with the profile of the config and the DM
     false,
   );
 });
+
+void test("stops a production server subscription that names another agent than Claude or Codex, and starts the rest (fails a production start on an ACP agent, a refusal in development or under members' subscriptions, or a refusal of Codex)", async () => {
+  const refused = loadWith(
+    { analyst: "data", subscription: "server" },
+    { dev: false },
+  );
+  await assert.rejects(
+    refused.loaded.construct({ provider: "gemini" }),
+    /supports only Claude or Codex \(dmsAssistant\.provider\)/,
+  );
+  assert.deepEqual(refused.records.imported, []);
+  for (const [dms, runtime, provider] of [
+    [{ analyst: "data", subscription: "server" }, { dev: false }, "codex"],
+    [{ analyst: "data", subscription: "member" }, { dev: false }, "gemini"],
+    [{ analyst: "data", subscription: "server" }, { dev: true }, "gemini"],
+  ]) {
+    const { loaded, records } = loadWith(dms, runtime);
+    await loaded.construct({ provider });
+    assert.deepEqual(records.imported, ["pages", "routes"]);
+  }
+});

@@ -240,3 +240,61 @@ void test("refuses the ChatGPT sign-in and sign-out in production, nothing reach
   }
   assert.deepEqual(sidecar.requests, []);
 });
+
+const AgentFormSchema = z.object({
+  fields: z.array(
+    z.object({
+      component: z.object({
+        options: z.object({ items: z.array(z.object({ value: z.string() })) }),
+      }),
+    }),
+  ),
+  schema: z.object({
+    properties: z.object({ provider: z.object({ enum: z.array(z.string()) }) }),
+  }),
+});
+
+const AGENT_STATUSES = {
+  claude: { available: true, tier: "native" },
+  codex: { available: true, tier: "native" },
+  gemini: { available: false, tier: "acp", label: "Gemini CLI" },
+};
+
+/** @param {{ development: boolean }} environment */
+async function agentValuesFor(environment) {
+  reset();
+  harness.routes.environment.setPagesEnvironment({
+    development: environment.development,
+    subscription: environment.development ? "machine" : "server",
+  });
+  answer("GET", "/settings", 200, { providers: AGENT_STATUSES });
+  const form = await harness.routes.applySidecarSettings(new Set(), {
+    fields: [
+      {
+        id: "provider",
+        type: "string",
+        component: {
+          type: "select",
+          options: { items: [{ value: "claude" }, { value: "codex" }] },
+        },
+      },
+    ],
+    schema: {
+      properties: { provider: { type: "string", enum: ["claude", "codex"] } },
+    },
+  });
+  const { fields, schema } = AgentFormSchema.parse(form);
+  return {
+    items: fields[0].component.options.items.map((item) => item.value),
+    schema: schema.properties.provider.enum,
+  };
+}
+
+void test("lists no second-tier agent in production, not even disabled, and every one in development (fails a production page that offers or accepts an ACP agent)", async () => {
+  const production = await agentValuesFor({ development: false });
+  assert.deepEqual(production.items, ["claude", "codex"]);
+  assert.deepEqual(production.schema, ["claude", "codex"]);
+  const development = await agentValuesFor({ development: true });
+  assert.deepEqual(development.items, ["claude", "codex", "gemini"]);
+  assert.deepEqual(development.schema, ["claude", "codex", "gemini"]);
+});

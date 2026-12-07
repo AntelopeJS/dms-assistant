@@ -11,7 +11,10 @@ import { collectModuleRoots } from "./lifecycle/module-roots";
 import { syncProjectMcpJson } from "./lifecycle/project-mcp-json";
 import { closeReloadHost } from "./lifecycle/reload-host";
 import { collectSkillSources } from "./lifecycle/skill-sources";
-import { productionProfile } from "./lifecycle/production-profile";
+import {
+  assertProductionProvider,
+  productionProfile,
+} from "./lifecycle/production-profile";
 import { spawnSidecar } from "./lifecycle/spawn-sidecar";
 import { startLogCapture } from "./logging/log-buffer";
 import {
@@ -42,6 +45,7 @@ export async function construct(config?: AIConfig): Promise<void> {
   const [dev, dms] = await Promise.all([isDevelopment(), readDmsAiConfig()]);
   isActive = dev || dms.analyst !== false;
   if (!isActive) return;
+  if (!dev) assertProductionProvider(resolved, dms.subscription);
   setPagesEnvironment({
     development: dev,
     subscription: dev ? "machine" : dms.subscription,

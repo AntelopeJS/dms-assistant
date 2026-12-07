@@ -1,8 +1,10 @@
 import type { ResolvedAIConfig } from "../config";
-import type {
-  DenyAfterMinutes,
-  Subscription,
-  ThinkingLevel,
+import {
+  type DenyAfterMinutes,
+  PRODUCTION_PROVIDERS,
+  type Subscription,
+  type ThinkingLevel,
+  UNSUPPORTED_PRODUCTION_PROVIDER_MESSAGE,
 } from "../constants/production";
 
 /**
@@ -31,4 +33,21 @@ export function productionProfile(
     requestTimeoutMinutes: config.unansweredRequests.denyAfterMinutes,
     notifyRequests: config.unansweredRequests.notify,
   };
+}
+
+/**
+ * Refuses a production configuration under a server subscription that names an
+ * agent other than Claude or Codex: a member subscription ignores the key.
+ *
+ * @throws Error naming the key to fix
+ */
+export function assertProductionProvider(
+  config: ResolvedAIConfig,
+  subscription: Subscription,
+): void {
+  if (subscription !== "server") return;
+  const isSupported = PRODUCTION_PROVIDERS.some(
+    (provider) => provider === config.provider,
+  );
+  if (!isSupported) throw new Error(UNSUPPORTED_PRODUCTION_PROVIDER_MESSAGE);
 }

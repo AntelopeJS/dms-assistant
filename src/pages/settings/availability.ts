@@ -8,6 +8,7 @@ import type {
 import type { DefaultValue } from "@antelopejs/interface-dms/base/types/form-values";
 import { asFormValues, type SettingsBody } from "../../sidecar/settings-values";
 import { isSidecarDisabled } from "../../lifecycle/spawn-sidecar";
+import { pagesEnvironment } from "../environment";
 import { isJsonBody, type JsonBody, readSidecar } from "../../sidecar";
 import { agentEntry } from "../../vocabulary";
 import { withLocks } from "./locks";
@@ -329,6 +330,23 @@ function withoutSettings(options: FormPropsSerialized): FormPropsSerialized {
   return { ...rest, saveMode: "none", fields: [], sections: [] };
 }
 
+/** In production only the native agents exist: the second tier is a development choice, so none of it is listed, not even disabled. */
+function withoutAgentsOfProduction(
+  capabilities: SidecarCapabilities,
+): SidecarCapabilities {
+  if (pagesEnvironment().development || capabilities.providers === undefined) {
+    return capabilities;
+  }
+  return {
+    ...capabilities,
+    providers: Object.fromEntries(
+      Object.entries(capabilities.providers).filter(
+        ([, status]) => status?.tier === "native",
+      ),
+    ),
+  };
+}
+
 /**
  * Per request, from the sidecar's settings: each field offers the sidecar's
  * default, the agent choice this install cannot run is shown disabled, saying
@@ -341,10 +359,8 @@ export async function applySidecarSettings(
   options: FormPropsSerialized,
 ): Promise<FormPropsSerialized> {
   if (isSidecarDisabled()) return withoutSettings(options);
-  const capabilities = await readSidecar(
-    SETTINGS_PATH,
-    CAPABILITIES_ANSWER,
-    {},
+  const capabilities = withoutAgentsOfProduction(
+    await readSidecar(SETTINGS_PATH, CAPABILITIES_ANSWER, {}),
   );
   const defaults = asFormValues(capabilities.defaults ?? {});
   const locks = locksFor(capabilities);

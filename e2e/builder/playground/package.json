@@ -4,6 +4,7 @@
   "private": true,
   "main": "dist/index.js",
   "dependencies": {
+    "@antelopejs/api": "1.7.13-next.205.g93a2765",
     "@antelopejs/dms": "0.25.11-next.1250.g60ea082",
     "@antelopejs/interface-api": "0.3.6-next.144.gd69ab66",
     "@antelopejs/interface-api-util": "~0.3.3",

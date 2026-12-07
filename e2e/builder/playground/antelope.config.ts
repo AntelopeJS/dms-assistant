@@ -63,11 +63,7 @@ export default defineConfig({
       },
     },
     mongodb: {
-      source: {
-        type: "package",
-        package: "@antelopejs/mongodb",
-        version: "1.8.16-next.266.gd45e3b5",
-      },
+      source: { type: "local", path: "node_modules/@antelopejs/mongodb" },
       config: {
         url: process.env.MONGO_URL ?? "mongodb://localhost:27017",
         database: process.env.MONGO_DATABASE ?? "verify_dms_builder",
@@ -84,11 +80,7 @@ export default defineConfig({
       config: { secret: process.env.AUTH_JWT_SECRET ?? "dev" },
     },
     api: {
-      source: {
-        type: "package",
-        package: "@antelopejs/api",
-        version: "1.7.13-next.205.g93a2765",
-      },
+      source: { type: "local", path: "node_modules/@antelopejs/api" },
       config: {
         servers: [{ protocol: "http", port: apiPort }],
         publicBaseUrl: dmsClientUrl,

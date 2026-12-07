@@ -170,7 +170,7 @@ function registerRefusalCases(): void {
 
 function registerGuardCases(): void {
   it(
-    "asks before every command and dependency file edit, and leaves an ordinary edit to Auto review",
+    "asks before a command or an edit that touches a dependency file, and leaves an ordinary edit to Auto review",
     async () => {
       const collector = await connect();
       const socket = requireValue(client);

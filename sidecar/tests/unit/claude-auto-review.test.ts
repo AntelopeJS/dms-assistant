@@ -137,7 +137,7 @@ function registerHookAndToolCases({ runTurn }: TurnFixture): void {
   );
 
   it(
-    "sends every command to the person, whatever it wraps or reads",
+    "leaves a command inside the project to the classifier, and sends one that may install a dependency or touch a dependency file to the person, whatever wraps it",
     async () => {
       const turn = await runTurn([
         { id: "plain", name: "Bash", input: PLAIN_COMMAND },
@@ -146,15 +146,26 @@ function registerHookAndToolCases({ runTurn }: TurnFixture): void {
           name: "Bash",
           input: { command: 'sh -c "npm install is-odd"' },
         },
+        { id: "runner", name: "Bash", input: { command: "npx something" } },
+        {
+          id: "manifest",
+          name: "Bash",
+          input: {
+            command: `node -e "require('fs').writeFileSync('package.json', '{}')"`,
+          },
+        },
         { id: "read", name: "Bash", input: { command: "cat package.json" } },
       ]);
       expect(turn.prompts.map((p) => p.callId)).toEqual([
-        "plain",
         "wrapped",
+        "runner",
+        "manifest",
         "read",
       ]);
-      expect(turn.tools).toMatchObject([ASKED, ASKED, ASKED]);
-      expect(turn.decisions).toEqual([]);
+      expect(turn.tools).toMatchObject([REVIEWED, ASKED, ASKED, ASKED, ASKED]);
+      expect(turn.decisions).toEqual([
+        { callId: "plain", toolName: "Bash", allowedBy: "auto_approved" },
+      ]);
     },
     TEST_TIMEOUT_MS,
   );

@@ -165,6 +165,11 @@
 				"model_fallback_title": "Switched to {model}.",
 				"model_fallback_text": "The requested model, {requested}, was refused (unknown, or no access on this plan). This answer comes from {model}, the default model."
 			},
+			"data_result": {
+				"title": "Only you see this",
+				"hint": "The AI did not receive this value, only its status and shape.",
+				"error_title": "The computation failed."
+			},
 			"errors": {
 				"turn_title": "The turn stopped.",
 				"local_title": "Not sent.",
@@ -326,7 +331,7 @@
 					"normal": "Asks before any edit, web request or command, read-only commands included.",
 					"acceptEdits": "Applies file edits, except dependency files, git hooks and project config files. Asks before every command and web request.",
 					"plan": "Reads and proposes a plan. Changes nothing.",
-					"auto": "A safety check approves routine file edits and web access. Shell commands, dependency files, git hooks, project config files and deletions still ask.",
+					"auto": "A safety check approves routine file edits, shell commands inside the project and web access. Installs, package runners, commands outside the project, dependency files, git hooks, project config files and deletions still ask.",
 					"auto_codex": "With Codex, which has no safety check, applies file edits like Accept edits: dependency files, git hooks, project config files and files outside the project still ask, and so does every command.",
 					"auto_acp": "Same as Accept edits on this agent.",
 					"normal_acp": "Shows you each permission request the agent makes. The agent decides what to ask: one that asks nothing runs unasked.",

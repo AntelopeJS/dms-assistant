@@ -35,6 +35,31 @@ const LOCKFILE_BY_MANAGER = new Map<string, string>([
 ]);
 const PACKAGE_MANIFEST = "package.json";
 
+/** Words that name a package manager, a package runner or an install. */
+const PACKAGE_TOOL_WORDS: ReadonlySet<string> = new Set([
+  ...LOCKFILE_BY_MANAGER.keys(),
+  "yarnpkg",
+  "npx",
+  "pnpx",
+  "bunx",
+  "corepack",
+  "install",
+]);
+const NON_WORD_CHARACTERS = /[^a-z0-9]+/;
+/** Characters that end a path in a shell command or in the script it runs. */
+const PATH_DELIMITERS = /[\s"'`;|&()<>=,{}[\]]+/g;
+const HOME_VARIABLE = /\$\{?HOME\}?(?![A-Za-z0-9_])/g;
+const HOME_SHORTHAND = "~";
+const ROOTED_PATH = /^(?:[\\/~]|[A-Za-z]:[\\/])/;
+const PATH_SEGMENT_SEPARATOR = /[\\/]/;
+const PARENT_SEGMENT = "..";
+const DEVICE_PATHS: ReadonlySet<string> = new Set([
+  "/dev/null",
+  "/dev/stdin",
+  "/dev/stdout",
+  "/dev/stderr",
+]);
+
 type DependencyEffect = "adds_dependency" | "removes_dependency";
 
 export interface DependencyChange {
@@ -105,6 +130,40 @@ export function detectDependencyChange(
     if (change !== null) return change;
   }
   return null;
+}
+
+/**
+ * Whether a command names a package manager, a package runner or an install
+ * anywhere in it, the script of `sh -c` or `node -e` included.
+ */
+export function namesPackageTool(command: string): boolean {
+  return command
+    .toLowerCase()
+    .split(NON_WORD_CHARACTERS)
+    .some((word) => PACKAGE_TOOL_WORDS.has(word));
+}
+
+/**
+ * Every word of a command that may be a path, the script of `sh -c` or
+ * `node -e` included, with `$HOME` written `~`. Device files such as
+ * `/dev/null` are left out.
+ */
+export function namedPaths(command: string): string[] {
+  return command
+    .replace(HOME_VARIABLE, HOME_SHORTHAND)
+    .split(PATH_DELIMITERS)
+    .filter((token) => token.length > 0 && !DEVICE_PATHS.has(token));
+}
+
+/**
+ * Whether a path may lie outside the working directory: rooted (`/`, `~`, a
+ * drive) or climbing with `..`.
+ */
+export function leavesCwd(path: string): boolean {
+  return (
+    ROOTED_PATH.test(path) ||
+    path.split(PATH_SEGMENT_SEPARATOR).includes(PARENT_SEGMENT)
+  );
 }
 
 /** The prefix a "command" rule for this command would allow, if any. */

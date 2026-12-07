@@ -7,6 +7,7 @@ import {
   type ConversationListEventType,
   type ConversationSnapshotEventType,
   type ConversationSummaryType,
+  type DataResultEventType,
   EVENT_TYPES,
   type PermissionRequestEventType,
   type SettingsUpdateEventType,
@@ -237,6 +238,33 @@ export function emitNotice(
     conversationId,
     notice: toWireNotice(notice),
   });
+}
+
+/** Stores a value the DMS addressed to the user alone in the transcript and shows it live; the model never receives it. */
+export function emitDataResult(
+  services: NoticeServices,
+  conversationId: string,
+  text: string,
+  callId: string | undefined,
+): void {
+  const timestampMs = Date.now();
+  const stored: StoredMessage = {
+    role: "data_result",
+    content: text,
+    timestampMs,
+  };
+  const event: DataResultEventType = {
+    type: EVENT_TYPES.DATA_RESULT,
+    conversationId,
+    content: text,
+    timestampMs,
+  };
+  if (callId !== undefined) {
+    stored.callId = callId;
+    event.callId = callId;
+  }
+  services.conversationStore.appendMessage(conversationId, stored);
+  services.chatSocketRegistry.send(conversationId, event);
 }
 
 export function buildPermissionRequestEvent(

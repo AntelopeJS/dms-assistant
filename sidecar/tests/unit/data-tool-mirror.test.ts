@@ -58,7 +58,7 @@ function fakeDms(tools: DmsListedTool[]): FakeDms {
       listTools: async () => listing.tools,
       callTool: async (name, args, caller) => {
         calls.push({ name, args, caller });
-        return { content: [{ type: "text", text: "{}" }] };
+        return { model: { content: [{ type: "text", text: "{}" }] }, user: [] };
       },
     },
   };
@@ -254,7 +254,7 @@ describe("the mirror across servers and calls", () => {
         message: "Archive?",
         requestedSchema: { type: "object", properties: {} },
       });
-      return { content: [{ type: "text", text: "{}" }] };
+      return { model: { content: [{ type: "text", text: "{}" }] }, user: [] };
     };
     const asked: Array<string | undefined> = [];
     const claimed: string[] = [];
@@ -289,6 +289,46 @@ describe("the mirror across servers and calls", () => {
   });
 });
 
+describe("a mirror's user-addressed answers", () => {
+  const COMPUTE: DmsListedTool = {
+    name: "data_compute",
+    description: "Computes.",
+    inputSchema: { type: "object", properties: {} },
+    readOnly: true,
+  };
+
+  it("gives the provider only the model's blocks and the user's text to deliverToUser with the claimed call id (fails a mirror that returns the whole answer to the provider, or delivers without the call id)", async () => {
+    const dms = fakeDms([COMPUTE]);
+    dms.client.callTool = async () => ({
+      model: {
+        content: [{ type: "text", text: '{"delivery":"user"}' }],
+      },
+      user: ['{"result":"SECRET-VALUE"}'],
+    });
+    const delivered: Array<[string, string | undefined]> = [];
+    const mirror = createDataToolMirror({
+      client: dms.client,
+      conversationId: "conv-1",
+      currentAsker: () => ADA,
+      answerElicitation: async () => ({ action: "decline" }),
+      claimCallId: () => "call-9",
+      deliverToUser: (text, callId) => delivered.push([text, callId]),
+    });
+    await mirror.refresh();
+    const server = bareServer();
+    mirror.attach(server);
+    const client = await connected(server);
+    const result = await client.callTool({
+      name: "data_compute",
+      arguments: {},
+    });
+    expect(JSON.stringify(result)).not.toContain("SECRET-VALUE");
+    expect(JSON.stringify(result)).toContain("delivery");
+    expect(delivered).toEqual([['{"result":"SECRET-VALUE"}', "call-9"]]);
+    await client.close();
+  });
+});
+
 describe("what a DMS tool mirror tells about actions", () => {
   async function callConfirmed(
     answer: "accept" | "decline",
@@ -300,7 +340,10 @@ describe("what a DMS tool mirror tells about actions", () => {
         message: "Archive?",
         requestedSchema: { type: "object", properties: {} },
       });
-      return { content: [{ type: "text", text: "{}" }], isError };
+      return {
+        model: { content: [{ type: "text", text: "{}" }], isError },
+        user: [],
+      };
     };
     const ran: string[] = [];
     const mirror = createDataToolMirror({

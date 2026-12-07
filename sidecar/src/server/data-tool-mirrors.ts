@@ -38,6 +38,12 @@ export interface DataToolMirrorsDeps {
     toolName: string,
     args: Record<string, JsonValue | undefined>,
   ) => string | undefined;
+  /** Stores and shows the user a value the DMS addressed to them alone, which the model never receives. */
+  deliverToUser?: (
+    conversationId: string,
+    text: string,
+    callId: string | undefined,
+  ) => void;
 }
 
 export function createDataToolMirrors(
@@ -69,6 +75,8 @@ export function createDataToolMirrors(
         },
         claimCallId: (toolName, args) =>
           deps.claimCallId?.(conversationId, toolName, args),
+        deliverToUser: (text, callId) =>
+          deps.deliverToUser?.(conversationId, text, callId),
       });
       byConversation.set(conversationId, mirror);
       return mirror;

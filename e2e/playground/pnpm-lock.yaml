@@ -36,8 +36,8 @@ importers:
         specifier: 0.17.8-next.1250.g60ea082
         version: 0.17.8-next.1250.g60ea082(0677a9a47f92af3fb35a88b56ea9ec23)
       '@antelopejs/interface-dms-builder':
-        specifier: 0.6.7-next.1231.geb9a4c7
-        version: 0.6.7-next.1231.geb9a4c7(@antelopejs/interface-core@0.5.4)
+        specifier: 0.6.7-next.1242.g190a3ad
+        version: 0.6.7-next.1242.g190a3ad(@antelopejs/interface-core@0.5.4)
       '@antelopejs/mongodb':
         specifier: ~1.8.11
         version: 1.8.15
@@ -175,11 +175,6 @@ packages:
 
   '@antelopejs/interface-dms-automation@0.7.5-next.265.gf36c2eb':
     resolution: {integrity: sha512-0rR1Rr77TRvz7C/ksu3HeDRGaTYwZBiybcKwxSk1xRxSuorCBAD4DTdgM7AFwaW/WKDGrhNNjl4TJHJx5dkFWQ==}
-    peerDependencies:
-      '@antelopejs/interface-core': ~0.5.2
-
-  '@antelopejs/interface-dms-builder@0.6.7-next.1231.geb9a4c7':
-    resolution: {integrity: sha512-5Hg6b8vsKxLgmm+nmdM6w7vIrz+LShY/R28rDTIl3GK9WqtiBmR9ghJ0emUJQUlXEMnLC8lV2ThXWnmHqkxGAQ==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
@@ -1526,10 +1521,6 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
     optional: true
-
-  '@antelopejs/interface-dms-builder@0.6.7-next.1231.geb9a4c7(@antelopejs/interface-core@0.5.4)':
-    dependencies:
-      '@antelopejs/interface-core': 0.5.4
 
   '@antelopejs/interface-dms-builder@0.6.7-next.1242.g190a3ad(@antelopejs/interface-core@0.5.4)':
     dependencies:

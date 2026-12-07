@@ -7,7 +7,7 @@ settings:
 overrides:
   '@antelopejs/interface-core': ~0.5.2
   '@antelopejs/dms>@antelopejs/interface-dms': 0.17.8-next.1250.g60ea082
-  '@antelopejs/dms>@antelopejs/interface-dms-builder': 0.6.7-next.1231.geb9a4c7
+  '@antelopejs/dms>@antelopejs/interface-dms-builder': 0.6.7-next.1242.g190a3ad
 
 importers:
 
@@ -32,8 +32,8 @@ importers:
         specifier: 0.17.8-next.1250.g60ea082
         version: 0.17.8-next.1250.g60ea082(225b9c9d18dd58c378a29fca9ec5c07d)
       '@antelopejs/interface-dms-builder':
-        specifier: 0.6.7-next.1231.geb9a4c7
-        version: 0.6.7-next.1231.geb9a4c7(@antelopejs/interface-core@0.5.4)
+        specifier: 0.6.7-next.1242.g190a3ad
+        version: 0.6.7-next.1242.g190a3ad(@antelopejs/interface-core@0.5.4)
       '@anthropic-ai/claude-agent-sdk':
         specifier: ^0.3.337
         version: 0.3.337(@anthropic-ai/sdk@0.93.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
@@ -214,8 +214,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
-  '@antelopejs/interface-dms-builder@0.6.7-next.1231.geb9a4c7':
-    resolution: {integrity: sha512-5Hg6b8vsKxLgmm+nmdM6w7vIrz+LShY/R28rDTIl3GK9WqtiBmR9ghJ0emUJQUlXEMnLC8lV2ThXWnmHqkxGAQ==}
+  '@antelopejs/interface-dms-builder@0.6.7-next.1242.g190a3ad':
+    resolution: {integrity: sha512-2Ayd6jjw2ma/apBpXzFXzOQwDcXF+W4tJDHfL7P+tVxS3xVIGqPFpQ3wfvu06x1qrdyP4uHm/8o2BtwsUkUA+Q==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
@@ -3669,7 +3669,7 @@ snapshots:
       '@antelopejs/interface-database': 0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-decorators': 0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-dms': 0.17.8-next.1250.g60ea082(f462656eb9b188cc1fe115f3424c3e1c)
-      '@antelopejs/interface-dms-builder': 0.6.7-next.1231.geb9a4c7(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-dms-builder': 0.6.7-next.1242.g190a3ad(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-email': 0.2.2(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-file-storage': 0.1.10(@antelopejs/interface-core@0.5.4)
       '@csstools/css-tokenizer': 4.0.3
@@ -3777,7 +3777,7 @@ snapshots:
       '@antelopejs/interface-core': 0.5.4
     optional: true
 
-  '@antelopejs/interface-dms-builder@0.6.7-next.1231.geb9a4c7(@antelopejs/interface-core@0.5.4)':
+  '@antelopejs/interface-dms-builder@0.6.7-next.1242.g190a3ad(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 

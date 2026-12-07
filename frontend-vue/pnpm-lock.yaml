@@ -7,7 +7,7 @@ settings:
 overrides:
   '@antelopejs/interface-core': ~0.5.2
   '@antelopejs/dms>@antelopejs/interface-dms': 0.17.8-next.1250.g60ea082
-  '@antelopejs/dms>@antelopejs/interface-dms-builder': 0.6.7-next.1231.geb9a4c7
+  '@antelopejs/dms>@antelopejs/interface-dms-builder': 0.6.7-next.1242.g190a3ad
 
 importers:
 
@@ -190,8 +190,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
-  '@antelopejs/interface-dms-builder@0.6.7-next.1231.geb9a4c7':
-    resolution: {integrity: sha512-5Hg6b8vsKxLgmm+nmdM6w7vIrz+LShY/R28rDTIl3GK9WqtiBmR9ghJ0emUJQUlXEMnLC8lV2ThXWnmHqkxGAQ==}
+  '@antelopejs/interface-dms-builder@0.6.7-next.1242.g190a3ad':
+    resolution: {integrity: sha512-2Ayd6jjw2ma/apBpXzFXzOQwDcXF+W4tJDHfL7P+tVxS3xVIGqPFpQ3wfvu06x1qrdyP4uHm/8o2BtwsUkUA+Q==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
@@ -3136,7 +3136,7 @@ snapshots:
       '@antelopejs/interface-database': 0.4.5(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-decorators': 0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-dms': 0.17.8-next.1250.g60ea082(0677a9a47f92af3fb35a88b56ea9ec23)
-      '@antelopejs/interface-dms-builder': 0.6.7-next.1231.geb9a4c7(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-dms-builder': 0.6.7-next.1242.g190a3ad(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-email': 0.2.2(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-file-storage': 0.1.10(@antelopejs/interface-core@0.5.4)
       '@csstools/css-tokenizer': 4.0.3
@@ -3218,7 +3218,7 @@ snapshots:
       '@antelopejs/interface-core': 0.5.4
     optional: true
 
-  '@antelopejs/interface-dms-builder@0.6.7-next.1231.geb9a4c7(@antelopejs/interface-core@0.5.4)':
+  '@antelopejs/interface-dms-builder@0.6.7-next.1242.g190a3ad(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 

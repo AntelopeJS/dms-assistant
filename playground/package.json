@@ -17,7 +17,7 @@
     "@antelopejs/interface-database": "~0.4.3",
     "@antelopejs/interface-database-decorators": "~0.5.4",
     "@antelopejs/interface-dms": "0.17.8-next.1250.g60ea082",
-    "@antelopejs/interface-dms-builder": "0.6.7-next.1231.geb9a4c7",
+    "@antelopejs/interface-dms-builder": "0.6.7-next.1242.g190a3ad",
     "@antelopejs/mongodb": "~1.8.11",
     "@antelopejs/mysql": "~0.2.7",
     "@antelopejs/postgres": "~0.4.3",

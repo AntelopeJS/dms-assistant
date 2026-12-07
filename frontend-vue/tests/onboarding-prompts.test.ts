@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { databaseMockupPrompt, mockupPrompt } from "../app/onboarding/prompts";
+import { databaseMockupPrompt } from "../app/onboarding/prompts";
 
 const PROMPT = databaseMockupPrompt("roaster", "builder-db-roaster-tables", [
 	{ title: "Orders", relation: "public.orders" },
@@ -29,13 +29,5 @@ describe("databaseMockupPrompt", () => {
 		]) {
 			expect(PROMPT).toContain(tool);
 		}
-	});
-});
-
-describe("mockupPrompt", () => {
-	it("leads with the dms-mockup skill line, then the description (fails when a draft names no skill)", () => {
-		expect(mockupPrompt("  A coffee shop back office  ")).toBe(
-			"/antelopejs:dms-mockup\nDraft a live mockup of this back office. Ask what you need first, then show me the mockup.\n\nA coffee shop back office",
-		);
 	});
 });

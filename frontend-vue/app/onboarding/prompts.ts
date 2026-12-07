@@ -1,11 +1,3 @@
-/**
- * The first message "Start the mockup" sends: the developer's description, after what the
- * assistant should do with it. Prompts to the agent stay in English, as the builder's do.
- */
-export function mockupPrompt(description: string): string {
-	return `/antelopejs:dms-mockup\nDraft a live mockup of this back office. Ask what you need first, then show me the mockup.\n\n${description.trim()}`;
-}
-
 /** A screen the analysis proposed, as the developer ticked it. */
 export interface ChosenScreen {
 	relation: string;

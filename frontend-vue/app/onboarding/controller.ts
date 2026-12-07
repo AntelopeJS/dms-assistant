@@ -10,6 +10,7 @@ import {
 	type WritableComputedRef,
 } from "vue";
 import type { AssistantSession } from "../runtime/assistant-session";
+import { NEW_MOCKUP_PATH } from "../runtime/constants";
 import { type OnboardingApi, RefusalSchema } from "./api";
 import type { ConnectMemory } from "./connect-memory";
 import { hasContent, NO_CONTENT, type ProjectContent } from "./content";
@@ -103,6 +104,8 @@ export interface OnboardingController {
 	finishCodexSignIn: (url: string) => Promise<string | null>;
 	/** Closes the popup and sends `prompt` as a new conversation's first message. */
 	startConversation: (prompt: string) => void;
+	/** Closes the popup and opens dms's "New mockup" form, the one way to start a mockup. */
+	openNewMockup: () => void;
 	resume: (conversationId: string) => void;
 	navigate: (path: string) => void;
 	stop: () => void;
@@ -112,7 +115,7 @@ const NO_FLOW: OnboardingFlow = {
 	view: { kind: "welcome" },
 	history: [],
 	landing: "start",
-	start: "paths",
+	start: "start",
 };
 
 /** The popup's reactive state, shared by the parts that open it and the parts that sign in. */
@@ -444,6 +447,10 @@ export function createOnboarding(deps: OnboardingDeps): OnboardingController {
 		startConversation: (prompt) => {
 			model.isOpen.value = false;
 			deps.assistant.startConversation(prompt, undefined, true);
+		},
+		openNewMockup: () => {
+			model.isOpen.value = false;
+			deps.assistant.navigate(NEW_MOCKUP_PATH);
 		},
 		resume: (conversationId) => {
 			model.isOpen.value = false;

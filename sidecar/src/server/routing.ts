@@ -27,7 +27,11 @@ import {
 } from "./chat-events.js";
 import type { ChatSocketRegistry } from "./chat-socket-registry.js";
 import { type AccessScope, mayHandle, mayRunBuilder } from "./access.js";
-import { handleActor, handleMemberToken } from "./backend-frames.js";
+import {
+  handleActor,
+  handleMemberAiCredential,
+  handleMemberToken,
+} from "./backend-frames.js";
 import { handleChangeSetAction } from "./change-set-actions.js";
 import {
   type ClientMessageHandler,
@@ -523,6 +527,7 @@ const MESSAGE_HANDLERS = {
   [MESSAGE_TYPES.ECHO]: handleEcho,
   [MESSAGE_TYPES.ACTOR]: handleActor,
   [MESSAGE_TYPES.MEMBER_TOKEN]: handleMemberToken,
+  [MESSAGE_TYPES.MEMBER_AI_CREDENTIAL]: handleMemberAiCredential,
   [MESSAGE_TYPES.USER_MESSAGE]: runUserMessage,
   [MESSAGE_TYPES.RETRY_TURN]: handleRetryTurn,
   [MESSAGE_TYPES.PERMISSION_RESPONSE]: handlePermissionResponse,

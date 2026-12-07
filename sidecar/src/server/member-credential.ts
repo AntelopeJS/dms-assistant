@@ -3,7 +3,10 @@ import {
   MEMBER_TOKEN_WAIT_MS,
 } from "../constants/analyst.js";
 import { EVENT_TYPES } from "../protocol/events.js";
-import type { MemberTokenScope } from "../protocol/messages.js";
+import type {
+  MemberAiCredential,
+  MemberTokenScope,
+} from "../protocol/messages.js";
 
 /**
  * The member token a socket's user reads data with, kept current by the
@@ -16,6 +19,13 @@ export interface MemberCredential {
   readonly scope: MemberTokenScope;
   /** Takes a token the backend sent. */
   receive(token: string, scope: MemberTokenScope | undefined): void;
+  /**
+   * The AI credential the user runs turns on, as the backend last sent it:
+   * `null` when the user linked none, `undefined` before the backend's first.
+   */
+  readonly aiCredential: MemberAiCredential | null | undefined;
+  /** Takes the AI credential the backend sent; `null` says there is none. */
+  receiveAiCredential(credential: MemberAiCredential | null): void;
   /**
    * Asks the backend for tokens of `scope` from now on, and waits for the
    * first. False when none came within {@link MEMBER_TOKEN_WAIT_MS}.
@@ -40,6 +50,7 @@ export function createMemberCredential(
   let token: string | undefined;
   let scope: MemberTokenScope = "read";
   let canActNow: boolean | undefined;
+  let aiCredential: MemberAiCredential | null | undefined;
   const waiting = new Set<() => void>();
   return {
     get token() {
@@ -47,6 +58,12 @@ export function createMemberCredential(
     },
     get scope() {
       return scope;
+    },
+    get aiCredential() {
+      return aiCredential;
+    },
+    receiveAiCredential(next) {
+      aiCredential = next;
     },
     receive(next, nextScope) {
       token = next;

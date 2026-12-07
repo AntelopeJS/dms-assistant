@@ -52,9 +52,19 @@
 					"name": "ChatGPT account",
 					"description": "The ChatGPT account Codex runs on, with sign-in and sign-out"
 				},
+				"connection": {
+					"name": "Connection",
+					"description": "Where the assistant's agent comes from",
+					"title": "Connection",
+					"caption": "The credential the assistant's agent runs on."
+				},
+				"machine_credential": {
+					"name": "Server credential",
+					"description": "Says whether the server holds the credential of the configured agent"
+				},
 				"form": {
 					"name": "Assistant settings",
-					"description": "AI and Builder defaults"
+					"description": "The agent, its model and thinking, and what happens to unanswered requests"
 				},
 				"guard_rails": {
 					"name": "Guard rails",
@@ -84,6 +94,10 @@
 				"status_banner": {
 					"name": "Assistant notice",
 					"description": "Says when the assistant is offline, its last turn failed or requests wait for you"
+				},
+				"builder_form": {
+					"name": "Builder settings",
+					"description": "Checkpoint retention, which applies to the Builder in development"
 				}
 			}
 		},
@@ -239,7 +253,7 @@
 			},
 			"sections": {
 				"ai": {
-					"label": "AI",
+					"label": "AI agent",
 					"description": "Which agent answers and how it thinks."
 				},
 				"builder": {
@@ -405,6 +419,23 @@
 			"default_mode_acp": {
 				"label": "Default mode on {agents}",
 				"description": "What these agents may do without asking you first. They write files themselves, so Plan only is not offered and MCP mode does not apply."
+			},
+			"locked": {
+				"badge": "Set in antelope.config"
+			},
+			"connection": {
+				"configured": {
+					"title": "{agent} runs on the server's credential",
+					"description": "The credential is held by the server. Members need not link a subscription."
+				},
+				"missing": {
+					"title": "The assistant is not configured",
+					"description": "The server holds no credential for {agent}. Set it on the server, then restart the DMS."
+				},
+				"codex_signed_out": {
+					"title": "Codex is not signed in on the server",
+					"description": "Sign in to Codex on the server, or set its credential, so the assistant can run on it."
+				}
 			}
 		},
 		"status": {
@@ -430,7 +461,8 @@
 		"errors": {
 			"outside_owner_ui": "This route answers the assistant's own UI only: send the {header} header.",
 			"missing_token": "Missing token.",
-			"unknown_provider": "Unknown provider."
+			"unknown_provider": "Unknown provider.",
+			"development_only": "This route answers in development only."
 		}
 	}
 }

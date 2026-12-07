@@ -10,6 +10,7 @@ import { asFormValues, type SettingsBody } from "../../sidecar/settings-values";
 import { isSidecarDisabled } from "../../lifecycle/spawn-sidecar";
 import { isJsonBody, type JsonBody, readSidecar } from "../../sidecar";
 import { agentEntry } from "../../vocabulary";
+import { withLocks } from "./locks";
 import { ACP_AGENT_DESCRIPTION, settingsText } from "./options";
 
 const SETTINGS_PATH = "/settings";
@@ -53,6 +54,8 @@ interface SidecarCapabilities {
   codexModel?: string | null;
   /** The sidecar's `DEFAULT_SETTINGS`: the one source of the module defaults. */
   defaults?: SettingsBody;
+  /** The settings the project's config sets, which cannot be changed here. */
+  lockedKeys?: string[];
 }
 
 const JSON_ANSWER = z.custom<JsonBody>(isJsonBody);
@@ -70,6 +73,7 @@ const PROVIDER_STATUS_ANSWER = z.looseObject({
 const CAPABILITIES_ANSWER: z.ZodType<SidecarCapabilities> = z.looseObject({
   providers: z.record(z.string(), PROVIDER_STATUS_ANSWER.optional()).optional(),
   defaults: z.record(z.string(), JSON_ANSWER).optional(),
+  lockedKeys: z.array(z.string()).optional().catch(undefined),
   codexModel: z.string().nullable().optional().catch(undefined),
   codexModels: z
     .array(
@@ -328,8 +332,8 @@ function withoutSettings(options: FormPropsSerialized): FormPropsSerialized {
 /**
  * Per request, from the sidecar's settings: each field offers the sidecar's
  * default, the agent choice this install cannot run is shown disabled, saying
- * why (Codex not set up), and the Codex model and effort offer what Codex's own
- * catalog lists. Where the sidecar is turned off, the form is
+ * why (Codex not set up), the Codex model and effort offer what Codex's own
+ * catalog lists, and the settings the project's config sets are shown, not edited. Where the sidecar is turned off, the form is
  * served empty, so the page shows the offline banner and no failed load.
  */
 export async function applySidecarSettings(
@@ -344,13 +348,17 @@ export async function applySidecarSettings(
   );
   const defaults = asFormValues(capabilities.defaults ?? {});
   const locks = locksFor(capabilities);
+  const lockedKeys = new Set(capabilities.lockedKeys);
   const fields = options.fields.map((entry) =>
-    locks.reduce(
-      (current, lock) => lockField(current, lock),
-      withAgentChoices(
-        withCodexChoices(withDefaults(entry, defaults), capabilities),
-        capabilities,
+    withLocks(
+      locks.reduce(
+        (current, lock) => lockField(current, lock),
+        withAgentChoices(
+          withCodexChoices(withDefaults(entry, defaults), capabilities),
+          capabilities,
+        ),
       ),
+      lockedKeys,
     ),
   );
   return {

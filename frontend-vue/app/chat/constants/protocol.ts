@@ -59,7 +59,7 @@ export const SERVER_EVENT_TYPES = {
 
 /** The code a `run_error` carries when the backend refuses a turn for a reason the chat words itself. */
 export const RUN_ERROR_CODES = {
-	SUBSCRIPTION_NOT_LINKED: "subscription_not_linked",
+	SUBSCRIPTION_NOT_LINKED: "member_credential_missing",
 } as const;
 
 /** The chat's own wording of each coded turn error. */

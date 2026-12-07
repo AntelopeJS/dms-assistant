@@ -197,7 +197,7 @@ describe("the turn error for a member with no linked subscription", () => {
 		deliver(harness, {
 			type: "run_error",
 			error: "raw sidecar text",
-			code: "subscription_not_linked",
+			code: "member_credential_missing",
 		});
 		await nextTick();
 		const text = panel.find(".error-text").text();
@@ -253,7 +253,7 @@ describe("following the access", () => {
 		hub.deliver({
 			type: "run_error",
 			error: "x",
-			code: "subscription_not_linked",
+			code: "member_credential_missing",
 		});
 		await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2));
 		handle.stop();

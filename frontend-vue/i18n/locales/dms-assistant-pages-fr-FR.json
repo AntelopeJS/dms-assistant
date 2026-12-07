@@ -19,7 +19,7 @@
 			},
 			"settings": {
 				"title": "Réglages",
-				"description": "Valeurs par défaut des nouvelles conversations. Les changements s'enregistrent au fur et à mesure"
+				"description": "L'agent, sa connexion et les valeurs par défaut d'approbation. Les changements s'enregistrent au fur et à mesure."
 			}
 		},
 		"blocks": {

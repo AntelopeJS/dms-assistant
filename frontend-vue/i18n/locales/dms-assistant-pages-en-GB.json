@@ -19,7 +19,7 @@
 			},
 			"settings": {
 				"title": "Settings",
-				"description": "Defaults for new conversations. Changes save as you go"
+				"description": "The agent, its connection and the approval defaults. Changes save as you go."
 			}
 		},
 		"blocks": {

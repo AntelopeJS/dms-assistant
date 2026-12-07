@@ -169,7 +169,7 @@ export const pageJourneys = [
         pageHas(tab, "the default mode on Codex, then MCP mode", inOrder(["Default mode on Codex", "Ask first", "Auto review", "Accept edits", "Plan only", "MCP mode"])),
         pageHas(tab, "Claude Code's mode hint", /What Claude Code may do without asking you first\. Auto review is the recommended default\./),
         pageHas(tab, "Codex's mode hint", /What Codex may do without asking you first\. Codex has no safety check, so Auto review applies file edits like Accept edits\./),
-        pageHas(tab, "what Auto review does", /A safety check approves routine file edits and web access\./),
+        pageHas(tab, "what Auto review does", /A safety check approves routine file edits, shell commands inside the project and web access\./),
         pageHas(tab, "what Auto review does with Codex", /With Codex, which has no safety check, applies file edits like Accept edits/),
         pageHas(tab, "Full auto is not offered", /Full auto/, false),
         pageHas(tab, "the Builder section", inOrder(["Builder", "Applies in development only.", "Undo history", "Keep 30 days"])),

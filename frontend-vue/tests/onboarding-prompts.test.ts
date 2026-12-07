@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-	databaseMockupPrompt,
-	mockupPrompt,
-} from "../app/onboarding/prompts";
+import { databaseMockupPrompt, mockupPrompt } from "../app/onboarding/prompts";
 
 const PROMPT = databaseMockupPrompt("roaster", "builder-db-roaster-tables", [
 	{ title: "Orders", relation: "public.orders" },

@@ -18,7 +18,7 @@ afterEach(() => {
  */
 function loadWith({ analyst, subscription = "member" }, { dev }) {
   setDmsAiPort({
-    getConfig: () => ({ analyst, actions: false, subscription }),
+    getConfig: async () => ({ analyst, actions: false, subscription }),
     getMemberCredential: async () => undefined,
     getMemberState: async () => ({ read: analyst, act: false, subscription }),
     myAgentsPath: "/me/agents",

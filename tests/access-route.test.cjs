@@ -27,7 +27,7 @@ function dms(state) {
     return;
   }
   harness.routes.dmsAi.setDmsAiPort({
-    getConfig: () => ({
+    getConfig: async () => ({
       analyst: "data",
       actions: false,
       subscription: "member",
@@ -141,7 +141,7 @@ void test("answers development the machine's subscription, reading data without 
     configured: true,
     production: false,
     isOwner: true,
-    myAgentsPath: "",
+    myAgentsPath: "/settings/user/ai-agents",
   });
   dms({ read: "structure", act: true });
   sidecarStatus({

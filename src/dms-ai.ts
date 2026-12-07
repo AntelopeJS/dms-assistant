@@ -16,6 +16,7 @@ export type MemberAiCredential =
       accessToken: string;
       /** Epoch milliseconds. */
       expiresAt: number;
+      accountId?: string;
     };
 
 /** The AI settings of the DMS project. */
@@ -35,7 +36,7 @@ export interface MemberAiState {
 
 /** What `@antelopejs/interface-dms/ai` offers this module. */
 export interface DmsAiPort {
-  getConfig(): DmsAiConfig;
+  getConfig(): Promise<DmsAiConfig>;
   getMemberCredential(
     userId: string,
     tenantId: string,
@@ -50,22 +51,49 @@ export interface DmsAiPort {
  */
 const DMS_AI_SPECIFIER = "@antelopejs/interface-dms/ai";
 
-const PortMembers = z.object({
-  getConfig: z.function(),
-  getMemberCredential: z.function(),
-  getMemberState: z.function(),
-  myAgentsPath: z.string(),
+/** What `@antelopejs/interface-dms/ai` exports, under its own names. */
+interface DmsAiExports {
+  GetAiConfig(): Promise<DmsAiConfig>;
+  GetMemberAiCredential(
+    userId: string,
+    tenantId: string,
+  ): Promise<MemberAiCredential | undefined>;
+  GetMemberAiState(userId: string, tenantId: string): Promise<MemberAiState>;
+  MY_AI_AGENTS_PATH: string;
+}
+
+const ExportMembers = z.object({
+  GetAiConfig: z.function(),
+  GetMemberAiCredential: z.function(),
+  GetMemberAiState: z.function(),
+  MY_AI_AGENTS_PATH: z.string(),
 });
 
-const PortSchema = z.custom<DmsAiPort>(
-  (value) => PortMembers.safeParse(value).success,
+const ExportsSchema = z.custom<DmsAiExports>(
+  (value) => ExportMembers.safeParse(value).success,
 );
+
+/**
+ * Where a member links their agent subscription, as the DMS names it: the
+ * answer while the installed DMS has no AI subpath, which only development
+ * reaches.
+ */
+const MY_AI_AGENTS_FALLBACK_PATH = "/settings/user/ai-agents";
 
 async function importDmsAi(): Promise<DmsAiPort | undefined> {
   try {
     const loaded: unknown = await import(DMS_AI_SPECIFIER);
-    const port = PortSchema.safeParse(loaded);
-    return port.success ? port.data : undefined;
+    const exported = ExportsSchema.safeParse(loaded);
+    if (!exported.success) return undefined;
+    const dms = exported.data;
+    return {
+      getConfig: () => dms.GetAiConfig(),
+      getMemberCredential: (userId, tenantId) =>
+        dms.GetMemberAiCredential(userId, tenantId),
+      getMemberState: (userId, tenantId) =>
+        dms.GetMemberAiState(userId, tenantId),
+      myAgentsPath: dms.MY_AI_AGENTS_PATH,
+    };
   } catch {
     return undefined;
   }
@@ -96,7 +124,7 @@ const ASSISTANT_OFF: DmsAiConfig = {
 
 /** The DMS's AI settings; the assistant off when the DMS has none. */
 export async function readDmsAiConfig(): Promise<DmsAiConfig> {
-  return (await loadDmsAi())?.getConfig() ?? ASSISTANT_OFF;
+  return (await (await loadDmsAi())?.getConfig()) ?? ASSISTANT_OFF;
 }
 
 /** The member's linked credential, `undefined` when there is none or the DMS has no AI subpath. */
@@ -115,7 +143,7 @@ export async function readMemberState(
   return (await loadDmsAi())?.getMemberState(userId, tenantId);
 }
 
-/** Where a member links their agent subscription; empty when the DMS has no such page. */
+/** Where a member links their agent subscription. */
 export async function readMyAgentsPath(): Promise<string> {
-  return (await loadDmsAi())?.myAgentsPath ?? "";
+  return (await loadDmsAi())?.myAgentsPath ?? MY_AI_AGENTS_FALLBACK_PATH;
 }

@@ -85,6 +85,23 @@ void test("sends the member's credential when the stream opens and before each t
   assert.deepEqual(aiFrames(sidecar)[0].credential, CLAUDE_CREDENTIAL);
 });
 
+void test("passes a Codex credential's account id through to the sidecar (fails a relay that rebuilds the frame without it)", async () => {
+  const credential = {
+    provider: "codex",
+    accessToken: "at-secret",
+    expiresAt: 1_900_000_000_000,
+    accountId: "acct-1",
+  };
+  const sidecar = await startSidecar();
+  await openOn(
+    sidecar,
+    undefined,
+    credentialsWith(async () => credential),
+  );
+  await waitFor(() => aiFrames(sidecar).length === 1, "the frame");
+  assert.deepEqual(aiFrames(sidecar)[0].credential, credential);
+});
+
 void test("sends null when the member linked nothing, so a turn cannot reuse an earlier credential (fails a relay that sends no frame for an unlinked member)", async () => {
   const sidecar = await startSidecar();
   await openOn(
@@ -158,7 +175,7 @@ async function readCredential({ subscription }, linked) {
   /** @type {unknown[]} */
   const reads = [];
   dmsAi.setDmsAiPort({
-    getConfig: () => ({ analyst: "data", actions: false, subscription }),
+    getConfig: async () => ({ analyst: "data", actions: false, subscription }),
     getMemberCredential: async (userId, tenantId) => {
       reads.push([userId, tenantId]);
       return linked;

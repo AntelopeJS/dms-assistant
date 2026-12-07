@@ -20,7 +20,7 @@ function loadModule(
   { dev = true, builders = [] } = {},
 ) {
   setDmsAiPort({
-    getConfig: () => ({
+    getConfig: async () => ({
       analyst: "data",
       actions: false,
       subscription: "member",

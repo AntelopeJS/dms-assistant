@@ -22,8 +22,8 @@ Building the back office is for development. In production, the assistant runs i
 
 The first time an owner opens the dashboard, the assistant's window opens on its own. It finds a Claude or Codex login on the machine, or signs you in or sends you to the sign-in of another agent, then asks where you start from:
 
-- **New mockup**: give a title, describe the product, attach files and optionally pick a database, and the assistant drafts a mockup.
-- **Connect a new database**: paste a Postgres, MySQL/MariaDB or MongoDB connection string and press **Connect and analyse**. The assistant lists the tables and the screens it proposes, then you **Generate a first mockup**. It sees your schema and counts, never the values in your rows.
+- **New mockup.** Give a title, describe the product, attach files and optionally pick a database. The assistant drafts a mockup.
+- **Connect a new database.** Paste a Postgres, MySQL/MariaDB or MongoDB connection string and press **Connect and analyse**. The assistant lists the tables and the screens it proposes. Press **Generate a first mockup** to draft them. It sees your schema and counts, never the values in your rows.
 
 <img data-illustration alt="The assistant finds the Claude login on the machine. Connect a new database is chosen, a PostgreSQL connection string is typed, and Connect and analyse lists 12 tables and the screens it proposes, with Generate a first mockup." src="./docs/images/onboarding.gif">
 

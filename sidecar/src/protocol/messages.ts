@@ -295,6 +295,8 @@ export const MemberAiCredentialSchema = z.discriminatedUnion("provider", [
     accessToken: z.string().min(1).max(MAX_AI_SECRET_CHARS),
     /** Epoch milliseconds. */
     expiresAt: z.number(),
+    /** The ChatGPT account id that goes with the token, when the member's link has one. */
+    accountId: z.string().min(1).max(MAX_AI_SECRET_CHARS).optional(),
   }),
 ]);
 export type MemberAiCredential = z.infer<typeof MemberAiCredentialSchema>;

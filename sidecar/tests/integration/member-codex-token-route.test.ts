@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CHATGPT_ACCESS_TOKEN_PATH } from "../../src/constants/chatgpt.js";
+import { MemberAiCredentialMsg } from "../../src/protocol/messages.js";
 import { ACCESS_TOKEN_SECRET } from "../../src/providers/codex/chatgpt/http.js";
 import { memberCodexTokens } from "../../src/providers/codex/chatgpt/member-tokens.js";
 import { createHttpServer } from "../../src/server/http.js";
@@ -53,6 +54,22 @@ describe("the access token route", () => {
     const body = await response.text();
     expect(body).toBe("member-chatgpt-token");
     expect(body).not.toBe(machineToken);
+  });
+
+  it("keeps the account id the backend sent with the token, which the frame schema must not drop", () => {
+    const parsed = MemberAiCredentialMsg.parse({
+      type: "member_ai_credential",
+      credential: {
+        provider: "codex",
+        accessToken: "member-chatgpt-token",
+        expiresAt: 1,
+        accountId: "acct_123",
+      },
+    });
+    if (parsed.credential?.provider !== "codex") throw new Error("not codex");
+    memberCodexTokens.set("route-conversation", parsed.credential);
+    const id = memberCodexTokens.idOf("route-conversation") ?? "";
+    expect(memberCodexTokens.read(id)?.accountId).toBe("acct_123");
   });
 
   it("answers an id nobody was given with a refusal, not with the machine's token", async () => {

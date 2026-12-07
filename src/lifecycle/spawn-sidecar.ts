@@ -23,11 +23,13 @@ import {
   SIDECAR_LOG_PREFIX,
   SIDECAR_LOOPBACK_HOST,
   SIDECAR_MODULE_ROOTS_FLAG,
+  SIDECAR_PRODUCTION_PROFILE_FLAG,
   SIDECAR_SKILL_DIRS_FLAG,
   SIDECAR_SPAWN_TIMEOUT_MS,
   SIDECAR_STOP_TIMEOUT_MS,
 } from "../constants/sidecar";
 import { computeBuildId } from "./build-id";
+import type { ProductionProfile } from "./production-profile";
 import { getSidecarOwner, type SidecarLaunch } from "./sidecar-owner";
 import type { SkillSource } from "./skill-sources";
 import { isProcessAlive, terminateProcess } from "./terminate-process";
@@ -61,6 +63,11 @@ interface SpawnOptions {
    * started without it refuses every Builder turn.
    */
   isDevelopment?: boolean;
+  /**
+   * The configuration a production sidecar runs on. Captured in the launch so
+   * a respawn keeps it; a development launch never passes it.
+   */
+  productionProfile?: ProductionProfile;
 }
 
 /**
@@ -263,6 +270,12 @@ function buildSpawnArgs(
   }
   if (opts.isDevelopment) {
     args.push(SIDECAR_DEVELOPMENT_FLAG, "1");
+  }
+  if (opts.productionProfile !== undefined && !opts.isDevelopment) {
+    args.push(
+      SIDECAR_PRODUCTION_PROFILE_FLAG,
+      JSON.stringify(opts.productionProfile),
+    );
   }
   if (opts.backendUrl !== undefined) {
     args.push(SIDECAR_BACKEND_URL_FLAG, opts.backendUrl);

@@ -45,3 +45,4 @@ export const RELOAD_HOLD_APPLIED_TYPE = "reload_hold_applied";
 export const RELOAD_HOLD_TIMEOUT_MS = 5_000;
 /** How long the core gets to release one, which waits for the reloads it kept; under the sidecar's own wait for the answer. */
 export const RELOAD_RELEASE_TIMEOUT_MS = 60_000;
+export const SIDECAR_PRODUCTION_PROFILE_FLAG = "--production-profile";

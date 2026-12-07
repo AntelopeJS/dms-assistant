@@ -63,6 +63,11 @@ export const ACTOR_FRAME_TYPE = "actor";
 /** The frame handing the sidecar a member token, which only the backend may send. */
 export const MEMBER_TOKEN_FRAME_TYPE = "member_token";
 /**
+ * The frame handing the sidecar the member's own agent credential, or `null`
+ * when they linked none, which only the backend may send.
+ */
+export const MEMBER_AI_CREDENTIAL_FRAME_TYPE = "member_ai_credential";
+/**
  * The frame the sidecar asks the backend with for member tokens of another
  * scope, which the bridge consumes and never forwards to the browser.
  */

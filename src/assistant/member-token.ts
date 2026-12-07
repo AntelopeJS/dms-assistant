@@ -6,6 +6,12 @@ import {
   revokeMemberToken,
 } from "@antelopejs/interface-dms/auth";
 import { z } from "zod";
+import { isDevelopment } from "../runtime-mode";
+import {
+  type MemberAiCredential,
+  readDmsAiConfig,
+  readMemberCredential,
+} from "../dms-ai";
 import {
   ANALYST_TOKEN_CLIENT,
   ANALYST_TOKEN_REFRESH_LEAD_MS,
@@ -40,10 +46,25 @@ export function requestSessionId(ctx: RequestContext): string | undefined {
 export interface MemberCredentials {
   issue(scope: MemberTokenScope): Promise<IssuedMemberToken>;
   revoke(token: string): Promise<void>;
+  /**
+   * The member's own agent credential, `null` when they linked none, or
+   * `undefined` when the turns do not run on it: in development, and under a
+   * server subscription.
+   */
+  aiCredential(): Promise<MemberAiCredential | null | undefined>;
   /** How long before a token expires a fresh one is sent. */
   refreshLeadMs: number;
   /** How long without a turn before tokens stop being refreshed. */
   idleMs: number;
+}
+
+/** The linked credential of the member, in production under member subscriptions only. */
+async function memberAiCredential(
+  actor: ChannelActor,
+): Promise<MemberAiCredential | null | undefined> {
+  if (await isDevelopment()) return undefined;
+  if ((await readDmsAiConfig()).subscription !== "member") return undefined;
+  return (await readMemberCredential(actor.userId, actor.tenantId)) ?? null;
 }
 
 /**
@@ -71,6 +92,7 @@ export function analystCredentials(
         client: ANALYST_TOKEN_CLIENT,
       }),
     revoke: (token) => revokeMemberToken(token),
+    aiCredential: () => memberAiCredential(actor),
     refreshLeadMs: ANALYST_TOKEN_REFRESH_LEAD_MS,
     idleMs: ANALYST_TOKEN_TTL_MS,
   };

@@ -177,7 +177,7 @@ describe("building into an existing page", () => {
 		await flushPromises();
 		const [request] = sentOfType(harness, "user_message");
 		expect(request.content).toBe(
-			"Build the mockup “bikes” into the existing page /shop/board with the dms-mockup-build skill. Update that page; do not create a new one. When you cannot build a block as the mockup has it (a KPI no query computes, say), build nothing else in its place and tell me which block and why. End your reply with a Markdown link to that page.",
+			"/antelopejs:dms-mockup-build\nBuild the mockup “bikes” into the existing page /shop/board. Update that page; do not create a new one. When you cannot build a block as the mockup has it (a KPI no query computes, say), build nothing else in its place and tell me which block and why. End your reply with a Markdown link to that page.",
 		);
 	});
 });
@@ -265,7 +265,7 @@ describe("building a mockup", () => {
 		await flushPromises();
 		const [request] = sentOfType(harness, "user_message");
 		expect(request.content).toBe(
-			"Build the mockup “bikes” into real pages with the dms-mockup-build skill: create the pages, check the types, compare each page with the mockup and fix the differences, then tell me what remains. When you cannot build a block as the mockup has it (a KPI no query computes, say), build nothing else in its place and tell me which block and why. End your reply with a Markdown link to each page you built, at the route list_pages gives it.",
+			"/antelopejs:dms-mockup-build\nBuild the mockup “bikes” into real pages: create the pages, check the types, compare each page with the mockup and fix the differences, then tell me what remains. When you cannot build a block as the mockup has it (a KPI no query computes, say), build nothing else in its place and tell me which block and why. End your reply with a Markdown link to each page you built, at the route list_pages gives it.",
 		);
 	});
 });
@@ -311,7 +311,8 @@ describe("resolving the comments of a mockup, in the chat", () => {
 		expect(request.conversationId).not.toBe(CONVERSATION_ID);
 		expect(request.content).toBe(
 			[
-				"Resolve the open comments of the mockup “bikes”. These steps are all it takes, no skill needed:",
+				"/antelopejs:dms-mockup",
+				"Resolve the open comments of the mockup “bikes”. Follow these steps:",
 				'1. List the open comments with mockup_annotations (status "open").',
 				"2. Each comment carries its block's JSON pointer (path) and node: patch the spec with mockup_patch_spec from those, without reading spec.json. A comment with a page and no path is about that whole page.",
 				"3. Resolve each comment you applied with mockup_resolve_annotation. Leave a comment open when you cannot apply it, and ask me your question.",

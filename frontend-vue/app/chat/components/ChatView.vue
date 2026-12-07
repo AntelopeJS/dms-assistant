@@ -35,7 +35,6 @@ import { useQuestionQueue } from "../composables/useQuestionQueue";
 import { useQueueActions } from "../composables/useQueueActions";
 import { useRunClock } from "../composables/useRunClock";
 import { useSettings } from "../composables/useSettings";
-import { EXIT_PLAN_MODE_TOOL_NAME } from "../constants/conversation";
 import {
 	ACTIVITY_PAGE_PATH,
 	CHANGE_SET_QUERY_KEY,
@@ -46,22 +45,24 @@ import {
 } from "../constants/protocol";
 import type { ConversationSummary, CurrentPage } from "../types/conversation";
 import type { ExpiredRequest } from "../types/permission";
-import type { UserTurnExtras } from "../types/protocol";
+import type { AssistantMode, UserTurnExtras } from "../types/protocol";
 import type { QuestionReply } from "../types/question";
 import type { PendingAttachment } from "../utils/attachments";
 import { changingBlock } from "../utils/block-target";
-import { formatTokens } from "../utils/format";
+import { composerPlaceholderKey } from "../utils/composer-placeholder";
+import { composerUsageLabel } from "../utils/composer-usage";
 import { newUuid } from "../utils/ids";
 import {
 	type MockupRequest,
 	mockupRequestMessage,
 } from "../utils/mockup-requests";
+import { findProvider, providerDisplayName } from "../utils/providers";
 import { isRunStalled, runElapsedMs } from "../utils/run-status";
 import { describeStatus, type StatusKind } from "../utils/status-label";
-import { bareToolName } from "../utils/tool-lexicon";
 import { latestTodos } from "../utils/todos";
 import { parseEvent, type WireEnvelope } from "../utils/wire-envelope";
 import ApprovalDock from "./ApprovalDock.vue";
+import ChatToast from "./ChatToast.vue";
 import BlockOutline from "./BlockOutline.vue";
 import ChatEmpty from "./ChatEmpty.vue";
 import Composer from "./Composer.vue";
@@ -82,9 +83,13 @@ interface Props {
 	/** Where a build or a comment run is recorded once it is sent. */
 	runs: Pick<MockupRuns, "begin">;
 	page: CurrentPage | null;
+	/** Whether Analyst may propose dashboard actions the user confirms. */
+	canAct: boolean;
 	/** The sidecar is coming back up: the transcript stays, under a banner. */
 	isReviving: boolean;
 	api: ChatApi | null;
+	/** The assistant modes the signed-in user may run. */
+	modes: readonly AssistantMode[];
 }
 
 interface Emits {
@@ -140,6 +145,7 @@ const mode = useConversationMode({
 	activeId,
 	mode: conversation.mode,
 	settings,
+	modes: () => props.modes,
 	send: channel.send,
 });
 const queueActions = useQueueActions({
@@ -187,10 +193,13 @@ const outlinedBlock = computed(() =>
 	),
 );
 const agentName = computed(() =>
-	t(`dms_assistant.common.agent.${settings.value.provider}`),
+	providerDisplayName(t, settings.value.providers, settings.value.provider),
+);
+const providerStatus = computed(() =>
+	findProvider(settings.value.providers, settings.value.provider),
 );
 const providerProblem = computed(
-	() => settings.value.providers[settings.value.provider]?.available === false,
+	() => providerStatus.value?.available === false,
 );
 
 const title = computed(
@@ -221,33 +230,24 @@ const statusLabel = computed<string>(() =>
 	),
 );
 
-const usageLabel = computed<string>(() => {
-	if (!isConnected.value)
-		return t("dms_assistant.panel.composer.usage_offline");
-	const usage = conversation.usage.value;
-	if (usage === null || usage.newTokens + usage.cacheReadTokens === 0) {
-		return conversation.messages.value.length === 0
-			? t("dms_assistant.panel.composer.usage_new")
-			: "";
-	}
-	const count = formatTokens(usage.newTokens);
-	if (usage.cacheReadTokens === 0)
-		return t("dms_assistant.panel.composer.usage", { count });
-	return t("dms_assistant.panel.composer.usage_cached", {
-		count,
-		cached: formatTokens(usage.cacheReadTokens),
-	});
-});
+const usageLabel = computed<string>(() =>
+	composerUsageLabel(t, {
+		isConnected: isConnected.value,
+		usage: conversation.usage.value,
+		isNew: conversation.messages.value.length === 0,
+	}),
+);
 
-const placeholder = computed<string>(() => {
-	if (!isConnected.value)
-		return t("dms_assistant.panel.composer.placeholder_offline");
-	if (questions.queue.value.length > 0)
-		return t("dms_assistant.panel.composer.placeholder_question");
-	if (isRunning.value)
-		return t("dms_assistant.panel.composer.placeholder_running");
-	return t("dms_assistant.panel.composer.placeholder_idle");
-});
+const placeholder = computed<string>(() =>
+	t(
+		composerPlaceholderKey({
+			isConnected: isConnected.value,
+			hasQuestion: questions.queue.value.length > 0,
+			isRunning: isRunning.value,
+			isBuilder: mode.isBuilder.value,
+		}),
+	),
+);
 
 const isEmpty = computed(
 	() => conversation.messages.value.length === 0 && !isRunning.value,
@@ -309,7 +309,9 @@ function submit(
 	attachments: PendingAttachment[],
 	includePage: boolean,
 ): void {
-	const extras: UserTurnExtras = { ...mockup.takeFocusBlock() };
+	const extras: UserTurnExtras = mode.isBuilder.value
+		? { ...mockup.takeFocusBlock() }
+		: {};
 	if (!includePage) extras.includePageContext = false;
 	sendUserMessage(content, attachments, extras);
 }
@@ -344,7 +346,7 @@ function askAgainExpired(request: ExpiredRequest): void {
 function runPlan(): void {
 	mode.setMode("normal");
 	const planRequest = permissions.queue.value.find(
-		(request) => bareToolName(request.toolName) === EXIT_PLAN_MODE_TOOL_NAME,
+		(request) => request.item.type === "plan",
 	);
 	if (planRequest !== undefined) {
 		permissions.respond(planRequest.requestId, { decision: "allow_once" });
@@ -504,6 +506,7 @@ onBeforeUnmount(() => {
 			:status="status"
 			:status-label="statusLabel"
 			:rules="permissions.rules.value"
+			:has-builder="modes.includes('builder')"
 			@history="openDrawer"
 			@new-chat="newConversation"
 			@close="emit('close')"
@@ -526,6 +529,8 @@ onBeforeUnmount(() => {
 				v-if="isEmpty"
 				:page="page"
 				:scope="mode.current.value.generationMode"
+				:assistant="mode.current.value.assistant"
+				:can-act="canAct"
 				@suggest="setDraft"
 			/>
 			<MessageList
@@ -554,8 +559,10 @@ onBeforeUnmount(() => {
 			<ProviderNotice
 				v-if="providerProblem"
 				:agent-name="agentName"
-				:reason="settings.providers[settings.provider]?.reason ?? ''"
-				:code="settings.providers[settings.provider]?.code"
+				:reason="providerStatus?.reason ?? ''"
+				:code="providerStatus?.code"
+				:sign-in-command="providerStatus?.signInCommand"
+				:npm-package="providerStatus?.npmPackage"
 				@open-settings="navigate(SETTINGS_PAGE_PATH)"
 			/>
 		</section>
@@ -599,14 +606,17 @@ onBeforeUnmount(() => {
 				:is-running="isRunning"
 				:mode="mode.current.value"
 				:provider="settings.provider"
+				:providers="settings.providers"
 				:builder-available="settings.builderAvailable"
+				:assistant-modes="modes"
 				:page="page"
-				:block="mockup.focusBlock.value"
+				:block="mode.isBuilder.value ? mockup.focusBlock.value : null"
 				:usage-label="usageLabel"
 				:placeholder="placeholder"
 				@submit="submit"
 				@remove-block="mockup.focusBlock.value = null"
 				@stop="stopTurn"
+				@set-assistant="mode.setAssistant"
 				@set-scope="mode.setScope"
 				@set-mode="mode.setMode"
 				@open-settings="navigate(SETTINGS_PAGE_PATH)"
@@ -617,6 +627,8 @@ onBeforeUnmount(() => {
 			:open="isDrawerOpen"
 			:conversations="list.conversations.value"
 			:active-id="activeId"
+			:shows-assistant="modes.length > 1"
+			:providers="settings.providers"
 			:now-ms="nowMs"
 			@select="switchConversation"
 			@delete="deleteConversation"
@@ -624,28 +636,26 @@ onBeforeUnmount(() => {
 			@close="isDrawerOpen = false"
 		/>
 
-		<div v-if="closedNotice" class="cb-toast" role="status">
-			<UIcon name="i-ph-chat-circle-slash" class="cb-toast__icon" />
-			<span class="cb-toast__text">{{ closedNotice }}</span>
-		</div>
+		<ChatToast v-if="closedNotice" icon="i-ph-chat-circle-slash">
+			{{ closedNotice }}
+		</ChatToast>
 
-		<div v-if="list.pendingDelete.value" class="cb-toast" role="status">
-			<UIcon name="i-ph-trash" class="cb-toast__icon" />
-			<span class="cb-toast__text">
-				{{
-					t("dms_assistant.panel.drawer.deleted", {
-						title: list.pendingDelete.value.title,
-					})
-				}}
-			</span>
-			<UButton
-				size="xs"
-				color="neutral"
-				variant="outline"
-				:label="t('dms_assistant.common.undo')"
-				@click="list.undoRemove(list.pendingDelete.value.id)"
-			/>
-		</div>
+		<ChatToast v-if="list.pendingDelete.value" icon="i-ph-trash">
+			{{
+				t("dms_assistant.panel.drawer.deleted", {
+					title: list.pendingDelete.value.title,
+				})
+			}}
+			<template #action>
+				<UButton
+					size="xs"
+					color="neutral"
+					variant="outline"
+					:label="t('dms_assistant.common.undo')"
+					@click="list.undoRemove(list.pendingDelete.value.id)"
+				/>
+			</template>
+		</ChatToast>
 
 		<UndoConflictModal
 			:pending="changeSetActions.pendingUndo.value"
@@ -676,36 +686,6 @@ onBeforeUnmount(() => {
 	flex: none;
 	border-top: 1px solid var(--ui-border);
 	background: var(--dms-bg-sidebar);
-}
-
-.cb-toast {
-	position: absolute;
-	right: 12px;
-	bottom: 12px;
-	left: 12px;
-	z-index: 7;
-	display: flex;
-	align-items: center;
-	gap: calc(var(--spacing) * 2.5);
-	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 2.5)
-		calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
-	border: 1px solid var(--ui-border-accented);
-	border-radius: var(--radius-lg);
-	background: var(--ui-bg-elevated);
-	box-shadow: var(--dms-shadow-pop);
-	font-size: var(--text-xs);
-}
-
-.cb-toast__icon {
-	width: calc(var(--spacing) * 3.75);
-	height: calc(var(--spacing) * 3.75);
-	flex: none;
-	color: var(--ui-text-muted);
-}
-
-.cb-toast__text {
-	flex: 1;
-	min-width: 0;
 }
 </style>
 

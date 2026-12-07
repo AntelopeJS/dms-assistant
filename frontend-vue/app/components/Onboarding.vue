@@ -6,6 +6,7 @@ import {
 	ONBOARDING_COMPONENT_NAME,
 	ONBOARDING_CONTROLLER_KEY,
 } from "../onboarding/runtime";
+import OnboardingAcp from "../views/onboarding/OnboardingAcp.vue";
 import OnboardingAi from "../views/onboarding/OnboardingAi.vue";
 import OnboardingAnalysis from "../views/onboarding/OnboardingAnalysis.vue";
 import OnboardingClaude from "../views/onboarding/OnboardingClaude.vue";
@@ -86,6 +87,7 @@ function toggle(open: boolean): void {
 			<OnboardingAi v-else-if="view.kind === 'ai'" :view="view" />
 			<OnboardingClaude v-else-if="view.kind === 'claude'" />
 			<OnboardingCodex v-else-if="view.kind === 'codex'" :view="view" />
+			<OnboardingAcp v-else-if="view.kind === 'acp'" :view="view" />
 			<OnboardingConnected v-else-if="view.kind === 'connected'" :view="view" />
 			<OnboardingPaths v-else-if="view.kind === 'paths'" />
 			<OnboardingContinue v-else-if="view.kind === 'continue'" />

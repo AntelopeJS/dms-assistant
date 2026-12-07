@@ -6,6 +6,7 @@ export const MESSAGE_ROLES = {
 	NOTICE: "notice",
 	CHANGE_SET: "change_set",
 	QUESTION_ANSWER: "question_answer",
+	DATA_RESULT: "data_result",
 } as const;
 
 export const STORED_TOOL_USE_ROLE = "tool_use";
@@ -18,14 +19,11 @@ export const TOOL_STATUS = {
 	ERROR: "error",
 } as const;
 
-export const TODO_WRITE_TOOL_NAME = "TodoWrite";
-export const EXIT_PLAN_MODE_TOOL_NAME = "ExitPlanMode";
 /** A question asked from the command palette is answered read-only. */
 export const PALETTE_TURN_MODE = {
 	mode: "plan",
 	generationMode: "safe",
 } as const;
-export const PLAN_ARG_KEY = "plan";
 
 export const TODO_STATUS = {
 	PENDING: "pending",

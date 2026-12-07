@@ -12,7 +12,7 @@
 				"plan": "Plan only"
 			},
 			"scope": {
-				"safe": "Safe mode",
+				"safe": "MCP mode",
 				"vibe": "Code mode"
 			},
 			"cancel": "Cancel",
@@ -81,7 +81,7 @@
 			"empty": {
 				"title": "What should we change?",
 				"title_page": "What should we change on {page}?",
-				"text_safe": "I can add or rearrange blocks, create pages and tables, or explain your data. In Safe mode I only use the Builder.",
+				"text_safe": "I change your pages and data through the DMS tools only, never your code.",
 				"text_vibe": "I can add or rearrange blocks, create pages and tables, write custom code, or explain your data.",
 				"read_only": "read only",
 				"suggest": {
@@ -92,8 +92,18 @@
 					"create_table": "Create a table with its API routes",
 					"explain_project": "Explain how this project is organised",
 					"add_block": "Add a block to {page}",
-					"rename": "Rename labels on {page}"
-				}
+					"rename": "Rename labels on {page}",
+					"analyst_count": "How many records does {page} list?",
+					"analyst_summarise": "Summarise the figures on {page}",
+					"analyst_stands_out": "What stands out in the data on {page}?",
+					"analyst_explore": "What data can I explore here?",
+					"analyst_key_figures": "What are the key figures in my data?",
+					"analyst_largest": "Which tables have the most records?"
+				},
+				"title_analyst": "What would you like to know?",
+				"title_page_analyst": "What would you like to know about {page}?",
+				"text_analyst": "I answer questions about your data, as you see it. I read only what you may read, and change nothing.",
+				"text_analyst_act": "I answer questions about your data, as you see it, and can propose changes. I read only what you may read, and a change runs only once you confirm it."
 			},
 			"tool": {
 				"using": "Working",
@@ -102,12 +112,13 @@
 				"raw_json": "Raw JSON",
 				"named_args": "Named arguments",
 				"waiting_position": "{index} of {total} · below",
+				"hidden_from_ai": "Hidden from AI: the assistant cannot read or change this data. A member changes it in the dashboard.",
 				"state": {
 					"done": "done",
 					"running": "running",
 					"waiting": "waiting for you",
 					"denied": "denied",
-					"blocked": "blocked · safe mode",
+					"blocked": "blocked · MCP mode",
 					"failed": "failed",
 					"stopped": "stopped",
 					"held": "held until you confirm"
@@ -154,6 +165,11 @@
 				"model_fallback_title": "Switched to {model}.",
 				"model_fallback_text": "The requested model, {requested}, was refused (unknown, or no access on this plan). This answer comes from {model}, the default model."
 			},
+			"data_result": {
+				"title": "Only you see this",
+				"hint": "The AI did not receive this value, only its status and shape.",
+				"error_title": "The computation failed."
+			},
 			"errors": {
 				"turn_title": "The turn stopped.",
 				"local_title": "Not sent.",
@@ -165,7 +181,9 @@
 				"agent_cant_run": "{agent} can't run.",
 				"agent_no_fallback": "Your messages are not sent to any other agent.",
 				"codex_not_signed_in": "Sign in with ChatGPT in Assistant › Settings to run Codex on your ChatGPT plan.",
-				"open_settings": "Open settings"
+				"open_settings": "Open settings",
+				"acp_not_signed_in": "Run `{command}` in a terminal to sign in to {agent}, then send your message again.",
+				"acp_cli_missing": "Install {package} to enable {agent}."
 			},
 			"plan": {
 				"title": "Proposed plan",
@@ -223,6 +241,15 @@
 				"why_deletes_data": "Removes the code and clears its stored data. Undo restores the code, not the data.",
 				"why_removes_code": "Removes it from the project. Undo restores it from the change set.",
 				"why_builder": "Builder change, reversible from the change set. Asked because removals are never silent.",
+				"action_title": "{action} on {page}",
+				"action_rows": "{count} row | {count} rows",
+				"action_more_rows": "and {count} more",
+				"action_values": "Values",
+				"action_changes": "Changes",
+				"why_action": "The DMS runs this action as you only once you confirm it. Only you can answer.",
+				"confirm_action": "Confirm",
+				"once_action": "Only this action",
+				"empty_value": "(empty)",
 				"why_held": "The DMS holds this call until you confirm it.",
 				"why_held_configure": "Changes the project's configuration.",
 				"why_held_map": "Maps the tables and removes the pages {pages}.",
@@ -295,17 +322,20 @@
 				"stop": "Stop",
 				"stop_hint": "Stop · Esc",
 				"scope_desc": {
-					"safe": "Builder changes only, never raw code",
-					"vibe": "May edit any project file",
-					"safe_unavailable": "Needs the Builder"
+					"safe": "Changes pages and data only through the DMS tools. Never touches the code.",
+					"vibe": "Edits any project file, runs commands, and uses the DMS tools.",
+					"safe_unavailable": "Needs the Builder, which isn't running."
 				},
 				"mode_menu": "Approval mode · this chat",
 				"mode_desc": {
 					"normal": "Asks before any edit, web request or command, read-only commands included.",
 					"acceptEdits": "Applies file edits, except dependency files, git hooks and project config files. Asks before every command and web request.",
-					"acceptEdits_codex": "With Codex, works as Ask first: asks before every file edit, dependency and git hook files included, and before any command that writes.",
 					"plan": "Reads and proposes a plan. Changes nothing.",
-					"auto": "A safety check approves routine file edits and web access. Shell commands, dependency files, git hooks, project config files and deletions still ask."
+					"auto": "A safety check approves routine file edits, shell commands inside the project and web access. Installs, package runners, commands outside the project, dependency files, git hooks, project config files and deletions still ask.",
+					"auto_codex": "With Codex, which has no safety check, applies file edits like Accept edits: dependency files, git hooks, project config files and files outside the project still ask, and so does every command.",
+					"auto_acp": "Same as Accept edits on this agent.",
+					"normal_acp": "Shows you each permission request the agent makes. The agent decides what to ask: one that asks nothing runs unasked.",
+					"acceptEdits_acp": "Applies the edits the agent asks to make, except dependency files, git hooks and project config files. Its other requests ask you."
 				},
 				"default_mode": "Default for new chats",
 				"hint_send": "send",
@@ -317,7 +347,16 @@
 				"usage_cached": "{count} tokens · {cached} read from cache · this chat",
 				"usage_new": "new chat",
 				"usage_offline": "offline",
-				"remove_block": "Remove the block"
+				"remove_block": "Remove the block",
+				"placeholder_idle_analyst": "Ask a question about your data…",
+				"assistant": {
+					"menu": "Assistant · this chat",
+					"builder": "Builder",
+					"builder_desc": "Edits the project: pages, data models and code",
+					"analyst": "Analyst",
+					"analyst_desc": "Answers questions about your data, as you see it"
+				},
+				"acp_note": "{agent} writes files itself, so the chat can neither keep it to the builder nor stop its writes. Each turn's edits land as one change set you can undo."
 			},
 			"drawer": {
 				"title": "Conversations",
@@ -362,7 +401,7 @@
 				"assistant": "Assistant",
 				"placeholder": "Ask about this page or the project…",
 				"answer": {
-					"read_only": "Read-only answer · Plan only, Safe mode",
+					"read_only": "Read-only answer · Plan only, MCP mode",
 					"thinking": "Thinking…",
 					"waiting": "The assistant is waiting for you: continue in the assistant to answer.",
 					"continue": "Continue in the assistant",
@@ -370,20 +409,17 @@
 					"not_running": "The assistant isn't running in this tab."
 				}
 			},
-			"fold": {
-				"open": "Open the assistant"
-			},
 			"mockup_label": {
 				"name": "“{name}”",
 				"titled": "“{title}” ({name})"
 			},
 			"build": {
-				"message": "Build the mockup {mockup} into real pages with the dms-mockup-build skill: create the pages, check the types, compare each page with the mockup and fix the differences, then tell me what remains. When you cannot build a block as the mockup has it (a KPI no query computes, say), build nothing else in its place and tell me which block and why. End your reply with a Markdown link to each page you built, at the route list_pages gives it.",
-				"message_into": "Build the mockup {mockup} into the existing page {page} with the dms-mockup-build skill. Update that page; do not create a new one. When you cannot build a block as the mockup has it (a KPI no query computes, say), build nothing else in its place and tell me which block and why. End your reply with a Markdown link to that page."
+				"message": "/antelopejs:dms-mockup-build\nBuild the mockup {mockup} into real pages: create the pages, check the types, compare each page with the mockup and fix the differences, then tell me what remains. When you cannot build a block as the mockup has it (a KPI no query computes, say), build nothing else in its place and tell me which block and why. End your reply with a Markdown link to each page you built, at the route list_pages gives it.",
+				"message_into": "/antelopejs:dms-mockup-build\nBuild the mockup {mockup} into the existing page {page}. Update that page; do not create a new one. When you cannot build a block as the mockup has it (a KPI no query computes, say), build nothing else in its place and tell me which block and why. End your reply with a Markdown link to that page."
 			},
 			"resolve_comments": {
-				"message": "Resolve the open comments of the mockup {mockup}. These steps are all it takes, no skill needed:\n1. List the open comments with mockup_annotations (status \"open\").\n2. Each comment carries its block's JSON pointer (path) and node: patch the spec with mockup_patch_spec from those, without reading spec.json. A comment with a page and no path is about that whole page.\n3. Resolve each comment you applied with mockup_resolve_annotation. Leave a comment open when you cannot apply it, and ask me your question.\n4. Reply briefly: what changed, and what is still open with its question.",
-				"message_page": "Resolve the open comments of page {page} of the mockup {mockup}, and only that page. These steps are all it takes, no skill needed:\n1. List the open comments of that page with mockup_annotations (status \"open\", page \"{page}\").\n2. Each comment carries its block's JSON pointer (path) and node: patch the spec with mockup_patch_spec from those, without reading spec.json. A comment with a page and no path is about that whole page.\n3. Resolve each comment you applied with mockup_resolve_annotation. Leave a comment open when you cannot apply it, and ask me your question.\n4. Reply briefly: what changed, and what is still open with its question."
+				"message": "/antelopejs:dms-mockup\nResolve the open comments of the mockup {mockup}. Follow these steps:\n1. List the open comments with mockup_annotations (status \"open\").\n2. Each comment carries its block's JSON pointer (path) and node: patch the spec with mockup_patch_spec from those, without reading spec.json. A comment with a page and no path is about that whole page.\n3. Resolve each comment you applied with mockup_resolve_annotation. Leave a comment open when you cannot apply it, and ask me your question.\n4. Reply briefly: what changed, and what is still open with its question.",
+				"message_page": "/antelopejs:dms-mockup\nResolve the open comments of page {page} of the mockup {mockup}, and only that page. Follow these steps:\n1. List the open comments of that page with mockup_annotations (status \"open\", page \"{page}\").\n2. Each comment carries its block's JSON pointer (path) and node: patch the spec with mockup_patch_spec from those, without reading spec.json. A comment with a page and no path is about that whole page.\n3. Resolve each comment you applied with mockup_resolve_annotation. Leave a comment open when you cannot apply it, and ask me your question.\n4. Reply briefly: what changed, and what is still open with its question."
 			}
 		},
 		"tools": {
@@ -392,8 +428,6 @@
 			"edit_file": "Edit file",
 			"edit_notebook": "Edit notebook",
 			"run_command": "Run command",
-			"read_output": "Read command output",
-			"stop_command": "Stop command",
 			"find_files": "Find files",
 			"search_code": "Search code",
 			"list_folder": "List folder",
@@ -404,7 +438,7 @@
 			"propose_plan": "Propose a plan",
 			"ask_you": "Ask you",
 			"use_skill": "Use skill",
-			"run_slash_command": "Run slash command",
+			"read_skill_file": "Read skill file",
 			"read_current_page": "Read current page",
 			"open_page": "Open page",
 			"find_pages": "Find pages",

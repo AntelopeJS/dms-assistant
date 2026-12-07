@@ -122,6 +122,13 @@ export const { journeys, integrationJourneys } = byRunner(
 
 /** The user-facing files these journeys cover, as globs relative to the repository root. */
 export const covers = [
+  "src/assistant/permission.ts",
+  "src/assistant/member-token.ts",
+  "sidecar/src/server/backend-frames.ts",
+  "sidecar/src/server/member-credential.ts",
+  "sidecar/src/server/access.ts",
+  "sidecar/src/server/turn-access.ts",
+  "sidecar/src/server/assistant-runners.ts",
   "src/routes/actor.ts",
   "src/routes/index.ts",
   "src/routes/sidecar-auth.ts",

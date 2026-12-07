@@ -77,7 +77,7 @@ async function check(value: string): Promise<void> {
 	const answer = await onboarding.checkClaudeToken(value);
 	if (mine !== checks) return;
 	phase.value = answer.ok
-		? { kind: "ok", who: accountSummary("claude", answer) }
+		? { kind: "ok", who: accountSummary("claude", [], answer) }
 		: { kind: "failed", reason: answer.reason };
 }
 

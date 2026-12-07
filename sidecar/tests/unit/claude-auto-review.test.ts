@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
-import type { ToolCallSubject } from "../../src/agent/held-calls.js";
+import type { McpToolItem } from "../../src/agent/tool-items.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { DMS_MCP_TOOL_NAME_PREFIX } from "../../src/constants/mcp.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
@@ -62,7 +62,11 @@ function registerAskModeCases({ runTurn }: TurnFixture): void {
           { id: "read", name: "Bash", input: { command: "cat package.json" } },
           { id: "list", name: "Bash", input: { command: "ls -la" } },
         ],
-        { settings: { defaultModes: { claude: "normal", codex: "normal" } } },
+        {
+          settings: {
+            defaultModes: { claude: "normal", codex: "normal", acp: "normal" },
+          },
+        },
       );
       expect(turn.sessionMode).toBe("default");
       expect(turn.prompts.map((p) => p.callId)).toEqual(["read", "list"]);
@@ -91,7 +95,11 @@ function registerAskModeCases({ runTurn }: TurnFixture): void {
         ],
         {
           settings: {
-            defaultModes: { claude: "acceptEdits", codex: "acceptEdits" },
+            defaultModes: {
+              claude: "acceptEdits",
+              codex: "acceptEdits",
+              acp: "acceptEdits",
+            },
           },
         },
       );
@@ -129,7 +137,7 @@ function registerHookAndToolCases({ runTurn }: TurnFixture): void {
   );
 
   it(
-    "sends every command to the person, whatever it wraps or reads",
+    "leaves a command inside the project to the classifier, and sends one that may install a dependency or touch a dependency file to the person, whatever wraps it",
     async () => {
       const turn = await runTurn([
         { id: "plain", name: "Bash", input: PLAIN_COMMAND },
@@ -138,15 +146,26 @@ function registerHookAndToolCases({ runTurn }: TurnFixture): void {
           name: "Bash",
           input: { command: 'sh -c "npm install is-odd"' },
         },
+        { id: "runner", name: "Bash", input: { command: "npx something" } },
+        {
+          id: "manifest",
+          name: "Bash",
+          input: {
+            command: `node -e "require('fs').writeFileSync('package.json', '{}')"`,
+          },
+        },
         { id: "read", name: "Bash", input: { command: "cat package.json" } },
       ]);
       expect(turn.prompts.map((p) => p.callId)).toEqual([
-        "plain",
         "wrapped",
+        "runner",
+        "manifest",
         "read",
       ]);
-      expect(turn.tools).toMatchObject([ASKED, ASKED, ASKED]);
-      expect(turn.decisions).toEqual([]);
+      expect(turn.tools).toMatchObject([REVIEWED, ASKED, ASKED, ASKED, ASKED]);
+      expect(turn.decisions).toEqual([
+        { callId: "plain", toolName: "Bash", allowedBy: "auto_approved" },
+      ]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -328,8 +347,9 @@ function registerBuilderAndLedgerCases({ runTurn }: TurnFixture): void {
     "asks once before the repeat of a call the DMS holds, and the answer %s decides it (fails an auto-allow that lets the DMS run the repeat unasked)",
     async (answer, repeat) => {
       const held = { ref: "orders" };
-      const isHeldCall = (call: ToolCallSubject) =>
-        call.toolName === `${DMS}builder_delete_resource` &&
+      const isHeldCall = (call: McpToolItem) =>
+        call.server === "dms" &&
+        call.tool === "builder_delete_resource" &&
         isDeepStrictEqual(call.args, held);
       const turn = await runTurn(
         [

@@ -101,7 +101,9 @@ function registerRefusalCases(): void {
     async () => {
       harness = await startWsHarness({
         provider: "claude",
-        settings: { defaultModes: { claude: "auto", codex: "plan" } },
+        settings: {
+          defaultModes: { claude: "auto", codex: "plan", acp: "normal" },
+        },
       });
       const status = async () =>
         StatusSchema.parse(
@@ -156,7 +158,7 @@ function registerRefusalCases(): void {
       const page = ActivityPageSchema.parse(await response.json());
       expect(page.results).toEqual([
         expect.objectContaining({
-          tool: "Write",
+          tool: "write_file",
           allowedBy: "auto_denied",
           result: "denied",
         }),
@@ -168,7 +170,7 @@ function registerRefusalCases(): void {
 
 function registerGuardCases(): void {
   it(
-    "asks before every command and dependency file edit, and leaves an ordinary edit to Auto review",
+    "asks before a command or an edit that touches a dependency file, and leaves an ordinary edit to Auto review",
     async () => {
       const collector = await connect();
       const socket = requireValue(client);

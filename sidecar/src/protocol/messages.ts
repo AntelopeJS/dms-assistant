@@ -5,13 +5,14 @@ import {
 } from "../constants/attachments.js";
 import { RULE_KINDS } from "../constants/audit.js";
 import {
+  ACP_CHAT_MODES,
   CHAT_MODES,
   CHECKPOINT_RETENTION_DAYS,
-  CODEX_CHAT_MODES,
   GENERATION_MODES,
   REQUEST_TIMEOUT_MINUTES,
   THINKING_LEVELS,
 } from "../state/settings-types.js";
+import { ASSISTANT_MODES } from "../state/assistant-mode.js";
 import { PROVIDER_NAMES } from "../state/types.js";
 
 export const ROLES = ["chat", "host", "reload"] as const;
@@ -38,6 +39,7 @@ export const MESSAGE_TYPES = {
   QUEUE_MOVE: "queue_move",
   QUEUE_CLEAR: "queue_clear",
   ACTOR: "actor",
+  MEMBER_TOKEN: "member_token",
   REVOKE_RULE: "revoke_rule",
   SET_CONVERSATION_MODE: "set_conversation_mode",
   STOP_AUTOFIX: "stop_autofix",
@@ -61,6 +63,8 @@ export const PERMISSION_DECISION_VALUES = [
 
 /** "Suggest a change": the user's words become the reason the agent reads. */
 export const MAX_DENIAL_FEEDBACK_CHARS = 2000;
+/** The longest confirmation text a permission answer carries. */
+export const MAX_CONFIRM_TEXT_CHARS = 500;
 const MAX_ACTOR_FIELD_CHARS = 200;
 
 export const CHANGE_SET_ACTIONS = ["undo", "redo"] as const;
@@ -211,6 +215,8 @@ export const PermissionResponseMsg = z.object({
   decision: z.enum(PERMISSION_DECISION_VALUES),
   rule: PermissionRuleSchema.optional(),
   feedback: z.string().max(MAX_DENIAL_FEEDBACK_CHARS).optional(),
+  /** What the user typed on a card that asks them to type a confirmation. */
+  confirmText: z.string().max(MAX_CONFIRM_TEXT_CHARS).optional(),
 });
 
 export const RevokeRuleMsg = z.object({
@@ -234,13 +240,34 @@ export const QuestionResponseMsg = z.object({
 });
 
 /**
- * Who is driving this connection. Sent only by the backend bridge, right after
- * the socket opens; the bridge drops any browser frame of this type.
+ * Backend -> server, first on every socket: the signed-in user the backend
+ * bridged, their tenant and the assistant modes they may run. Sent only by the
+ * backend bridge, right after the socket opens; the bridge drops any browser
+ * frame of this type.
  */
 export const ActorMsg = z.object({
   type: z.literal(MESSAGE_TYPES.ACTOR),
   userId: z.string().max(MAX_ACTOR_FIELD_CHARS),
   name: z.string().max(MAX_ACTOR_FIELD_CHARS),
+  tenantId: z.string().max(MAX_ACTOR_FIELD_CHARS),
+  isOwner: z.boolean(),
+  modes: z.array(z.enum(ASSISTANT_MODES)),
+});
+
+/** What a member token lets its holder do on `/dms/mcp`. */
+export const MEMBER_TOKEN_SCOPES = ["read", "read-write"] as const;
+export type MemberTokenScope = (typeof MEMBER_TOKEN_SCOPES)[number];
+
+/**
+ * Backend -> server: the member token the socket's user reads data with on
+ * `/dms/mcp`, replaced by a fresh one at each turn and before it expires.
+ * Sent only by the backend bridge, which drops any browser frame of this type.
+ */
+export const MemberTokenMsg = z.object({
+  type: z.literal(MESSAGE_TYPES.MEMBER_TOKEN),
+  token: z.string().max(MAX_ACTOR_FIELD_CHARS),
+  scope: z.enum(MEMBER_TOKEN_SCOPES).optional(),
+  expiresAt: z.string().max(MAX_ACTOR_FIELD_CHARS),
 });
 
 /** Chat -> server: the conversation's own approval mode and scope. */
@@ -249,6 +276,7 @@ export const SetConversationModeMsg = z.object({
   conversationId: z.string(),
   mode: z.enum(CHAT_MODES).optional(),
   generationMode: z.enum(GENERATION_MODES).optional(),
+  assistant: z.enum(ASSISTANT_MODES).optional(),
 });
 
 /** Chat -> server: interrupt the running auto-fix turn and skip the rest. */
@@ -344,11 +372,14 @@ export const SettingsPatchFields = {
   defaultModes: z
     .object({
       claude: z.enum(CHAT_MODES).optional(),
-      codex: z.enum(CODEX_CHAT_MODES).optional(),
+      codex: z.enum(CHAT_MODES).optional(),
+      acp: z.enum(ACP_CHAT_MODES).optional(),
     })
     .optional(),
   thinking: z.enum(THINKING_LEVELS).optional(),
   claudeModel: z.string().trim().min(1).optional(),
+  codexModel: z.string().trim().min(1).nullable().optional(),
+  codexEffort: z.string().trim().min(1).nullable().optional(),
   generationMode: z.enum(GENERATION_MODES).optional(),
   allowLocalSkills: z.boolean().optional(),
   alwaysAskDependencies: z.boolean().optional(),
@@ -393,6 +424,7 @@ export const AnyClientMessage = z.discriminatedUnion("type", [
   QueueMoveMsg,
   QueueClearMsg,
   ActorMsg,
+  MemberTokenMsg,
   RevokeRuleMsg,
   SetConversationModeMsg,
   StopAutoFixMsg,

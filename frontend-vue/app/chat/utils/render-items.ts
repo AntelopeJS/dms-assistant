@@ -1,19 +1,16 @@
-import {
-	EXIT_PLAN_MODE_TOOL_NAME,
-	MESSAGE_ROLES,
-} from "../constants/conversation";
+import { MESSAGE_ROLES } from "../constants/conversation";
 import type {
 	AssistantMessage,
 	ChangeSetMessage,
 	ConversationMessage,
+	DataResultMessage,
 	ErrorMessage,
 	NoticeMessage,
 	QuestionAnswerMessage,
 	ToolCallMessage,
 	UserMessage,
 } from "../types/conversation";
-import { bareToolName } from "./tool-lexicon";
-import { isTodoWrite } from "./todos";
+import { isTodoCall } from "./todos";
 
 /** A day boundary in the stream. */
 interface SeparatorItem {
@@ -23,7 +20,8 @@ interface SeparatorItem {
 }
 
 interface MessageItem {
-	kind: "user" | "assistant" | "error" | "notice" | "change" | "answers";
+	kind:
+		"user" | "assistant" | "error" | "notice" | "change" | "answers" | "data";
 	key: string;
 	message:
 		| UserMessage
@@ -31,7 +29,8 @@ interface MessageItem {
 		| ErrorMessage
 		| NoticeMessage
 		| ChangeSetMessage
-		| QuestionAnswerMessage;
+		| QuestionAnswerMessage
+		| DataResultMessage;
 }
 
 interface ToolsItem {
@@ -55,10 +54,7 @@ function startOfDay(ms: number): number {
 }
 
 function isPlan(message: ConversationMessage): message is ToolCallMessage {
-	return (
-		message.role === MESSAGE_ROLES.TOOL &&
-		bareToolName(message.toolName) === EXIT_PLAN_MODE_TOOL_NAME
-	);
+	return message.role === MESSAGE_ROLES.TOOL && message.item.type === "plan";
 }
 
 interface Builder {
@@ -96,13 +92,15 @@ function messageItem(message: ConversationMessage): MessageItem | null {
 			return { kind: "change", key: message.id, message };
 		case MESSAGE_ROLES.QUESTION_ANSWER:
 			return { kind: "answers", key: message.id, message };
+		case MESSAGE_ROLES.DATA_RESULT:
+			return { kind: "data", key: message.id, message };
 		default:
 			return null;
 	}
 }
 
 function place(builder: Builder, message: ConversationMessage): void {
-	if (isTodoWrite(message)) return;
+	if (isTodoCall(message)) return;
 	if (message.role === MESSAGE_ROLES.TOOL && !isPlan(message)) {
 		builder.tools.push(message);
 		return;

@@ -7,10 +7,12 @@ import {
   PERMISSION_EXPIRED_MESSAGE,
   PERMISSION_FEEDBACK_PREFIX,
   PERMISSION_LOG_PREFIX,
+  PERMISSION_NOT_ANSWERABLE_REASON,
   PERMISSION_SETTLEMENTS,
   PERMISSION_TIMEOUT_REASON,
   PERMISSION_UNKNOWN_REQUEST_REASON,
 } from "../constants/permissions.js";
+import type { ActionPreviewType } from "../protocol/action-preview.js";
 import type {
   ActiveRuleType,
   PermissionRequestEventType,
@@ -19,8 +21,7 @@ import type {
   PermissionDecisionValue,
   PermissionRuleType,
 } from "../protocol/messages.js";
-import { JsonValueSchema } from "../protocol/json.js";
-import { ToolArgsSchema } from "./edit-targets.js";
+import type { ToolItem } from "../protocol/tool-items.js";
 import type { HeldCalls, HoldMatch } from "./held-calls.js";
 import { describeRequest } from "./permission-preview.js";
 import {
@@ -32,10 +33,21 @@ import { buildToolSummary } from "./tool-summary.js";
 
 export interface PermissionRequest {
   conversationId: string;
+  /** The provider's name for the call, as the transcript keeps it. */
   toolName: string;
+  /** The provider's arguments for the call, as the transcript keeps them. */
   args: unknown;
+  /** What the call does, read from `toolName` and `args` by the provider. */
+  item: ToolItem;
   /** The provider's id for the call, when it gives one. */
   callId?: string;
+  /**
+   * A dashboard action the DMS asks the user to confirm while its call runs:
+   * the card shows its preview, always asks and offers no rule.
+   */
+  action?: Omit<ActionPreviewType, "type">;
+  /** The only user whose answer settles the request; anyone who may see it, when left out. */
+  answerableBy?: string;
 }
 
 /** What the agent is told, and what the audit records, for one request. */
@@ -45,6 +57,8 @@ export interface PermissionOutcome {
   feedback?: string;
   /** deny_all: the turn is to be stopped as well. */
   shouldInterrupt?: boolean;
+  /** What the user typed on a card that asks them to type a confirmation. */
+  confirmText?: string;
 }
 
 /** A request waiting for the user, exactly as the chat is shown it. */
@@ -85,6 +99,15 @@ export interface PermissionAnswer {
   rule?: PermissionRuleType;
   feedback?: string;
   actor?: string;
+  /** The user id of who answered, checked against the request's `answerableBy`. */
+  answeredBy?: string;
+  /** What they typed on a card that asks for a confirmation text. */
+  confirmText?: string;
+  /**
+   * Whether they may answer a request raised for no one in particular, which
+   * only Builder raises; false for a user who may not run Builder.
+   */
+  mayAnswerAny?: boolean;
 }
 
 export interface BusOptions {
@@ -104,6 +127,8 @@ export interface PermissionBus {
   resolvePermission(answer: PermissionAnswer): void;
   /** The conversation a pending request belongs to; undefined once it is answered or gone. */
   conversationOf(requestId: string): string | undefined;
+  /** Whose answer alone settles a pending request; undefined when anyone who sees it may. */
+  answerableBy(requestId: string): string | undefined;
   getPendingForConversation(conversationId: string): PendingRequest[];
   countPending(conversationId?: string): number;
   /** Denies everything pending for the conversation (turn interrupted). */
@@ -203,7 +228,13 @@ const ANSWER_HANDLERS: Record<PermissionDecisionValue, AnswerHandler> = {
     settle(
       state,
       pending,
-      { isAllowed: true, allowedBy: "approved" },
+      answer.confirmText === undefined
+        ? { isAllowed: true, allowedBy: "approved" }
+        : {
+            isAllowed: true,
+            allowedBy: "approved",
+            confirmText: answer.confirmText,
+          },
       { settledAs: answer.decision, decidedBy: answer.actor },
     ),
   allow_rule: (state, pending, answer) => {
@@ -249,12 +280,38 @@ function heldCallOf(
   state: BusState,
   req: PermissionRequest,
 ): HoldMatch | undefined {
-  const args = JsonValueSchema.safeParse(req.args);
-  if (!args.success) return undefined;
-  return state.heldCalls?.holdOf(req.conversationId, {
-    toolName: req.toolName,
-    args: args.data,
-  });
+  if (req.item.type !== "mcp_tool") return undefined;
+  return state.heldCalls?.holdOf(req.conversationId, req.item);
+}
+
+const TRANSLATION_KEY_MARK = "$";
+
+function plainOr(label: string | undefined, fallback: string): string {
+  return label === undefined || label.startsWith(TRANSLATION_KEY_MARK)
+    ? fallback
+    : label;
+}
+
+/**
+ * The words an expired card and Ask again show: the action and its page, then
+ * its table, by labels that are no translation key. The table's internal id
+ * never shows.
+ */
+function actionSummary(action: Omit<ActionPreviewType, "type">): string {
+  const what = plainOr(action.action.label, action.action.kind);
+  const where = `${what} on ${plainOr(action.page.title, action.page.path)}`;
+  const table = plainOr(action.table.title, "");
+  return table === "" ? where : `${where} · ${table}`;
+}
+
+function actionExpiresAtMs(
+  action: Omit<ActionPreviewType, "type">,
+  deadlineMs: number,
+): number {
+  const proposalEndMs = Date.parse(action.expiresAt);
+  return Number.isFinite(proposalEndMs)
+    ? Math.min(deadlineMs, proposalEndMs)
+    : deadlineMs;
 }
 
 async function buildPending(
@@ -263,22 +320,44 @@ async function buildPending(
   policy: PermissionPolicy,
   timeoutMs: number,
 ): Promise<PendingRequest> {
+  const createdAtMs = Date.now();
+  if (req.action !== undefined) {
+    const pending: PendingRequest = {
+      conversationId: req.conversationId,
+      requestId: randomUUID(),
+      callId: req.callId,
+      toolName: req.toolName,
+      args: req.args,
+      item: req.item,
+      summary: actionSummary(req.action),
+      kind: "other",
+      alwaysAsk: true,
+      preview: { type: "action", ...req.action },
+      ruleOptions: [],
+      createdAtMs,
+      expiresAtMs: actionExpiresAtMs(req.action, createdAtMs + timeoutMs),
+    };
+    if (req.answerableBy !== undefined) {
+      pending.answerableBy = req.answerableBy;
+    }
+    return pending;
+  }
   const description = await describeRequest({
-    toolName: req.toolName,
+    item: req.item,
     args: req.args,
     hostProjectRoot: policy.hostProjectRoot,
     alwaysAskDependencies: policy.alwaysAskDependencies,
     alwaysAskBlockRemoval: policy.alwaysAskBlockRemoval,
     held: heldCallOf(state, req),
   });
-  const createdAtMs = Date.now();
   return {
     conversationId: req.conversationId,
     requestId: randomUUID(),
     callId: req.callId,
     toolName: req.toolName,
     args: req.args,
-    summary: buildToolSummary(req.toolName, ToolArgsSchema.parse(req.args)),
+    item: req.item,
+    summary: buildToolSummary(req.toolName, req.item),
     ...description,
     createdAtMs,
     expiresAtMs: createdAtMs + timeoutMs,
@@ -292,7 +371,7 @@ function decideWithoutAsking(
   policy: PermissionPolicy,
 ): PermissionOutcome | null {
   if (request.alwaysAsk) return null;
-  const subject = { ...req, hostProjectRoot: policy.hostProjectRoot };
+  const subject = { item: req.item, hostProjectRoot: policy.hostProjectRoot };
   if (state.rules.matches(req.conversationId, subject)) {
     return { isAllowed: true, allowedBy: "rule" };
   }
@@ -312,7 +391,11 @@ async function startRequest(
     return automatic;
   }
   return new Promise<PermissionOutcome>((resolve) => {
-    const timer = scheduleTimeout(state, request.requestId, timeoutMs);
+    const timer = scheduleTimeout(
+      state,
+      request.requestId,
+      Math.max(0, request.expiresAtMs - Date.now()),
+    );
     state.pending.set(request.requestId, { request, resolve, timer });
     state.onPromptChat(request);
   });
@@ -323,6 +406,17 @@ function handleAnswer(state: BusState, answer: PermissionAnswer): void {
   if (pending === undefined) {
     console.warn(
       `${PERMISSION_LOG_PREFIX} ${PERMISSION_UNKNOWN_REQUEST_REASON} (requestId=${answer.requestId})`,
+    );
+    return;
+  }
+  const { answerableBy } = pending.request;
+  const isTheirs =
+    answerableBy === undefined
+      ? answer.mayAnswerAny !== false
+      : answer.answeredBy === answerableBy;
+  if (!isTheirs) {
+    console.warn(
+      `${PERMISSION_LOG_PREFIX} ${PERMISSION_NOT_ANSWERABLE_REASON} (requestId=${answer.requestId})`,
     );
     return;
   }
@@ -361,6 +455,8 @@ export function createPermissionBus(opts: BusOptions): PermissionBus {
     resolvePermission: (answer) => handleAnswer(state, answer),
     conversationOf: (requestId) =>
       state.pending.get(requestId)?.request.conversationId,
+    answerableBy: (requestId) =>
+      state.pending.get(requestId)?.request.answerableBy,
     getPendingForConversation: (conversationId) =>
       pendingOf(state, conversationId).map((p) => p.request),
     countPending: (conversationId) =>

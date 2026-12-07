@@ -2,12 +2,15 @@
 import { computed } from "vue";
 import { useChatI18n } from "../composables/useChatI18n";
 import type { CurrentPage } from "../types/conversation";
-import type { Scope } from "../types/protocol";
+import type { AssistantMode, Scope } from "../types/protocol";
 import { pageName, pageSuggestions } from "../utils/suggestions";
 
 interface Props {
 	page: CurrentPage | null;
 	scope: Scope;
+	assistant: AssistantMode;
+	/** Whether Analyst may propose dashboard actions the user confirms. */
+	canAct: boolean;
 }
 
 interface Emits {
@@ -19,8 +22,25 @@ const emit = defineEmits<Emits>();
 const { t } = useChatI18n();
 
 const name = computed(() => pageName(props.page));
+const isAnalyst = computed(() => props.assistant === "analyst");
+const title = computed(() => {
+	if (isAnalyst.value)
+		return name.value
+			? t("dms_assistant.panel.empty.title_page_analyst", { page: name.value })
+			: t("dms_assistant.panel.empty.title_analyst");
+	return name.value
+		? t("dms_assistant.panel.empty.title_page", { page: name.value })
+		: t("dms_assistant.panel.empty.title");
+});
+const text = computed(() => {
+	if (!isAnalyst.value)
+		return t(`dms_assistant.panel.empty.text_${props.scope}`);
+	return props.canAct
+		? t("dms_assistant.panel.empty.text_analyst_act")
+		: t("dms_assistant.panel.empty.text_analyst");
+});
 const suggestions = computed(() =>
-	pageSuggestions(props.page).map((suggestion) => ({
+	pageSuggestions(props.page, props.assistant).map((suggestion) => ({
 		...suggestion,
 		text: t(suggestion.textKey, { page: name.value }),
 	})),
@@ -33,13 +53,11 @@ const suggestions = computed(() =>
 			<UIcon name="i-ph-sparkle" />
 		</span>
 		<h3>
-			{{
-				name
-					? t("dms_assistant.panel.empty.title_page", { page: name })
-					: t("dms_assistant.panel.empty.title")
-			}}
+			{{ title }}
 		</h3>
-		<p>{{ t(`dms_assistant.panel.empty.text_${scope}`) }}</p>
+		<p>
+			{{ text }}
+		</p>
 		<div class="cb-suggest">
 			<DmsRowButton
 				v-for="suggestion in suggestions"
@@ -50,7 +68,7 @@ const suggestions = computed(() =>
 				<UIcon :name="suggestion.icon" class="cb-suggest__icon" />
 				<span class="cb-suggest__text">{{ suggestion.text }}</span>
 				<UBadge
-					v-if="suggestion.isReadOnly"
+					v-if="suggestion.isReadOnly && !isAnalyst"
 					size="sm"
 					color="neutral"
 					variant="subtle"

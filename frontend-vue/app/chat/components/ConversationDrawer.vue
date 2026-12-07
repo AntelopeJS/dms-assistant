@@ -2,18 +2,25 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { useChatI18n } from "../composables/useChatI18n";
 import type { ConversationSummary } from "../types/conversation";
+import type { Scope } from "../types/protocol";
+import type { ProviderStatus } from "../types/settings";
 import {
 	conversationTime,
 	groupConversations,
 } from "../utils/conversation-groups";
 import { formatTokens } from "../utils/format";
+import { providerDisplayName } from "../utils/providers";
 import { tokenTally } from "../utils/token-tally";
 
 interface Props {
 	open: boolean;
 	conversations: ConversationSummary[];
 	activeId: string;
+	/** The sidecar's providers, which name the agent of an ACP conversation. */
+	providers?: readonly ProviderStatus[];
 	nowMs: number;
+	/** Each conversation names its assistant mode: the user may run more than one. */
+	showsAssistant: boolean;
 }
 
 interface Emits {
@@ -23,7 +30,7 @@ interface Emits {
 	close: [];
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { providers: () => [] });
 const emit = defineEmits<Emits>();
 const { t, locale } = useChatI18n();
 
@@ -47,6 +54,11 @@ watch(
 		void nextTick(() => searchEl.value?.inputRef?.focus());
 	},
 );
+
+/** A conversation saved before it recorded its mode is a Code mode one, the default. */
+function scopeOf(item: ConversationSummary): Scope {
+	return item.generationMode ?? "vibe";
+}
 
 function groupLabel(key: string, count: number): string {
 	return t(`dms_assistant.panel.drawer.group_${key}`, { count });
@@ -76,9 +88,19 @@ function changesLabel(files: number, undone: number): string {
 
 function meta(item: ConversationSummary): string[] {
 	const parts: string[] = [];
-	parts.push(changesLabel(item.filesChanged ?? 0, item.filesUndone ?? 0));
-	if (item.provider === "codex")
-		parts.push(t("dms_assistant.common.agent.codex"));
+	const isAnalyst = item.assistant === "analyst";
+	if (props.showsAssistant)
+		parts.push(
+			t(
+				isAnalyst
+					? "dms_assistant.panel.composer.assistant.analyst"
+					: "dms_assistant.panel.composer.assistant.builder",
+			),
+		);
+	if (!isAnalyst)
+		parts.push(changesLabel(item.filesChanged ?? 0, item.filesUndone ?? 0));
+	if (item.provider !== undefined && item.provider !== "claude")
+		parts.push(providerDisplayName(t, props.providers, item.provider));
 	const { newTokens } = tokenTally(item.totalTokens ?? 0, item.cacheReadTokens);
 	if (newTokens > 0)
 		parts.push(
@@ -181,11 +203,9 @@ function onKeydown(event: KeyboardEvent): void {
 								@click="emit('select', item.id)"
 							>
 								<UIcon
-									:name="
-										item.generationMode === 'vibe' ? 'i-ph-code' : 'i-ph-hammer'
-									"
+									:name="scopeOf(item) === 'vibe' ? 'i-ph-code' : 'i-ph-hammer'"
 									class="convo__mode"
-									:data-mode="item.generationMode ?? 'safe'"
+									:data-mode="scopeOf(item)"
 								/>
 								<span class="convo__title">
 									{{ item.title || t("dms_assistant.panel.new_conversation") }}

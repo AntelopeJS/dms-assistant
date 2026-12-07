@@ -9,6 +9,7 @@ const TOOL_USE: RunnerEvent = {
   callId: "call-1",
   toolName: "Bash",
   args: { command: "sleep infinity" },
+  item: { type: "command", command: "sleep infinity" },
 };
 
 /**

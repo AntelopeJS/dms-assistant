@@ -25,6 +25,13 @@ import type {
 	WireAttachment,
 } from "../types/protocol";
 import type { QuestionData } from "../types/question";
+import type {
+	FileChange,
+	FileEdit,
+	ReplaceStep,
+	TodoStep,
+	ToolItem,
+} from "../types/tool-item";
 import { JSON_VALUE_SCHEMA } from "./json";
 
 export const TOOL_OUTCOME_SCHEMA: z.ZodType<ToolOutcome> = z.enum([
@@ -48,7 +55,8 @@ export const ALLOWED_BY_SCHEMA: z.ZodType<AllowedBy> = z.enum([
 	"expired",
 ]);
 
-export const PROVIDER_NAME_SCHEMA = z.enum(["claude", "codex"]);
+/** A provider's name: any the sidecar lists, so a new ACP agent needs no change here. */
+export const PROVIDER_NAME_SCHEMA = z.string().min(1);
 export const APPROVAL_MODE_SCHEMA = z.enum([
 	"normal",
 	"auto",
@@ -56,6 +64,7 @@ export const APPROVAL_MODE_SCHEMA = z.enum([
 	"plan",
 ]);
 export const SCOPE_SCHEMA = z.enum(["safe", "vibe"]);
+export const ASSISTANT_MODE_SCHEMA = z.enum(["builder", "analyst"]);
 
 const RULE_KIND_SCHEMA = z.enum(["file", "directory", "command", "domain"]);
 
@@ -138,8 +147,67 @@ const HELD_TOOL_PREVIEW_SCHEMA = z.object({
 	args: z.record(z.string(), JSON_VALUE_SCHEMA),
 });
 
+const ACTION_CHANGE_SCHEMA = z.object({
+	field: z.string(),
+	label: z.string().optional(),
+	language: z.string().optional(),
+	before: JSON_VALUE_SCHEMA,
+	after: JSON_VALUE_SCHEMA,
+});
+
+const ACTION_PREVIEW_SCHEMA = z.object({
+	type: z.literal("action"),
+	proposalId: z.string(),
+	expiresAt: z.string(),
+	action: z.object({
+		id: z.string(),
+		label: z.string(),
+		kind: z.string(),
+		destructive: z.boolean(),
+	}),
+	page: z.object({ path: z.string(), title: z.string().optional() }),
+	table: z.object({ title: z.string(), location: z.string() }),
+	rows: z.object({
+		count: z.number(),
+		named: z.array(z.object({ id: z.string(), label: z.string() })),
+	}),
+	diff: z
+		.array(
+			z.object({
+				rowId: z.string(),
+				label: z.string(),
+				changes: z.array(ACTION_CHANGE_SCHEMA),
+			}),
+		)
+		.optional(),
+	values: z.record(z.string(), JSON_VALUE_SCHEMA).optional(),
+	fields: z
+		.array(
+			z.object({
+				id: z.string(),
+				label: z.string().optional(),
+				value: JSON_VALUE_SCHEMA,
+			}),
+		)
+		.optional(),
+	dialog: z
+		.object({
+			title: z.string().optional(),
+			description: z.string().optional(),
+			impact: z
+				.array(z.object({ label: z.string(), count: z.number().optional() }))
+				.optional(),
+			confirmText: z.string().optional(),
+			confirmTextCaseInsensitive: z.boolean().optional(),
+			tone: z.string().optional(),
+		})
+		.optional(),
+	undoOf: z.string().optional(),
+});
+
 export const PERMISSION_PREVIEW_SCHEMA: z.ZodType<PermissionPreview> =
 	z.discriminatedUnion("type", [
+		ACTION_PREVIEW_SCHEMA,
 		DIFF_PREVIEW_SCHEMA,
 		COMMAND_PREVIEW_SCHEMA,
 		DESTRUCTIVE_PREVIEW_SCHEMA,
@@ -151,6 +219,74 @@ export const PERMISSION_PREVIEW_SCHEMA: z.ZodType<PermissionPreview> =
 		HELD_PREVIEW_SCHEMA,
 		HELD_TOOL_PREVIEW_SCHEMA,
 	]);
+
+const REPLACE_STEP_SCHEMA: z.ZodType<ReplaceStep> = z.object({
+	oldText: z.string(),
+	newText: z.string(),
+	replaceAll: z.boolean(),
+});
+
+const FILE_EDIT_SCHEMA: z.ZodType<FileEdit> = z.discriminatedUnion("type", [
+	z.object({ type: z.literal("write"), content: z.string() }),
+	z.object({ type: z.literal("replace"), steps: z.array(REPLACE_STEP_SCHEMA) }),
+	z.object({
+		type: z.literal("patch"),
+		kind: z.enum(["add", "delete", "update"]),
+		diff: z.string(),
+	}),
+	z.object({ type: z.literal("notebook") }),
+]);
+
+const FILE_CHANGE_SCHEMA: z.ZodType<FileChange> = z.object({
+	path: z.string(),
+	movePath: z.string().optional(),
+	edit: FILE_EDIT_SCHEMA,
+});
+
+const TODO_STEP_SCHEMA: z.ZodType<TodoStep> = z.object({
+	content: z.string(),
+	activeForm: z.string().optional(),
+	status: z.string(),
+});
+
+const ITEM_ARGS_SCHEMA = z.record(z.string(), JSON_VALUE_SCHEMA);
+
+/** A tool call as the sidecar describes it, whatever provider made it. */
+export const TOOL_ITEM_SCHEMA: z.ZodType<ToolItem> = z.discriminatedUnion(
+	"type",
+	[
+		z.object({ type: z.literal("command"), command: z.string() }),
+		z.object({
+			type: z.literal("file_change"),
+			changes: z.array(FILE_CHANGE_SCHEMA),
+		}),
+		z.object({ type: z.literal("file_read"), path: z.string() }),
+		z.object({
+			type: z.literal("file_search"),
+			scope: z.enum(["names", "contents", "folder"]),
+			pattern: z.string(),
+			path: z.string(),
+		}),
+		z.object({ type: z.literal("web_search"), query: z.string() }),
+		z.object({ type: z.literal("web_fetch"), url: z.string() }),
+		z.object({ type: z.literal("todo"), todos: z.array(TODO_STEP_SCHEMA) }),
+		z.object({ type: z.literal("plan"), plan: z.string() }),
+		z.object({ type: z.literal("subagent"), description: z.string() }),
+		z.object({ type: z.literal("skill"), name: z.string() }),
+		z.object({ type: z.literal("tool_search"), query: z.string() }),
+		z.object({
+			type: z.literal("mcp_tool"),
+			server: z.string(),
+			tool: z.string(),
+			args: ITEM_ARGS_SCHEMA,
+		}),
+		z.object({
+			type: z.literal("tool"),
+			name: z.string(),
+			args: ITEM_ARGS_SCHEMA,
+		}),
+	],
+);
 
 export const QUESTION_SCHEMA: z.ZodType<QuestionData> = z.object({
 	question: z.string(),
@@ -175,6 +311,7 @@ export const NOTICE_SCHEMA: z.ZodType<Notice> = z.discriminatedUnion("kind", [
 	z.object({
 		kind: z.literal("permission_expired"),
 		toolName: z.string(),
+		item: TOOL_ITEM_SCHEMA,
 		summary: z.string(),
 		timestampMs: z.number(),
 	}),
@@ -231,6 +368,7 @@ export const SNAPSHOT_MESSAGE_SCHEMA: z.ZodType<SnapshotMessage> = z.object({
 	role: z.string(),
 	content: z.string(),
 	toolName: z.string().optional(),
+	item: TOOL_ITEM_SCHEMA.optional(),
 	callId: z.string().optional(),
 	status: z.string().optional(),
 	attachments: z.array(ATTACHMENT_META_SCHEMA).optional(),
@@ -272,8 +410,12 @@ export const CHANGE_SET_SCHEMA: z.ZodType<ChangeSetSummary> = z.object({
 	builderOps: z.number(),
 });
 
-/** What the chat keeps of a conversation's mode: both halves, or none. */
+/**
+ * What the chat keeps of a conversation's mode: both halves, or none. A
+ * conversation that names no assistant is a Builder one.
+ */
 export const MODE_STATE_SCHEMA: z.ZodType<ConversationModeState> = z.object({
+	assistant: ASSISTANT_MODE_SCHEMA.default("builder"),
 	mode: APPROVAL_MODE_SCHEMA,
 	generationMode: SCOPE_SCHEMA,
 });

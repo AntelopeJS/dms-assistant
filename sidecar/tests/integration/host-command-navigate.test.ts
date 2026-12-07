@@ -20,6 +20,7 @@ import { createHostState } from "../../src/state/host-state.js";
 import { createStore } from "../../src/state/store.js";
 import { rawDataToText } from "../../src/server/raw-data.js";
 import { parseWireMessage, type WireMessage } from "../helpers/ws-harness.js";
+import { INERT_DMS_DATA } from "../helpers/dms-data.js";
 
 const ARBITRARY_PORT = 0;
 const CLIENT_TOKEN = "host-navigation-test-credential";
@@ -45,6 +46,7 @@ async function startTestServer(): Promise<ServerHandle> {
   const conversationStore = createConversationStore({ store });
   await conversationStore.loadFromDisk();
   const { server, port } = await createHttpServer({
+    hostProjectRoot: process.cwd(),
     clientToken: CLIENT_TOKEN,
     port: ARBITRARY_PORT,
   });
@@ -62,8 +64,10 @@ async function startTestServer(): Promise<ServerHandle> {
       invalidate: () => {},
     },
     hostProjectRoot: TEST_HOST_ROOT,
+    dmsData: INERT_DMS_DATA,
   };
   const ws = attachWsServer(server, {
+    isDevelopment: true,
     providerRuntime: {
       stateDir: join(tmpdir(), "dms-assistant-ws-stub"),
       mcpHttpRegistry: createMcpHttpRegistry(),

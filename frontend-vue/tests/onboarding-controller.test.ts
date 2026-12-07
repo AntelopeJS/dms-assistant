@@ -5,12 +5,15 @@ import { CODEX_POLL_MS } from "../app/onboarding/controller";
 import type { OnboardingController } from "../app/onboarding/controller";
 import { publicOnboarding } from "../app/onboarding/runtime";
 import {
+	acpStatus,
 	CLAUDE_LOGIN,
 	createOnboardingHarness,
 	memoryConnects,
 	memoryPreferences,
+	NATIVE_STATUSES,
 	type OnboardingHarness,
 	onboardingState,
+	UNCHECKED,
 } from "./support/onboarding";
 
 const CONVERSATION = {
@@ -62,6 +65,37 @@ describe("the onboarding another module opens", () => {
 		);
 		expect(onboarding.isAvailable).toBe(false);
 		expect(() => onboarding.open("connect-database")).not.toThrow();
+	});
+});
+
+describe("an ACP agent the assistant runs on, unchecked since the sidecar started", () => {
+	const options = {
+		state: onboardingState(
+			{ zeta: UNCHECKED },
+			{
+				provider: "zeta",
+				providers: [...NATIVE_STATUSES, acpStatus("zeta")],
+			},
+		),
+		content: CONVERSATION,
+		preferences: memoryPreferences(),
+	};
+
+	it("opens once per server start like a login that works, not on every dashboard load (fails a controller that reads unchecked as signed out)", async () => {
+		const first = harnessed(options).controller;
+		await first.load();
+		expect(first.isOpen.value).toBe(true);
+
+		const reload = harnessed(options).controller;
+		await reload.load();
+		expect(reload.isOpen.value).toBe(false);
+		expect(reload.needsAttention.value).toBe(false);
+	});
+
+	it("asks for attention while the project has no content yet, as any working login does", async () => {
+		const { controller } = harnessed({ ...options, content: undefined });
+		await controller.load();
+		expect(controller.needsAttention.value).toBe(true);
 	});
 });
 

@@ -1,0 +1,1267 @@
+{
+  "agent": "opencode",
+  "provenance": "Recorded from opencode 1.19.6 over ACP on a host with no sign-in: the file-writing turn creates notes/acp-note.md, the MCP turn calls echo_note of a stdio MCP server named dms. The project root is written {{cwd}}. The skill turn, matched by \"Use the dms-pages skill\", is written to the recorded call shape of the MCP turn (a pending tool_call with empty rawInput, then an in_progress update that names the input) and is not recorded: the stub really calls load_skill on the dms-assistant HTTP server session/new named, and the result it ends the call with is what the tool returned.",
+  "signedOutMessage": "Authentication required",
+  "initialize": {
+    "protocolVersion": 1,
+    "agentCapabilities": {
+      "loadSession": true,
+      "mcpCapabilities": {
+        "http": true,
+        "sse": true
+      },
+      "promptCapabilities": {
+        "embeddedContext": true,
+        "image": true
+      },
+      "sessionCapabilities": {
+        "close": {},
+        "fork": {},
+        "list": {},
+        "resume": {}
+      }
+    },
+    "authMethods": [
+      {
+        "description": "Run `opencode auth login` in the terminal",
+        "name": "Login with opencode",
+        "id": "opencode-login"
+      }
+    ],
+    "agentInfo": {
+      "name": "OpenCode",
+      "version": "1.19.6"
+    }
+  },
+  "sessionNew": {
+    "configOptions": [
+      {
+        "id": "model",
+        "name": "Model",
+        "category": "model",
+        "type": "select",
+        "currentValue": "opencode/big-pickle",
+        "options": [
+          {
+            "value": "opencode/big-pickle",
+            "name": "OpenCode/Big Pickle"
+          },
+          {
+            "value": "opencode/deepseek-v4.1-flash-free",
+            "name": "OpenCode/DeepSeek V4.1 Flash Free"
+          },
+          {
+            "value": "opencode/flint-40b-free",
+            "name": "OpenCode/Flint 40B Free"
+          },
+          {
+            "value": "opencode/hy4-flash-free",
+            "name": "OpenCode/Hy4 flash Free"
+          },
+          {
+            "value": "opencode/iceman-free",
+            "name": "OpenCode/Iceman Free"
+          },
+          {
+            "value": "opencode/mimo-v2.6-flash-free",
+            "name": "OpenCode/MiMo-V2.6-Flash Free"
+          },
+          {
+            "value": "opencode/nemotron-3.5-lightning-free",
+            "name": "OpenCode/Nemotron 3.5 Lightning Free"
+          },
+          {
+            "value": "opencode/nemotron-3.5-super-vl-free",
+            "name": "OpenCode/Nemotron 3.5 Super VL Free"
+          },
+          {
+            "value": "opencode/seaglass-alpha-free",
+            "name": "OpenCode/Seaglass Alpha Free"
+          },
+          {
+            "value": "opencode/subq-savant-1.4-free",
+            "name": "OpenCode/SubQ Savant 1.4 Free"
+          },
+          {
+            "value": "opencode/tidepool-alpha-free",
+            "name": "OpenCode/Tidepool Alpha Free"
+          },
+          {
+            "value": "opencode/tinsel-alpha-free",
+            "name": "OpenCode/Tinsel Alpha Free"
+          }
+        ]
+      },
+      {
+        "id": "mode",
+        "name": "Session Mode",
+        "category": "mode",
+        "type": "select",
+        "currentValue": "build",
+        "options": [
+          {
+            "value": "build",
+            "name": "build",
+            "description": "The default agent. Executes tools based on configured permissions."
+          },
+          {
+            "value": "plan",
+            "name": "plan",
+            "description": "Plan mode. Disallows all edit tools."
+          }
+        ]
+      }
+    ]
+  },
+  "turns": [
+    {
+      "match": "echo_note",
+      "steps": [
+        {
+          "update": {
+            "sessionUpdate": "available_commands_update",
+            "availableCommands": [
+              {
+                "name": "customize-opencode",
+                "description": "Use ONLY when the user is editing or creating opencode's own configuration: opencode.json, opencode.jsonc, files under .opencode/, or files under ~/.config/opencode/. Also use when creating or fixing opencode agents, subagents, skills, plugins, MCP servers, or permission rules. Do not use for the user's own application code, or for any project that is not configuring opencode itself."
+              },
+              {
+                "name": "init",
+                "description": "guided AGENTS.md setup"
+              },
+              {
+                "name": "review",
+                "description": "review changes [commit|branch|pr], defaults to uncommitted"
+              }
+            ]
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247188362001zNl9aEFHGY0Sp5",
+            "content": {
+              "type": "text",
+              "text": "The"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247188362001zNl9aEFHGY0Sp5",
+            "content": {
+              "type": "text",
+              "text": " user"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247188362001zNl9aEFHGY0Sp5",
+            "content": {
+              "type": "text",
+              "text": " wants me to call the M"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247188362001zNl9aEFHGY0Sp5",
+            "content": {
+              "type": "text",
+              "text": "CP tool echo_note of"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247188362001zNl9aEFHGY0Sp5",
+            "content": {
+              "type": "text",
+              "text": " the dms server. I"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247188362001zNl9aEFHGY0Sp5",
+            "content": {
+              "type": "text",
+              "text": " have a tool named dms"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247188362001zNl9aEFHGY0Sp5",
+            "content": {
+              "type": "text",
+              "text": "_echo_note available"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247188362001zNl9aEFHGY0Sp5",
+            "content": {
+              "type": "text",
+              "text": ". Let me call it."
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "call_40ddf36de011444ba9d785f7",
+            "title": "dms_echo_note",
+            "kind": "other",
+            "status": "pending",
+            "locations": [],
+            "rawInput": {}
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_40ddf36de011444ba9d785f7",
+            "status": "in_progress",
+            "kind": "other",
+            "title": "dms_echo_note",
+            "locations": [],
+            "rawInput": {
+              "text": "hello"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_40ddf36de011444ba9d785f7",
+            "status": "completed",
+            "content": [
+              {
+                "type": "content",
+                "content": {
+                  "type": "text",
+                  "text": "echo: hello"
+                }
+              }
+            ],
+            "rawOutput": {
+              "output": "echo: hello",
+              "metadata": {
+                "truncated": false
+              }
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "messageId": "msg_2471884fa001r4KxmLNPfQktKs",
+            "content": {
+              "type": "text",
+              "text": "The dms `"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "messageId": "msg_2471884fa001r4KxmLNPfQktKs",
+            "content": {
+              "type": "text",
+              "text": "echo_note` tool returned"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "messageId": "msg_2471884fa001r4KxmLNPfQktKs",
+            "content": {
+              "type": "text",
+              "text": " \"echo"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "messageId": "msg_2471884fa001r4KxmLNPfQktKs",
+            "content": {
+              "type": "text",
+              "text": ": hello\"."
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "usage_update",
+            "used": 11411,
+            "size": 200000,
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          }
+        }
+      ],
+      "result": {
+        "stopReason": "end_turn",
+        "usage": {
+          "inputTokens": 147,
+          "outputTokens": 17,
+          "totalTokens": 11428,
+          "cachedReadTokens": 11264
+        },
+        "_meta": {}
+      }
+    },
+    {
+      "match": "Use the dms-pages skill",
+      "steps": [
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "call_load_skill_dms_pages",
+            "title": "dms-assistant_load_skill",
+            "kind": "other",
+            "status": "pending",
+            "locations": [],
+            "rawInput": {}
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_load_skill_dms_pages",
+            "status": "in_progress",
+            "kind": "other",
+            "title": "dms-assistant_load_skill",
+            "locations": [],
+            "rawInput": {
+              "name": "dms-pages"
+            }
+          }
+        },
+        {
+          "mcpCall": {
+            "toolCallId": "call_load_skill_dms_pages",
+            "server": "dms-assistant",
+            "tool": "load_skill",
+            "arguments": {
+              "name": "dms-pages"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "messageId": "msg_load_skill_dms_pages",
+            "content": {
+              "type": "text",
+              "text": "I loaded the dms-pages skill."
+            }
+          }
+        }
+      ],
+      "result": {
+        "stopReason": "end_turn",
+        "usage": {
+          "inputTokens": 10,
+          "outputTokens": 8,
+          "totalTokens": 18,
+          "cachedReadTokens": 0
+        },
+        "_meta": {}
+      }
+    },
+    {
+      "match": "",
+      "steps": [
+        {
+          "update": {
+            "sessionUpdate": "available_commands_update",
+            "availableCommands": [
+              {
+                "name": "customize-opencode",
+                "description": "Use ONLY when the user is editing or creating opencode's own configuration: opencode.json, opencode.jsonc, files under .opencode/, or files under ~/.config/opencode/. Also use when creating or fixing opencode agents, subagents, skills, plugins, MCP servers, or permission rules. Do not use for the user's own application code, or for any project that is not configuring opencode itself."
+              },
+              {
+                "name": "init",
+                "description": "guided AGENTS.md setup"
+              },
+              {
+                "name": "review",
+                "description": "review changes [commit|branch|pr], defaults to uncommitted"
+              }
+            ]
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247096d1b001sJgf3jE3Z754xq",
+            "content": {
+              "type": "text",
+              "text": "The"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247096d1b001sJgf3jE3Z754xq",
+            "content": {
+              "type": "text",
+              "text": " user wants me to create a"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247096d1b001sJgf3jE3Z754xq",
+            "content": {
+              "type": "text",
+              "text": " file notes/acp-n"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247096d1b001sJgf3jE3Z754xq",
+            "content": {
+              "type": "text",
+              "text": "ote.md containing exactly: \""
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247096d1b001sJgf3jE3Z754xq",
+            "content": {
+              "type": "text",
+              "text": "Written over ACP.\" Then"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247096d1b001sJgf3jE3Z754xq",
+            "content": {
+              "type": "text",
+              "text": " answer in"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247096d1b001sJgf3jE3Z754xq",
+            "content": {
+              "type": "text",
+              "text": " one short sentence.\n\nLet"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247096d1b001sJgf3jE3Z754xq",
+            "content": {
+              "type": "text",
+              "text": " me check the directory first,"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247096d1b001sJgf3jE3Z754xq",
+            "content": {
+              "type": "text",
+              "text": " then create the file."
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "call_1429db3eaccf41019721a594",
+            "title": "bash",
+            "kind": "execute",
+            "status": "pending",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "cwd": "{{cwd}}"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_1429db3eaccf41019721a594",
+            "status": "in_progress",
+            "kind": "execute",
+            "title": "ls notes 2>/dev/null || echo \"no notes dir\"",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "command": "ls notes 2>/dev/null || echo \"no notes dir\"",
+              "cwd": "{{cwd}}"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_1429db3eaccf41019721a594",
+            "status": "in_progress",
+            "kind": "execute",
+            "title": "ls notes 2>/dev/null || echo \"no notes dir\"",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "command": "ls notes 2>/dev/null || echo \"no notes dir\"",
+              "cwd": "{{cwd}}"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_1429db3eaccf41019721a594",
+            "status": "in_progress",
+            "kind": "execute",
+            "title": "ls notes 2>/dev/null || echo \"no notes dir\"",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "command": "ls notes 2>/dev/null || echo \"no notes dir\"",
+              "cwd": "{{cwd}}"
+            },
+            "content": [
+              {
+                "type": "content",
+                "content": {
+                  "type": "text",
+                  "text": "no notes dir\n"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_1429db3eaccf41019721a594",
+            "status": "completed",
+            "title": "ls notes 2>/dev/null || echo \"no notes dir\"",
+            "content": [
+              {
+                "type": "content",
+                "content": {
+                  "type": "text",
+                  "text": "no notes dir\n"
+                }
+              }
+            ],
+            "rawOutput": {
+              "output": "no notes dir\n",
+              "metadata": {
+                "output": "no notes dir\n",
+                "exit": 0,
+                "truncated": false
+              }
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": "Need"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " to create notes directory and"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " file. Content"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " exactly:"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " \"Written over ACP.\""
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " Does"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " \"ex"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": "actly\" mean no trailing new"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": "line?"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " Probably the text"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": ". Let me write with the"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " write"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " tool. The write"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " tool writes content"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " as"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " given. I'll create the"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": " directory first"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_247097549001Jgko1GX4bugnzF",
+            "content": {
+              "type": "text",
+              "text": "."
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "call_8abf8fc511f34629badc710b",
+            "title": "bash",
+            "kind": "execute",
+            "status": "pending",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "cwd": "{{cwd}}"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_8abf8fc511f34629badc710b",
+            "status": "in_progress",
+            "kind": "execute",
+            "title": "mkdir -p notes",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "command": "mkdir -p notes",
+              "cwd": "{{cwd}}"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_8abf8fc511f34629badc710b",
+            "status": "in_progress",
+            "kind": "execute",
+            "title": "mkdir -p notes",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "command": "mkdir -p notes",
+              "cwd": "{{cwd}}"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_8abf8fc511f34629badc710b",
+            "status": "completed",
+            "title": "mkdir -p notes",
+            "content": [
+              {
+                "type": "content",
+                "content": {
+                  "type": "text",
+                  "text": "(no output)"
+                }
+              }
+            ],
+            "rawOutput": {
+              "output": "(no output)",
+              "metadata": {
+                "output": "(no output)",
+                "exit": 0,
+                "truncated": false
+              }
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "call_9072218c3ec347abb70facac",
+            "title": "write",
+            "kind": "edit",
+            "status": "pending",
+            "locations": [],
+            "rawInput": {}
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_9072218c3ec347abb70facac",
+            "status": "in_progress",
+            "kind": "edit",
+            "title": "write",
+            "locations": [
+              {
+                "path": "{{cwd}}/notes/acp-note.md"
+              }
+            ],
+            "rawInput": {
+              "filePath": "{{cwd}}/notes/acp-note.md",
+              "content": "Written over ACP."
+            }
+          }
+        },
+        {
+          "write": {
+            "path": "notes/acp-note.md",
+            "content": "Written over ACP."
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_9072218c3ec347abb70facac",
+            "status": "completed",
+            "title": "notes/acp-note.md",
+            "content": [
+              {
+                "type": "content",
+                "content": {
+                  "type": "text",
+                  "text": "Wrote file successfully."
+                }
+              }
+            ],
+            "rawOutput": {
+              "output": "Wrote file successfully.",
+              "metadata": {
+                "diagnostics": {},
+                "filepath": "{{cwd}}/notes/acp-note.md",
+                "exists": false,
+                "truncated": false
+              }
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_24709866c0018xtmarz1BW4L2v",
+            "content": {
+              "type": "text",
+              "text": "The"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_24709866c0018xtmarz1BW4L2v",
+            "content": {
+              "type": "text",
+              "text": " write tool likely added"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_24709866c0018xtmarz1BW4L2v",
+            "content": {
+              "type": "text",
+              "text": " a trailing newline? Let"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_24709866c0018xtmarz1BW4L2v",
+            "content": {
+              "type": "text",
+              "text": " me check exact"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_24709866c0018xtmarz1BW4L2v",
+            "content": {
+              "type": "text",
+              "text": " bytes. The instruction says containing"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_24709866c0018xtmarz1BW4L2v",
+            "content": {
+              "type": "text",
+              "text": " exactly \""
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_24709866c0018xtmarz1BW4L2v",
+            "content": {
+              "type": "text",
+              "text": "Written over ACP.\" I"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_thought_chunk",
+            "messageId": "prt_24709866c0018xtmarz1BW4L2v",
+            "content": {
+              "type": "text",
+              "text": " should verify."
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "call_5f34ed9d2de9439796c70bf4",
+            "title": "bash",
+            "kind": "execute",
+            "status": "pending",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "cwd": "{{cwd}}"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_5f34ed9d2de9439796c70bf4",
+            "status": "in_progress",
+            "kind": "execute",
+            "title": "xxd notes/acp-note.md",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "command": "xxd notes/acp-note.md",
+              "cwd": "{{cwd}}"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_5f34ed9d2de9439796c70bf4",
+            "status": "in_progress",
+            "kind": "execute",
+            "title": "xxd notes/acp-note.md",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "command": "xxd notes/acp-note.md",
+              "cwd": "{{cwd}}"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_5f34ed9d2de9439796c70bf4",
+            "status": "in_progress",
+            "kind": "execute",
+            "title": "xxd notes/acp-note.md",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "command": "xxd notes/acp-note.md",
+              "cwd": "{{cwd}}"
+            },
+            "content": [
+              {
+                "type": "content",
+                "content": {
+                  "type": "text",
+                  "text": "/bin/bash: line 1: xxd: command not found\n"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_5f34ed9d2de9439796c70bf4",
+            "status": "completed",
+            "title": "xxd notes/acp-note.md",
+            "content": [
+              {
+                "type": "content",
+                "content": {
+                  "type": "text",
+                  "text": "/bin/bash: line 1: xxd: command not found\n"
+                }
+              }
+            ],
+            "rawOutput": {
+              "output": "/bin/bash: line 1: xxd: command not found\n",
+              "metadata": {
+                "output": "/bin/bash: line 1: xxd: command not found\n",
+                "exit": 127,
+                "truncated": false
+              }
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "call_f1f64078b465403ba7bc994e",
+            "title": "bash",
+            "kind": "execute",
+            "status": "pending",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "cwd": "{{cwd}}"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_f1f64078b465403ba7bc994e",
+            "status": "in_progress",
+            "kind": "execute",
+            "title": "od -c notes/acp-note.md",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "command": "od -c notes/acp-note.md",
+              "cwd": "{{cwd}}"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_f1f64078b465403ba7bc994e",
+            "status": "in_progress",
+            "kind": "execute",
+            "title": "od -c notes/acp-note.md",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "command": "od -c notes/acp-note.md",
+              "cwd": "{{cwd}}"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_f1f64078b465403ba7bc994e",
+            "status": "in_progress",
+            "kind": "execute",
+            "title": "od -c notes/acp-note.md",
+            "locations": [
+              {
+                "path": "{{cwd}}"
+              }
+            ],
+            "rawInput": {
+              "command": "od -c notes/acp-note.md",
+              "cwd": "{{cwd}}"
+            },
+            "content": [
+              {
+                "type": "content",
+                "content": {
+                  "type": "text",
+                  "text": "0000000   W   r   i   t   t   e   n       o   v   e   r       A   C   P\n0000020   .\n0000021\n"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_f1f64078b465403ba7bc994e",
+            "status": "completed",
+            "title": "od -c notes/acp-note.md",
+            "content": [
+              {
+                "type": "content",
+                "content": {
+                  "type": "text",
+                  "text": "0000000   W   r   i   t   t   e   n       o   v   e   r       A   C   P\n0000020   .\n0000021\n"
+                }
+              }
+            ],
+            "rawOutput": {
+              "output": "0000000   W   r   i   t   t   e   n       o   v   e   r       A   C   P\n0000020   .\n0000021\n",
+              "metadata": {
+                "output": "0000000   W   r   i   t   t   e   n       o   v   e   r       A   C   P\n0000020   .\n0000021\n",
+                "exit": 0,
+                "truncated": false
+              }
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "messageId": "msg_247098eb8001qHi3422mqN4iw8",
+            "content": {
+              "type": "text",
+              "text": "Created `notes/acp-n"
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "messageId": "msg_247098eb8001qHi3422mqN4iw8",
+            "content": {
+              "type": "text",
+              "text": "ote.md` with exactly \""
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "messageId": "msg_247098eb8001qHi3422mqN4iw8",
+            "content": {
+              "type": "text",
+              "text": "Written over ACP.\""
+            }
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "usage_update",
+            "used": 8338,
+            "size": 200000,
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          }
+        }
+      ],
+      "result": {
+        "stopReason": "end_turn",
+        "usage": {
+          "inputTokens": 146,
+          "outputTokens": 19,
+          "totalTokens": 8357,
+          "cachedReadTokens": 8192
+        },
+        "_meta": {}
+      }
+    }
+  ]
+}

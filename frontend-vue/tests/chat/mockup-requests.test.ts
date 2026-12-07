@@ -32,16 +32,16 @@ describe("how a mockup request names its mockup", () => {
 			page: "home",
 		};
 		expect(message("en", build)).toMatch(
-			/^Build the mockup “Shop admin” \(shop-admin\) into real pages/,
+			/^\/antelopejs:dms-mockup-build\nBuild the mockup “Shop admin” \(shop-admin\) into real pages/,
 		);
 		expect(message("en", resolve)).toMatch(
-			/^Resolve the open comments of page home of the mockup “Shop admin” \(shop-admin\), and only that page\./,
+			/^\/antelopejs:dms-mockup\nResolve the open comments of page home of the mockup “Shop admin” \(shop-admin\), and only that page\./,
 		);
 		expect(message("fr", build)).toMatch(
-			/^Construis la maquette « Shop admin » \(shop-admin\) en vraies pages/,
+			/^\/antelopejs:dms-mockup-build\nConstruis la maquette « Shop admin » \(shop-admin\) en vraies pages/,
 		);
 		expect(message("fr", resolve)).toMatch(
-			/^Résous les commentaires ouverts de la page home de la maquette « Shop admin » \(shop-admin\), et de cette page seulement\./,
+			/^\/antelopejs:dms-mockup\nRésous les commentaires ouverts de la page home de la maquette « Shop admin » \(shop-admin\), et de cette page seulement\./,
 		);
 	});
 
@@ -51,21 +51,21 @@ describe("how a mockup request names its mockup", () => {
 			const request: MockupRequest = { kind: "build", mockup: "shop-admin" };
 			if (title !== undefined) request.title = title;
 			expect(message("en", request)).toMatch(
-				/^Build the mockup “shop-admin” into real pages/,
+				/^\/antelopejs:dms-mockup-build\nBuild the mockup “shop-admin” into real pages/,
 			);
 			expect(message("fr", request)).toMatch(
-				/^Construis la maquette « shop-admin » en vraies pages/,
+				/^\/antelopejs:dms-mockup-build\nConstruis la maquette « shop-admin » en vraies pages/,
 			);
 		}
 	});
 });
 
 describe("the request that resolves a mockup's comments", () => {
-	it("states the whole procedure and asks for no skill, in every locale (fails when the run needs the dms-mockup skill or loses a step)", () => {
+	it("leads with the dms-mockup skill line and states the whole procedure, in every locale (fails when the skill line is dropped or a step is lost)", () => {
 		for (const locale of ["en", "fr"] as const) {
 			for (const request of RESOLVE_REQUESTS) {
 				const text = message(locale, request);
-				expect(text).not.toMatch(/dms-mockup/);
+				expect(text.startsWith("/antelopejs:dms-mockup\n")).toBe(true);
 				expect(text).toContain("spec.json");
 				const steps = [
 					"mockup_annotations",
@@ -107,6 +107,25 @@ describe("the request that builds a mockup", () => {
 			expect(message("fr", request)).toMatch(
 				/ne construis rien d’autre à sa place et dis-moi lequel et pourquoi/,
 			);
+		}
+	});
+});
+
+describe("the skill every mockup request leads with", () => {
+	it("names the build skill on a build and the mockup skill on a comment run, in every locale (fails when a request swaps or drops its skill)", () => {
+		const builds: MockupRequest[] = [
+			{ kind: "build", mockup: "bikes" },
+			{ kind: "build", mockup: "bikes", pageRef: "/shop/board" },
+		];
+		for (const locale of ["en", "fr"] as const) {
+			for (const request of builds)
+				expect(message(locale, request).split("\n")[0]).toBe(
+					"/antelopejs:dms-mockup-build",
+				);
+			for (const request of RESOLVE_REQUESTS)
+				expect(message(locale, request).split("\n")[0]).toBe(
+					"/antelopejs:dms-mockup",
+				);
 		}
 	});
 });

@@ -34,10 +34,10 @@ export const { journeys, integrationJourneys } = byRunner(
         pageHas(tab, "the empty state", /No changes yet/),
         pageHas(tab, "what it will hold", /When the assistant edits a page or a file, the change set lands here with its diff and an undo\./),
         tab.visible({ role: "textbox", name: "Search files or changes" }),
-        pageHas(tab, "the scope filter", /All\s*Safe\s*Code/),
+        pageHas(tab, "the scope filter", /All\s*MCP\s*Code/),
       ]);
       await tab.goto("/modules/ai/changes?set=nope");
-      await ctx.verify("a link to a set that does not exist", [pageHas(tab, "opens the list, not an error", /No changes yet/), pageHas(tab, "no server error", /Internal Server Error|500/, false)]);
+      await ctx.verify("a link to a set that does not exist", [pageHas(tab, "opens the list, not an error", /No changes yet/), pageHas(tab, "no server error", /Internal Server Error|\b500\b/, false)]);
     },
   },
   {
@@ -79,12 +79,12 @@ export const { journeys, integrationJourneys } = byRunner(
       await tab.goto("/modules/ai/changes");
       await ctx.verify("the list", [
         pageHas(tab, "its count", /Change sets · 5/i),
-        pageHas(tab, "set 5 first, then 4", /Add the fourth note #5 · [^\n]*· \+2 −0 · Safe mode[\s\S]*Remove the old note #4 · [^\n]*· \+0 −2 · Safe mode/),
-        pageHas(tab, "set 3 with its lines, scope and tag", /Extend the notes #3 · [^\n]*· \+2 −0 · Safe mode · Auto-fix/),
+        pageHas(tab, "set 5 first, then 4", /Add the fourth note #5 · [^\n]*· \+2 −0 · MCP mode[\s\S]*Remove the old note #4 · [^\n]*· \+0 −2 · MCP mode/),
+        pageHas(tab, "set 3 with its lines, scope and tag", /Extend the notes #3 · [^\n]*· \+2 −0 · MCP mode · Auto-fix/),
         pageHas(tab, "set 2", /Reword the second note #2 · [^\n]*· \+3 −1 · Code mode/),
-        pageHas(tab, "set 1", /Add the notes files #1 · [^\n]*· \+2 −0 · Safe mode/),
+        pageHas(tab, "set 1", /Add the notes files #1 · [^\n]*· \+2 −0 · MCP mode/),
         pageHas(tab, "the newest set is open", /Change set #5 · checkpoint before/i),
-        pageHas(tab, "its rows", /Asked by\s*Verify Admin\s*Agent · scope\s*Claude Code · Safe mode\s*Approvals\s*0 needed · 0 Builder ops\s*Checks\s*Typecheck passed/),
+        pageHas(tab, "its rows", /Asked by\s*Verify Admin\s*Agent · scope\s*Claude Code · MCP mode\s*Approvals\s*0 needed · 0 Builder ops\s*Checks\s*Typecheck passed/),
         pageHas(tab, "its diff", /src\/notes\/d\.txt new \+1\s*@@ -0,0 \+1,1 @@\s*1 \+ fourth note[\s\S]*src\/notes\/f\.txt \+1\s*@@ -1,2 \+1,3 @@[\s\S]*3 \+ third line\s*Undo restores these 2 files to the checkpoint and reloads the page\./),
       ]);
       await tab.page.getByRole("button", { name: /Extend the notes/ }).first().click();

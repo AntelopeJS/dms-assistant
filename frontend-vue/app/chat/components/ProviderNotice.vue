@@ -9,10 +9,16 @@ interface Props {
 	reason: string;
 	/** Set when the panel words the reason itself. */
 	code?: ProviderUnavailableCode;
+	/** What the owner runs in a terminal to sign in to an ACP agent. */
+	signInCommand?: string;
+	/** The npm package an ACP agent's missing CLI comes from. */
+	npmPackage?: string;
 }
 
 const REASON_KEYS: Record<ProviderUnavailableCode, string> = {
 	codex_not_signed_in: "dms_assistant.panel.errors.codex_not_signed_in",
+	acp_not_signed_in: "dms_assistant.panel.errors.acp_not_signed_in",
+	acp_cli_missing: "dms_assistant.panel.errors.acp_cli_missing",
 };
 
 interface Emits {
@@ -22,9 +28,15 @@ interface Emits {
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const { t } = useChatI18n();
-const reasonText = computed(() =>
-	props.code === undefined ? props.reason : t(REASON_KEYS[props.code]),
-);
+const reasonText = computed(() => {
+	const { code, agentName, signInCommand = "", npmPackage = "" } = props;
+	if (code === undefined) return props.reason;
+	return t(REASON_KEYS[code], {
+		agent: agentName,
+		command: signInCommand,
+		package: npmPackage,
+	});
+});
 </script>
 
 <template>

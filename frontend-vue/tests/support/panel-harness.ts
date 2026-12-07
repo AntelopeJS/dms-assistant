@@ -10,6 +10,7 @@ import {
 	shallowRef,
 } from "vue";
 import type { ChatApi } from "../../app/chat/composables/useChangeSetActions";
+import type { CurrentPage } from "../../app/chat/types/conversation";
 import ChatPanel from "../../app/components/ChatPanel.vue";
 import {
 	ASSISTANT_SESSION_KEY,
@@ -32,6 +33,7 @@ import {
 	type TypedMessage,
 } from "../../app/runtime/typed-message";
 import { CHAT_I18N_KEY } from "../../app/chat/composables/useChatI18n";
+import { followAnalystActions } from "../../app/runtime/dashboard-actions";
 import { createTestI18n } from "./i18n";
 import { PANEL_STUBS } from "./stubs";
 import type { SidecarStatus } from "../../app/runtime/sidecar-status";
@@ -55,7 +57,7 @@ export interface Harness {
 	navigate: Mock<(path: string) => void>;
 	restart: Mock<() => Promise<void>>;
 	lastError: Ref<string | null>;
-	/** The state the session reports for the header launcher. */
+	/** The state the session reports for the strip. */
 	launcherState: Ref<LauncherState>;
 	api: AssistantSession["api"];
 	/** How many holds keep the tab's stream open. */
@@ -82,7 +84,19 @@ export function createSidePanel(): ChatPanelState {
 	};
 }
 
-export function createHarness(): Harness {
+/** The modes an owner in development may run. */
+const OWNER_MODES: AssistantSession["modes"] = ["builder", "analyst"];
+
+/** The page on screen unless a test names another. */
+const SALES_PAGE: CurrentPage = {
+	path: "/sales/overview",
+	title: "Sales overview · DMS",
+};
+
+export function createHarness(
+	modes: AssistantSession["modes"] = OWNER_MODES,
+	page: CurrentPage = SALES_PAGE,
+): Harness {
 	let channelStatus: ChannelStatus = "connected";
 	const sent: SentMessage[] = [];
 	const hub = createChatTransport({
@@ -110,6 +124,7 @@ export function createHarness(): Harness {
 	const intents = createPanelIntents();
 	const session: AssistantSession = {
 		status: sidecarStatus,
+		modes,
 		chat: hub.transport,
 		panel,
 		navigate,
@@ -135,10 +150,8 @@ export function createHarness(): Harness {
 			storage: () => window.sessionStorage,
 			emit: dispatchMockupRun,
 		}),
-		currentPage: ref({
-			path: "/sales/overview",
-			title: "Sales overview · DMS",
-		}),
+		currentPage: ref(page),
+		canAct: followAnalystActions(hub.transport).canAct,
 		api,
 		lastError,
 		restart,

@@ -23,6 +23,12 @@ const OTHER_MAP_REQUEST: PermissionRequestData = {
 	conversationId: "conv-held-card",
 	callId: "c6",
 	toolName: "mcp__dms__builder_map_resources",
+	item: {
+		type: "mcp_tool",
+		server: "dms",
+		tool: "builder_map_resources",
+		args: OTHER_MAP_ARGS,
+	},
 	args: OTHER_MAP_ARGS,
 	summary: "Map database tables",
 	kind: "builder",
@@ -52,6 +58,12 @@ const CONFIGURE_REQUEST: PermissionRequestData = {
 	requestId: "r7",
 	callId: "c7",
 	toolName: "mcp__dms__builder_configure_project",
+	item: {
+		type: "mcp_tool",
+		server: "dms",
+		tool: "builder_configure_project",
+		args: { steps: CONFIGURE_STEPS },
+	},
 	args: { steps: CONFIGURE_STEPS },
 	summary: "Configure project",
 	preview: {

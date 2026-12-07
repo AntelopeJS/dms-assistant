@@ -1,14 +1,18 @@
 import type { ActivityKind } from "../agent/runner-events.js";
+import {
+  CHILD_EXITED_MESSAGE,
+  CHILD_SPAWN_FAILED_MESSAGE,
+} from "./child-process.js";
 import { MCP_SERVER_KEY } from "./mcp.js";
 
 /**
  * Skill the safe-mode prompt sends the agent to. Codex budgets its skill index
- * at 2% of the context, so this one has to survive the cut or safe mode loses
+ * at 2% of the context, so this one has to survive the cut or MCP mode loses
  * the workflow it tells the agent to follow.
  */
 export const SAFE_MODE_SKILL_NAME = "dms-builder-mcp";
-export const SAFE_MODE_SKILL_MISSING_WARNING = `the ${SAFE_MODE_SKILL_NAME} skill is missing from the Codex skill index; safe-mode turns will fail on this session`;
-export const SAFE_MODE_SKILL_MISSING_MESSAGE = `[dms-assistant] safe mode needs the ${SAFE_MODE_SKILL_NAME} skill, which is missing from the Codex skill index. Switch to Code mode, or check that @antelopejs/agent-skills is installed with dms-assistant.`;
+export const SAFE_MODE_SKILL_MISSING_WARNING = `the ${SAFE_MODE_SKILL_NAME} skill is missing from the Codex skill index; MCP mode turns will fail on this session`;
+export const SAFE_MODE_SKILL_MISSING_MESSAGE = `[dms-assistant] MCP mode needs the ${SAFE_MODE_SKILL_NAME} skill, which is missing from the Codex skill index. Switch to Code mode, or check that @antelopejs/agent-skills is installed with dms-assistant.`;
 
 /**
  * Scopes Codex populates on its own. A fresh CODEX_HOME already carries six
@@ -60,6 +64,11 @@ export const CODEX_MCP_TOKEN_ENV_VAR = "DMS_ASSISTANT_MCP_TOKEN";
 export const CODEX_HOME_ENV_VAR = "CODEX_HOME";
 export const CODEX_HOME_DIR_NAME = "codex-home";
 export const CODEX_CONFIG_FILE_NAME = "config.toml";
+export const CODEX_HOME_INSTRUCTIONS_FILE_NAME = "AGENTS.md";
+export const CODEX_PROJECT_INSTRUCTION_FILE_NAMES = [
+  "AGENTS.md",
+  "CLAUDE.md",
+] as const;
 
 /**
  * The model provider every app-server runs on: the user's ChatGPT plan, through
@@ -84,16 +93,12 @@ export const CODEX_CLIENT_NAME = "antelopejs_dms_assistant";
 export const CODEX_STRICT_CONFIG_FLAG = "--strict-config";
 export const CODEX_APP_SERVER_COMMAND = "app-server";
 
-export const JSONRPC_VERSION = "2.0";
-export const JSONRPC_LINE_SEPARATOR = "\n";
 export const CODEX_LOG_PREFIX = "[dms-assistant codex]";
 
-/**
- * The app-server is out of process, so its death has to become an error rather
- * than a silence: nothing else would ever settle an in-flight request.
- */
-export const CODEX_SPAWN_FAILED_MESSAGE = "codex app-server failed to spawn";
-export const CODEX_EXITED_MESSAGE = "codex app-server exited";
+/** What a failure of the app-server's process calls it. */
+export const CODEX_APP_SERVER_LABEL = "codex app-server";
+export const CODEX_SPAWN_FAILED_MESSAGE = `${CODEX_APP_SERVER_LABEL} ${CHILD_SPAWN_FAILED_MESSAGE}`;
+export const CODEX_EXITED_MESSAGE = `${CODEX_APP_SERVER_LABEL} ${CHILD_EXITED_MESSAGE}`;
 export const CODEX_TRANSPORT_CLOSED_MESSAGE =
   "codex app-server closed its output stream";
 export const CODEX_CLIENT_ABORTED_MESSAGE = "codex app-server is gone";
@@ -108,11 +113,11 @@ export const CODEX_CLIENT_ABORTED_MESSAGE = "codex app-server is gone";
 export const CODEX_HANDSHAKE_TIMEOUT_MS = 30_000;
 export const CODEX_REQUEST_TIMEOUT_MESSAGE = "codex app-server did not answer";
 
-/**
- * Kept from the child's stderr and printed when it dies unexpectedly. The stream
- * is drained whatever happens: left unread, a full pipe blocks the child itself.
- */
-export const CODEX_STDERR_TAIL_BYTES = 2000;
+/** What the JSON-RPC client says when the app-server goes quiet or away. */
+export const CODEX_JSON_RPC_MESSAGES = {
+  transportClosed: CODEX_TRANSPORT_CLOSED_MESSAGE,
+  requestTimeout: CODEX_REQUEST_TIMEOUT_MESSAGE,
+};
 
 export const CODEX_PID_REGISTRY_FILE = "codex-pids.json";
 /**
@@ -213,6 +218,7 @@ export const PDF_RASTER_PREFIX = "page";
 export const CODEX_INITIALIZE_METHOD = "initialize";
 export const CODEX_INITIALIZED_METHOD = "initialized";
 export const CODEX_THREAD_START_METHOD = "thread/start";
+export const CODEX_THREAD_RESUME_METHOD = "thread/resume";
 export const CODEX_TURN_START_METHOD = "turn/start";
 export const CODEX_TURN_INTERRUPT_METHOD = "turn/interrupt";
 export const CODEX_TURN_STARTED_NOTIFICATION = "turn/started";
@@ -225,14 +231,44 @@ export const CODEX_SKILLS_EXTRA_ROOTS_METHOD = "skills/extraRoots/set";
 export const CODEX_SKILLS_LIST_METHOD = "skills/list";
 export const CODEX_SKILLS_CONFIG_WRITE_METHOD = "skills/config/write";
 export const CODEX_CONFIG_BATCH_WRITE_METHOD = "config/batchWrite";
+/** Lists the models the app-server offers; answers without any sign-in. */
+export const CODEX_MODEL_LIST_METHOD = "model/list";
+/**
+ * Pages of the model list read before giving up: the catalog holds about a
+ * dozen models on one page, so a cursor that keeps coming is a server fault.
+ */
+export const CODEX_MODEL_LIST_MAX_PAGES = 20;
+/**
+ * The conversation id of the short-lived app-server that reads the catalog for
+ * the settings page, which names its home under the state directory.
+ */
+export const CODEX_CATALOG_PROCESS_ID = "model-catalog";
+export const CODEX_CATALOG_TOKEN_BYTES = 16;
+export const CODEX_UNEXPECTED_REQUEST_MESSAGE =
+  "the catalog reader takes no server request";
+export const CODEX_MODEL_LIST_FAILED_MESSAGE =
+  "could not read the model catalog:";
+export const CODEX_THREAD_RESUME_FAILED_MESSAGE =
+  "the saved thread could not be resumed, starting a new one:";
+/**
+ * How long a failed read of the catalog is remembered before the next call
+ * reads again: each read starts an app-server that can wait on its handshake,
+ * and every field save of the settings page asks for the catalog.
+ */
+export const CODEX_CATALOG_RETRY_MS = 60_000;
 /** Restarts the MCP servers of every loaded thread from the configuration as written, keeping the thread. */
 export const CODEX_MCP_SERVER_RELOAD_METHOD = "config/mcpServer/reload";
+export const CODEX_SYSTEM_PROMPT_CONTEXT_KEY = "dms-assistant";
 export const CODEX_CLIENT_VERSION = "0.0.1";
 export const CODEX_CLIENT_TITLE = "dms-assistant";
 
 /**
- * `experimentalApi` unlocks the `permissions` field of `thread/start` and
- * `turn/start`, which names a permission profile.
+ * `experimentalApi` unlocks the experimental fields the sidecar sends:
+ * `permissions` of `thread/start` and `turn/start`, which names a permission
+ * profile, `additionalContext` of `turn/start`, which carries the project
+ * prompt, and `collaborationMode` of `turn/start`, which carries Codex's mode
+ * with the model and the effort. The types in `providers/codex/protocol` are
+ * generated with `--experimental`, so they carry these fields.
  */
 export const CODEX_CLIENT_CAPABILITIES = {
   experimentalApi: true,
@@ -295,3 +331,58 @@ export const CODEX_ACTIVITY_BY_METHOD = new Map<string, ActivityKind>([
   ["item/fileChange/outputDelta", "tool"],
   ["error", "retrying"],
 ]);
+
+/**
+ * Analyst on Codex. A catalog model forces code mode, apply_patch, sub-agents
+ * and web search on whatever the feature flags say, so an Analyst home reads
+ * its models from a copy of the binary's own catalog with these keys removed
+ * (Codex rejects them as null), and every feature that adds a tool off.
+ */
+export const CODEX_DEBUG_COMMAND = "debug";
+export const CODEX_DEBUG_MODELS_COMMAND = "models";
+export const CODEX_BUNDLED_CATALOG_FLAG = "--bundled";
+export const CODEX_ANALYST_CATALOG_DIR = "codex-analyst-catalog";
+export const CODEX_ANALYST_CATALOG_HOME_PREFIX = "dms-assistant-codex-catalog-";
+export const CODEX_CATALOG_MAX_BYTES = 64 * 1024 * 1024;
+export const CODEX_CATALOG_FORCED_TOOL_KEYS: ReadonlySet<string> = new Set([
+  "apply_patch_tool_type",
+  "web_search_tool_type",
+  "multi_agent_version",
+  "tool_mode",
+]);
+export const CODEX_ANALYST_DISABLED_FEATURES = [
+  "shell_tool",
+  "unified_exec",
+  "view_image",
+  "goals",
+  "multi_agent",
+  "multi_agent_v2",
+  "image_generation",
+  "apps",
+  "plugins",
+  "browser_use",
+  "computer_use",
+  "in_app_browser",
+  "skill_search",
+  "tool_suggest",
+  "sleep_tool",
+  "code_mode_host",
+  "hooks",
+  "memories",
+] as const;
+
+/**
+ * Thread items only a built-in tool produces. Analyst is offered none, so one
+ * of these in an Analyst turn means the configuration did not hold.
+ */
+export const CODEX_ANALYST_FORBIDDEN_ITEM_TYPES: ReadonlySet<string> = new Set([
+  "commandExecution",
+  "fileChange",
+  "webSearch",
+  "imageView",
+  "imageGeneration",
+  "collabAgentToolCall",
+  "subAgentActivity",
+]);
+export const CODEX_ANALYST_FORBIDDEN_ITEM_MESSAGE =
+  "[dms-assistant] Analyst stopped: Codex started a built-in tool Analyst may not use:";

@@ -2,13 +2,24 @@ import { join, resolve } from "node:path";
 import type { PreToolUseHookInput } from "@anthropic-ai/claude-agent-sdk";
 import { describe, expect, it } from "vitest";
 import {
-  isAutoAllowedRead,
+  isAutoAllowedRead as isItemAutoAllowedRead,
   sessionToolResultsRoot,
 } from "../../src/agent/read-access.js";
 import { buildSafeModeHooks } from "../../src/providers/claude/safe-mode.js";
+import { toolItemOfInput } from "../../src/providers/tool-items.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
 const PROJECT = resolve("/work/app");
+
+/** Whether the call `toolName` makes with `input` reads unasked, as the provider would ask. */
+function isAutoAllowedRead(
+  toolName: string,
+  input: Record<string, string>,
+  roots: string[],
+  cwd: string,
+): boolean {
+  return isItemAutoAllowedRead(toolItemOfInput(toolName, input), roots, cwd);
+}
 const PROJECT_FOLDER = resolve("/home/me/.claude/projects/-work-app");
 const SESSION = "11111111-1111-4111-8111-111111111111";
 const OTHER_SESSION = "22222222-2222-4222-8222-222222222222";

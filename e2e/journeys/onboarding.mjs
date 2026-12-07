@@ -55,13 +55,13 @@ export const { journeys, integrationJourneys } = byRunner(
       await freshSidecar(ctx);
       const codex = await ai(ctx, "choose Codex", "POST", "/onboarding/provider", { body: { provider: "codex" } });
       const saved = await ai(ctx, "settings", "GET", "/settings");
-      const refused = await ai(ctx, "choose a provider that does not exist", "POST", "/onboarding/provider", { body: { provider: "gemini" } });
+      const refused = await ai(ctx, "choose a provider that does not exist", "POST", "/onboarding/provider", { body: { provider: "no-such-agent" } });
       const after = await ai(ctx, "settings after the refusal", "GET", "/settings");
       const back = await ai(ctx, "choose Claude Code", "POST", "/onboarding/provider", { body: { provider: "claude" } });
       await ctx.verify("the provider", [
         same("Codex is the state's provider, still signed out", [codex.status, pick(codex.body, "provider"), pick(codex.body, "logins", "codex", "status")], [200, "codex", "signed-out"]),
         same("and the settings' coding agent", pick(saved.body, "provider"), "codex"),
-        same("an unknown provider is 400 with its reason", [refused.status, text(refused.body, "message")], [400, "Unknown provider."]),
+        same("an unknown provider is 400 with its reason", [refused.status, text(refused.body, "message")], [400, "$dms_assistant.errors.unknown_provider"]),
         same("and nothing changed", pick(after.body, "provider"), "codex"),
         same("Claude Code again", [back.status, pick(back.body, "provider"), text((await ai(ctx, "settings", "GET", "/settings")).body, "provider")], [200, "claude", "claude"]),
       ]);
@@ -82,7 +82,7 @@ export const { journeys, integrationJourneys } = byRunner(
         const unmarked = await raw(ctx, "a token without the assistant UI's header", { path: `${AI}/onboarding/claude-token`, method: "POST", as: "admin", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: secret }) });
         const after = await state(ctx, "the state after");
         await ctx.verify("the token", [
-          same("a missing token is 400 with its reason", [missing.status, text(missing.json, "message")], [400, "Missing token."]),
+          same("a missing token is 400 with its reason", [missing.status, text(missing.json, "message")], [400, "$dms_assistant.errors.missing_token"]),
           same("the owner's token without the assistant UI's header is refused 403", [unmarked.status, text(unmarked.json, "code")], [403, "forbidden"]),
           same("a malformed one answers malformed", [malformed.status, malformed.json], [200, { ok: false, reason: "malformed" }]),
           same("nothing is echoed", [malformed.text.includes("secret"), malformed.headers["cache-control"]], [false, "no-store"]),

@@ -9,6 +9,7 @@ import type { ChangeSetSummary, WireAttachment } from "../types/protocol";
 import type { PendingAttachment } from "../utils/attachments";
 import {
 	buildAssistantMessage,
+	buildDataResultMessage,
 	buildErrorMessage,
 	buildUserMessage,
 	closedStatus,
@@ -27,12 +28,14 @@ import {
 import {
 	ALLOWED_BY_SCHEMA,
 	APPROVAL_MODE_SCHEMA,
+	ASSISTANT_MODE_SCHEMA,
 	ATTACHMENT_META_LIST_SCHEMA,
 	CHANGE_SET_SCHEMA,
 	NOTICE_SCHEMA,
 	QUEUED_ITEM_SCHEMA,
 	SCOPE_SCHEMA,
 	SNAPSHOT_MESSAGE_SCHEMA,
+	TOOL_ITEM_SCHEMA,
 	TOOL_OUTCOME_SCHEMA,
 } from "../utils/wire-schemas";
 import type { ConversationState } from "./useConversation";
@@ -42,6 +45,7 @@ const CHUNK_SCHEMA = z.object({ text: z.string() });
 const TOOL_START_SCHEMA = z.object({
 	callId: z.string(),
 	toolName: z.string(),
+	item: TOOL_ITEM_SCHEMA,
 	args: JSON_VALUE_SCHEMA.optional(),
 });
 
@@ -61,12 +65,14 @@ const RUN_ERROR_SCHEMA = z.object({
 
 const RUN_PROGRESS_SCHEMA = z.object({
 	activity: z.string(),
+	item: TOOL_ITEM_SCHEMA.optional(),
 	detail: z.string().optional(),
 	elapsedMs: z.number().default(0),
 	idleMs: z.number().default(0),
 });
 
 const MODE_SCHEMA = z.object({
+	assistant: ASSISTANT_MODE_SCHEMA.optional(),
 	mode: APPROVAL_MODE_SCHEMA.optional(),
 	generationMode: SCOPE_SCHEMA.optional(),
 });
@@ -99,6 +105,12 @@ const USER_MESSAGE_ECHO_SCHEMA = z.object({
 
 const NOTICE_EVENT_SCHEMA = z.object({ notice: NOTICE_SCHEMA.optional() });
 
+const DATA_RESULT_SCHEMA = z.object({
+	content: z.string(),
+	callId: z.string().optional(),
+	timestampMs: z.number().optional(),
+});
+
 const CHANGE_SET_EVENT_SCHEMA = z.object({
 	changeSet: CHANGE_SET_SCHEMA.optional(),
 });
@@ -113,6 +125,7 @@ type SnapshotEvent = z.infer<typeof SNAPSHOT_SCHEMA>;
 type QueueStateEvent = z.infer<typeof QUEUE_STATE_SCHEMA>;
 type UserMessageEchoEvent = z.infer<typeof USER_MESSAGE_ECHO_SCHEMA>;
 type NoticeEvent = z.infer<typeof NOTICE_EVENT_SCHEMA>;
+type DataResultEvent = z.infer<typeof DATA_RESULT_SCHEMA>;
 type ChangeSetEvent = z.infer<typeof CHANGE_SET_EVENT_SCHEMA>;
 type UsageEvent = z.infer<typeof USAGE_SCHEMA>;
 
@@ -163,7 +176,12 @@ function startTool(state: ConversationState, event: ToolStartEvent): void {
 			state,
 			list.map((msg) =>
 				isCall(msg, event.callId)
-					? { ...msg, toolName: event.toolName, args: event.args }
+					? {
+							...msg,
+							toolName: event.toolName,
+							item: event.item,
+							args: event.args,
+						}
 					: msg,
 			),
 		);
@@ -174,6 +192,7 @@ function startTool(state: ConversationState, event: ToolStartEvent): void {
 		role: MESSAGE_ROLES.TOOL,
 		callId: event.callId,
 		toolName: event.toolName,
+		item: event.item,
 		args: event.args,
 		status: "pending",
 		timestampMs: state.callTimes.get(event.callId)?.startedAtMs ?? Date.now(),
@@ -218,7 +237,8 @@ function isTurnStart(msg: ConversationMessage): boolean {
 function isOutOfTurn(msg: ConversationMessage): boolean {
 	return (
 		msg.role === MESSAGE_ROLES.NOTICE ||
-		msg.role === MESSAGE_ROLES.QUESTION_ANSWER
+		msg.role === MESSAGE_ROLES.QUESTION_ANSWER ||
+		msg.role === MESSAGE_ROLES.DATA_RESULT
 	);
 }
 
@@ -260,6 +280,7 @@ function reportProgress(
 ): void {
 	state.progress.value = {
 		activity: toActivityKind(event.activity),
+		item: event.item,
 		detail: event.detail,
 		elapsedMs: event.elapsedMs,
 		idleMs: event.idleMs,
@@ -273,6 +294,7 @@ function toModeState(wire: ModeWire | undefined) {
 	if (wire?.mode === undefined || wire.generationMode === undefined)
 		return null;
 	return {
+		assistant: wire.assistant ?? "builder",
 		mode: wire.mode,
 		generationMode: wire.generationMode,
 	};
@@ -359,6 +381,20 @@ function appendNotice(state: ConversationState, event: NoticeEvent): void {
 	});
 }
 
+function appendDataResult(
+	state: ConversationState,
+	event: DataResultEvent,
+): void {
+	appendMessage(
+		state,
+		buildDataResultMessage(
+			event.content,
+			event.callId,
+			event.timestampMs ?? Date.now(),
+		),
+	);
+}
+
 function hasCardFor(state: ConversationState, changeSetId: string): boolean {
 	return state.messages.value.some(
 		(msg) =>
@@ -417,6 +453,7 @@ const EVENT_HANDLERS: ReadonlyMap<string, EventHandler> = new Map([
 	],
 	[SERVER_EVENT_TYPES.CONVERSATION_MODE, folds(MODE_SCHEMA, applyMode)],
 	[SERVER_EVENT_TYPES.NOTICE, folds(NOTICE_EVENT_SCHEMA, appendNotice)],
+	[SERVER_EVENT_TYPES.DATA_RESULT, folds(DATA_RESULT_SCHEMA, appendDataResult)],
 	[
 		SERVER_EVENT_TYPES.CHANGE_SET,
 		folds(CHANGE_SET_EVENT_SCHEMA, applyChangeSet),

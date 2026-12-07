@@ -42,7 +42,7 @@ jobs:
           {"skill": "formal-change-sets"},
           {"skill": "formal-chat-ownership"},
           {"skill": "formal-connection-analysis"},
-          {"skill": "formal-conversation-deletion", "paths": ["sidecar/src/server/routing.ts", "sidecar/src/server/turns.ts", "sidecar/src/state/conversations.ts", "sidecar/src/state/store.ts"]},
+          {"skill": "formal-conversation-deletion", "paths": ["sidecar/src/server/routing.ts", "sidecar/src/server/services.ts", "sidecar/src/server/turns.ts", "sidecar/src/state/conversations.ts", "sidecar/src/state/store.ts"]},
           {"skill": "formal-stored-state-load"}
         ]
 
@@ -267,11 +267,23 @@ jobs:
         run: pnpm e2e:builder --shard="$SHARD" --reporter=blob
         env:
           PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report-builder
-      # The journeys that only the development dashboard serves.
+      # The journeys that only the development dashboard serves. Those that
+      # run a real Codex turn join the suite only with the ChatGPT sign-in in
+      # CODEX_ACCEPTANCE_AUTH, as the Codex acceptance suite does.
       - if: (success() || failure()) && env.E2E == 'all'
         run: pnpm e2e:dev --shard="$SHARD" --reporter=blob
         env:
           PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report-dev
+          CODEX_ACCEPTANCE_AUTH: ${{ secrets.CODEX_ACCEPTANCE_AUTH }}
+      - name: Report the Codex journeys left out without a ChatGPT sign-in
+        if: env.E2E == 'all' && matrix.shard == 1
+        env:
+          AUTH: ${{ secrets.CODEX_ACCEPTANCE_AUTH }}
+        run: |
+          if [[ -z "$AUTH" ]]; then
+            echo "::warning title=Codex journeys skipped::The CODEX_ACCEPTANCE_AUTH secret is not set, so the journeys that run a real Codex turn are not in the suite."
+            echo "Codex journeys skipped: the CODEX_ACCEPTANCE_AUTH secret is not set." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - if: always() && env.E2E == 'all'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

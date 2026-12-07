@@ -1,4 +1,5 @@
 import type { CurrentPage } from "../types/conversation";
+import type { AssistantMode } from "../types/protocol";
 
 /** A first request the empty chat offers, about the page on screen. */
 export interface PageSuggestion {
@@ -68,6 +69,42 @@ const MODULE_SUGGESTIONS: readonly PageSuggestion[] = [
 	},
 ];
 
+const ANALYST_PAGE_SUGGESTIONS: readonly PageSuggestion[] = [
+	{
+		icon: "i-ph-hash",
+		textKey: "dms_assistant.panel.empty.suggest.analyst_count",
+		isReadOnly: true,
+	},
+	{
+		icon: "i-ph-chart-bar",
+		textKey: "dms_assistant.panel.empty.suggest.analyst_summarise",
+		isReadOnly: true,
+	},
+	{
+		icon: "i-ph-magnifying-glass",
+		textKey: "dms_assistant.panel.empty.suggest.analyst_stands_out",
+		isReadOnly: true,
+	},
+];
+
+const ANALYST_DATA_SUGGESTIONS: readonly PageSuggestion[] = [
+	{
+		icon: "i-ph-database",
+		textKey: "dms_assistant.panel.empty.suggest.analyst_explore",
+		isReadOnly: true,
+	},
+	{
+		icon: "i-ph-chart-bar",
+		textKey: "dms_assistant.panel.empty.suggest.analyst_key_figures",
+		isReadOnly: true,
+	},
+	{
+		icon: "i-ph-rows",
+		textKey: "dms_assistant.panel.empty.suggest.analyst_largest",
+		isReadOnly: true,
+	},
+];
+
 function humanize(segment: string): string {
 	const words = decodeURIComponent(segment)
 		.replace(WORD_SEPARATORS, " ")
@@ -90,11 +127,19 @@ export function pageChipLabel(page: CurrentPage | null): string {
 	return (page?.path ?? "").replace(/^\/+/, "");
 }
 
-/** Three first requests that fit the page: home, a module page, or any other. */
+/**
+ * Three first requests that fit the page (home, a module page, or any other)
+ * and the assistant: Analyst is offered only questions about the data.
+ */
 export function pageSuggestions(
 	page: CurrentPage | null,
+	assistant: AssistantMode,
 ): readonly PageSuggestion[] {
 	const path = page?.path ?? "";
+	const isOverview = HOME_PATHS.has(path) || MODULE_PAGE.test(path);
+	if (assistant === "analyst") {
+		return isOverview ? ANALYST_DATA_SUGGESTIONS : ANALYST_PAGE_SUGGESTIONS;
+	}
 	if (HOME_PATHS.has(path)) return HOME_SUGGESTIONS;
 	if (MODULE_PAGE.test(path)) return MODULE_SUGGESTIONS;
 	return PAGE_SUGGESTIONS;

@@ -6,10 +6,18 @@ import type {
 import {
 	firstFlow,
 	type FirstViewInput,
+	isDone,
 	opensOnItsOwn,
 	type OpeningInput,
 	transition,
+	workingLogin,
 } from "../app/onboarding/flow";
+import {
+	acpStatus,
+	NATIVE_STATUSES,
+	onboardingState,
+	UNCHECKED,
+} from "./support/onboarding";
 
 const SIGNED_OUT: ProviderLogin = { status: "signed-out" };
 const CLAUDE_CLI: ProviderLogin = {
@@ -26,6 +34,7 @@ function state(
 	return {
 		bootId: "boot-1",
 		provider,
+		providers: NATIVE_STATUSES,
 		logins: { claude: SIGNED_OUT, codex: SIGNED_OUT, ...logins },
 	};
 }
@@ -101,6 +110,62 @@ describe("the view the popup opens on", () => {
 			}),
 		);
 		expect(flow.view).toEqual({ kind: "ready", provider: "claude" });
+	});
+});
+
+/** The state of a sidecar that has just started, with ACP agents it has not yet checked. */
+function acpState(
+	logins: Partial<OnboardingState["logins"]>,
+	provider: OnboardingState["provider"],
+): OnboardingState {
+	return onboardingState(
+		{ zeta: UNCHECKED, omega: UNCHECKED, ...logins },
+		{
+			provider,
+			providers: [...NATIVE_STATUSES, acpStatus("zeta"), acpStatus("omega")],
+		},
+	);
+}
+
+describe("an ACP agent nobody has checked since the sidecar started", () => {
+	it("counts as working for the provider the assistant runs on, whose login only the agent can tell (fails a flow that reads unchecked as signed out, which reopens the popup on every dashboard load)", () => {
+		const state = acpState({}, "zeta");
+		expect(workingLogin(state)).toBe("zeta");
+		expect(firstFlow(input({ state })).view).toEqual({
+			kind: "ready",
+			provider: "zeta",
+		});
+		expect(firstFlow(input({ state, hasContent: true })).view).toEqual({
+			kind: "continue",
+		});
+		expect(isDone(state, true)).toBe(true);
+		expect(isDone(state, false)).toBe(false);
+	});
+
+	it("never counts as another working login than the assistant's own (fails a flow that offers an agent nobody has checked as the login found)", () => {
+		const state = acpState({}, "claude");
+		expect(workingLogin(state)).toBeNull();
+		expect(firstFlow(input({ state })).view).toEqual({ kind: "welcome" });
+		expect(isDone(state, true)).toBe(false);
+	});
+
+	it("does not hide that the assistant's own agent is signed out, once the agent said so (fails a flow that counts every agent the assistant runs on as working)", () => {
+		const state = acpState({ zeta: SIGNED_OUT }, "zeta");
+		expect(workingLogin(state)).toBeNull();
+		expect(firstFlow(input({ state })).view).toEqual({ kind: "welcome" });
+		expect(isDone(state, true)).toBe(false);
+	});
+
+	it("leaves a signed-in agent the way to be offered as the login found when the assistant's own provider is signed out", () => {
+		const state = acpState(
+			{ omega: { status: "signed-in", source: "agent-cli" } },
+			"claude",
+		);
+		expect(workingLogin(state)).toBe("omega");
+		expect(firstFlow(input({ state })).view).toEqual({
+			kind: "ready",
+			provider: "omega",
+		});
 	});
 });
 

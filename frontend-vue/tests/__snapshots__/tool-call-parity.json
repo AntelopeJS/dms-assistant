@@ -1,0 +1,2001 @@
+{
+	"claude": {
+		"tools": [
+			{
+				"callId": "toolu_000",
+				"verb": "dms_assistant.tools.read_file",
+				"icon": "i-ph-file-text",
+				"target": "home.ts",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_001",
+				"verb": "dms_assistant.tools.read_file",
+				"icon": "i-ph-file-text",
+				"target": "abs.ts",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_002",
+				"verb": "dms_assistant.tools.write_file",
+				"icon": "i-ph-pencil-simple-line",
+				"target": "new.ts",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_003",
+				"verb": "dms_assistant.tools.edit_file",
+				"icon": "i-ph-pencil-simple-line",
+				"target": "home.ts",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_004",
+				"verb": "dms_assistant.tools.edit_file",
+				"icon": "i-ph-pencil-simple-line",
+				"target": "home.ts",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_005",
+				"verb": "dms_assistant.tools.edit_file",
+				"icon": "i-ph-pencil-simple-line",
+				"target": "home.ts",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_006",
+				"verb": "dms_assistant.tools.edit_notebook",
+				"icon": "i-ph-pencil-simple-line",
+				"target": "analysis.ipynb",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_007",
+				"verb": "dms_assistant.tools.edit_file",
+				"icon": "i-ph-pencil-simple-line",
+				"target": "package.json",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_008",
+				"verb": "dms_assistant.tools.write_file",
+				"icon": "i-ph-pencil-simple-line",
+				"target": "pre-commit",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_009",
+				"verb": "dms_assistant.tools.edit_file",
+				"icon": "i-ph-pencil-simple-line",
+				"target": "antelope.config.ts",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_010",
+				"verb": "dms_assistant.tools.edit_file",
+				"icon": "i-ph-pencil-simple-line",
+				"target": "",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_011",
+				"verb": "dms_assistant.tools.run_command",
+				"icon": "i-ph-terminal-window",
+				"target": "pnpm add dayjs",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_012",
+				"verb": "dms_assistant.tools.run_command",
+				"icon": "i-ph-terminal-window",
+				"target": "ls -la src",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_013",
+				"verb": "dms_assistant.tools.run_command",
+				"icon": "i-ph-terminal-window",
+				"target": "cat .agents/skills/dms-pages/SKILL.md",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_014",
+				"verb": "dms_assistant.tools.run_command",
+				"icon": "i-ph-terminal-window",
+				"target": "pnpm remove dayjs && pnpm test",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_015",
+				"verb": "dms_assistant.tools.find_files",
+				"icon": "i-ph-magnifying-glass",
+				"target": "src/**/*.ts",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_016",
+				"verb": "dms_assistant.tools.find_files",
+				"icon": "i-ph-magnifying-glass",
+				"target": "*.ts",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_017",
+				"verb": "dms_assistant.tools.search_code",
+				"icon": "i-ph-magnifying-glass",
+				"target": "“TODO”",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_018",
+				"verb": "dms_assistant.tools.search_code",
+				"icon": "i-ph-magnifying-glass",
+				"target": "“export const”",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_019",
+				"verb": "dms_assistant.tools.list_folder",
+				"icon": "i-ph-folder-simple",
+				"target": "src",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_020",
+				"verb": "dms_assistant.tools.read_file",
+				"icon": "i-ph-file-text",
+				"target": "analysis.ipynb",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_021",
+				"verb": "dms_assistant.tools.fetch_url",
+				"icon": "i-ph-globe",
+				"target": "example.com/docs/page",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_022",
+				"verb": "dms_assistant.tools.fetch_url",
+				"icon": "i-ph-globe",
+				"target": "not a url",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_023",
+				"verb": "dms_assistant.tools.search_web",
+				"icon": "i-ph-globe",
+				"target": "“antelopejs dms blocks”",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_024",
+				"verb": "dms_assistant.tools.update_steps",
+				"icon": "i-ph-list-checks",
+				"target": "4",
+				"isReadOnly": true,
+				"isSteps": true
+			},
+			{
+				"callId": "toolu_025",
+				"verb": "dms_assistant.tools.delegate",
+				"icon": "i-ph-robot",
+				"target": "Explore the pages",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_026",
+				"verb": "dms_assistant.tools.delegate",
+				"icon": "i-ph-robot",
+				"target": "Explore the pages",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_027",
+				"verb": "dms_assistant.tools.propose_plan",
+				"icon": "i-ph-list-checks",
+				"target": "",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_028",
+				"verb": "Enter plan mode",
+				"icon": "i-ph-wrench",
+				"target": "",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_029",
+				"verb": "dms_assistant.tools.use_skill",
+				"icon": "i-ph-books",
+				"target": "dms-pages",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_030",
+				"verb": "dms_assistant.tools.use_skill",
+				"icon": "i-ph-books",
+				"target": "dms-best-practices",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_031",
+				"verb": "dms_assistant.tools.search_tools",
+				"icon": "i-ph-magnifying-glass",
+				"target": "list_pages, builder_add_block",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_032",
+				"verb": "dms_assistant.tools.search_tools",
+				"icon": "i-ph-magnifying-glass",
+				"target": "page blocks",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_033",
+				"verb": "Ask user question",
+				"icon": "i-ph-wrench",
+				"target": "",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_034",
+				"verb": "Power shell",
+				"icon": "i-ph-wrench",
+				"target": "Get-ChildItem",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_035",
+				"verb": "Monitor",
+				"icon": "i-ph-wrench",
+				"target": "pnpm dev",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_036",
+				"verb": "Lsp",
+				"icon": "i-ph-wrench",
+				"target": "src/a.ts",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_037",
+				"verb": "Task create",
+				"icon": "i-ph-wrench",
+				"target": "",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_038",
+				"verb": "Cron create",
+				"icon": "i-ph-wrench",
+				"target": "",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_039",
+				"verb": "Bash output",
+				"icon": "i-ph-wrench",
+				"target": "",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_040",
+				"verb": "Kill shell",
+				"icon": "i-ph-wrench",
+				"target": "",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_041",
+				"verb": "Slash command",
+				"icon": "i-ph-wrench",
+				"target": "/review",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_042",
+				"verb": "Some future tool",
+				"icon": "i-ph-wrench",
+				"target": "src/a.ts",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_043",
+				"verb": "dms_assistant.tools.list_pages",
+				"icon": "i-ph-tree-structure",
+				"target": "",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_044",
+				"verb": "dms_assistant.tools.read_current_page",
+				"icon": "i-ph-browser",
+				"target": "",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_045",
+				"verb": "dms_assistant.tools.open_page",
+				"icon": "i-ph-arrow-square-out",
+				"target": "/admin/orders",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_046",
+				"verb": "dms_assistant.tools.ask_you",
+				"icon": "i-ph-question",
+				"target": "1",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_047",
+				"verb": "dms_assistant.tools.typecheck",
+				"icon": "i-ph-shield-check",
+				"target": "",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_048",
+				"verb": "dms_assistant.tools.read_logs",
+				"icon": "i-ph-scroll",
+				"target": "error",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_049",
+				"verb": "dms_assistant.tools.find_pages",
+				"icon": "i-ph-magnifying-glass",
+				"target": "TopListCard",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_050",
+				"verb": "dms_assistant.tools.browse_blocks",
+				"icon": "i-ph-squares-four",
+				"target": "",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_051",
+				"verb": "dms_assistant.tools.add_block",
+				"icon": "i-ph-squares-four",
+				"target": "",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_052",
+				"verb": "dms_assistant.tools.configure_block",
+				"icon": "i-ph-squares-four",
+				"target": "",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_053",
+				"verb": "dms_assistant.tools.remove_block",
+				"icon": "i-ph-squares-four",
+				"target": "",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_054",
+				"verb": "dms_assistant.tools.move_block",
+				"icon": "i-ph-squares-four",
+				"target": "",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_055",
+				"verb": "dms_assistant.tools.delete_page",
+				"icon": "i-ph-trash",
+				"target": "Old page",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_056",
+				"verb": "dms_assistant.tools.delete_table",
+				"icon": "i-ph-trash",
+				"target": "orders",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_057",
+				"verb": "dms_assistant.tools.delete_table",
+				"icon": "i-ph-trash",
+				"target": "orders",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_058",
+				"verb": "dms_assistant.tools.map_tables",
+				"icon": "i-ph-table",
+				"target": "main",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_059",
+				"verb": "dms_assistant.tools.verify_page",
+				"icon": "i-ph-shield-check",
+				"target": "",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_060",
+				"verb": "dms_assistant.tools.list_relations",
+				"icon": "i-ph-database",
+				"target": "main",
+				"isReadOnly": true,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_061",
+				"verb": "dms_assistant.tools.write_mockup",
+				"icon": "i-ph-pencil-ruler",
+				"target": "crm",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_062",
+				"verb": "Builder shiny new tool",
+				"icon": "i-ph-wrench",
+				"target": "Home",
+				"isReadOnly": false,
+				"isSteps": false
+			},
+			{
+				"callId": "toolu_063",
+				"verb": "Do thing",
+				"icon": "i-ph-wrench",
+				"target": "",
+				"isReadOnly": false,
+				"isSteps": false
+			}
+		],
+		"steps": [
+			{
+				"content": "Do A",
+				"status": "in_progress",
+				"activeForm": "Doing A"
+			},
+			{
+				"content": "Do B",
+				"status": "pending",
+				"activeForm": "Do B"
+			},
+			{
+				"content": "Do C",
+				"status": "pending",
+				"activeForm": "Doing C"
+			}
+		],
+		"plans": [
+			"toolu_027"
+		],
+		"progress": [
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.read_file…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.read_file…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.read_file…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.read_file…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.write_file…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.write_file…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.edit_file…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.edit_file…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.edit_file…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.edit_file…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.edit_file…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.edit_file…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.edit_notebook…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.edit_notebook…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.edit_file…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.edit_file…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.write_file…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.write_file…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.edit_file…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.edit_file…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.edit_file…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.edit_file…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.run_command…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.run_command…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.run_command…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.run_command…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.find_files…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.find_files…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.find_files…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.find_files…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.search_code…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.search_code…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.search_code…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.search_code…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.list_folder…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.list_folder…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.read_file…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.read_file…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.fetch_url…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.fetch_url…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.fetch_url…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.fetch_url…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.search_web…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.search_web…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.update_steps…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.update_steps…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.delegate…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.delegate…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.delegate…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.delegate…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.propose_plan…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.propose_plan…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Enter plan mode…",
+			"dms_assistant.panel.activity.tool · Enter plan mode…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.use_skill…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.use_skill…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.use_skill…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.use_skill…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.search_tools…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.search_tools…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.search_tools…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.search_tools…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Ask user question…",
+			"dms_assistant.panel.activity.tool · Ask user question…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Power shell…",
+			"dms_assistant.panel.activity.tool · Power shell…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Monitor…",
+			"dms_assistant.panel.activity.tool · Monitor…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Lsp…",
+			"dms_assistant.panel.activity.tool · Lsp…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Task create…",
+			"dms_assistant.panel.activity.tool · Task create…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Cron create…",
+			"dms_assistant.panel.activity.tool · Cron create…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Bash output…",
+			"dms_assistant.panel.activity.tool · Bash output…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Kill shell…",
+			"dms_assistant.panel.activity.tool · Kill shell…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Slash command…",
+			"dms_assistant.panel.activity.tool · Slash command…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Some future tool…",
+			"dms_assistant.panel.activity.tool · Some future tool…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.list_pages…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.list_pages…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.read_current_page…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.read_current_page…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.open_page…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.open_page…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.ask_you…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.ask_you…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.typecheck…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.typecheck…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.read_logs…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.read_logs…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.find_pages…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.find_pages…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.browse_blocks…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.browse_blocks…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.add_block…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.add_block…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.configure_block…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.configure_block…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.remove_block…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.remove_block…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.move_block…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.move_block…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.delete_page…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.delete_page…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.delete_table…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.delete_table…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.delete_table…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.delete_table…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.map_tables…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.map_tables…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.verify_page…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.verify_page…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.list_relations…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.list_relations…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.write_mockup…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.write_mockup…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Builder shiny new tool…",
+			"dms_assistant.panel.activity.tool · Builder shiny new tool…",
+			"dms_assistant.panel.activity.thinking…",
+			"dms_assistant.panel.activity.writing · Do thing…",
+			"dms_assistant.panel.activity.tool · Do thing…",
+			"dms_assistant.panel.activity.thinking…"
+		],
+		"prompts": [
+			{
+				"callId": "toolu_000",
+				"verb": "dms_assistant.tools.read_file",
+				"icon": "i-ph-file-text",
+				"card": {
+					"title": "dms_assistant.tools.read_file home.ts",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_001",
+				"verb": "dms_assistant.tools.read_file",
+				"icon": "i-ph-file-text",
+				"card": {
+					"title": "dms_assistant.tools.read_file abs.ts",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_002",
+				"verb": "dms_assistant.tools.write_file",
+				"icon": "i-ph-pencil-simple-line",
+				"card": {
+					"title": "dms_assistant.panel.approvals.create_file",
+					"sub": "src/pages/new.ts",
+					"onceLabel": "dms_assistant.panel.approvals.once_edit",
+					"allowLabel": "dms_assistant.panel.approvals.allow_edit",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_003",
+				"verb": "dms_assistant.tools.edit_file",
+				"icon": "i-ph-pencil-simple-line",
+				"card": {
+					"title": "dms_assistant.panel.approvals.edit_file",
+					"sub": "src/pages/home.ts",
+					"onceLabel": "dms_assistant.panel.approvals.once_edit",
+					"allowLabel": "dms_assistant.panel.approvals.allow_edit",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_004",
+				"verb": "dms_assistant.tools.edit_file",
+				"icon": "i-ph-pencil-simple-line",
+				"card": {
+					"title": "dms_assistant.panel.approvals.edit_file",
+					"sub": "src/pages/home.ts",
+					"onceLabel": "dms_assistant.panel.approvals.once_edit",
+					"allowLabel": "dms_assistant.panel.approvals.allow_edit",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_005",
+				"verb": "dms_assistant.tools.edit_file",
+				"icon": "i-ph-pencil-simple-line",
+				"card": {
+					"title": "dms_assistant.panel.approvals.edit_file",
+					"sub": "src/pages/home.ts",
+					"onceLabel": "dms_assistant.panel.approvals.once_edit",
+					"allowLabel": "dms_assistant.panel.approvals.allow_edit",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_006",
+				"verb": "dms_assistant.tools.edit_notebook",
+				"icon": "i-ph-pencil-simple-line",
+				"card": {
+					"title": "dms_assistant.panel.approvals.create_file",
+					"sub": "notes/analysis.ipynb",
+					"onceLabel": "dms_assistant.panel.approvals.once_edit",
+					"allowLabel": "dms_assistant.panel.approvals.allow_edit",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_007",
+				"verb": "dms_assistant.tools.edit_file",
+				"icon": "i-ph-pencil-simple-line",
+				"card": {
+					"title": "dms_assistant.panel.approvals.edit_file",
+					"sub": "package.json",
+					"onceLabel": "dms_assistant.panel.approvals.once_edit",
+					"allowLabel": "dms_assistant.panel.approvals.allow_edit",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_008",
+				"verb": "dms_assistant.tools.write_file",
+				"icon": "i-ph-pencil-simple-line",
+				"card": {
+					"title": "dms_assistant.panel.approvals.create_file",
+					"sub": ".git/hooks/pre-commit",
+					"onceLabel": "dms_assistant.panel.approvals.once_edit",
+					"allowLabel": "dms_assistant.panel.approvals.allow_edit",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_009",
+				"verb": "dms_assistant.tools.edit_file",
+				"icon": "i-ph-pencil-simple-line",
+				"card": {
+					"title": "dms_assistant.panel.approvals.edit_file",
+					"sub": "antelope.config.ts",
+					"onceLabel": "dms_assistant.panel.approvals.once_edit",
+					"allowLabel": "dms_assistant.panel.approvals.allow_edit",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_010",
+				"verb": "dms_assistant.tools.edit_file",
+				"icon": "i-ph-pencil-simple-line",
+				"card": {
+					"title": "dms_assistant.tools.edit_file",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_011",
+				"verb": "dms_assistant.tools.run_command",
+				"icon": "i-ph-terminal-window",
+				"card": {
+					"title": "dms_assistant.panel.approvals.run",
+					"sub": "dms_assistant.panel.approvals.effect_adds_dependency · package.json, pnpm-lock.yaml",
+					"onceLabel": "dms_assistant.panel.approvals.once_command",
+					"allowLabel": "dms_assistant.panel.approvals.allow_command",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_012",
+				"verb": "dms_assistant.tools.run_command",
+				"icon": "i-ph-terminal-window",
+				"card": {
+					"title": "dms_assistant.panel.approvals.run",
+					"sub": "<root>",
+					"onceLabel": "dms_assistant.panel.approvals.once_command",
+					"allowLabel": "dms_assistant.panel.approvals.allow_command",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_013",
+				"verb": "dms_assistant.tools.run_command",
+				"icon": "i-ph-terminal-window",
+				"card": {
+					"title": "dms_assistant.panel.approvals.run",
+					"sub": "<root>",
+					"onceLabel": "dms_assistant.panel.approvals.once_command",
+					"allowLabel": "dms_assistant.panel.approvals.allow_command",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_014",
+				"verb": "dms_assistant.tools.run_command",
+				"icon": "i-ph-terminal-window",
+				"card": {
+					"title": "dms_assistant.panel.approvals.run",
+					"sub": "dms_assistant.panel.approvals.effect_removes_dependency · package.json, pnpm-lock.yaml",
+					"onceLabel": "dms_assistant.panel.approvals.once_command",
+					"allowLabel": "dms_assistant.panel.approvals.allow_command",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_015",
+				"verb": "dms_assistant.tools.find_files",
+				"icon": "i-ph-magnifying-glass",
+				"card": {
+					"title": "dms_assistant.tools.find_files src/**/*.ts",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_016",
+				"verb": "dms_assistant.tools.find_files",
+				"icon": "i-ph-magnifying-glass",
+				"card": {
+					"title": "dms_assistant.tools.find_files *.ts",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_017",
+				"verb": "dms_assistant.tools.search_code",
+				"icon": "i-ph-magnifying-glass",
+				"card": {
+					"title": "dms_assistant.tools.search_code “TODO”",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_018",
+				"verb": "dms_assistant.tools.search_code",
+				"icon": "i-ph-magnifying-glass",
+				"card": {
+					"title": "dms_assistant.tools.search_code “export const”",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_019",
+				"verb": "dms_assistant.tools.list_folder",
+				"icon": "i-ph-folder-simple",
+				"card": {
+					"title": "dms_assistant.tools.list_folder src",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_020",
+				"verb": "dms_assistant.tools.read_file",
+				"icon": "i-ph-file-text",
+				"card": {
+					"title": "dms_assistant.tools.read_file analysis.ipynb",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_021",
+				"verb": "dms_assistant.tools.fetch_url",
+				"icon": "i-ph-globe",
+				"card": {
+					"title": "dms_assistant.panel.approvals.fetch",
+					"sub": "https://example.com/docs/page",
+					"onceLabel": "dms_assistant.panel.approvals.once_request",
+					"allowLabel": "dms_assistant.panel.approvals.allow_request",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_022",
+				"verb": "dms_assistant.tools.fetch_url",
+				"icon": "i-ph-globe",
+				"card": {
+					"title": "dms_assistant.tools.fetch_url not a url",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_023",
+				"verb": "dms_assistant.tools.search_web",
+				"icon": "i-ph-globe",
+				"card": {
+					"title": "dms_assistant.tools.search_web “antelopejs dms blocks”",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_024",
+				"verb": "dms_assistant.tools.update_steps",
+				"icon": "i-ph-list-checks",
+				"card": {
+					"title": "dms_assistant.tools.update_steps 4",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_025",
+				"verb": "dms_assistant.tools.delegate",
+				"icon": "i-ph-robot",
+				"card": {
+					"title": "dms_assistant.tools.delegate Explore the pages",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_026",
+				"verb": "dms_assistant.tools.delegate",
+				"icon": "i-ph-robot",
+				"card": {
+					"title": "dms_assistant.tools.delegate Explore the pages",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_027",
+				"verb": "dms_assistant.tools.propose_plan",
+				"icon": "i-ph-list-checks",
+				"card": {
+					"title": "dms_assistant.tools.propose_plan",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_028",
+				"verb": "Enter plan mode",
+				"icon": "i-ph-wrench",
+				"card": {
+					"title": "Enter plan mode",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_029",
+				"verb": "dms_assistant.tools.use_skill",
+				"icon": "i-ph-books",
+				"card": {
+					"title": "dms_assistant.tools.use_skill dms-pages",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_030",
+				"verb": "dms_assistant.tools.use_skill",
+				"icon": "i-ph-books",
+				"card": {
+					"title": "dms_assistant.tools.use_skill dms-best-practices",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_031",
+				"verb": "dms_assistant.tools.search_tools",
+				"icon": "i-ph-magnifying-glass",
+				"card": {
+					"title": "dms_assistant.tools.search_tools list_pages, builder_add_block",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_032",
+				"verb": "dms_assistant.tools.search_tools",
+				"icon": "i-ph-magnifying-glass",
+				"card": {
+					"title": "dms_assistant.tools.search_tools page blocks",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_033",
+				"verb": "Ask user question",
+				"icon": "i-ph-wrench",
+				"card": {
+					"title": "Ask user question",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_034",
+				"verb": "Power shell",
+				"icon": "i-ph-wrench",
+				"card": {
+					"title": "Power shell Get-ChildItem",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_035",
+				"verb": "Monitor",
+				"icon": "i-ph-wrench",
+				"card": {
+					"title": "Monitor pnpm dev",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_036",
+				"verb": "Lsp",
+				"icon": "i-ph-wrench",
+				"card": {
+					"title": "Lsp src/a.ts",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_037",
+				"verb": "Task create",
+				"icon": "i-ph-wrench",
+				"card": {
+					"title": "Task create",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_038",
+				"verb": "Cron create",
+				"icon": "i-ph-wrench",
+				"card": {
+					"title": "Cron create",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_039",
+				"verb": "Bash output",
+				"icon": "i-ph-wrench",
+				"card": {
+					"title": "Bash output",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_040",
+				"verb": "Kill shell",
+				"icon": "i-ph-wrench",
+				"card": {
+					"title": "Kill shell",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_041",
+				"verb": "Slash command",
+				"icon": "i-ph-wrench",
+				"card": {
+					"title": "Slash command /review",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_042",
+				"verb": "Some future tool",
+				"icon": "i-ph-wrench",
+				"card": {
+					"title": "Some future tool src/a.ts",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_043",
+				"verb": "dms_assistant.tools.list_pages",
+				"icon": "i-ph-tree-structure",
+				"card": {
+					"title": "dms_assistant.tools.list_pages",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_044",
+				"verb": "dms_assistant.tools.read_current_page",
+				"icon": "i-ph-browser",
+				"card": {
+					"title": "dms_assistant.tools.read_current_page",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_045",
+				"verb": "dms_assistant.tools.open_page",
+				"icon": "i-ph-arrow-square-out",
+				"card": {
+					"title": "dms_assistant.tools.open_page /admin/orders",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_046",
+				"verb": "dms_assistant.tools.ask_you",
+				"icon": "i-ph-question",
+				"card": {
+					"title": "dms_assistant.tools.ask_you 1",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_047",
+				"verb": "dms_assistant.tools.typecheck",
+				"icon": "i-ph-shield-check",
+				"card": {
+					"title": "dms_assistant.tools.typecheck",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_048",
+				"verb": "dms_assistant.tools.read_logs",
+				"icon": "i-ph-scroll",
+				"card": {
+					"title": "dms_assistant.tools.read_logs error",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_049",
+				"verb": "dms_assistant.tools.find_pages",
+				"icon": "i-ph-magnifying-glass",
+				"card": {
+					"title": "dms_assistant.tools.find_pages TopListCard",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_050",
+				"verb": "dms_assistant.tools.browse_blocks",
+				"icon": "i-ph-squares-four",
+				"card": {
+					"title": "dms_assistant.tools.browse_blocks",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": "dms_assistant.panel.approvals.why_builder"
+				}
+			},
+			{
+				"callId": "toolu_051",
+				"verb": "dms_assistant.tools.add_block",
+				"icon": "i-ph-squares-four",
+				"card": {
+					"title": "dms_assistant.tools.add_block",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": "dms_assistant.panel.approvals.why_builder"
+				}
+			},
+			{
+				"callId": "toolu_052",
+				"verb": "dms_assistant.tools.configure_block",
+				"icon": "i-ph-squares-four",
+				"card": {
+					"title": "dms_assistant.tools.configure_block",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": "dms_assistant.panel.approvals.why_builder"
+				}
+			},
+			{
+				"callId": "toolu_053",
+				"verb": "dms_assistant.tools.remove_block",
+				"icon": "i-ph-squares-four",
+				"card": {
+					"title": "dms_assistant.tools.remove_block",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": "dms_assistant.panel.approvals.why_builder"
+				}
+			},
+			{
+				"callId": "toolu_054",
+				"verb": "dms_assistant.tools.move_block",
+				"icon": "i-ph-squares-four",
+				"card": {
+					"title": "dms_assistant.tools.move_block",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": "dms_assistant.panel.approvals.why_builder"
+				}
+			},
+			{
+				"callId": "toolu_055",
+				"verb": "dms_assistant.tools.delete_page",
+				"icon": "i-ph-trash",
+				"card": {
+					"title": "dms_assistant.panel.approvals.destructive.delete_page",
+					"sub": "dms_assistant.panel.approvals.consequence_removes_code",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.confirm_delete",
+					"why": "dms_assistant.panel.approvals.why_removes_code"
+				}
+			},
+			{
+				"callId": "toolu_056",
+				"verb": "dms_assistant.tools.delete_table",
+				"icon": "i-ph-trash",
+				"card": {
+					"title": "dms_assistant.panel.approvals.destructive.delete_table",
+					"sub": "dms_assistant.panel.approvals.consequence_deletes_data",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.confirm_delete",
+					"why": "dms_assistant.panel.approvals.why_deletes_data"
+				}
+			},
+			{
+				"callId": "toolu_057",
+				"verb": "dms_assistant.tools.delete_table",
+				"icon": "i-ph-trash",
+				"card": {
+					"title": "dms_assistant.panel.approvals.destructive.delete_table",
+					"sub": "dms_assistant.panel.approvals.consequence_removes_code",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.confirm_delete",
+					"why": "dms_assistant.panel.approvals.why_removes_code"
+				}
+			},
+			{
+				"callId": "toolu_058",
+				"verb": "dms_assistant.tools.map_tables",
+				"icon": "i-ph-squares-four",
+				"card": {
+					"title": "dms_assistant.tools.map_tables main",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": "dms_assistant.panel.approvals.why_builder"
+				}
+			},
+			{
+				"callId": "toolu_059",
+				"verb": "dms_assistant.tools.verify_page",
+				"icon": "i-ph-shield-check",
+				"card": {
+					"title": "dms_assistant.tools.verify_page",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_060",
+				"verb": "dms_assistant.tools.list_relations",
+				"icon": "i-ph-database",
+				"card": {
+					"title": "dms_assistant.tools.list_relations main",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			},
+			{
+				"callId": "toolu_061",
+				"verb": "dms_assistant.tools.write_mockup",
+				"icon": "i-ph-squares-four",
+				"card": {
+					"title": "dms_assistant.tools.write_mockup crm",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": "dms_assistant.panel.approvals.why_builder"
+				}
+			},
+			{
+				"callId": "toolu_062",
+				"verb": "Builder shiny new tool",
+				"icon": "i-ph-squares-four",
+				"card": {
+					"title": "Builder shiny new tool Home",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": "dms_assistant.panel.approvals.why_builder"
+				}
+			},
+			{
+				"callId": "toolu_063",
+				"verb": "Do thing",
+				"icon": "i-ph-wrench",
+				"card": {
+					"title": "Do thing",
+					"sub": "",
+					"onceLabel": "dms_assistant.panel.approvals.once_time",
+					"allowLabel": "dms_assistant.panel.approvals.allow",
+					"why": ""
+				}
+			}
+		]
+	},
+	"codex": [
+		{
+			"dump": "q1-readonly-write-escalation.jsonl",
+			"tools": [
+				{
+					"callId": "call_3hK5SUlNPmOoDumvK2KaarTx:0",
+					"verb": "dms_assistant.tools.edit_file",
+					"icon": "i-ph-pencil-simple-line",
+					"target": "hello.txt",
+					"isReadOnly": false,
+					"isSteps": false
+				},
+				{
+					"callId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"target": "/usr/bin/zsh -lc \"printf '%s ' hello > hello.txt\"",
+					"isReadOnly": false,
+					"isSteps": false
+				}
+			],
+			"steps": [],
+			"plans": [],
+			"progress": [
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.edit_file…",
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.responding…"
+			],
+			"prompts": [
+				{
+					"callId": "call_3hK5SUlNPmOoDumvK2KaarTx:0",
+					"verb": "dms_assistant.tools.edit_file",
+					"icon": "i-ph-pencil-simple-line",
+					"card": {
+						"title": "dms_assistant.panel.approvals.create_file",
+						"sub": "<HOST_PROJECT_ROOT>/hello.txt",
+						"onceLabel": "dms_assistant.panel.approvals.once_edit",
+						"allowLabel": "dms_assistant.panel.approvals.allow_edit",
+						"why": ""
+					}
+				},
+				{
+					"callId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				}
+			],
+			"approvals": [
+				{
+					"callId": "call_3hK5SUlNPmOoDumvK2KaarTx",
+					"verb": "dms_assistant.tools.edit_file",
+					"icon": "i-ph-pencil-simple-line",
+					"card": {
+						"title": "dms_assistant.panel.approvals.create_file",
+						"sub": "<HOST_PROJECT_ROOT>/hello.txt",
+						"onceLabel": "dms_assistant.panel.approvals.once_edit",
+						"allowLabel": "dms_assistant.panel.approvals.allow_edit",
+						"why": ""
+					}
+				},
+				{
+					"callId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				}
+			]
+		},
+		{
+			"dump": "q1b-readonly-command-no-write.jsonl",
+			"tools": [
+				{
+					"callId": "call_7N1LuwvUWugmJ9UZUdFU9EfI",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"target": "/usr/bin/zsh -lc \"cd <HOST_PROJECT_ROOT> && ls -la && echo '--- readme.…",
+					"isReadOnly": false,
+					"isSteps": false
+				}
+			],
+			"steps": [],
+			"plans": [],
+			"progress": [
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.responding…"
+			],
+			"prompts": [
+				{
+					"callId": "call_7N1LuwvUWugmJ9UZUdFU9EfI",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				}
+			],
+			"approvals": []
+		},
+		{
+			"dump": "q2-interrupt-mid-tool.jsonl",
+			"tools": [
+				{
+					"callId": "call_c6hRMNTDudt21KtPi350VQDm",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"target": "/usr/bin/zsh -lc 'sleep 25 && echo finished'",
+					"isReadOnly": false,
+					"isSteps": false
+				}
+			],
+			"steps": [],
+			"plans": [],
+			"progress": [
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+				"dms_assistant.panel.activity.thinking…"
+			],
+			"prompts": [
+				{
+					"callId": "call_c6hRMNTDudt21KtPi350VQDm",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				}
+			],
+			"approvals": []
+		},
+		{
+			"dump": "recette-2-file-edit.jsonl",
+			"tools": [
+				{
+					"callId": "call_CBU5Bnf8BVBBUCMF0hQGTbOu",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"target": "/usr/bin/zsh -lc \"ls -la && test -f note.txt && sed -n '1,200p' note.tx…",
+					"isReadOnly": false,
+					"isSteps": false
+				},
+				{
+					"callId": "call_JKR5EEVvXxp3Sz2sf0PmKdSc:0",
+					"verb": "dms_assistant.tools.edit_file",
+					"icon": "i-ph-pencil-simple-line",
+					"target": "note.txt",
+					"isReadOnly": false,
+					"isSteps": false
+				},
+				{
+					"callId": "call_ctAJvIR85fVtuTJU279FT9WT",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"target": "/usr/bin/zsh -lc \"sed -n '1,200p' note.txt\"",
+					"isReadOnly": false,
+					"isSteps": false
+				}
+			],
+			"steps": [],
+			"plans": [],
+			"progress": [
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.edit_file…",
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.responding…"
+			],
+			"prompts": [
+				{
+					"callId": "call_CBU5Bnf8BVBBUCMF0hQGTbOu",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				},
+				{
+					"callId": "call_ctAJvIR85fVtuTJU279FT9WT",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				},
+				{
+					"callId": "call_JKR5EEVvXxp3Sz2sf0PmKdSc:0",
+					"verb": "dms_assistant.tools.edit_file",
+					"icon": "i-ph-pencil-simple-line",
+					"card": {
+						"title": "dms_assistant.panel.approvals.create_file",
+						"sub": "<HOST_PROJECT_ROOT>/note.txt",
+						"onceLabel": "dms_assistant.panel.approvals.once_edit",
+						"allowLabel": "dms_assistant.panel.approvals.allow_edit",
+						"why": ""
+					}
+				}
+			],
+			"approvals": []
+		},
+		{
+			"dump": "recette-3-command-denied.jsonl",
+			"tools": [
+				{
+					"callId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"target": "/usr/bin/zsh -lc 'touch created-by-agent.txt'",
+					"isReadOnly": false,
+					"isSteps": false
+				}
+			],
+			"steps": [],
+			"plans": [],
+			"progress": [
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.responding…"
+			],
+			"prompts": [
+				{
+					"callId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				}
+			],
+			"approvals": [
+				{
+					"callId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				}
+			]
+		},
+		{
+			"dump": "recette-4-accept-for-session.jsonl",
+			"tools": [
+				{
+					"callId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"target": "/usr/bin/zsh -lc 'touch same.txt && touch same.txt'",
+					"isReadOnly": false,
+					"isSteps": false
+				}
+			],
+			"steps": [],
+			"plans": [],
+			"progress": [
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.responding…"
+			],
+			"prompts": [
+				{
+					"callId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				}
+			],
+			"approvals": [
+				{
+					"callId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				}
+			]
+		},
+		{
+			"dump": "recette-5-safe-mode.jsonl",
+			"tools": [
+				{
+					"callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"target": "/usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\…",
+					"isReadOnly": false,
+					"isSteps": false
+				}
+			],
+			"steps": [],
+			"plans": [],
+			"progress": [
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.responding…"
+			],
+			"prompts": [
+				{
+					"callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				}
+			],
+			"approvals": [
+				{
+					"callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				}
+			]
+		},
+		{
+			"dump": "recette-plan-todo.jsonl",
+			"tools": [
+				{
+					"callId": "call_Swz7kMqIaSNMkJOSmB6Yai67",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"target": "/usr/bin/zsh -lc \"set -euo pipefail mkdir -p src printf 'A' > src/a.txt…",
+					"isReadOnly": false,
+					"isSteps": false
+				}
+			],
+			"steps": [],
+			"plans": [],
+			"progress": [
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.responding…"
+			],
+			"prompts": [
+				{
+					"callId": "call_Swz7kMqIaSNMkJOSmB6Yai67",
+					"verb": "dms_assistant.tools.run_command",
+					"icon": "i-ph-terminal-window",
+					"card": {
+						"title": "dms_assistant.panel.approvals.run",
+						"sub": "<root>",
+						"onceLabel": "dms_assistant.panel.approvals.once_command",
+						"allowLabel": "dms_assistant.panel.approvals.allow_command",
+						"why": ""
+					}
+				}
+			],
+			"approvals": []
+		},
+		{
+			"dump": "synthetic-mcp-tool-call.jsonl",
+			"tools": [
+				{
+					"callId": "call_mcp_add",
+					"verb": "dms_assistant.tools.add_block",
+					"icon": "i-ph-squares-four",
+					"target": "",
+					"isReadOnly": false,
+					"isSteps": false
+				},
+				{
+					"callId": "call_mcp_list",
+					"verb": "dms_assistant.tools.list_pages",
+					"icon": "i-ph-tree-structure",
+					"target": "",
+					"isReadOnly": true,
+					"isSteps": false
+				},
+				{
+					"callId": "call_mcp_delete",
+					"verb": "dms_assistant.tools.delete_page",
+					"icon": "i-ph-trash",
+					"target": "Old page",
+					"isReadOnly": false,
+					"isSteps": false
+				}
+			],
+			"steps": [],
+			"plans": [],
+			"progress": [
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.add_block…",
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.list_pages…",
+				"dms_assistant.panel.activity.thinking…",
+				"dms_assistant.panel.activity.tool · dms_assistant.tools.delete_page…",
+				"dms_assistant.panel.activity.thinking…"
+			],
+			"prompts": [
+				{
+					"callId": "call_mcp_add",
+					"verb": "dms_assistant.tools.add_block",
+					"icon": "i-ph-squares-four",
+					"card": {
+						"title": "dms_assistant.tools.add_block",
+						"sub": "",
+						"onceLabel": "dms_assistant.panel.approvals.once_time",
+						"allowLabel": "dms_assistant.panel.approvals.allow",
+						"why": "dms_assistant.panel.approvals.why_builder"
+					}
+				},
+				{
+					"callId": "call_mcp_delete",
+					"verb": "dms_assistant.tools.delete_page",
+					"icon": "i-ph-trash",
+					"card": {
+						"title": "dms_assistant.panel.approvals.destructive.delete_page",
+						"sub": "dms_assistant.panel.approvals.consequence_removes_code",
+						"onceLabel": "dms_assistant.panel.approvals.once_time",
+						"allowLabel": "dms_assistant.panel.approvals.confirm_delete",
+						"why": "dms_assistant.panel.approvals.why_removes_code"
+					}
+				},
+				{
+					"callId": "call_mcp_list",
+					"verb": "dms_assistant.tools.list_pages",
+					"icon": "i-ph-tree-structure",
+					"card": {
+						"title": "dms_assistant.tools.list_pages",
+						"sub": "",
+						"onceLabel": "dms_assistant.panel.approvals.once_time",
+						"allowLabel": "dms_assistant.panel.approvals.allow",
+						"why": ""
+					}
+				}
+			],
+			"approvals": []
+		}
+	]
+}

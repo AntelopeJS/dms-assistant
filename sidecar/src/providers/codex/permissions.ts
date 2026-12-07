@@ -1,16 +1,17 @@
 import { z } from "zod";
-import type { ToolCallSubject } from "../../agent/held-calls.js";
+import {
+  asksPerson,
+  decideEscalation,
+  type EditRoots,
+  type EscalationKind,
+} from "../../agent/approval-decisions.js";
 import type { PermissionBus } from "../../agent/permission-bus.js";
-import {
-  CODEX_CHANGE_DIFF_ARG,
-  CODEX_CHANGE_KIND_ARG,
-} from "../../agent/permission-preview.js";
+import type {
+  QuestionAnswers,
+  QuestionRequest,
+} from "../../agent/question-bus.js";
+import { isLiveReadItem, isMutatingItem } from "../../agent/item-kinds.js";
 import type { ToolDecision } from "../../agent/provider.js";
-import {
-  asksBeforeBlockRemoval,
-  isLiveReadTool,
-  isMutatingTool,
-} from "../../agent/tool-kinds.js";
 import {
   CODEX_APPROVAL_DECISIONS,
   CODEX_COMMAND_APPROVAL_METHOD,
@@ -18,19 +19,24 @@ import {
   CODEX_LOG_PREFIX,
   CODEX_UNKNOWN_APPROVAL_METHOD,
 } from "../../constants/codex.js";
-import {
-  BASH_COMMAND_ARG,
-  EDIT_FILE_PATH_ARG,
-  TOOL_LEXICON,
-} from "../../constants/tool-lexicon.js";
-import { EDIT_PATHS_KEY } from "../../agent/edit-targets.js";
-import { reachesSecretFile } from "../../agent/project-secrets.js";
 import { resolveReadRoots } from "../../agent/read-access.js";
+import { isAnalystToolName } from "../../constants/mcp.js";
+import type { AssistantMode } from "../../state/assistant-mode.js";
+import type { McpToolItem } from "../../agent/tool-items.js";
+import type { JsonValue } from "../../protocol/json.js";
+import type { ToolItem } from "../../protocol/tool-items.js";
 import type { TurnSettings } from "../../state/settings-types.js";
+import { toolItemOf } from "../tool-items.js";
 import type { CodexFileChange, CodexMcpCall } from "./adapter.js";
-import type { CodexServerRequest } from "./client.js";
-import { declinesEscalations } from "./config.js";
+import type { JsonRpcServerRequest } from "../json-rpc.js";
 import { createPatchDirectories } from "./patch-directories.js";
+import type { v2 } from "./protocol/index.js";
+import { CODEX_TOOL_NAMES } from "./tool-items.js";
+import {
+  answerUserInput,
+  CODEX_USER_INPUT_METHOD,
+  userInputParamsSchema,
+} from "./user-input.js";
 import {
   CODEX_MCP_ELICITATION_METHOD,
   decideElicitation,
@@ -53,11 +59,14 @@ type CodexElicitationResponse = {
 
 type CodexServerRequestResponse =
   | CodexApprovalDecisionResponse
-  | CodexElicitationResponse;
+  | CodexElicitationResponse
+  | v2.ToolRequestUserInputResponse;
 
 export interface CodexPermissionDeps {
   conversationId: string;
   permissionBus?: PermissionBus;
+  /** Shows the questions of a `request_user_input` request; without it they are declined. */
+  requestQuestion?: (req: QuestionRequest) => Promise<QuestionAnswers>;
   /** Read live, so a safe/vibe flip takes effect without a new session. */
   getSettings: () => TurnSettings;
   getChanges: (itemId: string) => CodexFileChange[];
@@ -69,11 +78,14 @@ export interface CodexPermissionDeps {
   beforeMutation?: () => Promise<void>;
   /** Awaited before a tool that reads the running app, after `beforeMutation`. */
   beforeLiveRead?: () => Promise<void>;
-  isHeldCall?: (call: ToolCallSubject) => boolean;
+  isHeldCall?: (call: McpToolItem) => boolean;
+  isMemberConfirmed?: (toolName: string) => boolean;
+  /** Analyst refuses every request; absent, the session is Builder's. */
+  profile?: AssistantMode;
 }
 
 export interface CodexPermissionHandler {
-  handle(request: CodexServerRequest): Promise<CodexServerRequestResponse>;
+  handle(request: JsonRpcServerRequest): Promise<CodexServerRequestResponse>;
   /** Declines everything still pending, used when a turn is interrupted. */
   cancelPending(): void;
   /** Lifts that refusal for the next turn, which the user is entitled to. */
@@ -81,34 +93,31 @@ export interface CodexPermissionHandler {
   consecutiveDenials(): number;
 }
 
-/** Every path a patch writes: each change's file, and a rename's destination. */
-function changedPaths(changes: readonly CodexFileChange[]): string[] {
-  return changes.flatMap((change) =>
-    change.movePath === undefined
-      ? [change.path]
-      : [change.path, change.movePath],
-  );
-}
-
-/**
- * Whether a patch writes `.env` or a variant, a rename's destination
- * included: those stay closed to the agent, as Claude's hook keeps them.
- */
-async function writesSecretFile(
-  changes: readonly CodexFileChange[],
-  projectRoot: string,
-): Promise<boolean> {
-  const reached = await Promise.all(
-    changedPaths(changes).map((path) => reachesSecretFile(path, projectRoot)),
-  );
-  return reached.includes(true);
-}
-
+/** What the app-server asks approval for, as Codex names it. */
 interface ApprovalSubject {
+  kind: EscalationKind;
   toolName: string;
-  args: Record<string, string | string[]>;
+  args: JsonValue;
+  item: ToolItem;
   callId?: string;
   changes: readonly CodexFileChange[];
+}
+
+function subjectOf(
+  call: Pick<
+    ApprovalSubject,
+    "kind" | "toolName" | "args" | "callId" | "changes"
+  >,
+): ApprovalSubject {
+  return { ...call, item: toolItemOf(call.toolName, call.args) };
+}
+
+/** One change of a patch as its approval carries it, the diff included. */
+function approvedChange(change: CodexFileChange): JsonValue {
+  const { path, kind, diff, movePath } = change;
+  return movePath === undefined
+    ? { path, kind, diff }
+    : { path, kind, diff, move_path: movePath };
 }
 
 const commandApprovalParamsSchema = z.object({
@@ -151,29 +160,17 @@ function pendingMcpCall(
   return deps.getPendingMcpCalls().find((pending) => pending.id === callId);
 }
 
-function asksPerson(
-  deps: CodexPermissionDeps,
-  decision: ToolDecision,
-): boolean {
-  if (asksBeforeBlockRemoval(decision.toolName, deps.getSettings())) {
-    return true;
-  }
-  const call = pendingMcpCall(deps, decision.callId);
-  if (call === undefined) return false;
-  const subject = { toolName: decision.toolName, args: call.arguments };
-  return deps.isHeldCall?.(subject) === true;
-}
-
 async function beforeLiveReadOf(
   deps: CodexPermissionDeps,
-  toolName: string,
+  item: ToolItem,
 ): Promise<void> {
-  if (isLiveReadTool(toolName)) await deps.beforeLiveRead?.();
+  if (isLiveReadItem(item)) await deps.beforeLiveRead?.();
 }
 
 async function askBeforeMcpCall(
   deps: CodexPermissionDeps,
   decision: ToolDecision,
+  item: McpToolItem,
 ): Promise<CodexElicitationResponse> {
   if (deps.permissionBus === undefined) return DECLINED_ELICITATION;
   const call = pendingMcpCall(deps, decision.callId);
@@ -181,11 +178,12 @@ async function askBeforeMcpCall(
     conversationId: deps.conversationId,
     toolName: decision.toolName,
     args: call?.arguments,
+    item,
     callId: decision.callId,
   });
   if (!outcome.isAllowed) return DECLINED_ELICITATION;
   await deps.beforeMutation?.();
-  await beforeLiveReadOf(deps, decision.toolName);
+  await beforeLiveReadOf(deps, item);
   return ACCEPTED_ELICITATION;
 }
 
@@ -198,79 +196,108 @@ async function answerElicitation(
     console.warn(`${CODEX_LOG_PREFIX} ${verdict.reason}`);
     return DECLINED_ELICITATION;
   }
-  const { decision } = verdict;
-  if (asksPerson(deps, decision)) return askBeforeMcpCall(deps, decision);
-  deps.onToolDecision?.(decision);
-  if (isMutatingTool(decision.toolName)) await deps.beforeMutation?.();
-  await beforeLiveReadOf(deps, decision.toolName);
+  const { decision, item } = verdict;
+  if (asksPerson(item, deps.getSettings(), deps.isHeldCall)) {
+    return askBeforeMcpCall(deps, decision, item);
+  }
+  if (deps.isMemberConfirmed?.(decision.toolName) !== true) {
+    deps.onToolDecision?.(decision);
+  }
+  if (isMutatingItem(item)) await deps.beforeMutation?.();
+  await beforeLiveReadOf(deps, item);
   return ACCEPTED_ELICITATION;
+}
+
+function describeCommand(params: CommandApprovalParams): ApprovalSubject {
+  const { command, itemId } = params;
+  return subjectOf({
+    kind: "command",
+    toolName: CODEX_TOOL_NAMES.COMMAND,
+    args: { command: command ?? "" },
+    callId: itemId,
+    changes: [],
+  });
+}
+
+function describeFileChange(
+  deps: CodexPermissionDeps,
+  params: FileChangeApprovalParams,
+): ApprovalSubject {
+  const { itemId } = params;
+  const changes = itemId === undefined ? [] : deps.getChanges(itemId);
+  return subjectOf({
+    kind: "fileChange",
+    toolName: CODEX_TOOL_NAMES.FILE_CHANGE,
+    args: { changes: changes.map(approvedChange) },
+    callId: itemId,
+    changes,
+  });
+}
+
+function subjectDescriber(
+  deps: CodexPermissionDeps,
+  request: JsonRpcServerRequest,
+): (() => ApprovalSubject) | undefined {
+  switch (request.method) {
+    case CODEX_COMMAND_APPROVAL_METHOD:
+      return () =>
+        describeCommand(
+          commandApprovalParamsSchema.safeParse(request.params).data ?? {},
+        );
+    case CODEX_FILE_CHANGE_APPROVAL_METHOD:
+      return () =>
+        describeFileChange(
+          deps,
+          fileChangeApprovalParamsSchema.safeParse(request.params).data ?? {},
+        );
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * The verdict on one elicitation: an Analyst session runs only its own tools,
+ * a Builder session every tool the chat auto-allows.
+ */
+function judgeElicitation(
+  deps: CodexPermissionDeps,
+  request: JsonRpcServerRequest,
+  isCancelled: boolean,
+): ElicitationVerdict {
+  if (isCancelled) {
+    return { action: "decline", reason: INTERRUPTED_ELICITATION_REASON };
+  }
+  const params = mcpElicitationParamsSchema.safeParse(request.params);
+  return decideElicitation(
+    params.data,
+    deps.getPendingMcpCalls(),
+    deps.profile === "analyst" ? isAnalystToolName : undefined,
+  );
 }
 
 /**
  * Answers the app-server's approval requests. Any other server request that
  * expects a decision is refused rather than blindly accepted, and said out
  * loud: a decision method added by a later Codex release would otherwise turn
- * into a silent refusal loop with nothing pointing at it. Safe and plan modes
- * decline every escalation, evaluated per request rather than baked into the
- * session, so the switch is immediate.
+ * into a silent refusal loop with nothing pointing at it. The mode's answer
+ * (ask, approve or decline: see `escalationAnswer`) is evaluated per request
+ * rather than baked into the session, so a switch is immediate. A file change
+ * is approved only when it stays under the project and its local modules
+ * (`staysInRoots`) and touches nothing `asksInEveryMode` names; any other
+ * asks. An approved file change runs the turn's checkpoint first, so the edit
+ * can be undone, then creates the directories Codex cannot create itself under
+ * its read-only profile. No decision is recorded for it: the audit reads an
+ * edit that ran without one as a rule.
  */
 export function createCodexPermissionHandler(
   deps: CodexPermissionDeps,
 ): CodexPermissionHandler {
   let denials = 0;
   let cancelled = false;
-  const patchRoots = {
+  const patchRoots: EditRoots = {
     hostProjectRoot: deps.hostProjectRoot,
     roots: resolveReadRoots(deps.hostProjectRoot, deps.moduleRoots),
   };
-
-  function describeCommand(params: CommandApprovalParams): ApprovalSubject {
-    const { command, itemId } = params;
-    return {
-      toolName: TOOL_LEXICON.BASH,
-      args: { [BASH_COMMAND_ARG]: command ?? "" },
-      callId: itemId,
-      changes: [],
-    };
-  }
-
-  function describeFileChange(
-    params: FileChangeApprovalParams,
-  ): ApprovalSubject {
-    const { itemId } = params;
-    const changes = itemId === undefined ? [] : deps.getChanges(itemId);
-    const [first] = changes;
-    return {
-      toolName: TOOL_LEXICON.EDIT,
-      args: {
-        [EDIT_FILE_PATH_ARG]: first?.path ?? "",
-        [EDIT_PATHS_KEY]: changedPaths(changes),
-        [CODEX_CHANGE_KIND_ARG]: first?.kind ?? "",
-        [CODEX_CHANGE_DIFF_ARG]: first?.diff ?? "",
-      },
-      callId: itemId,
-      changes,
-    };
-  }
-
-  function subjectDescriber(
-    request: CodexServerRequest,
-  ): (() => ApprovalSubject) | undefined {
-    switch (request.method) {
-      case CODEX_COMMAND_APPROVAL_METHOD:
-        return () =>
-          describeCommand(
-            commandApprovalParamsSchema.safeParse(request.params).data ?? {},
-          );
-      case CODEX_FILE_CHANGE_APPROVAL_METHOD:
-        return () =>
-          describeFileChange(
-            fileChangeApprovalParamsSchema.safeParse(request.params).data ?? {},
-          );
-      default:
-        return undefined;
-    }
-  }
 
   function countDenial(isAllowed: boolean): void {
     denials = isAllowed ? 0 : denials + 1;
@@ -284,10 +311,20 @@ export function createCodexPermissionHandler(
       conversationId: deps.conversationId,
       toolName: subject.toolName,
       args: subject.args,
+      item: subject.item,
       callId: subject.callId,
     });
     countDenial(outcome.isAllowed);
     if (!outcome.isAllowed) return decline();
+    await deps.beforeMutation?.();
+    await createPatchDirectories(subject.changes, patchRoots);
+    return accept();
+  }
+
+  async function approve(
+    subject: ApprovalSubject,
+  ): Promise<CodexApprovalDecisionResponse> {
+    countDenial(true);
     await deps.beforeMutation?.();
     await createPatchDirectories(subject.changes, patchRoots);
     return accept();
@@ -306,15 +343,19 @@ export function createCodexPermissionHandler(
   return {
     async handle(request) {
       if (request.method === CODEX_MCP_ELICITATION_METHOD) {
-        const params = mcpElicitationParamsSchema.safeParse(request.params);
         return answerElicitation(
           deps,
-          cancelled
-            ? { action: "decline", reason: INTERRUPTED_ELICITATION_REASON }
-            : decideElicitation(params.data, deps.getPendingMcpCalls()),
+          judgeElicitation(deps, request, cancelled),
         );
       }
-      const describe = subjectDescriber(request);
+      if (request.method === CODEX_USER_INPUT_METHOD) {
+        return answerUserInput(
+          deps,
+          userInputParamsSchema.safeParse(request.params).data,
+          cancelled,
+        );
+      }
+      const describe = subjectDescriber(deps, request);
       if (describe === undefined) {
         console.warn(
           `${CODEX_LOG_PREFIX} ${CODEX_UNKNOWN_APPROVAL_METHOD} ${request.method}`,
@@ -323,13 +364,15 @@ export function createCodexPermissionHandler(
       }
       if (cancelled) return decline();
       const subject = describe();
-      if (
-        declinesEscalations(deps.getSettings()) ||
-        (await writesSecretFile(subject.changes, deps.hostProjectRoot))
-      ) {
-        return block(subject);
-      }
-      return ask(subject);
+      if (deps.profile === "analyst") return block(subject);
+      const decision = await decideEscalation(
+        subject.kind,
+        subject.item,
+        deps.getSettings(),
+        patchRoots,
+      );
+      if (decision === "block") return block(subject);
+      return decision === "approve" ? approve(subject) : ask(subject);
     },
     cancelPending: () => {
       cancelled = true;

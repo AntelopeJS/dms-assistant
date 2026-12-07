@@ -11,13 +11,9 @@ import type {
 	RuleKind,
 	WebPreview,
 } from "../types/protocol";
+import { actionCardText } from "./action-preview";
 import { ownMember, toJsonObject, toText } from "./json";
-import {
-	bareToolName,
-	describeTool,
-	type NamedArgument,
-	toolVerb,
-} from "./tool-lexicon";
+import { describeTool, type NamedArgument, toolVerb } from "./tool-lexicon";
 
 /** How a card names its request, in the user's language. */
 export interface PermissionCardText {
@@ -37,7 +33,7 @@ function baseName(path: string): string {
 }
 
 function verbAndTarget(req: PermissionRequestData, t: Translate): string {
-	const description = describeTool(req.toolName, req.args);
+	const description = describeTool(req.item);
 	const verb = toolVerb(description, t);
 	return description.target === "" ? verb : `${verb} ${description.target}`;
 }
@@ -226,10 +222,11 @@ function destructiveTitle(
 	preview: DestructivePreview,
 	t: Translate,
 ): string {
-	const operation = bareToolName(preview.operation || req.toolName);
+	const operation =
+		preview.operation || (req.item.type === "mcp_tool" ? req.item.tool : "");
 	const key = DESTRUCTIVE_TITLE_KEYS.get(operation);
 	if (key !== undefined) return t(key, { target: preview.target });
-	const verb = toolVerb(describeTool(operation, req.args), t);
+	const verb = toolVerb(describeTool(req.item), t);
 	return preview.target === "" ? verb : `${verb} ${preview.target}`;
 }
 
@@ -247,6 +244,8 @@ export function permissionCardText(
 ): PermissionCardText {
 	const preview = req.preview;
 	switch (preview.type) {
+		case "action":
+			return actionCardText(preview, t);
 		case "diff":
 			return diffText(preview, t);
 		case "command":
@@ -287,6 +286,8 @@ export function ruleIcon(kind: RuleKind): string {
 	return RULE_ICONS.get(kind) ?? "i-ph-key";
 }
 
+const ACTION_ICON = "i-ph-lightning";
+
 const KIND_ICONS: Record<PermissionKind, string> = {
 	edit: "i-ph-pencil-simple-line",
 	command: "i-ph-terminal-window",
@@ -298,6 +299,7 @@ const KIND_ICONS: Record<PermissionKind, string> = {
 
 /** The card's icon: by kind, else the tool's own. */
 export function permissionIcon(req: PermissionRequestData): string {
-	if (req.kind === "other") return describeTool(req.toolName, req.args).icon;
+	if (req.preview.type === "action") return ACTION_ICON;
+	if (req.kind === "other") return describeTool(req.item).icon;
 	return KIND_ICONS[req.kind];
 }

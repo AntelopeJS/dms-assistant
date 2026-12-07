@@ -1,6 +1,7 @@
 import type { InjectionKey, Ref, ShallowRef } from "vue";
 import type { ChatApi } from "../chat/composables/useChangeSetActions";
 import type { CurrentPage } from "../chat/types/conversation";
+import type { AssistantMode } from "../chat/types/protocol";
 import type { ChatTransport } from "./chat-transport";
 import type { LauncherState } from "./launcher-state";
 import type { MockupRuns } from "./mockup-runs";
@@ -10,7 +11,7 @@ import type { SidecarStatus } from "./sidecar-status";
 /**
  * Whether the assistant panel is open, and the ways to change it. The DMS owns
  * the state (`useSidePanel`): it remembers it in a cookie, renders the panel
- * docked next to the page, and the header launcher toggles it.
+ * docked next to the page, and the strip toggles it.
  */
 export interface ChatPanelState {
 	isOpen: Readonly<Ref<boolean>>;
@@ -30,6 +31,11 @@ export type ConversationStartMode = "plan" | "normal";
  */
 export interface AssistantSession {
 	status: Readonly<Ref<SidecarStatus>>;
+	/**
+	 * The assistant modes the signed-in user may run: Builder and Analyst for
+	 * an owner in development, Analyst alone otherwise.
+	 */
+	modes: readonly AssistantMode[];
 	chat: ChatTransport;
 	panel: ChatPanelState;
 	/**
@@ -55,7 +61,7 @@ export interface AssistantSession {
 	holdStream: () => () => void;
 	/** Requests waiting for an answer, across every chat. */
 	pendingApprovals: Readonly<Ref<number>>;
-	/** What the header launcher shows of the assistant. */
+	/** What the strip shows of the assistant. */
 	launcherState: Readonly<Ref<LauncherState>>;
 	/** What the panel was asked to do and has not done yet. */
 	intents: PanelIntents;
@@ -63,6 +69,8 @@ export interface AssistantSession {
 	runs: MockupRuns;
 	/** The page the dashboard shows. */
 	currentPage: Readonly<Ref<CurrentPage | null>>;
+	/** Whether the user's Analyst may propose dashboard actions they confirm. */
+	canAct: Readonly<Ref<boolean>>;
 	/** The dashboard's authenticated requests, for the panel's own HTTP calls. */
 	api: ChatApi;
 	/** Why the sidecar last failed to start, when the backend knows. */
@@ -74,7 +82,7 @@ export interface AssistantSession {
 /**
  * The tab's assistant session, provided from the start: `null` until the
  * sidecar answered its first probe, and for good when the assistant does not
- * run in this tab (production, a guest, the sidecar disabled).
+ * run in this tab (a guest, a user the backend refuses, the sidecar disabled).
  */
 export type AssistantSessionRef = Readonly<ShallowRef<AssistantSession | null>>;
 

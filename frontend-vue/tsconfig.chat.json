@@ -10,6 +10,7 @@
 		"isolatedModules": true,
 		"skipLibCheck": true,
 		"noEmit": true,
+		"allowImportingTsExtensions": true,
 		"types": []
 	},
 	"include": ["app/chat/**/*.ts", "app/chat/**/*.vue", "tests/chat/**/*.ts"]

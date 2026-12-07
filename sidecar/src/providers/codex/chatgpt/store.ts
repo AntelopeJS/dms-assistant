@@ -1,16 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
-import {
-  APPDATA_ENV,
-  CHATGPT_AUTH_FILE_NAME,
-  CHATGPT_CONFIG_DIR_NAME,
-  POSIX_CONFIG_DIR,
-  XDG_CONFIG_HOME_ENV,
-} from "../../../constants/chatgpt.js";
-import { WINDOWS_PLATFORM } from "../../../constants/codex.js";
+import { CHATGPT_AUTH_FILE_NAME } from "../../../constants/chatgpt.js";
+import { machineConfigDir } from "../../../state/machine-config-dir.js";
 import { writePrivateFile } from "../../../state/private-file.js";
 
 /** The tokens of a signed-in account; cleared on sign-out. */
@@ -37,22 +30,8 @@ export interface ChatGptAuthRecord {
   savedAt?: string;
 }
 
-/** `%APPDATA%\dms-assistant` on Windows, `$XDG_CONFIG_HOME/dms-assistant` (or `~/.config/dms-assistant`) elsewhere. */
-export function chatGptConfigDir(): string {
-  const appData = process.env[APPDATA_ENV];
-  if (process.platform === WINDOWS_PLATFORM && appData !== undefined) {
-    return path.join(appData, CHATGPT_CONFIG_DIR_NAME);
-  }
-  const xdg = process.env[XDG_CONFIG_HOME_ENV];
-  const base =
-    xdg !== undefined && xdg !== ""
-      ? xdg
-      : path.join(os.homedir(), POSIX_CONFIG_DIR);
-  return path.join(base, CHATGPT_CONFIG_DIR_NAME);
-}
-
 export function chatGptAuthFile(): string {
-  return path.join(chatGptConfigDir(), CHATGPT_AUTH_FILE_NAME);
+  return path.join(machineConfigDir(), CHATGPT_AUTH_FILE_NAME);
 }
 
 const tokensSchema = z.looseObject({

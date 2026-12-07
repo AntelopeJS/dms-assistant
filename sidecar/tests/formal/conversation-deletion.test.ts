@@ -18,6 +18,7 @@ const NOBODY_HOLDS_IT = {
   listedForDana: [],
 };
 const MESSAGE = { role: "user", content: "hi", timestampMs: 1 } as const;
+const SESSION = { provider: "claude", id: "session-of-a-turn" } as const;
 
 describe("a deleted conversation (formal target: deleted conversations staying closed)", () => {
   let dir: string;
@@ -54,6 +55,7 @@ describe("a deleted conversation (formal target: deleted conversations staying c
     store.claim(CONVERSATION, CAMILLE);
     store.delete(CONVERSATION);
     store.appendMessage(CONVERSATION, MESSAGE);
+    store.saveSession(CONVERSATION, SESSION);
     store.claim(CONVERSATION, DANA);
     expect(viewsOf(store)).toEqual(NOBODY_HOLDS_IT);
   });
@@ -69,6 +71,7 @@ describe("a deleted conversation (formal target: deleted conversations staying c
     await second.loadFromDisk();
     second.claim(CONVERSATION, DANA);
     second.appendMessage(CONVERSATION, MESSAGE);
+    second.saveSession(CONVERSATION, SESSION);
     expect(viewsOf(second)).toEqual(NOBODY_HOLDS_IT);
   });
 });

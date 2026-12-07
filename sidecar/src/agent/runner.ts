@@ -9,13 +9,14 @@ import type { AttachmentType, FocusBlockType } from "../protocol/messages.js";
 import type { CurrentPage } from "../state/host-state.js";
 import {
   type AppSettings,
-  modeForProvider,
   type TurnSettings,
 } from "../state/settings-types.js";
 import type { TokenUsage } from "../state/types.js";
 import { createDisposalTracker, type DisposalTracker } from "./disposals.js";
+import { conversationSettings, defaultModeOf } from "./effective-mode.js";
 import { prependHostContext } from "./host-context.js";
 import type { PermissionBus } from "./permission-bus.js";
+import type { QuestionAnswers, QuestionRequest } from "./question-bus.js";
 import type {
   AgentProvider,
   ProviderSession,
@@ -24,8 +25,8 @@ import type {
 import type { RunnerError, RunnerEvent } from "./runner-events.js";
 
 /**
- * What the agent is told about the page when the user removed the page chip:
- * the mode line of the host context still matters, the page does not.
+ * The page a turn is grounded with when the user removed the page chip.
+ * Builder still states its mode line without the page; Analyst states nothing.
  */
 const WITHOUT_PAGE: CurrentPage = { path: HOST_CONTEXT_UNKNOWN_VALUE };
 
@@ -47,6 +48,7 @@ export interface RunnerContext extends ToolCallHooks {
   /** The mockup block the user asked about, stated in the host context. */
   focusBlock?: FocusBlockType;
   permissionBus?: PermissionBus;
+  requestQuestion?: (req: QuestionRequest) => Promise<QuestionAnswers>;
   /**
    * Built lazily: the server is consumed once, when the session opens, never
    * per turn. A provider that registers an HTTP endpoint would otherwise mint a
@@ -61,6 +63,10 @@ export interface RunnerContext extends ToolCallHooks {
   onModelUsed?: (model: string) => void;
   onModelFallback?: (fallback: { requested: string; used: string }) => void;
   onAutoRefused?: (model: string) => void;
+  /** See `ProviderSessionContext.savedSessionId`. */
+  savedSessionId?: string;
+  /** See `ProviderSessionContext.onSessionSaved`. */
+  onSessionSaved?: (id: string) => void;
 }
 
 export interface AgentRunner {
@@ -93,9 +99,19 @@ export type ConversationSettingsResolver = (
   settings: AppSettings,
 ) => TurnSettings;
 
+/** The text a turn hands the provider: the user's message, grounded. */
+export type TurnGrounding = (
+  message: string,
+  page: CurrentPage,
+  settings: AppSettings,
+  focusBlock?: FocusBlockType,
+) => string;
+
 export interface AgentRunnerOptions {
   settings?: AppSettings;
   resolveSettings?: ConversationSettingsResolver;
+  /** Absent, the host-context block (page and scope) is prepended. */
+  ground?: TurnGrounding;
 }
 
 interface SessionManager {
@@ -103,8 +119,23 @@ interface SessionManager {
   sessions: Map<string, ProviderSession>;
   settings: AppSettings;
   resolveSettings: ConversationSettingsResolver;
+  ground: TurnGrounding;
   disposals: DisposalTracker;
   isClosed: boolean;
+}
+
+function groundWithHostContext(
+  message: string,
+  page: CurrentPage,
+  settings: AppSettings,
+  focusBlock?: FocusBlockType,
+): string {
+  return prependHostContext(
+    message,
+    page,
+    effectiveGenerationMode(settings.generationMode),
+    focusBlock,
+  );
 }
 
 function settingsOf(manager: SessionManager, conversationId: string) {
@@ -115,11 +146,11 @@ function onProviderDefaultMode(
   _conversationId: string,
   settings: AppSettings,
 ): TurnSettings {
-  const { provider, defaultModes } = settings;
-  return {
-    ...settings,
-    mode: modeForProvider(provider, defaultModes[provider]),
-  };
+  return conversationSettings(settings, {
+    mode: defaultModeOf(settings),
+    generationMode: settings.generationMode,
+    assistant: "builder",
+  });
 }
 
 function createSession(
@@ -132,16 +163,20 @@ function createSession(
     getCurrentPage: ctx.getCurrentPage,
     settings: settingsOf(manager, ctx.conversationId),
     permissionBus: ctx.permissionBus,
+    requestQuestion: ctx.requestQuestion,
     mcpServer: ctx.createMcpServer?.(),
     onToolDecision: ctx.onToolDecision,
     onToolAnnounced: ctx.onToolAnnounced,
     beforeMutation: ctx.beforeMutation,
     beforeLiveRead: ctx.beforeLiveRead,
     isHeldCall: ctx.isHeldCall,
+    isMemberConfirmed: ctx.isMemberConfirmed,
     onTokenUsage: ctx.onTokenUsage,
     onModelUsed: ctx.onModelUsed,
     onModelFallback: ctx.onModelFallback,
     onAutoRefused: ctx.onAutoRefused,
+    savedSessionId: ctx.savedSessionId,
+    onSessionSaved: ctx.onSessionSaved,
     onDisposed: (disposal) => {
       manager.sessions.delete(ctx.conversationId);
       manager.disposals.track(disposal);
@@ -183,10 +218,10 @@ async function* startTurn(
 ): AsyncIterable<RunnerEvent> {
   const session = await getOrCreateSession(manager, ctx);
   const settings = settingsOf(manager, ctx.conversationId);
-  const grounded = prependHostContext(
+  const grounded = manager.ground(
     message,
     ctx.includePageContext === false ? WITHOUT_PAGE : ctx.getCurrentPage(),
-    effectiveGenerationMode(settings.generationMode),
+    settings,
     ctx.focusBlock,
   );
   yield* session.runTurn(
@@ -251,6 +286,7 @@ export function createAgentRunner(
     sessions: new Map(),
     settings: options?.settings ?? DEFAULT_SETTINGS,
     resolveSettings: options?.resolveSettings ?? onProviderDefaultMode,
+    ground: options?.ground ?? groundWithHostContext,
     disposals: createDisposalTracker(),
     isClosed: false,
   };

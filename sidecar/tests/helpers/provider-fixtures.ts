@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { ToolArgsSchema } from "../../src/agent/edit-targets.js";
-import type { ProviderName } from "../../src/state/types.js";
+import type { NativeProviderName } from "../../src/state/types.js";
 
 const CLAUDE_SCRIPTS = "../fixtures/mock-claude/scripts";
 const CODEX_DUMPS = "../fixtures/codex-dumps";
@@ -28,7 +28,7 @@ export type TurnKind =
   | "failing";
 
 export interface ProviderFixture {
-  name: ProviderName;
+  name: NativeProviderName;
   /** Points the provider's mock at the recording for that kind of turn. */
   use(kind: TurnKind): void;
   reset(): void;
@@ -132,6 +132,16 @@ const TRACED_REQUEST = z.object({
     .looseObject({
       extraRoots: z.array(z.string()).optional().catch(undefined),
       path: z.string().optional().catch(undefined),
+      additionalContext: z
+        .record(
+          z.string(),
+          z.looseObject({
+            kind: z.string(),
+            value: z.string(),
+          }),
+        )
+        .optional()
+        .catch(undefined),
       input: z
         .array(
           z.looseObject({
@@ -141,6 +151,23 @@ const TRACED_REQUEST = z.object({
         )
         .optional()
         .catch(undefined),
+      collaborationMode: z
+        .object({
+          mode: z.string(),
+          settings: z.object({
+            model: z.string(),
+            reasoning_effort: z.string().nullable(),
+            developer_instructions: z.string().nullable(),
+          }),
+        })
+        .optional()
+        .catch(undefined),
+      model: z.string().optional().catch(undefined),
+      effort: z.string().optional().catch(undefined),
+      cursor: z.string().nullable().optional().catch(undefined),
+      threadId: z.string().optional().catch(undefined),
+      ephemeral: z.boolean().optional().catch(undefined),
+      excludeTurns: z.boolean().optional().catch(undefined),
     })
     .optional(),
   decision: z.unknown().optional(),
@@ -195,7 +222,7 @@ export function codexDumpEnvInto(file: string): void {
 }
 
 /** Arms the trace of one provider only: the other's would outlive its fixture. */
-export function traceInto(provider: ProviderName, file: string): void {
+export function traceInto(provider: NativeProviderName, file: string): void {
   switch (provider) {
     case "claude":
       process.env.MOCK_CLAUDE_TRACE = file;
@@ -206,7 +233,7 @@ export function traceInto(provider: ProviderName, file: string): void {
   }
 }
 
-function readEntries(provider: ProviderName, file: string): unknown[] {
+function readEntries(provider: NativeProviderName, file: string): unknown[] {
   switch (provider) {
     case "claude":
       return readClaudeTrace(file);
@@ -216,7 +243,7 @@ function readEntries(provider: ProviderName, file: string): unknown[] {
 }
 
 /** What that provider's backend was asked to do, as raw JSON. */
-export function readTrace(provider: ProviderName, file: string): string {
+export function readTrace(provider: NativeProviderName, file: string): string {
   return JSON.stringify(readEntries(provider, file));
 }
 
@@ -236,17 +263,25 @@ const TRACED_CLAUDE_ENTRY = z.object({
     .optional(),
   disallowedTools: z.array(z.string()).optional(),
   resume: z.string().optional(),
+  sessionId: z.string().optional(),
   allowedTools: z.array(z.string()).optional(),
+  settingSources: z.array(z.string()).optional(),
+  strictMcpConfig: z.boolean().optional(),
   settings: z
     .looseObject({
       disableSkillShellExecution: z.boolean().optional(),
       disableAllHooks: z.boolean().optional(),
+      autoMemoryEnabled: z.boolean().optional(),
       permissions: z
         .looseObject({ deny: z.array(z.string()).optional() })
         .optional(),
     })
     .optional(),
   permissionMode: z.string().optional(),
+  tools: z.array(z.string()).optional(),
+  systemPrompt: z
+    .union([z.string(), z.looseObject({ type: z.string() })])
+    .optional(),
   name: z.string().optional(),
   input: ToolArgsSchema.optional(),
   decidedBy: z.string().optional(),

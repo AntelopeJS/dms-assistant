@@ -7,10 +7,22 @@
 import type { MockupBlock } from "../../runtime/assistant-prompt";
 import type { CHAT_ROLE, CLIENT_MESSAGE_TYPES } from "../constants/protocol";
 import type { JsonObject, JsonValue } from "./json";
+import type { ToolItem } from "./tool-item";
 
-export type ProviderName = "claude" | "codex";
+/** The providers the chat has its own interface for. */
+export type NativeProviderName = "claude" | "codex";
+/**
+ * A provider's name as the sidecar lists it: a native one, or the name of an
+ * ACP agent, which the dashboard only reads from the sidecar's statuses.
+ */
+export type ProviderName = string;
 export type ApprovalMode = "normal" | "auto" | "acceptEdits" | "plan";
 export type Scope = "safe" | "vibe";
+/**
+ * Who the assistant is in a conversation: Builder edits the project, Analyst
+ * answers questions about the data the signed-in user may see.
+ */
+export type AssistantMode = "builder" | "analyst";
 
 export type ToolOutcome =
 	"done" | "failed" | "denied" | "blocked" | "stopped" | "held";
@@ -115,7 +127,50 @@ export interface HeldToolPreview {
 	args: JsonObject;
 }
 
+/** One field an edit changes on one row: one language of it for a translated field. */
+export interface ActionChange {
+	field: string;
+	label?: string;
+	language?: string;
+	before: JsonValue;
+	after: JsonValue;
+}
+
+/** One value of the action's dialog the agent filled in, with the dialog's label for it. */
+export interface ActionField {
+	id: string;
+	label?: string;
+	value: JsonValue;
+}
+
+/**
+ * A dashboard action the DMS asks the user to confirm before it runs it as
+ * them, as the DMS previewed it.
+ */
+export interface ActionPreview {
+	type: "action";
+	proposalId: string;
+	expiresAt: string;
+	action: { id: string; label: string; kind: string; destructive: boolean };
+	page: { path: string; title?: string };
+	table: { title: string; location: string };
+	rows: { count: number; named: Array<{ id: string; label: string }> };
+	diff?: Array<{ rowId: string; label: string; changes: ActionChange[] }>;
+	values?: JsonObject;
+	fields?: ActionField[];
+	dialog?: {
+		title?: string;
+		description?: string;
+		impact?: Array<{ label: string; count?: number }>;
+		confirmText?: string;
+		confirmTextCaseInsensitive?: boolean;
+		tone?: string;
+	};
+	undoOf?: string;
+}
+
 export type PermissionPreview =
+	| ActionPreview
 	| DiffPreview
 	| CommandPreview
 	| DestructivePreview
@@ -171,6 +226,7 @@ export interface AutoFixNotice {
 export interface PermissionExpiredNotice {
 	kind: "permission_expired";
 	toolName: string;
+	item: ToolItem;
 	summary: string;
 	timestampMs: number;
 }
@@ -202,6 +258,7 @@ export type Notice =
 	| AutoUnavailableNotice;
 
 export interface ConversationModeState {
+	assistant: AssistantMode;
 	mode: ApprovalMode;
 	generationMode: Scope;
 }
@@ -231,6 +288,8 @@ export interface SnapshotMessage {
 	role: string;
 	content: string;
 	toolName?: string;
+	/** The call as an item: sent with `tool_use` messages. */
+	item?: ToolItem;
 	callId?: string;
 	status?: string;
 	attachments?: AttachmentMeta[];
@@ -316,6 +375,7 @@ export interface PermissionResponseMessage extends ConversationRequest<
 	decision: "allow_once" | "allow_rule" | "deny" | "deny_all";
 	rule?: PermissionRule;
 	feedback?: string;
+	confirmText?: string;
 }
 
 export interface QuestionResponseMessage extends ConversationRequest<
@@ -329,6 +389,7 @@ export interface QuestionResponseMessage extends ConversationRequest<
 export interface SetConversationModeMessage extends ConversationRequest<
 	typeof CLIENT_MESSAGE_TYPES.SET_CONVERSATION_MODE
 > {
+	assistant?: AssistantMode;
 	mode?: ApprovalMode;
 	generationMode?: Scope;
 }

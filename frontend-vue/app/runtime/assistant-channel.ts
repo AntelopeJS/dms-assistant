@@ -9,6 +9,8 @@ import {
 	CHANNEL_STATUS_RECONNECTING,
 	HELLO_MESSAGE_TYPE,
 	HOST_ROLE,
+	PAGE_HIDE_EVENT,
+	PAGE_SHOW_EVENT,
 	SIDECAR_STATUS_CONNECTED,
 	SIDECAR_STATUS_REVIVING,
 	VISIBILITY_CHANGE_EVENT,
@@ -29,6 +31,8 @@ export interface ChannelDeps {
 	post: (path: string, body: OutgoingMessage) => Promise<void>;
 	controller: SidecarStatusController;
 	dispatchHostCommand: HostCommandDispatcher;
+	/** The tab drives the Builder's browser: it says hello as the host. */
+	isHost: boolean;
 }
 
 export interface AssistantChannel {
@@ -50,12 +54,14 @@ export function createAssistantChannel(deps: ChannelDeps): AssistantChannel {
 	const client = createChannelClient({
 		post: deps.post,
 		onReady: () => {
-			const hello: HostHelloMessage = {
-				type: HELLO_MESSAGE_TYPE,
-				role: HOST_ROLE,
-			};
-			client.send(hello);
-			client.send(buildCurrentPageUpdate(window.location.href));
+			if (deps.isHost) {
+				const hello: HostHelloMessage = {
+					type: HELLO_MESSAGE_TYPE,
+					role: HOST_ROLE,
+				};
+				client.send(hello);
+				client.send(buildCurrentPageUpdate(window.location.href));
+			}
 			chat.announceReady();
 		},
 		onFrame: createFrameRouter({
@@ -74,7 +80,7 @@ export function createAssistantChannel(deps: ChannelDeps): AssistantChannel {
 /** What keeps the tab's stream open. */
 export interface StreamNeeds {
 	panel: ChatPanelState;
-	activity: AssistantActivity;
+	activity: Pick<AssistantActivity, "isBusy">;
 	holds: StreamHolds;
 }
 
@@ -82,7 +88,9 @@ export interface StreamNeeds {
  * The stream is open while the panel is, while the tab shows a chat that
  * works or waits, so its events (and their toasts) still arrive, and while the
  * command palette streams an answer; otherwise it gives its connection back
- * shortly after.
+ * shortly after. It closes at once when the page is hidden for a navigation: a
+ * stream still in flight in the old page stalls the next page's document
+ * request in Chrome. A page restored from the back-forward cache reopens it.
  */
 export function followPanel(
 	needs: StreamNeeds,
@@ -106,12 +114,20 @@ export function followPanel(
 		[panel.isOpen, activity.isBusy, holds.isHeld],
 		follow,
 	);
+	const release = (): void => {
+		clearStopTimer();
+		client.stop();
+	};
 	document.addEventListener(VISIBILITY_CHANGE_EVENT, follow);
+	window.addEventListener(PAGE_HIDE_EVENT, release);
+	window.addEventListener(PAGE_SHOW_EVENT, follow);
 	follow();
 	return () => {
 		clearStopTimer();
 		stopWatching();
 		document.removeEventListener(VISIBILITY_CHANGE_EVENT, follow);
+		window.removeEventListener(PAGE_HIDE_EVENT, release);
+		window.removeEventListener(PAGE_SHOW_EVENT, follow);
 	};
 }
 
@@ -141,13 +157,18 @@ export function followSidecarStatus(
 	return { status: readonly(status), stop };
 }
 
-/** Reports the dashboard's page and its navigations to the sidecar while the stream is connected. */
+/**
+ * Follows the page the dashboard shows, for the composer's chip, and reports
+ * it and its navigations to the sidecar while the stream is connected, when
+ * the tab is the Builder's host.
+ */
 export function installHostState(
 	client: ChannelClient,
 	currentPage: Ref<CurrentPage | null>,
+	isHost: boolean,
 ): () => void {
 	const sendWhenConnected = (msg: OutgoingMessage): void => {
-		if (!client.isConnected()) return;
+		if (!isHost || !client.isConnected()) return;
 		client.send(msg);
 	};
 	const stopTracking = installCurrentPageTracker({
@@ -156,9 +177,9 @@ export function installHostState(
 			sendWhenConnected(msg);
 		},
 	});
-	const stopNavigation = installNavigationCompleteEmitter({
-		send: sendWhenConnected,
-	});
+	const stopNavigation = isHost
+		? installNavigationCompleteEmitter({ send: sendWhenConnected })
+		: () => undefined;
 	return () => {
 		stopTracking();
 		stopNavigation();

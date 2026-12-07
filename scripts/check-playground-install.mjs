@@ -53,7 +53,7 @@ const configFailures = spawnSync(
   { cwd: root, encoding: "utf8" },
 )
   .stdout.split("\n")
-  .filter((file) => file !== "")
+  .filter((file) => file !== "" && !file.startsWith("e2e/"))
   .filter((file) => /-next\.\d/.test(readFileSync(join(root, file), "utf8")))
   .map(
     (file) =>

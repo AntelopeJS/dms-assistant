@@ -2,7 +2,11 @@
 	"dms_assistant": {
 		"module": {
 			"title": "Assistant",
-			"description": "L'assistant IA : ses réglages, ce que vous pouvez annuler et ce qu'il a fait"
+			"description": "L'assistant IA : ses réglages, ce que vous pouvez annuler et ce qu'il a fait",
+			"permission": {
+				"title": "Utiliser l'assistant IA",
+				"description": "Discuter avec l'assistant en mode Analyste, qui ne lit les données qu'à travers les tableaux que ce rôle peut lister"
+			}
 		},
 		"pages": {
 			"changes": {
@@ -54,7 +58,7 @@
 				},
 				"guard_rails": {
 					"name": "Garde-fous",
-					"description": "Modes d'approbation par défaut, mode sûr, demandes systématiques et skills de la machine"
+					"description": "Modes d'approbation par défaut, mode MCP, demandes systématiques et skills de la machine"
 				},
 				"usage": {
 					"name": "Consommation",
@@ -145,7 +149,7 @@
 				"rule": "Autorisée par une règle",
 				"auto_approved": "Autorisé par la revue automatique",
 				"auto_denied": "Bloqué par la revue automatique",
-				"blocked": "Bloquée · mode sûr",
+				"blocked": "Bloquée · mode MCP",
 				"denied": "Refusée par vous",
 				"expired": "Expirée"
 			},
@@ -160,25 +164,25 @@
 				"held": "Retenue par le DMS"
 			},
 			"tools": {
-				"Read": "Lire un fichier",
-				"Write": "Écrire un fichier",
-				"Edit": "Modifier un fichier",
-				"MultiEdit": "Modifier un fichier (plusieurs modifications)",
-				"NotebookEdit": "Modifier un notebook",
-				"Bash": "Lancer une commande",
-				"Glob": "Trouver des fichiers",
-				"Grep": "Chercher dans le code",
-				"LS": "Lister un dossier",
-				"WebFetch": "Lire une page web",
-				"WebSearch": "Chercher sur le web",
-				"TodoWrite": "Mettre à jour les étapes",
-				"Task": "Lancer un sous-agent",
-				"ExitPlanMode": "Proposer un plan",
+				"read_file": "Lire un fichier",
+				"write_file": "Écrire un fichier",
+				"edit_file": "Modifier un fichier",
+				"edit_notebook": "Modifier un notebook",
+				"run_command": "Lancer une commande",
+				"find_files": "Trouver des fichiers",
+				"search_code": "Chercher dans le code",
+				"list_folder": "Lister un dossier",
+				"fetch_url": "Lire une page web",
+				"search_web": "Chercher sur le web",
+				"update_steps": "Mettre à jour les étapes",
+				"delegate": "Lancer un sous-agent",
+				"propose_plan": "Proposer un plan",
 				"get_current_page": "Lire la page affichée",
 				"navigate_to_page": "Ouvrir une page",
 				"find_pages_using": "Trouver les pages qui utilisent",
 				"list_pages": "Lister les pages",
 				"ask_user": "Vous poser une question",
+				"load_skill": "Charger un fichier de skill",
 				"typecheck": "Vérifier les types",
 				"query_logs": "Lire les logs",
 				"builder_catalog": "Lire le catalogue de blocs",
@@ -227,8 +231,8 @@
 				"mockup_apply_to_page": "Appliquer la maquette à une page",
 				"UndoChangeSet": "Annuler un lot de modifications",
 				"RedoChangeSet": "Rétablir un lot de modifications",
-				"ToolSearch": "Charger des outils",
-				"Skill": "Utiliser une skill",
+				"search_tools": "Charger des outils",
+				"use_skill": "Utiliser une skill",
 				"AskUserQuestion": "Vous demander (intégré)"
 			}
 		},
@@ -261,7 +265,7 @@
 			},
 			"provider": {
 				"label": "Agent de code",
-				"description": "Tourne sur cette machine, dans le dossier du projet. Votre code ne part que chez le fournisseur choisi ; un agent en panne ne bascule jamais sur l'autre.",
+				"description": "Tourne sur cette machine, dans le dossier du projet. Votre code ne part que chez le fournisseur choisi ; un agent en panne ne bascule jamais sur un autre.",
 				"unavailable": "Non configuré sur cette machine",
 				"codex_not_signed_in": "Connectez-vous avec ChatGPT ci-dessous pour utiliser Codex avec votre forfait ChatGPT.",
 				"claude": {
@@ -271,6 +275,9 @@
 				"codex": {
 					"label": "Codex",
 					"description": "OpenAI · utilise votre forfait ChatGPT, une fois connecté ci-dessous"
+				},
+				"acp": {
+					"description": "Second niveau : ni Mode MCP ni Plan seulement, car il écrit les fichiers lui-même. Chaque tour est enregistré comme un seul lot de modifications que vous pouvez annuler."
 				}
 			},
 			"chatgpt": {
@@ -300,7 +307,7 @@
 			},
 			"thinking": {
 				"label": "Réflexion",
-				"description": "Combien de temps l'agent réfléchit avant d'agir. Plus de réflexion est plus lent et consomme plus de tokens.",
+				"description": "Combien de temps Claude Code réfléchit avant d'agir. Plus de réflexion est plus lent et consomme plus de tokens. Ce réglage ne concerne pas Codex, qui a son propre réglage d'effort Codex.",
 				"options": {
 					"off": "Désactivée",
 					"low": "Faible",
@@ -312,27 +319,40 @@
 				"label": "Modèle Claude",
 				"description": "Le modèle sur lequel tourne Claude Code. La réflexion règle son niveau d'effort."
 			},
+			"codex_model": {
+				"label": "Modèle Codex",
+				"description": "Le modèle sur lequel tourne Codex, parmi la liste que Codex propose lui-même. Laissé vide, Codex choisit son modèle par défaut.",
+				"placeholder": "Défaut de Codex"
+			},
+			"codex_effort": {
+				"label": "Effort Codex",
+				"description": "Combien Codex réfléchit avant d'agir, parmi les niveaux que le modèle choisi accepte. Laissé vide, le niveau par défaut du modèle s'applique.",
+				"placeholder": "Défaut du modèle"
+			},
 			"default_mode_claude": {
 				"label": "Mode par défaut avec Claude Code",
 				"description": "Ce que Claude Code peut faire sans vous demander d'abord. La revue automatique est le choix recommandé."
 			},
 			"default_mode_codex": {
 				"label": "Mode par défaut avec Codex",
-				"description": "Ce que Codex peut faire sans vous demander d'abord. Codex n'a pas de revue automatique."
+				"description": "Ce que Codex peut faire sans vous demander d'abord. Codex n'a pas de contrôle de sécurité : la revue automatique applique les modifications de fichiers comme Accepter les modifications."
 			},
 			"mode": {
 				"normal": {
 					"label": "Demander d'abord",
-					"description": "Demande avant toute modification en dehors du Builder et avant chaque commande, même en lecture seule."
+					"description": "Demande avant toute modification en dehors du Builder et avant chaque commande, même en lecture seule.",
+					"description_acp": "Vous montre chaque demande d'autorisation de l'agent. L'agent choisit ce qu'il demande : un agent qui ne demande rien agit sans vous demander."
 				},
 				"auto": {
 					"label": "Revue automatique",
-					"description": "Un contrôle de sécurité approuve les modifications de fichiers courantes et l'accès au web. Les commandes shell, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord. Sur un modèle ou une offre qui ne la permet pas, l'assistant demande avant d'agir."
+					"description": "Un contrôle de sécurité approuve les modifications de fichiers courantes, les commandes shell dans le projet et l'accès au web. Les installations, les lanceurs de paquets, les commandes hors du projet, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord. Sur un modèle ou une offre qui ne la permet pas, l'assistant demande avant d'agir.",
+					"description_codex": "Avec Codex, qui n'a pas de contrôle de sécurité, applique les modifications de fichiers comme Accepter les modifications : les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les fichiers hors du projet demandent encore, ainsi que chaque commande.",
+					"description_acp": "Comme Accepter les modifications avec ces agents."
 				},
 				"acceptEdits": {
 					"label": "Accepter les modifications",
 					"description": "Applique les modifications de fichiers, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Demande pour le reste, chaque commande comprise.",
-					"description_codex": "Avec Codex, fonctionne comme Demander d'abord : demande avant chaque modification de fichier, fichiers de dépendances et hooks git compris, et avant toute commande qui écrit."
+					"description_acp": "Applique les modifications que l'agent demande, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Ses autres demandes vous sont posées."
 				},
 				"plan": {
 					"label": "Plan seulement",
@@ -394,9 +414,13 @@
 				"top_tokens": "{count} token | {count} tokens"
 			},
 			"safe_mode": {
-				"label": "Mode sûr",
+				"label": "Mode MCP",
 				"description": "Uniquement des modifications de pages et de données, via les outils du DMS",
 				"builder_missing": "Nécessite le builder, qui n'est pas lancé."
+			},
+			"default_mode_acp": {
+				"label": "Mode par défaut avec {agents}",
+				"description": "Ce que ces agents peuvent faire sans vous demander d'abord. Ils écrivent les fichiers eux-mêmes : Plan seulement n'est pas proposé et le mode MCP ne s'applique pas."
 			}
 		},
 		"status": {
@@ -415,12 +439,14 @@
 				},
 				"waiting": {
 					"title": "{count} demande vous attend | {count} demandes vous attendent",
-					"description": "Ouvrez l'assistant pour répondre : le bouton de l'en-tête, ou ⌘⇧K."
+					"description": "Ouvrez l'assistant pour répondre : la bande au bord droit de la page, ou ⌘⇧K."
 				}
 			}
 		},
 		"errors": {
-			"outside_owner_ui": "Cette route ne répond qu'à l'interface de l'assistant : envoyez l'en-tête {header}."
+			"outside_owner_ui": "Cette route ne répond qu'à l'interface de l'assistant : envoyez l'en-tête {header}.",
+			"missing_token": "Jeton manquant.",
+			"unknown_provider": "Fournisseur inconnu."
 		}
 	}
 }

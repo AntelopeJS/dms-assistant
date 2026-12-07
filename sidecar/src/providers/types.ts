@@ -1,8 +1,10 @@
+import type { z } from "zod";
 import type { AgentProvider, AgentProviderOptions } from "../agent/provider.js";
 import type { McpHttpRegistry } from "../mcp/http-binding.js";
 import type { AiMcpServerDeps } from "../mcp/types.js";
 import type { ProviderUnavailableCode } from "../constants/providers.js";
-import type { ProviderName } from "../state/types.js";
+import type { ProviderStatusSchema } from "../protocol/provider-status.js";
+import type { ProviderName, SavedSession } from "../state/types.js";
 
 /**
  * What the sidecar's own runtime offers a provider — whichever one it is.
@@ -27,6 +29,16 @@ export interface ProviderRuntime extends ProviderHostRuntime {
   createMcpDeps: (conversationId: string) => AiMcpServerDeps;
 }
 
+/**
+ * What a provider needs to start a short-lived backend of its own, outside any
+ * conversation, such as the one that reads Codex's model catalog.
+ */
+export interface ProviderCatalogHost {
+  stateDir: string;
+  hostProjectRoot: string;
+  moduleRoots: readonly string[];
+}
+
 export interface ProviderAvailability {
   available: boolean;
   /** Why the provider is greyed out, in English; absent when it is available. */
@@ -35,10 +47,21 @@ export interface ProviderAvailability {
   code?: ProviderUnavailableCode;
 }
 
-export type ProviderAvailabilityMap = Record<
-  ProviderName,
-  ProviderAvailability
->;
+/**
+ * What an availability check needs to know of the install: where the project
+ * is, which is where an agent CLI installed as one of its dependencies lives.
+ */
+export interface AvailabilityContext {
+  hostProjectRoot: string;
+}
+
+/**
+ * A provider as the dashboards list it: its availability and what to show or
+ * say about it, sent to them as it is.
+ */
+export type ProviderStatus = z.infer<typeof ProviderStatusSchema>;
+
+export type ProviderStatusMap = Record<ProviderName, ProviderStatus>;
 
 export const AVAILABLE: ProviderAvailability = { available: true };
 
@@ -63,10 +86,22 @@ export interface ProviderModule {
     runtime: ProviderRuntime,
   ): AgentProvider;
   /** Whether this install can actually drive the backend, and why not. */
-  checkAvailability(): ProviderAvailability;
+  checkAvailability(context: AvailabilityContext): ProviderAvailability;
   /**
    * Clears what a previous sidecar left running, before anything new starts.
-   * Omitted by a backend that leaves nothing behind.
+   * Omitted by a backend that leaves nothing behind. `resumable` holds the ids
+   * of the conversations whose saved session is this backend's: what they keep
+   * on disk is not an orphan.
    */
-  reapOrphans?(stateDir: string): Promise<void>;
+  reapOrphans?(stateDir: string, resumable: readonly string[]): Promise<void>;
+  /**
+   * Deletes what the backend keeps on disk for a deleted conversation. `saved`
+   * is the conversation's saved session, whichever backend's it is. Never
+   * rejects. Omitted by a backend that keeps nothing.
+   */
+  discardSession?(
+    stateDir: string,
+    conversationId: string,
+    saved: SavedSession | undefined,
+  ): Promise<void>;
 }

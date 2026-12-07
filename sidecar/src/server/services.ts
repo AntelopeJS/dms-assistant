@@ -1,3 +1,4 @@
+import type { DataToolMirrors } from "./data-tool-mirrors.js";
 import type { CallAudit } from "../audit/call-audit.js";
 import type { CallLedger } from "../agent/call-ledger.js";
 import type { ConversationModes } from "../agent/conversation-modes.js";
@@ -12,6 +13,7 @@ import type { AiMcpServer } from "../mcp/types.js";
 import type { ConversationStore } from "../state/conversations.js";
 import type { HostState } from "../state/host-state.js";
 import type { SettingsStore } from "../state/settings-store.js";
+import type { SavedSession } from "../state/types.js";
 import type { ChatSocketRegistry } from "./chat-socket-registry.js";
 import type {
   HostSocketRegistry,
@@ -19,16 +21,12 @@ import type {
 } from "./host-socket-registry.js";
 import type { IdleShutdownController } from "./idle-shutdown.js";
 import type { LiveTurnStore } from "./live-turns.js";
+import type { MemberCredential } from "./member-credential.js";
 import type { NavigationCompleter } from "./navigation-completer.js";
 import type { PendingQueueStore } from "./pending-queue.js";
 import type { ReloadHold } from "./reload-hold.js";
+import type { Actor } from "./access.js";
 import type { TurnRegistry } from "./turn-registry.js";
-
-/** Who drives a connection, as the backend bridge announced it. */
-interface Actor {
-  userId: string;
-  name: string;
-}
 
 /** Everything the sidecar shares across connections. */
 export interface SidecarServices {
@@ -38,6 +36,14 @@ export interface SidecarServices {
   permissionBus: PermissionBus;
   questionBus: QuestionBus;
   createMcpServer: (conversationId: string) => AiMcpServer;
+  /** Analyst's own server: its data tools and ask_user, nothing else. */
+  createAnalystMcpServer: (conversationId: string) => AiMcpServer;
+  /** Drops the conversation's MCP servers, and what their tools held. */
+  forgetMcpServers: (conversationId: string) => void;
+  /** Each conversation's mirror of the tools the DMS lists for the user who asks. */
+  dataToolMirrors: DataToolMirrors;
+  /** Core's development flag, as the backend passed it: Builder runs only then. */
+  isDevelopment: boolean;
   editTracker: EditTracker;
   logsClient: LogsClient;
   moduleRoots: string[];
@@ -56,6 +62,14 @@ export interface SidecarServices {
   /** Holds the dev watcher's module reloads while a turn writes. */
   reloadHold: ReloadHold;
   turns: TurnRegistry;
+  /**
+   * Deletes what the providers keep on disk for a deleted conversation, given
+   * the saved session it had. Never rejects.
+   */
+  discardSessions: (
+    conversationId: string,
+    saved: SavedSession | undefined,
+  ) => Promise<void>;
   /** Who asked for each conversation's latest request (from the actor frame). */
   askers: Map<string, string>;
   /**
@@ -63,6 +77,10 @@ export interface SidecarServices {
    * send each socket the conversations it may see.
    */
   viewers: WeakMap<SocketSender, string>;
+  /** The actor behind each conversation's latest request: whom its turn runs as. */
+  turnActors: Map<string, Actor>;
+  /** The credential of the socket behind each conversation's latest request. */
+  turnCredentials: Map<string, MemberCredential>;
 }
 
 export interface RoutingConfig extends SidecarServices {
@@ -72,4 +90,5 @@ export interface RoutingConfig extends SidecarServices {
 /** One socket's view: the shared services plus who drives it. */
 export interface ConnectionContext extends SidecarServices {
   actor: Actor | null;
+  credential: MemberCredential;
 }

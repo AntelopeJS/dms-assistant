@@ -8,6 +8,7 @@ import {
 import type {
 	AssistantMessage,
 	ConversationMessage,
+	DataResultMessage,
 	ErrorMessage,
 	MessageAttachment,
 	ToolCallMessage,
@@ -16,8 +17,9 @@ import type {
 } from "../types/conversation";
 import type { JsonValue } from "../types/json";
 import type { SnapshotMessage, ToolOutcome } from "../types/protocol";
+import type { ToolItem } from "../types/tool-item";
 import { newUuid } from "./ids";
-import { JSON_VALUE_SCHEMA } from "./json";
+import { JSON_VALUE_SCHEMA, toJsonObject } from "./json";
 
 const STOPPED_OUTCOME: ToolOutcome = "stopped";
 
@@ -72,6 +74,20 @@ export function buildErrorMessage(
 		role: MESSAGE_ROLES.ERROR,
 		content,
 		isRetryable,
+		timestampMs,
+	};
+}
+
+export function buildDataResultMessage(
+	content: string,
+	callId: string | undefined,
+	timestampMs: number = Date.now(),
+): DataResultMessage {
+	return {
+		id: newUuid(),
+		role: MESSAGE_ROLES.DATA_RESULT,
+		content,
+		callId,
 		timestampMs,
 	};
 }
@@ -138,14 +154,21 @@ interface SnapshotBuild {
 	toolByCallId: Map<string, ToolCallMessage>;
 }
 
+/** The item of a stored call whose snapshot sent none: a generic tool. */
+function fallbackItem(toolName: string, args: JsonValue | undefined): ToolItem {
+	return { type: "tool", name: toolName, args: toJsonObject(args) };
+}
+
 function toolFromUse(snap: SnapshotMessage): ToolCallMessage | null {
 	if (snap.callId === undefined || snap.toolName === undefined) return null;
+	const args = parseStoredValue(snap.content);
 	return {
 		id: newUuid(),
 		role: MESSAGE_ROLES.TOOL,
 		callId: snap.callId,
 		toolName: snap.toolName,
-		args: parseStoredValue(snap.content),
+		item: snap.item ?? fallbackItem(snap.toolName, args),
+		args,
 		status: TOOL_STATUS.PENDING,
 		allowedBy: snap.allowedBy,
 		timestampMs: snap.timestampMs,
@@ -232,6 +255,12 @@ function addQuestionAnswer(build: SnapshotBuild, snap: SnapshotMessage): void {
 	});
 }
 
+function addDataResult(build: SnapshotBuild, snap: SnapshotMessage): void {
+	build.out.push(
+		buildDataResultMessage(snap.content, snap.callId, snap.timestampMs),
+	);
+}
+
 const SNAPSHOT_BUILDERS: ReadonlyMap<
 	string,
 	(build: SnapshotBuild, snap: SnapshotMessage) => void
@@ -244,6 +273,7 @@ const SNAPSHOT_BUILDERS: ReadonlyMap<
 	[MESSAGE_ROLES.NOTICE, addNotice],
 	[MESSAGE_ROLES.CHANGE_SET, addChangeSet],
 	[MESSAGE_ROLES.QUESTION_ANSWER, addQuestionAnswer],
+	[MESSAGE_ROLES.DATA_RESULT, addDataResult],
 ]);
 
 /**

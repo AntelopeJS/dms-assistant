@@ -12,7 +12,7 @@
 				"plan": "Plan seulement"
 			},
 			"scope": {
-				"safe": "Mode sûr",
+				"safe": "Mode MCP",
 				"vibe": "Mode code"
 			},
 			"cancel": "Annuler",
@@ -81,7 +81,7 @@
 			"empty": {
 				"title": "Que voulez-vous modifier ?",
 				"title_page": "Que voulez-vous modifier sur {page} ?",
-				"text_safe": "Je peux ajouter ou réorganiser des blocs, créer des pages et des tables, ou expliquer vos données. En mode sûr, je passe uniquement par le Builder.",
+				"text_safe": "Je modifie vos pages et vos données uniquement via les outils DMS, jamais votre code.",
 				"text_vibe": "Je peux ajouter ou réorganiser des blocs, créer des pages et des tables, écrire du code sur mesure, ou expliquer vos données.",
 				"read_only": "lecture seule",
 				"suggest": {
@@ -92,8 +92,18 @@
 					"create_table": "Créer une table avec ses routes d'API",
 					"explain_project": "Expliquer l'organisation de ce projet",
 					"add_block": "Ajouter un bloc à {page}",
-					"rename": "Renommer des libellés sur {page}"
-				}
+					"rename": "Renommer des libellés sur {page}",
+					"analyst_count": "Combien d'enregistrements compte {page} ?",
+					"analyst_summarise": "Résumer les chiffres de {page}",
+					"analyst_stands_out": "Qu'est-ce qui ressort des données de {page} ?",
+					"analyst_explore": "Quelles données puis-je explorer ici ?",
+					"analyst_key_figures": "Quels sont les chiffres clés de mes données ?",
+					"analyst_largest": "Quelles tables comptent le plus d'enregistrements ?"
+				},
+				"title_analyst": "Que voulez-vous savoir ?",
+				"title_page_analyst": "Que voulez-vous savoir sur {page} ?",
+				"text_analyst": "Je réponds aux questions sur vos données, telles que vous les voyez. Je ne lis que ce que vous pouvez lire, et je ne modifie rien.",
+				"text_analyst_act": "Je réponds aux questions sur vos données, telles que vous les voyez, et je peux proposer des modifications. Je ne lis que ce que vous pouvez lire, et une modification ne s'applique qu'une fois que vous la confirmez."
 			},
 			"tool": {
 				"using": "En cours",
@@ -102,12 +112,13 @@
 				"raw_json": "JSON brut",
 				"named_args": "Arguments nommés",
 				"waiting_position": "{index} sur {total} · ci-dessous",
+				"hidden_from_ai": "Masqué à l'IA : l'assistant ne peut ni lire ni modifier ces données. Un membre les modifie dans le tableau de bord.",
 				"state": {
 					"done": "terminé",
 					"running": "en cours",
 					"waiting": "attend votre réponse",
 					"denied": "refusé",
-					"blocked": "bloqué · mode sûr",
+					"blocked": "bloqué · mode MCP",
 					"failed": "échec",
 					"stopped": "arrêté",
 					"held": "retenu jusqu'à votre accord"
@@ -154,6 +165,11 @@
 				"model_fallback_title": "Passage à {model}.",
 				"model_fallback_text": "Le modèle demandé, {requested}, a été refusé (inconnu, ou sans accès avec cet abonnement). Cette réponse vient de {model}, le modèle par défaut."
 			},
+			"data_result": {
+				"title": "Vous seul le voyez",
+				"hint": "L'IA n'a pas reçu cette valeur, seulement son statut et sa forme.",
+				"error_title": "Le calcul a échoué."
+			},
 			"errors": {
 				"turn_title": "Le tour s'est arrêté.",
 				"local_title": "Non envoyé.",
@@ -165,7 +181,9 @@
 				"agent_cant_run": "{agent} ne peut pas démarrer.",
 				"agent_no_fallback": "Vos messages ne sont envoyés à aucun autre agent.",
 				"codex_not_signed_in": "Connectez-vous avec ChatGPT dans Assistant › Réglages pour utiliser Codex avec votre forfait ChatGPT.",
-				"open_settings": "Ouvrir les paramètres"
+				"open_settings": "Ouvrir les paramètres",
+				"acp_not_signed_in": "Exécutez `{command}` dans un terminal pour vous connecter à {agent}, puis renvoyez votre message.",
+				"acp_cli_missing": "Installez {package} pour activer {agent}."
 			},
 			"plan": {
 				"title": "Plan proposé",
@@ -223,6 +241,15 @@
 				"why_deletes_data": "Retire le code et efface ses données. Annuler restaure le code, pas les données.",
 				"why_removes_code": "Le retire du projet. Annuler le restaure depuis le lot de modifications.",
 				"why_builder": "Modification Builder, réversible depuis le lot de modifications. Demandée car les suppressions ne sont jamais silencieuses.",
+				"action_title": "{action} sur {page}",
+				"action_rows": "{count} ligne | {count} lignes",
+				"action_more_rows": "et {count} de plus",
+				"action_values": "Valeurs",
+				"action_changes": "Modifications",
+				"why_action": "Le DMS n'exécute cette action en votre nom qu'une fois que vous la confirmez. Vous seul pouvez répondre.",
+				"confirm_action": "Confirmer",
+				"once_action": "Cette action seulement",
+				"empty_value": "(vide)",
 				"why_held": "Le DMS retient cet appel jusqu'à votre accord.",
 				"why_held_configure": "Modifie la configuration du projet.",
 				"why_held_map": "Mappe les tables et retire les pages {pages}.",
@@ -295,17 +322,20 @@
 				"stop": "Arrêter",
 				"stop_hint": "Arrêter · Échap",
 				"scope_desc": {
-					"safe": "Modifications Builder uniquement, jamais de code brut",
-					"vibe": "Peut modifier n'importe quel fichier du projet",
-					"safe_unavailable": "Nécessite le Builder"
+					"safe": "Modifie les pages et les données uniquement via les outils DMS. Ne touche jamais au code.",
+					"vibe": "Modifie n'importe quel fichier du projet, lance des commandes et utilise les outils DMS.",
+					"safe_unavailable": "Nécessite le Builder, qui n'est pas lancé."
 				},
 				"mode_menu": "Mode d'approbation · cette conversation",
 				"mode_desc": {
 					"normal": "Demande avant toute modification, requête web ou commande, même en lecture seule.",
 					"acceptEdits": "Applique les modifications de fichiers, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Demande avant chaque commande et requête web.",
-					"acceptEdits_codex": "Avec Codex, fonctionne comme Demander d'abord : demande avant chaque modification de fichier, fichiers de dépendances et hooks git compris, et avant toute commande qui écrit.",
 					"plan": "Lit et propose un plan. Ne modifie rien.",
-					"auto": "Un contrôle de sécurité approuve les modifications de fichiers courantes et l'accès au web. Les commandes shell, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord."
+					"auto": "Un contrôle de sécurité approuve les modifications de fichiers courantes, les commandes shell dans le projet et l'accès au web. Les installations, les lanceurs de paquets, les commandes hors du projet, les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les suppressions demandent encore votre accord.",
+					"auto_codex": "Avec Codex, qui n'a pas de contrôle de sécurité, applique les modifications de fichiers comme Accepter les modifications : les fichiers de dépendances, les hooks git, les fichiers de configuration du projet et les fichiers hors du projet demandent encore, ainsi que chaque commande.",
+					"auto_acp": "Comme Accepter les modifications avec cet agent.",
+					"normal_acp": "Vous montre chaque demande d'autorisation de l'agent. L'agent choisit ce qu'il demande : un agent qui ne demande rien agit sans vous demander.",
+					"acceptEdits_acp": "Applique les modifications que l'agent demande, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Ses autres demandes vous sont posées."
 				},
 				"default_mode": "Par défaut pour les nouvelles conversations",
 				"hint_send": "envoyer",
@@ -317,7 +347,16 @@
 				"usage_cached": "{count} jetons · {cached} lus depuis le cache · cette conversation",
 				"usage_new": "nouvelle conversation",
 				"usage_offline": "hors ligne",
-				"remove_block": "Retirer le bloc"
+				"remove_block": "Retirer le bloc",
+				"placeholder_idle_analyst": "Posez une question sur vos données…",
+				"assistant": {
+					"menu": "Assistant · cette conversation",
+					"builder": "Builder",
+					"builder_desc": "Modifie le projet : pages, modèles de données et code",
+					"analyst": "Analyste",
+					"analyst_desc": "Répond aux questions sur vos données, telles que vous les voyez"
+				},
+				"acp_note": "{agent} écrit les fichiers lui-même : la conversation ne peut ni le limiter au builder ni arrêter ses écritures. Chaque tour est enregistré comme un seul lot de modifications que vous pouvez annuler."
 			},
 			"drawer": {
 				"title": "Conversations",
@@ -362,7 +401,7 @@
 				"assistant": "Assistant",
 				"placeholder": "Posez une question sur cette page ou le projet…",
 				"answer": {
-					"read_only": "Réponse en lecture seule · Plan seulement, mode sûr",
+					"read_only": "Réponse en lecture seule · Plan seulement, mode MCP",
 					"thinking": "Réflexion…",
 					"waiting": "L'assistant attend votre réponse : continuez dans l'assistant pour répondre.",
 					"continue": "Continuer dans l'assistant",
@@ -370,20 +409,17 @@
 					"not_running": "L'assistant ne tourne pas dans cet onglet."
 				}
 			},
-			"fold": {
-				"open": "Ouvrir l’assistant"
-			},
 			"mockup_label": {
 				"name": "« {name} »",
 				"titled": "« {title} » ({name})"
 			},
 			"build": {
-				"message": "Construis la maquette {mockup} en vraies pages avec le skill dms-mockup-build : crée les pages, vérifie les types, compare chaque page à la maquette et corrige les différences, puis dis-moi ce qu’il reste. Quand tu ne peux pas construire un bloc tel que la maquette l’a (un KPI qu’aucune requête ne calcule, par exemple), ne construis rien d’autre à sa place et dis-moi lequel et pourquoi. Termine ta réponse par un lien Markdown vers chaque page construite, à la route que donne list_pages.",
-				"message_into": "Construis la maquette {mockup} dans la page existante {page} avec le skill dms-mockup-build. Mets cette page à jour ; n’en crée pas de nouvelle. Quand tu ne peux pas construire un bloc tel que la maquette l’a (un KPI qu’aucune requête ne calcule, par exemple), ne construis rien d’autre à sa place et dis-moi lequel et pourquoi. Termine ta réponse par un lien Markdown vers cette page."
+				"message": "/antelopejs:dms-mockup-build\nConstruis la maquette {mockup} en vraies pages : crée les pages, vérifie les types, compare chaque page à la maquette et corrige les différences, puis dis-moi ce qu’il reste. Quand tu ne peux pas construire un bloc tel que la maquette l’a (un KPI qu’aucune requête ne calcule, par exemple), ne construis rien d’autre à sa place et dis-moi lequel et pourquoi. Termine ta réponse par un lien Markdown vers chaque page construite, à la route que donne list_pages.",
+				"message_into": "/antelopejs:dms-mockup-build\nConstruis la maquette {mockup} dans la page existante {page}. Mets cette page à jour ; n’en crée pas de nouvelle. Quand tu ne peux pas construire un bloc tel que la maquette l’a (un KPI qu’aucune requête ne calcule, par exemple), ne construis rien d’autre à sa place et dis-moi lequel et pourquoi. Termine ta réponse par un lien Markdown vers cette page."
 			},
 			"resolve_comments": {
-				"message": "Résous les commentaires ouverts de la maquette {mockup}. Ces étapes suffisent, aucun skill n’est nécessaire :\n1. Liste les commentaires ouverts avec mockup_annotations (status \"open\").\n2. Chaque commentaire porte le pointeur JSON (path) et le nœud de son bloc : modifie la spec avec mockup_patch_spec à partir de ceux-ci, sans lire spec.json. Un commentaire avec une page mais sans path porte sur toute la page.\n3. Résous chaque commentaire appliqué avec mockup_resolve_annotation. Laisse ouvert un commentaire que tu ne peux pas appliquer et pose-moi ta question.\n4. Réponds brièvement : ce qui a changé, et ce qui reste ouvert avec sa question.",
-				"message_page": "Résous les commentaires ouverts de la page {page} de la maquette {mockup}, et de cette page seulement. Ces étapes suffisent, aucun skill n’est nécessaire :\n1. Liste les commentaires ouverts de cette page avec mockup_annotations (status \"open\", page \"{page}\").\n2. Chaque commentaire porte le pointeur JSON (path) et le nœud de son bloc : modifie la spec avec mockup_patch_spec à partir de ceux-ci, sans lire spec.json. Un commentaire avec une page mais sans path porte sur toute la page.\n3. Résous chaque commentaire appliqué avec mockup_resolve_annotation. Laisse ouvert un commentaire que tu ne peux pas appliquer et pose-moi ta question.\n4. Réponds brièvement : ce qui a changé, et ce qui reste ouvert avec sa question."
+				"message": "/antelopejs:dms-mockup\nRésous les commentaires ouverts de la maquette {mockup}. Suis ces étapes :\n1. Liste les commentaires ouverts avec mockup_annotations (status \"open\").\n2. Chaque commentaire porte le pointeur JSON (path) et le nœud de son bloc : modifie la spec avec mockup_patch_spec à partir de ceux-ci, sans lire spec.json. Un commentaire avec une page mais sans path porte sur toute la page.\n3. Résous chaque commentaire appliqué avec mockup_resolve_annotation. Laisse ouvert un commentaire que tu ne peux pas appliquer et pose-moi ta question.\n4. Réponds brièvement : ce qui a changé, et ce qui reste ouvert avec sa question.",
+				"message_page": "/antelopejs:dms-mockup\nRésous les commentaires ouverts de la page {page} de la maquette {mockup}, et de cette page seulement. Suis ces étapes :\n1. Liste les commentaires ouverts de cette page avec mockup_annotations (status \"open\", page \"{page}\").\n2. Chaque commentaire porte le pointeur JSON (path) et le nœud de son bloc : modifie la spec avec mockup_patch_spec à partir de ceux-ci, sans lire spec.json. Un commentaire avec une page mais sans path porte sur toute la page.\n3. Résous chaque commentaire appliqué avec mockup_resolve_annotation. Laisse ouvert un commentaire que tu ne peux pas appliquer et pose-moi ta question.\n4. Réponds brièvement : ce qui a changé, et ce qui reste ouvert avec sa question."
 			}
 		},
 		"tools": {
@@ -392,8 +428,6 @@
 			"edit_file": "Modifier le fichier",
 			"edit_notebook": "Modifier le notebook",
 			"run_command": "Exécuter la commande",
-			"read_output": "Lire la sortie",
-			"stop_command": "Arrêter la commande",
 			"find_files": "Trouver des fichiers",
 			"search_code": "Chercher dans le code",
 			"list_folder": "Lister le dossier",
@@ -404,7 +438,7 @@
 			"propose_plan": "Proposer un plan",
 			"ask_you": "Vous demander",
 			"use_skill": "Utiliser la compétence",
-			"run_slash_command": "Exécuter la commande slash",
+			"read_skill_file": "Lire un fichier de compétence",
 			"read_current_page": "Lire la page affichée",
 			"open_page": "Ouvrir la page",
 			"find_pages": "Trouver des pages",

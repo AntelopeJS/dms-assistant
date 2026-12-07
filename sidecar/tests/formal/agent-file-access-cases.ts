@@ -1,3 +1,4 @@
+import { CHAT_MODES } from "../../src/state/settings-types.js";
 import {
   type CodexChange,
   claudeVerdict,
@@ -5,8 +6,6 @@ import {
   type Standing,
 } from "./agent-file-access-pipeline.js";
 import {
-  CLAUDE_MODES,
-  CODEX_MODES,
   EDIT_TOOLS,
   FILE_TOOLS,
   GENERATIONS,
@@ -59,7 +58,7 @@ function claudeFileToolCases(
   standings: readonly Standing[],
 ): Case[] {
   return standings.flatMap((standing) =>
-    CLAUDE_MODES.flatMap((mode) =>
+    CHAT_MODES.flatMap((mode) =>
       GENERATIONS.flatMap((generation) =>
         tools.flatMap(({ tool, key }) =>
           targets.map((target) => ({
@@ -135,7 +134,7 @@ export function codexPatchCases(
   standings: readonly Standing[],
 ): Case[] {
   return standings.flatMap((standing) =>
-    CODEX_MODES.flatMap((mode) =>
+    CHAT_MODES.flatMap((mode) =>
       GENERATIONS.flatMap((generation) =>
         targets.flatMap((target) =>
           patchesReaching(project, target).map((patch) => ({
@@ -163,7 +162,7 @@ export function commandCases(
   return STANDINGS.flatMap((standing) =>
     GENERATIONS.flatMap((generation) =>
       commands.flatMap((command) => [
-        ...CLAUDE_MODES.map((mode) => ({
+        ...CHAT_MODES.map((mode) => ({
           label: `claude ${mode}/${generation} Bash "${command}", standing ${standing}`,
           run: () =>
             claudeVerdict({
@@ -175,7 +174,7 @@ export function commandCases(
               standing,
             }),
         })),
-        ...CODEX_MODES.map((mode) => ({
+        ...CHAT_MODES.map((mode) => ({
           label: `codex ${mode}/${generation} "${command}", standing ${standing}`,
           run: () =>
             codexVerdict({

@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { describeRequest } from "../../src/agent/permission-preview.js";
 import { createPermissionRuleStore } from "../../src/agent/permission-rules.js";
+import type { JsonValue } from "../../src/protocol/json.js";
+import { toolItemOfInput } from "../../src/providers/tool-items.js";
 
 const CONVERSATION_ID = "conv-preview";
 
@@ -12,45 +14,45 @@ function registerRuleMatchCases(getRoot: () => string): void {
     const root = getRoot();
     const rules = createPermissionRuleStore();
     rules.add(CONVERSATION_ID, { kind: "directory", value: "src" });
-    const subject = (args: Parameters<typeof rules.matches>[1]["args"]) => ({
-      toolName: "Edit",
-      args,
+    const subject = (toolName: string, args: JsonValue) => ({
+      item: toolItemOfInput(toolName, args),
       hostProjectRoot: root,
+    });
+    const patch = (...paths: string[]) => ({
+      changes: paths.map((path) => ({ path, kind: "update", diff: "" })),
     });
     expect(
       rules.matches(
         CONVERSATION_ID,
-        subject({ file_path: join(root, "src/a/b.ts") }),
+        subject("Edit", { file_path: join(root, "src/a/b.ts") }),
       ),
     ).toBe(true);
     expect(
       rules.matches(
         CONVERSATION_ID,
-        subject({ file_path: join(root, "srcx/b.ts") }),
+        subject("Edit", { file_path: join(root, "srcx/b.ts") }),
       ),
     ).toBe(false);
     expect(
       rules.matches(
         CONVERSATION_ID,
-        subject({
-          file_paths: [join(root, "src/a.ts"), join(root, "lib/b.ts")],
-        }),
+        subject(
+          "fileChange",
+          patch(join(root, "src/a.ts"), join(root, "lib/b.ts")),
+        ),
       ),
     ).toBe(false);
     expect(
-      rules.matches(CONVERSATION_ID, {
-        toolName: "Bash",
-        args: { command: "ls" },
-        hostProjectRoot: root,
-      }),
+      rules.matches(CONVERSATION_ID, subject("Bash", { command: "ls" })),
     ).toBe(false);
     rules.add(CONVERSATION_ID, { kind: "file", value: "lib/b.ts" });
     expect(
       rules.matches(
         CONVERSATION_ID,
-        subject({
-          file_paths: [join(root, "src/a.ts"), join(root, "lib/b.ts")],
-        }),
+        subject(
+          "fileChange",
+          patch(join(root, "src/a.ts"), join(root, "lib/b.ts")),
+        ),
       ),
     ).toBe(true);
   });
@@ -71,12 +73,9 @@ describe("permission previews and rules", () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  const describeCall = (
-    toolName: string,
-    args: Parameters<typeof describeRequest>[0]["args"],
-  ) =>
+  const describeCall = (toolName: string, args: JsonValue) =>
     describeRequest({
-      toolName,
+      item: toolItemOfInput(toolName, args),
       args,
       hostProjectRoot: root,
       alwaysAskDependencies: true,
@@ -134,15 +133,6 @@ describe("permission previews and rules", () => {
     });
   });
 
-  it("reads a Codex patch from its own diff", async () => {
-    const description = await describeCall("Edit", {
-      file_path: join(root, "page.ts"),
-      change_kind: "update",
-      diff: "@@ -2 +2 @@\n-const b = 2;\n+const b = 3;\n",
-    });
-    expect(description.preview).toMatchObject({ added: 1, removed: 1 });
-  });
-
   it("always asks before an edit of a dependency, git hook or project config file, with no rule to keep", async () => {
     const edits = [
       join(root, "package.json"),
@@ -184,13 +174,89 @@ describe("permission previews and rules", () => {
   registerRuleMatchCases(() => root);
 });
 
-describe("a deletion's approval card", () => {
-  const describeDeletion = (
-    toolName: string,
-    args: Parameters<typeof describeRequest>[0]["args"],
-  ) =>
+describe("a Codex patch's approval card", () => {
+  let root: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), "dms-assistant-preview-codex-"));
+    await writeFile(
+      join(root, "page.ts"),
+      "const a = 1;\nconst b = 2;\nconst c = 3;\n",
+    );
+  });
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const describeCall = (toolName: string, args: JsonValue) =>
     describeRequest({
-      toolName,
+      item: toolItemOfInput(toolName, args),
+      args,
+      hostProjectRoot: root,
+      alwaysAskDependencies: true,
+      alwaysAskBlockRemoval: true,
+    });
+
+  it("reads a Codex patch from its own diff", async () => {
+    const description = await describeCall("fileChange", {
+      changes: [
+        {
+          path: join(root, "page.ts"),
+          kind: "update",
+          diff: "@@ -2 +2 @@\n-const b = 2;\n+const b = 3;\n",
+        },
+      ],
+    });
+    expect(description.preview).toMatchObject({ added: 1, removed: 1 });
+  });
+
+  it("shows a Codex patch that adds a file as new even when the file exists, and one that deletes a file as its removal (fails a card that reads every patch as an update)", async () => {
+    const added = await describeCall("fileChange", {
+      changes: [{ path: join(root, "page.ts"), kind: "add", diff: "a\nb\n" }],
+    });
+    const deleted = await describeCall("fileChange", {
+      changes: [{ path: join(root, "page.ts"), kind: "delete", diff: "" }],
+    });
+    expect(added.preview).toMatchObject({ isNewFile: true, added: 2 });
+    expect(deleted.preview).toMatchObject({
+      isNewFile: false,
+      added: 0,
+      removed: 3,
+    });
+  });
+
+  it("offers a rule for the files of a Codex patch only when it keeps to one directory, a rename's destination included, and always asks when a file of it is a config file (fails an approval that reads only the first file)", async () => {
+    const patch = (...changes: Array<{ path: string; move_path?: string }>) =>
+      describeCall("fileChange", {
+        changes: changes.map((change) => ({
+          ...change,
+          kind: "update",
+          diff: "",
+        })),
+      });
+    const two = await patch(
+      { path: join(root, "src/a.ts") },
+      { path: join(root, "src/b.ts") },
+    );
+    const moved = await patch({
+      path: join(root, "src/a.ts"),
+      move_path: join(root, "lib/a.ts"),
+    });
+    const config = await patch(
+      { path: join(root, "src/a.ts") },
+      { path: join(root, "antelope.config.ts") },
+    );
+    expect(two.ruleOptions).toEqual([{ kind: "directory", value: "src" }]);
+    expect(moved.ruleOptions).toEqual([]);
+    expect([config.alwaysAsk, config.ruleOptions]).toEqual([true, []]);
+  });
+});
+
+describe("a deletion's approval card", () => {
+  const describeDeletion = (toolName: string, args: JsonValue) =>
+    describeRequest({
+      item: toolItemOfInput(toolName, args),
       args,
       hostProjectRoot: "/srv/app",
       alwaysAskDependencies: true,
@@ -270,7 +336,7 @@ describe("project config files reached through a link", () => {
     const descriptions = await Promise.all(
       edits.map((file_path) =>
         describeRequest({
-          toolName: "Write",
+          item: toolItemOfInput("Write", { file_path, content: "" }),
           args: { file_path, content: "" },
           hostProjectRoot: root,
           alwaysAskDependencies: true,

@@ -1,7 +1,10 @@
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "../constants/mcp.js";
 import type { AnyMcpToolDefinition } from "./define-tool.js";
-import { buildToolDefinitions } from "./tool-definitions.js";
+import {
+  buildAnalystToolDefinitions,
+  buildToolDefinitions,
+} from "./tool-definitions.js";
 import type { AiMcpServer, AiMcpServerDeps } from "./types.js";
 
 function toSdkTool(definition: AnyMcpToolDefinition) {
@@ -25,4 +28,15 @@ export function createAiMcpServer(deps: AiMcpServerDeps): AiMcpServer {
     version: MCP_SERVER_VERSION,
     tools: buildToolDefinitions(deps).map(toSdkTool),
   });
+}
+
+/** Analyst's in-process server: ask_user and the DMS's member tools, nothing else. */
+export function createAnalystMcpServer(deps: AiMcpServerDeps): AiMcpServer {
+  const server = createSdkMcpServer({
+    name: MCP_SERVER_NAME,
+    version: MCP_SERVER_VERSION,
+    tools: buildAnalystToolDefinitions(deps).map(toSdkTool),
+  });
+  deps.dataTools?.attach(server.instance);
+  return server;
 }

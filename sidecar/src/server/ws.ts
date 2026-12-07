@@ -10,22 +10,12 @@ import {
   createPermissionBus,
   type PermissionBus,
 } from "../agent/permission-bus.js";
-import type { AgentProviderOptions } from "../agent/provider.js";
 import {
   createQuestionBus,
   type QuestionAnswers,
   type QuestionBus,
   type QuestionRequest,
 } from "../agent/question-bus.js";
-import {
-  type AgentRunner,
-  type ConversationSettingsResolver,
-  createAgentRunner,
-} from "../agent/runner.js";
-import {
-  createSwitchingRunner,
-  type ProviderRunnerFactory,
-} from "../agent/switching-runner.js";
 import { TURN_RESTARTED_REASON } from "../agent/turn-end-reasons.js";
 import {
   type Checkpoints,
@@ -41,27 +31,24 @@ import {
   WS_LOG_PREFIX,
   WS_PATH,
 } from "../constants/ws.js";
-import { createAiMcpServer } from "../mcp/sdk-binding.js";
+import { createAnalystMcpServer } from "../mcp/sdk-binding.js";
 import type {
-  AiMcpServer,
   AiMcpServerDeps,
   AiMcpServerStaticDeps,
+  TurnAsker,
 } from "../mcp/types.js";
-import { providerModule } from "../providers/registry.js";
-import type {
-  ProviderHostRuntime,
-  ProviderRuntime,
-} from "../providers/types.js";
+import { discardSavedSessions } from "../providers/registry.js";
+import type { ProviderHostRuntime } from "../providers/types.js";
 import type { LogsClient } from "../logs/logs-client.js";
 import type { SkillSource } from "../skills/types.js";
 import { createChangeSetStore } from "../state/change-sets.js";
 import type { ConversationStore } from "../state/conversations.js";
 import type { HostState } from "../state/host-state.js";
 import type { SettingsStore } from "../state/settings-store.js";
-import type { AppSettings } from "../state/settings-types.js";
-import type { ProviderName } from "../state/types.js";
+import { buildAssistantRunner } from "./assistant-runners.js";
 import {
   broadcastConversationList,
+  emitDataResult,
   sendConversationMode,
 } from "./chat-events.js";
 import { isClientAuthorized } from "./client-auth.js";
@@ -95,12 +82,15 @@ import {
   permissionPolicy,
 } from "./permission-events.js";
 import { rawDataToText } from "./raw-data.js";
-import {
-  applySettings,
-  buildConnectionContext,
-  dispatchMessage,
-} from "./routing.js";
-import type { RoutingConfig, SidecarServices } from "./services.js";
+import { applySettings, dispatchMessage } from "./routing.js";
+import type {
+  ConnectionContext,
+  RoutingConfig,
+  SidecarServices,
+} from "./services.js";
+import { createDataToolMirrors } from "./data-tool-mirrors.js";
+import { createMcpServerCache } from "./mcp-server-cache.js";
+import { createMemberCredential } from "./member-credential.js";
 import { createTurnRegistry } from "./turn-registry.js";
 
 export interface AttachWsServerOptions {
@@ -128,6 +118,8 @@ export interface AttachWsServerOptions {
   checkpoints?: Checkpoints;
   /** Filled with the live services, for the HTTP routes that read them. */
   bridge?: SidecarBridge;
+  /** Core's development flag: Builder runs only when it is set. */
+  isDevelopment: boolean;
 }
 
 const NOOP_IDLE_CONTROLLER: IdleShutdownController = {
@@ -147,58 +139,12 @@ interface AttachWsServerResult {
   close: () => Promise<void>;
 }
 
-function buildBaseOptions(
-  options: AttachWsServerOptions,
-  settings: AppSettings,
-): AgentProviderOptions {
-  return {
-    settings,
-    moduleRoots: options.moduleRoots ?? [],
-    skillDirs: options.skillDirs ?? [],
-  };
-}
-
-/**
- * One factory per registered provider, all built the same way: the registry is
- * the only thing here that knows which backends exist.
- */
-function buildRunnerFactories(
-  options: AttachWsServerOptions,
-  runtime: ProviderRuntime,
-  resolveSettings: ConversationSettingsResolver,
-): Record<ProviderName, ProviderRunnerFactory> {
-  const factoryFor =
-    (name: ProviderName): ProviderRunnerFactory =>
-    (settings: AppSettings) =>
-      createAgentRunner(
-        providerModule(name).create(
-          buildBaseOptions(options, settings),
-          runtime,
-        ),
-        { settings, resolveSettings },
-      );
-  return { claude: factoryFor("claude"), codex: factoryFor("codex") };
-}
-
-function buildRunner(
-  options: AttachWsServerOptions,
-  settings: AppSettings,
-  createMcpDeps: (conversationId: string) => AiMcpServerDeps,
-  holder: ServicesHolder,
-): AgentRunner {
-  return createSwitchingRunner(
-    buildRunnerFactories(
-      options,
-      { ...options.providerRuntime, createMcpDeps },
-      (conversationId, global) =>
-        services(holder).conversationModes.settingsFor(conversationId, global),
-    ),
-    settings,
-  );
-}
-
 function bindConnection(socket: WebSocket, config: RoutingConfig): void {
-  const ctx = buildConnectionContext(config);
+  const ctx: ConnectionContext = {
+    ...config,
+    actor: null,
+    credential: createMemberCredential((frame) => socket.send(frame)),
+  };
   config.idleController.increment();
   let isCounted = true;
   const uncount = (): void => {
@@ -245,7 +191,22 @@ function buildMcpDepsFactory(
         timeoutMs,
       ),
     requestQuestion: (req) => askUser(services(holder), req),
+    currentAsker: () => askerOf(services(holder), conversationId),
+    dataTools: services(holder).dataToolMirrors.of(conversationId),
   });
+}
+
+function askerOf(
+  current: SidecarServices,
+  conversationId: string,
+): TurnAsker | undefined {
+  const actor = current.turnActors.get(conversationId);
+  if (actor === undefined) return undefined;
+  return {
+    userId: actor.userId,
+    tenantId: actor.tenantId,
+    memberToken: current.turnCredentials.get(conversationId)?.token,
+  };
 }
 
 /** Paired with its ask_user call so the question ends with the call. */
@@ -259,20 +220,6 @@ function askUser(
     { questions: req.questions },
   );
   return current.questionBus.requestQuestion({ ...req, callId });
-}
-
-/** Memoized so a conversation reuses one server instance across its turns. */
-function buildMcpServerFactory(
-  createMcpDeps: (conversationId: string) => AiMcpServerDeps,
-): (conversationId: string) => AiMcpServer {
-  const byConversation = new Map<string, AiMcpServer>();
-  return (conversationId) => {
-    const existing = byConversation.get(conversationId);
-    if (existing !== undefined) return existing;
-    const server = createAiMcpServer(createMcpDeps(conversationId));
-    byConversation.set(conversationId, server);
-    return server;
-  };
 }
 
 function buildWss(config: RoutingConfig): WebSocketServer {
@@ -402,11 +349,36 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     hostCommandsOf,
   );
   const idleController = options.idleController ?? NOOP_IDLE_CONTROLLER;
+  const dataToolMirrors = createDataToolMirrors({
+    client: options.mcpDeps.dmsData,
+    permissionBus: () => services(holder).permissionBus,
+    askerOf: (conversationId) => askerOf(services(holder), conversationId),
+    notify: (conversationId, event) =>
+      services(holder).chatSocketRegistry.send(conversationId, event),
+    claimCallId: (conversationId, toolName, args) =>
+      services(holder).callLedger.claim(conversationId, toolName, args),
+    deliverToUser: (conversationId, text, callId) =>
+      emitDataResult(services(holder), conversationId, text, callId),
+  });
+  const builderServers = createMcpServerCache(createMcpDeps);
+  const analystServers = createMcpServerCache(
+    createMcpDeps,
+    createAnalystMcpServer,
+  );
   return {
     hostProjectRoot: options.hostProjectRoot,
     conversationStore: options.conversationStore,
     settingsStore,
-    createMcpServer: buildMcpServerFactory(createMcpDeps),
+    createMcpServer: (conversationId) => builderServers.get(conversationId),
+    createAnalystMcpServer: (conversationId) =>
+      analystServers.get(conversationId),
+    forgetMcpServers: (conversationId) => {
+      builderServers.forget(conversationId);
+      analystServers.forget(conversationId);
+      dataToolMirrors.forget(conversationId);
+    },
+    dataToolMirrors,
+    isDevelopment: options.isDevelopment,
     questionBus: buildQuestionBus(holder),
     editTracker: parts.editTracker,
     logsClient: options.logsClient,
@@ -417,12 +389,16 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     permissionBus: buildPermissionBus(options, holder),
     navigationCompleter: options.navigationCompleter,
     idleController,
-    runner: buildRunner(options, settingsStore.get(), createMcpDeps, holder),
+    runner: buildAssistantRunner(options, settingsStore.get(), {
+      createMcpDeps,
+      conversationModes: () => services(holder).conversationModes,
+    }),
     liveTurns: createLiveTurnStore(),
     pendingQueue: createPendingQueueStore(),
     conversationModes: createConversationModes({
       conversationStore: options.conversationStore,
       settingsStore,
+      defaultAssistant: options.isDevelopment ? "builder" : "analyst",
       onChanged: (conversationId) => onModeChanged(holder, conversationId),
     }),
     checkpoints: options.checkpoints ?? createDisabledCheckpoints(),
@@ -431,8 +407,16 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     heldCalls: createHeldCalls(),
     reloadHold: createReloadHold(),
     turns: createTurnRegistry(),
+    discardSessions: (conversationId, saved) =>
+      discardSavedSessions(
+        options.providerRuntime.stateDir,
+        conversationId,
+        saved,
+      ),
     askers: new Map(),
     viewers,
+    turnActors: new Map(),
+    turnCredentials: new Map(),
   };
 }
 

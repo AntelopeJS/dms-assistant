@@ -1,9 +1,11 @@
 import { DELETED_ID_RETENTION_MS } from "../constants/state.js";
 import type { Store } from "./store.js";
+import type { AssistantMode } from "./assistant-mode.js";
 import type { ChatMode, GenerationMode } from "./settings-types.js";
 import {
   EMPTY_TOKEN_USAGE,
   type ProviderName,
+  type SavedSession,
   type StoredConversation,
   type StoredConversationSummary,
   type StoredMessage,
@@ -26,6 +28,7 @@ export interface ConversationEntry {
 export interface ConversationModesPatch {
   mode?: ChatMode;
   generationMode?: GenerationMode;
+  assistant?: AssistantMode;
 }
 
 type StoredMessagePatch = Partial<StoredMessage>;
@@ -72,6 +75,11 @@ export interface ConversationStore {
     timestampMs: number,
   ): void;
   setModes(conversationId: string, patch: ConversationModesPatch): void;
+  /**
+   * Records the agent session a provider opened for the conversation, replacing
+   * the one of another provider. A closed id drops it, like every write.
+   */
+  saveSession(conversationId: string, session: SavedSession): void;
   /**
    * Records `ownerId` as the conversation's owner, creating the conversation
    * when it is new. A conversation that already has an owner or messages keeps
@@ -251,6 +259,26 @@ function setModes(
   if (patch.generationMode !== undefined) {
     conversation.generationMode = patch.generationMode;
   }
+  if (patch.assistant !== undefined) conversation.assistant = patch.assistant;
+  persistCache(state);
+}
+
+function saveSession(
+  state: CacheState,
+  conversationId: string,
+  session: SavedSession,
+): void {
+  const conversation = ensureConversation(state, conversationId);
+  if (conversation === null) return;
+  const saved = conversation.savedSession;
+  if (
+    saved?.provider === session.provider &&
+    saved.assistant === session.assistant &&
+    saved.id === session.id
+  ) {
+    return;
+  }
+  conversation.savedSession = { ...session };
   persistCache(state);
 }
 
@@ -311,6 +339,7 @@ function summarize(
     provider: conversation.provider,
     totalTokens: conversation.tokenUsage?.totalTokens ?? 0,
     cacheReadTokens: conversation.tokenUsage?.cacheReadTokens ?? 0,
+    assistant: conversation.assistant,
   };
 }
 
@@ -373,6 +402,7 @@ export function createConversationStore(
     recordTurnUsage: (id, usage, timestampMs) =>
       recordTurnUsage(state, id, usage, timestampMs),
     setModes: (id, patch) => setModes(state, id, patch),
+    saveSession: (id, session) => saveSession(state, id, session),
     claim: (id, ownerId) => claimConversation(state, id, ownerId),
     list: (viewerId) => listConversations(state, viewerId),
     entries: () => listEntries(state),

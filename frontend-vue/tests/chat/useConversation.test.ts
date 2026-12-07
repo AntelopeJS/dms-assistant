@@ -14,6 +14,7 @@ import {
 	QUIET_NOTICE_AFTER_MS,
 } from "../../app/chat/constants/run-status";
 import type { RunProgress } from "../../app/chat/types/conversation";
+import type { ToolItem } from "../../app/chat/types/tool-item";
 import type { PendingAttachment } from "../../app/chat/utils/attachments";
 import { isAgentQuiet } from "../../app/chat/utils/run-status";
 import { toolRowState } from "../../app/chat/utils/tool-state";
@@ -21,6 +22,10 @@ import { createEventBus, type EventBus } from "./event-bus";
 
 const CONVERSATION_ID = "conv-chat-1";
 const FILE_DATA = "PGh0bWw+PC9odG1sPg==";
+const WRITE_ITEM: ToolItem = {
+	type: "file_change",
+	changes: [{ path: "a.ts", edit: { type: "write", content: "" } }],
+};
 
 interface Harness extends EventBus {
 	conversation: ReturnType<typeof useConversation>;
@@ -47,6 +52,7 @@ function startToolCall(h: Harness): void {
 		type: SERVER_EVENT_TYPES.TOOL_CALL_START,
 		callId: "call-1",
 		toolName: "Bash",
+		item: { type: "command", command: "pnpm dev" },
 		args: { command: "pnpm dev" },
 	});
 }
@@ -182,6 +188,7 @@ describe("a message that never left or a failure that was stored is kept", () =>
 					role: "tool_use",
 					content: "{}",
 					toolName: "Bash",
+					item: { type: "command", command: "" },
 					callId: "call-1",
 					timestampMs: 2,
 				},
@@ -217,14 +224,14 @@ describe("a run that keeps working shows it", () => {
 		h.receive({
 			type: SERVER_EVENT_TYPES.RUN_PROGRESS,
 			activity: "writing",
-			detail: "Write",
+			item: WRITE_ITEM,
 			elapsedMs: 42_000,
 			idleMs: 1_000,
 		});
 		expect(h.conversation.isTurnInFlight.value).toBe(true);
 		expect(h.conversation.progress.value).toMatchObject({
 			activity: "writing",
-			detail: "Write",
+			item: WRITE_ITEM,
 			elapsedMs: 42_000,
 		});
 		expect(h.conversation.lastEventAtMs.value).toBeGreaterThanOrEqual(before);

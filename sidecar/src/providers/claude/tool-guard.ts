@@ -1,19 +1,35 @@
 import type { PermissionMode } from "@anthropic-ai/claude-agent-sdk";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
-import { readStringArg, type ToolArgs } from "../../agent/edit-targets.js";
+import {
+  isDependencyFile,
+  isGitHookFile,
+  isProjectConfigFile,
+} from "../../agent/always-ask-files.js";
+import {
+  leavesCwd,
+  namedPaths,
+  namesPackageTool,
+} from "../../agent/command-analysis.js";
+import { readStringArg, resolveInProject } from "../../agent/edit-targets.js";
 import { isAlwaysAsk } from "../../agent/permission-preview.js";
-import { isAutoAllowedRead } from "../../agent/read-access.js";
-import { toolReachOf } from "../../agent/tool-kinds.js";
+import { isSecretFile } from "../../agent/project-secrets.js";
+import {
+  asTheCliReadsIt,
+  isAutoAllowedRead,
+  isPathInsideRoots,
+} from "../../agent/read-access.js";
+import type { ItemArgs } from "../../agent/tool-items.js";
 import { effectiveGenerationMode } from "../../builder/capability.js";
 import { isAutoAllowedMcpTool } from "../../constants/mcp.js";
-import type { ToolReach } from "../../constants/tool-kinds.js";
 import type { TurnSettings } from "../../state/settings-types.js";
+import { toolItemOf } from "../tool-items.js";
+import { type ToolReach, toolReachOf } from "./tool-reach.js";
 
 /** One call the CLI is about to run. */
 export interface GuardedCall {
   toolName: string;
-  args: ToolArgs;
+  args: ItemArgs;
 }
 
 /** What the guard reads about the session the call runs in. */
@@ -47,15 +63,14 @@ const isPlanFile: CallRule = (call) => {
 
 const isReadInsideRoots: CallRule = (call, scope) =>
   isAutoAllowedRead(
-    call.toolName,
-    call.args,
+    toolItemOf(call.toolName, call.args),
     scope.readRoots,
     scope.hostProjectRoot,
   );
 
 const isNotAlwaysAsk: CallRule = (call, scope) =>
   !isAlwaysAsk({
-    ...call,
+    item: toolItemOf(call.toolName, call.args),
     hostProjectRoot: scope.hostProjectRoot,
     alwaysAskDependencies: scope.settings.alwaysAskDependencies,
     alwaysAskBlockRemoval: scope.settings.alwaysAskBlockRemoval,
@@ -63,6 +78,36 @@ const isNotAlwaysAsk: CallRule = (call, scope) =>
 
 const isCodeScope: CallRule = (_call, scope) =>
   effectiveGenerationMode(scope.settings.generationMode) === "vibe";
+
+const OTHER_USER_HOME = /^~[^\\/]/;
+
+const isGuardedFile = (path: string): boolean =>
+  isDependencyFile(path) ||
+  isGitHookFile(path) ||
+  isProjectConfigFile(path) ||
+  isSecretFile(path);
+
+const isReviewablePath = (path: string, scope: GuardScope): boolean => {
+  if (OTHER_USER_HOME.test(path)) return false;
+  const resolved = resolveInProject(
+    scope.hostProjectRoot,
+    asTheCliReadsIt(path),
+  );
+  if (isGuardedFile(resolved)) return false;
+  return (
+    !leavesCwd(path) ||
+    isPathInsideRoots(path, scope.readRoots, scope.hostProjectRoot)
+  );
+};
+
+const isReviewableCommand: CallRule = (call, scope) => {
+  const item = toolItemOf(call.toolName, call.args);
+  if (item.type !== "command" || namesPackageTool(item.command)) return false;
+  return (
+    isNotAlwaysAsk(call, scope) &&
+    namedPaths(item.command).every((path) => isReviewablePath(path, scope))
+  );
+};
 
 const runsInThisSession: CallRule = (call) => call.args.isolation === undefined;
 
@@ -82,7 +127,7 @@ const POLICY_BY_REACH: Record<ToolReach, ReachPolicy> = {
   },
   runsCommand: {
     runsInSafeScope: never,
-    isLeftToClassifier: never,
+    isLeftToClassifier: isReviewableCommand,
     isLeftToCli: never,
     isLeftToPlan: never,
   },
@@ -167,10 +212,13 @@ export function runsInSafeScope(call: GuardedCall, scope: GuardScope): boolean {
  * Whether the sidecar, not the CLI, must decide a call in the permission mode
  * the CLI runs in. Auto review's classifier, the Ask first and Accept edits
  * rules and Plan only's read-only commands approve calls without ever asking
- * `canUseTool`, so the PreToolUse hook hands these to it: every command, the
- * always-ask set outside plan, a read outside the read roots in auto and plan
- * (whose classifier approves read-only calls), and any name the table does
- * not classify, a tool the CLI adds included.
+ * `canUseTool`, so the PreToolUse hook hands these to it: every command
+ * outside auto, and in auto every command but a shell command that names no
+ * package tool, no dependency, git hook, configuration or secret file and no
+ * path outside the read roots; the always-ask set outside plan; a read
+ * outside the read roots in auto and plan (whose classifier approves
+ * read-only calls); and any name the table does not classify, a tool the CLI
+ * adds included.
  */
 export function isHostDecided(
   call: GuardedCall,

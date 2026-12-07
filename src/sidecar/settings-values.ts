@@ -26,6 +26,8 @@ export function withNumbersAs(
 const DEFAULT_MODE_FIELDS = {
   claude: "defaultModeClaude",
   codex: "defaultModeCodex",
+  /** The one default every ACP agent shares; the sidecar never takes Plan only for it. */
+  acp: "defaultModeAcp",
 } as const;
 
 const DEFAULT_MODES_KEY = "defaultModes";
@@ -50,7 +52,7 @@ const SAFE_SCOPE = "safe";
 const CODE_SCOPE = "vibe";
 const SAFE_MODE_VALUE = z.boolean();
 
-/** The form's Safe mode switch, beside the stored scope it reads from. */
+/** The form's MCP mode switch, beside the stored scope it reads from. */
 function withSafeMode(settings: SettingsBody) {
   if (!Object.hasOwn(settings, SCOPE_KEY)) return settings;
   return { ...settings, [SAFE_MODE_FIELD]: settings[SCOPE_KEY] === SAFE_SCOPE };
@@ -58,14 +60,14 @@ function withSafeMode(settings: SettingsBody) {
 
 /**
  * Settings as the settings form's fields hold them: numbers as text, one
- * field per provider's default mode, the scope also as the Safe mode switch.
+ * field per provider's default mode, the scope also as the MCP mode switch.
  */
 export function asFormValues(settings: SettingsBody): SettingsBody {
   return withSafeMode(withNumbersAs(flattenDefaultModes(settings), String));
 }
 
 /**
- * The Safe mode switch written back as the stored scope. A value that is not
+ * The MCP mode switch written back as the stored scope. A value that is not
  * a boolean goes on as the scope, for the sidecar to refuse.
  */
 export function scopeFromSafeMode(update: SettingsBody) {

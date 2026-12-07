@@ -6,8 +6,8 @@ import type {
   PendingRequest,
   PermissionPolicy,
 } from "../../src/agent/permission-bus.js";
-import type { ToolCallSubject } from "../../src/agent/held-calls.js";
 import type { ToolDecision } from "../../src/agent/provider.js";
+import type { McpToolItem } from "../../src/agent/tool-items.js";
 import { type AgentRunner, createAgentRunner } from "../../src/agent/runner.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
@@ -31,7 +31,7 @@ interface TurnOptions {
   settings?: Partial<AppSettings>;
   policy?: Partial<PermissionPolicy>;
   answer?: PermissionDecisionValue;
-  isHeldCall?: (call: ToolCallSubject) => boolean;
+  isHeldCall?: (call: McpToolItem) => boolean;
   /** How many user messages the one session receives, each replaying the script. */
   turns?: number;
 }

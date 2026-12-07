@@ -8,7 +8,9 @@ export const DEFAULTS = {
   defaultModeCodex: "normal",
   thinking: "medium",
   claudeModel: "claude-opus-5-5",
-  generationMode: "safe",
+  codexModel: null,
+  codexEffort: null,
+  generationMode: "vibe",
   allowLocalSkills: false,
   alwaysAskDependencies: true,
   alwaysAskBlockRemoval: true,
@@ -19,7 +21,7 @@ export const DEFAULTS = {
 };
 
 /** The sidecar settings a request may write without the assistant UI's header: the ones the Settings form saves. Every other key is a guard rail. */
-export const FREE_SETTINGS = new Set(["provider", "thinking", "claudeModel", "requestTimeoutMinutes", "notifyRequests", "checkpointRetentionDays"]);
+export const FREE_SETTINGS = new Set(["provider", "thinking", "claudeModel", "codexModel", "codexEffort", "requestTimeoutMinutes", "notifyRequests", "checkpointRetentionDays"]);
 
 /**
  * Saves settings as the page that sends them does: the Settings form sends no header, the Guard rails card sends the assistant UI's header with a guard rail.

@@ -22,7 +22,7 @@ export const { journeys, integrationJourneys } = byRunner(
         same("the capabilities: the Builder, Claude ready, Codex not", [pick(body, "builderAvailable"), pick(body, "providers", "claude", "available"), pick(body, "providers", "codex", "available")], [true, true, false]),
         check("Codex says why", text(body, "providers", "codex", "reason").includes("Sign in with ChatGPT"), text(body, "providers", "codex", "reason")),
         same("the defaults the form can reset to", [pick(body, "defaults", "thinking"), pick(body, "defaults", "requestTimeoutMinutes"), pick(body, "defaults", "checkpointRetentionDays")], ["medium", 5, 30]),
-        same("the default mode of each agent", pick(body, "defaults", "defaultModes"), { claude: "auto", codex: "normal" }),
+        same("the default mode of each agent, one shared by the ACP agents", pick(body, "defaults", "defaultModes"), { claude: "auto", codex: "normal", acp: "normal" }),
       ]);
     },
   },
@@ -34,7 +34,7 @@ export const { journeys, integrationJourneys } = byRunner(
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
       const changes = [
-        ["provider", "codex"], ["defaultModeClaude", "plan"], ["defaultModeCodex", "acceptEdits"], ["thinking", "off"], ["claudeModel", "claude-test-model"], ["generationMode", "vibe"], ["allowLocalSkills", true],
+        ["provider", "codex"], ["defaultModeClaude", "plan"], ["defaultModeCodex", "acceptEdits"], ["thinking", "off"], ["claudeModel", "claude-test-model"], ["codexModel", "gpt-test-model"], ["codexEffort", "high"], ["generationMode", "safe"], ["allowLocalSkills", true],
         ["alwaysAskDependencies", false], ["alwaysAskBlockRemoval", false], ["requestTimeoutMinutes", "30"], ["notifyRequests", false], ["checkpointRetentionDays", "90"],
       ];
       const expected = { ...DEFAULTS };
@@ -54,17 +54,17 @@ export const { journeys, integrationJourneys } = byRunner(
   {
     id: "the-safe-mode-switch-saves-the-stored-scope",
     integration: true,
-    title: "the Safe mode switch of the form is the stored scope: on reads safe, off reads vibe, each save writes the scope and not the switch, and a value that is not a boolean is refused",
+    title: "the MCP mode switch of the form is the stored scope: on reads safe, off reads vibe, each save writes the scope and not the switch, and a value that is not a boolean is refused",
     entryPoint: "GET /ai/settings, PUT /ai/settings",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
       const initial = await settings(ctx, "read the default");
-      const off = await putSettings(ctx, "switch Safe mode off", { safeMode: false });
+      const off = await putSettings(ctx, "switch MCP mode off", { safeMode: false });
       const stored = await settings(ctx, "read after off");
-      const on = await putSettings(ctx, "switch Safe mode on", { safeMode: true });
+      const on = await putSettings(ctx, "switch MCP mode on", { safeMode: true });
       const refused = await putSettings(ctx, "a switch that is not a boolean", { safeMode: "yes" });
       await ctx.verify("the switch and the scope", [
-        same("on by default, beside the scope", [pick(initial, "safeMode"), pick(initial, "generationMode")], [true, "safe"]),
+        same("off by default, beside the scope", [pick(initial, "safeMode"), pick(initial, "generationMode")], [false, "vibe"]),
         same("off answers vibe", [pick(off.body, "safeMode"), pick(off.body, "generationMode")], [false, "vibe"]),
         same("a read agrees", [pick(stored, "safeMode"), pick(stored, "generationMode")], [false, "vibe"]),
         same("on answers safe", [pick(on.body, "safeMode"), pick(on.body, "generationMode")], [true, "safe"]),
@@ -89,16 +89,18 @@ export const { journeys, integrationJourneys } = byRunner(
         return settings(ctx, label);
       };
       const modes = (/** @type {unknown} */ body) => [pick(body, "defaultModeClaude"), pick(body, "defaultModeCodex")];
-      const body = await startOn("read what the file holds", { thinking: "high", defaultModes: { claude: "acceptEdits", codex: "plan" }, generationMode: "vibe", claudeModel: "claude-from-file", allowLocalSkills: true, requestTimeoutMinutes: 30, checkpointRetentionDays: 7, notifyRequests: false, provider: "nobody", alwaysAskDependencies: "yes", unknownKey: 1 });
+      const body = await startOn("read what the file holds", { thinking: "high", defaultModes: { claude: "acceptEdits", codex: "plan" }, generationMode: "safe", claudeModel: "claude-from-file", codexModel: "gpt-from-file", codexEffort: "xhigh", allowLocalSkills: true, requestTimeoutMinutes: 30, checkpointRetentionDays: 7, notifyRequests: false, provider: "nobody", alwaysAskDependencies: "yes", unknownKey: 1 });
       await ctx.verify("the file", [
-        same("the fields it holds", [pick(body, "thinking"), pick(body, "generationMode"), pick(body, "claudeModel"), pick(body, "allowLocalSkills"), pick(body, "requestTimeoutMinutes"), pick(body, "checkpointRetentionDays"), pick(body, "notifyRequests")], ["high", "vibe", "claude-from-file", true, "30", "7", false]),
+        same("the fields it holds", [pick(body, "thinking"), pick(body, "generationMode"), pick(body, "claudeModel"), pick(body, "codexModel"), pick(body, "codexEffort"), pick(body, "allowLocalSkills"), pick(body, "requestTimeoutMinutes"), pick(body, "checkpointRetentionDays"), pick(body, "notifyRequests")], ["high", "safe", "claude-from-file", "gpt-from-file", "xhigh", true, "30", "7", false]),
         same("the default mode of each agent", modes(body), ["acceptEdits", "plan"]),
         same("an unknown provider keeps the default", pick(body, "provider"), "claude"),
         same("a value of the wrong type keeps the default", pick(body, "alwaysAskDependencies"), true),
         same("an unknown key is not served", pick(body, "unknownKey"), undefined),
       ]);
-      const refused = await startOn("read a mode Codex has not", { defaultModes: { claude: "plan", codex: "auto" } });
-      await ctx.verify("a mode the agent has not", [same("Codex keeps its default and Claude Code its choice", modes(refused), ["plan", "normal"])]);
+      const refused = await startOn("read a mode no agent has", { defaultModes: { claude: "plan", codex: "full-auto" } });
+      await ctx.verify("a mode no agent has", [same("Codex keeps its default and Claude Code its choice", modes(refused), ["plan", "normal"])]);
+      const autoOnCodex = await startOn("read Auto review as Codex's default", { defaultModes: { claude: "plan", codex: "auto" } });
+      await ctx.verify("Auto review on Codex", [same("Codex keeps the Auto review the file holds", modes(autoOnCodex), ["plan", "auto"])]);
       /** @type {{ mode: string, read: unknown }[]} */
       const retired = [];
       for (const mode of ["normal", "auto", "acceptEdits", "plan"]) {
@@ -120,7 +122,7 @@ export const { journeys, integrationJourneys } = byRunner(
       const refused = [
         [{ thinking: "bogus" }, /off.*low.*medium.*high/s],
         [{ defaultModeClaude: "full-auto" }, /"normal"\|"auto"\|"acceptEdits"\|"plan"/],
-        [{ defaultModeCodex: "auto" }, /"normal"\|"acceptEdits"\|"plan"/],
+        [{ defaultModeCodex: "full-auto" }, /"normal"\|"auto"\|"acceptEdits"\|"plan"/],
         [{ generationMode: "code" }, /safe.*vibe/s],
         [{ requestTimeoutMinutes: "7" }, /5\|15\|30/],
         [{ requestTimeoutMinutes: "14" }, /5\|15\|30/],
@@ -134,6 +136,8 @@ export const { journeys, integrationJourneys } = byRunner(
         [{ checkpointRetentionDays: "180" }, /7\|30\|90/],
         [{ checkpointRetentionDays: 180 }, /7\|30\|90/],
         [{ claudeModel: "" }, /Too small/],
+        [{ codexModel: "" }, /Too small/],
+        [{ codexEffort: "" }, /Too small/],
       ];
       const checks = [];
       for (const [body, reason] of refused) {
@@ -153,12 +157,12 @@ export const { journeys, integrationJourneys } = byRunner(
   {
     id: "a-guard-rail-needs-the-assistant-uis-header",
     integration: true,
-    title: "the owner's PUT of a guard rail (a default mode, Safe mode, an ask, local skills, or a key the module does not name as free) without the assistant UI's header answers 403 and changes nothing, a free key mixed with one is refused whole, a free key saves without the header, and the same guard rail with the header saves",
+    title: "the owner's PUT of a guard rail (a default mode, MCP mode, an ask, local skills, or a key the module does not name as free) without the assistant UI's header answers 403 and changes nothing, a free key mixed with one is refused whole, a free key saves without the header, and the same guard rail with the header saves",
     entryPoint: "PUT /ai/settings",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
       const forged = [
-        { defaultModeClaude: "plan" }, { defaultModeCodex: "plan" }, { safeMode: false }, { generationMode: "vibe" }, { defaultModes: { claude: "plan" } },
+        { defaultModeClaude: "plan" }, { defaultModeCodex: "plan" }, { safeMode: true }, { generationMode: "safe" }, { defaultModes: { claude: "plan" } },
         { alwaysAskDependencies: false }, { alwaysAskBlockRemoval: false }, { allowLocalSkills: true }, { thinking: "high", allowLocalSkills: true }, { nonsense: 1 },
       ];
       const checks = [];

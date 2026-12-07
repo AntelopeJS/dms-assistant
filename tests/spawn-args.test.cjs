@@ -70,7 +70,7 @@ function loadLauncher(spawns, dev = true) {
         env: "default",
       }),
     },
-    "../constants/module": { PRODUCTION_NODE_ENV: "production" },
+    "../runtime-mode": { isDevelopment: async () => dev },
     "../constants/sidecar": require("../dist/constants/sidecar.js"),
     "./build-id": { computeBuildId: () => "" },
     "./sidecar-owner": require("../dist/lifecycle/sidecar-owner.js"),
@@ -127,46 +127,38 @@ void test("omits the backend flag when the project did not configure it", async 
   assert.equal(valueAfter(spawns[0], "--backend-url"), null);
 });
 
-/**
- * Runs the action with `NODE_ENV` unset, as `ajs project start` leaves it.
- * @param {() => Promise<void>} action
- */
-async function withoutNodeEnv(action) {
-  const previous = process.env.NODE_ENV;
-  delete process.env.NODE_ENV;
+void test("starts the sidecar in production too, without the development flag, so it refuses Builder (fails a launcher that skips production or passes the flag there)", async () => {
+  /** @type {string[][]} */
+  const spawns = [];
+  const launcher = loadLauncher(spawns, false);
+  await launcher.spawnSidecar({ hostProjectRoot: process.cwd() });
+  assert.equal(spawns.length, 1);
+  assert.equal(spawns[0].includes("--development"), false);
+  assert.equal(launcher.isSidecarDisabled(), false);
+});
+
+void test("passes the development flag in development (fails a launcher that never tells the sidecar Builder may run)", async () => {
+  /** @type {string[][]} */
+  const spawns = [];
+  await loadLauncher(spawns, true).spawnSidecar({
+    hostProjectRoot: process.cwd(),
+  });
+  assert.equal(spawns.length, 1);
+  assert.equal(valueAfter(spawns[0], "--development"), "1");
+});
+
+void test("starts no sidecar with the disable flag, in development or production (fails a launcher that ignores DMS_ASSISTANT=0)", async () => {
+  process.env.DMS_ASSISTANT = "0";
   try {
-    await action();
+    for (const dev of [true, false]) {
+      /** @type {string[][]} */
+      const spawns = [];
+      const launcher = loadLauncher(spawns, dev);
+      await launcher.spawnSidecar({ hostProjectRoot: process.cwd() });
+      assert.equal(spawns.length, 0);
+      assert.equal(launcher.isSidecarDisabled(), true);
+    }
   } finally {
-    if (previous !== undefined) process.env.NODE_ENV = previous;
+    delete process.env.DMS_ASSISTANT;
   }
-}
-
-void test("never starts the sidecar outside development, even with NODE_ENV unset", async () => {
-  await withoutNodeEnv(async () => {
-    /** @type {string[][]} */
-    const spawns = [];
-    const launcher = loadLauncher(spawns, false);
-    await launcher.spawnSidecar({ hostProjectRoot: process.cwd() });
-    await launcher.ensureSidecarRunning();
-    assert.equal(spawns.length, 0);
-    assert.equal(await launcher.isSidecarDisabled(), true);
-  });
-});
-
-void test("starts the sidecar in development with NODE_ENV unset", async () => {
-  await withoutNodeEnv(async () => {
-    /** @type {string[][]} */
-    const spawns = [];
-    const launcher = loadLauncher(spawns, true);
-    await launcher.spawnSidecar({ hostProjectRoot: process.cwd() });
-    assert.equal(spawns.length, 1);
-    assert.equal(await launcher.isSidecarDisabled(), false);
-  });
-});
-
-void test("reports a development sidecar enabled before the module starts, as after a hot reload", async () => {
-  await withoutNodeEnv(async () => {
-    const launcher = loadLauncher([], true);
-    assert.equal(await launcher.isSidecarDisabled(), false);
-  });
 });

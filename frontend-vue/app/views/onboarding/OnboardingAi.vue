@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useChatI18n } from "../../chat/composables/useChatI18n";
-import { PROVIDERS, type ProviderName } from "../../onboarding/contract";
+import {
+	loginOf,
+	type ProviderName,
+	type ProviderStatus,
+} from "../../onboarding/contract";
 import type { OnboardingView } from "../../onboarding/flow";
 import { useOnboarding } from "../../onboarding/runtime";
 import OnboardingFrame from "./OnboardingFrame.vue";
@@ -17,51 +21,73 @@ const onboarding = useOnboarding();
 const { t } = useChatI18n();
 const busy = ref(false);
 
-const SUBSCRIPTIONS: Record<ProviderName, string> = {
-	claude: "dms_assistant.views.onboarding.ai.claude_text",
-	codex: "dms_assistant.views.onboarding.ai.codex_text",
+/** What the hint says of a login found for Claude or Codex, which word their own sign-in. */
+const NATIVE_HINTS = {
+	claude: {
+		expired: "dms_assistant.views.onboarding.ai.expired_claude",
+		found: "dms_assistant.views.onboarding.ai.found_claude",
+		foundPlain: "dms_assistant.views.onboarding.ai.found_claude_plain",
+	},
+	codex: {
+		expired: "dms_assistant.views.onboarding.ai.expired_codex",
+		found: "dms_assistant.views.onboarding.ai.found_codex",
+		foundPlain: "dms_assistant.views.onboarding.ai.found_codex_plain",
+	},
 };
 
+const providers = computed(() => onboarding.state.value?.providers ?? []);
+
 function statusOf(provider: ProviderName) {
-	return onboarding.state.value?.logins[provider].status ?? "signed-out";
+	const state = onboarding.state.value;
+	return state ? loginOf(state, provider).status : "signed-out";
 }
 
-const chosen = computed(() =>
-	props.view.choice === null
+/** What each card says its subscription is; one text serves every ACP agent. */
+function textOf(provider: ProviderName): string {
+	switch (provider) {
+		case "claude":
+			return "dms_assistant.views.onboarding.ai.claude_text";
+		case "codex":
+			return "dms_assistant.views.onboarding.ai.codex_text";
+		default:
+			return "dms_assistant.views.onboarding.ai.acp_text";
+	}
+}
+
+/** The agent's CLI is not on this machine: its card says so before anything is picked. */
+function isMissing(status: ProviderStatus): boolean {
+	return status.code === "acp_cli_missing";
+}
+
+const chosen = computed(() => {
+	const state = onboarding.state.value;
+	return state === null || props.view.choice === null
 		? undefined
-		: onboarding.state.value?.logins[props.view.choice],
-);
+		: loginOf(state, props.view.choice);
+});
 const works = computed(() => chosen.value?.status === "signed-in");
 
 const hint = computed(() => {
 	const login = chosen.value;
-	if (props.view.choice === null || login === undefined) return null;
-	if (login.status === "expired") {
-		return {
-			tone: "text-warning",
-			text: t(
-				props.view.choice === "claude"
-					? "dms_assistant.views.onboarding.ai.expired_claude"
-					: "dms_assistant.views.onboarding.ai.expired_codex",
-			),
-		};
+	const choice = props.view.choice;
+	if (choice === null || login === undefined) return null;
+	const native =
+		choice === "claude" || choice === "codex" ? NATIVE_HINTS[choice] : null;
+	if (login.status === "expired" && native !== null) {
+		return { tone: "text-warning", text: t(native.expired) };
 	}
 	if (login.status !== "signed-in") return null;
-	const email = login.email;
-	const claude = props.view.choice === "claude";
+	const { email } = login;
+	if (native === null) {
+		return {
+			tone: "text-success",
+			text: t("dms_assistant.views.onboarding.ai.found_acp", {
+				agent: providerName(choice, providers.value),
+			}),
+		};
+	}
 	const text =
-		email === undefined
-			? t(
-					claude
-						? "dms_assistant.views.onboarding.ai.found_claude_plain"
-						: "dms_assistant.views.onboarding.ai.found_codex_plain",
-				)
-			: t(
-					claude
-						? "dms_assistant.views.onboarding.ai.found_claude"
-						: "dms_assistant.views.onboarding.ai.found_codex",
-					{ email },
-				);
+		email === undefined ? t(native.foundPlain) : t(native.found, { email });
 	return { tone: "text-success", text };
 });
 
@@ -85,38 +111,47 @@ async function proceed(): Promise<void> {
 	>
 		<div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup">
 			<DmsRadioRow
-				v-for="provider in PROVIDERS"
-				:key="provider"
+				v-for="entry in providers"
+				:key="entry.name"
 				:model-value="view.choice ?? undefined"
-				:value="provider"
+				:value="entry.name"
 				name="onboarding-ai-provider"
-				:data-provider="provider"
-				@update:model-value="onboarding.send({ type: 'choose', provider })"
+				:data-provider="entry.name"
+				@update:model-value="
+					onboarding.send({ type: 'choose', provider: entry.name })
+				"
 			>
 				<template #leading>
-					<ProviderMark :provider="provider" />
+					<ProviderMark :provider="entry.name" />
 				</template>
 				<template #label>
 					<span class="flex items-center gap-2">
-						{{ providerName(provider) }}
+						{{ providerName(entry.name, providers) }}
 						<UBadge
-							v-if="statusOf(provider) === 'signed-in'"
+							v-if="statusOf(entry.name) === 'signed-in'"
 							color="success"
 							variant="soft"
 							size="sm"
 							:label="t('dms_assistant.views.onboarding.ai.signed_in')"
 						/>
 						<UBadge
-							v-else-if="statusOf(provider) === 'expired'"
+							v-else-if="statusOf(entry.name) === 'expired'"
 							color="warning"
 							variant="soft"
 							size="sm"
 							:label="t('dms_assistant.views.onboarding.ai.expired')"
 						/>
+						<UBadge
+							v-else-if="isMissing(entry)"
+							color="neutral"
+							variant="soft"
+							size="sm"
+							:label="t('dms_assistant.views.onboarding.ai.not_installed')"
+						/>
 					</span>
 				</template>
 				<template #description>
-					{{ t(SUBSCRIPTIONS[provider]) }}
+					{{ t(textOf(entry.name)) }}
 				</template>
 			</DmsRadioRow>
 		</div>

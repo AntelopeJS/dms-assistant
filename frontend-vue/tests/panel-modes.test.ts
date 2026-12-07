@@ -68,7 +68,7 @@ describe("the approval mode pill", () => {
 		expect(pickerItems(panel)).toContain("Auto review");
 	});
 
-	it("reads Ask first on Codex for a chat holding auto, and offers no Auto review", async () => {
+	it("reads Auto review on Codex for a chat holding auto, and offers it (fails a pill that still falls back to Ask first on Codex)", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);
 		await useProvider(harness, "codex");
@@ -78,10 +78,27 @@ describe("the approval mode pill", () => {
 			generationMode: "safe",
 		});
 		await nextTick();
-		expect(modePill(panel).text()).toBe("Ask first");
-		expect(pickerItems(panel)).not.toContain("Auto review");
-		expect(pickerItems(panel)).toContain("Ask first");
+		expect(modePill(panel).text()).toBe("Auto review");
+		expect(pickerItems(panel)).toEqual(
+			expect.arrayContaining(["Ask first", "Auto review", "Accept edits"]),
+		);
 	});
+
+	it.each(["claude", "codex"] as const)(
+		"lists the same four modes on %s (fails a menu that keeps a shorter list for one provider)",
+		async (provider) => {
+			const harness = createHarness();
+			const panel = await openPanel(harness);
+			await useProvider(harness, provider);
+			expect(pickerItems(panel)).toEqual([
+				"Ask first",
+				"Auto review",
+				"Accept edits",
+				"Plan only",
+				"Default for new chats",
+			]);
+		},
+	);
 
 	it.each(["claude", "codex"] as const)(
 		"offers no Full auto in the %s mode menu",
@@ -95,23 +112,36 @@ describe("the approval mode pill", () => {
 		},
 	);
 
-	it.each([
-		["codex", true],
-		["claude", false],
-	] as const)(
-		"says Accept edits works as Ask first on %s: %s",
-		async (provider, worksAsAskFirst) => {
-			const harness = createHarness();
-			const panel = await openPanel(harness);
-			await useProvider(harness, provider);
-			const acceptEdits = panel
-				.findAll(".u-dropdown-item")
-				.find((item) => item.text() === "Accept edits");
-			const description = acceptEdits?.attributes("data-description") ?? "";
-			expect(description).not.toBe("");
-			expect(description.includes("works as Ask first")).toBe(worksAsAskFirst);
-		},
-	);
+	function descriptionOf(panel: VueWrapper, label: string): string {
+		const item = panel
+			.findAll(".u-dropdown-item")
+			.find((candidate) => candidate.text() === label);
+		return item?.attributes("data-description") ?? "";
+	}
+
+	it("describes Accept edits the same on Codex as on Claude Code (fails a menu that still says Accept edits works as Ask first on Codex)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		await useProvider(harness, "claude");
+		const onClaude = descriptionOf(panel, "Accept edits");
+		await useProvider(harness, "codex");
+		expect(onClaude).not.toBe("");
+		expect(descriptionOf(panel, "Accept edits")).toBe(onClaude);
+		expect(onClaude).not.toContain("works as Ask first");
+	});
+
+	it("describes Auto on Codex as applying file edits like Accept edits, not as a safety check approving them (fails a menu that promises Codex's Auto a safety check)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		await useProvider(harness, "codex");
+		const description = descriptionOf(panel, "Auto review");
+		expect(description).toContain("like Accept edits");
+		expect(description).not.toContain("A safety check approves");
+		await useProvider(harness, "claude");
+		expect(descriptionOf(panel, "Auto review")).toContain(
+			"A safety check approves",
+		);
+	});
 
 	it("says Auto review is not available, naming the model", async () => {
 		const harness = createHarness();

@@ -55,7 +55,9 @@ function start(): void {
 					variant="soft"
 					size="sm"
 					icon="i-ph-sparkle"
-					:label="providerName(provider)"
+					:label="
+						providerName(provider, onboarding.state.value?.providers ?? [])
+					"
 				/>
 				<span class="flex-1" />
 				<UKbd value="meta" />

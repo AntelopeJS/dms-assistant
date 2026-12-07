@@ -52,6 +52,9 @@ export const SERVER_EVENT_TYPES = {
 	NOTICE: "notice",
 	CHANGE_SET: "change_set",
 	USAGE: "usage",
+	ANALYST_ACTIONS: "analyst_actions",
+	DASHBOARD_DATA_CHANGED: "dashboard_data_changed",
+	DATA_RESULT: "data_result",
 } as const;
 
 /** The role the chat says hello with. */

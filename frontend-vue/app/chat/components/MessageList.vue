@@ -26,6 +26,7 @@ import {
 } from "../utils/run-status";
 import AnswerRecord from "./AnswerRecord.vue";
 import ChangeSetCard from "./ChangeSetCard.vue";
+import DataResultCard from "./DataResultCard.vue";
 import MarkdownContent from "./MarkdownContent.vue";
 import NoticeCard from "./NoticeCard.vue";
 import PlanCard from "./PlanCard.vue";
@@ -315,6 +316,14 @@ function canRetry(error: ErrorMessage): boolean {
 				data-role="answers"
 			>
 				<AnswerRecord :answers="item.message.answers" />
+			</li>
+
+			<li
+				v-else-if="item.kind === 'data' && item.message.role === 'data_result'"
+				class="message-item"
+				data-role="data-result"
+			>
+				<DataResultCard :content="item.message.content" />
 			</li>
 		</template>
 

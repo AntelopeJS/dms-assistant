@@ -26,6 +26,7 @@ export const SIDECAR_MODULE_ROOTS_FLAG = "--module-roots";
 export const SIDECAR_SKILL_DIRS_FLAG = "--skill-dirs";
 export const SIDECAR_BUILDER_FLAG = "--builder-enabled";
 export const SIDECAR_BACKEND_URL_FLAG = "--backend-url";
+export const SIDECAR_DEVELOPMENT_FLAG = "--development";
 export const MODULE_ROOTS_TIMEOUT_MS = 3_000;
 export const SIDECAR_DIST_EXTENSION = ".js";
 export const SIDECAR_BUILD_ID_HASH_ALGORITHM = "sha256";

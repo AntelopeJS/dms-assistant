@@ -8,7 +8,11 @@ import type { AddressInfo } from "node:net";
 import { getBuilderAvailable } from "../builder/capability.js";
 import { CONTENT_TYPE, HTTP_STATUS } from "../constants/http.js";
 import { DEFAULT_SETTINGS } from "../constants/settings.js";
-import { MCP_HTTP_PATH } from "../constants/mcp.js";
+import {
+  MCP_HTTP_PATH,
+  MCP_HTTP_PORT_TOKEN,
+  MCP_HTTP_URL_TEMPLATE,
+} from "../constants/mcp.js";
 import { LOOPBACK_HOST } from "../constants/ports.js";
 import type { McpHttpRegistry } from "../mcp/http-binding.js";
 import { z } from "zod";
@@ -22,8 +26,13 @@ import {
   createLoginUrl,
   finishPastedLogin,
 } from "../providers/codex/chatgpt/login.js";
-import { getProviderAvailability } from "../providers/registry.js";
-import type { ProviderAvailabilityMap } from "../providers/types.js";
+import type { CodexModelOption } from "../providers/codex/model-catalog.js";
+import { readCodexModels } from "../providers/codex/module.js";
+import { getProviderStatuses } from "../providers/registry.js";
+import type {
+  ProviderStatusMap,
+  ProviderCatalogHost,
+} from "../providers/types.js";
 import { isClientAuthorized } from "./client-auth.js";
 import type { SkillSource } from "../skills/types.js";
 import type { ConversationStore } from "../state/conversations.js";
@@ -51,13 +60,17 @@ export interface SidecarBridge {
  */
 interface SettingsPayload extends AppSettings {
   builderAvailable: boolean;
-  providers: ProviderAvailabilityMap;
+  providers: ProviderStatusMap;
+  /** The models Codex offers, which `codexModel` picks from. */
+  codexModels: CodexModelOption[];
   defaults: AppSettings;
 }
 
 interface CreateHttpServerOptions {
   clientToken: string;
   port: number;
+  /** The project's root, where an agent's CLI is looked for and its sessions start. */
+  hostProjectRoot: string;
   buildId?: string;
   onHealthCheck?: () => void;
   conversationStore?: ConversationStore;
@@ -67,6 +80,8 @@ interface CreateHttpServerOptions {
   getSkillSources?: () => SkillSource[];
   mcpHttpRegistry?: McpHttpRegistry;
   bridge?: SidecarBridge;
+  /** Where the settings routes start the app-server that reads Codex's model catalog; without it they list no models. */
+  codexCatalogHost?: ProviderCatalogHost;
 }
 
 const DEFAULT_BUILD_ID = "";
@@ -95,11 +110,17 @@ async function healthHandler(res: ServerResponse, ctx: RouteContext) {
   sendJson(res, HTTP_STATUS.OK, body);
 }
 
-function buildSettingsPayload(settings: AppSettings): SettingsPayload {
+async function buildSettingsPayload(
+  settings: AppSettings,
+  deps: ApiDeps,
+): Promise<SettingsPayload> {
   return {
     ...settings,
     builderAvailable: getBuilderAvailable(),
-    providers: getProviderAvailability(),
+    providers: getProviderStatuses({
+      hostProjectRoot: deps.hostProjectRoot,
+    }),
+    codexModels: await deps.readCodexModels(),
     defaults: DEFAULT_SETTINGS,
   };
 }
@@ -127,7 +148,7 @@ async function putSettings(
   }
   const next = mergeSettings(deps.settingsStore.get(), result.data);
   deps.settingsApplier.apply(next);
-  sendJson(res, HTTP_STATUS.OK, buildSettingsPayload(next));
+  sendJson(res, HTTP_STATUS.OK, await buildSettingsPayload(next, deps));
 }
 
 const PastedCallbackSchema = z.object({ url: z.string().min(1) });
@@ -143,11 +164,11 @@ const SETTINGS_ROUTES: readonly ApiRoute[] = [
   {
     method: "GET",
     pattern: /^\/settings$/,
-    handle: (_req, res, deps) =>
+    handle: async (_req, res, deps) =>
       sendJson(
         res,
         HTTP_STATUS.OK,
-        buildSettingsPayload(deps.settingsStore.get()),
+        await buildSettingsPayload(deps.settingsStore.get(), deps),
       ),
   },
   { method: "PUT", pattern: /^\/settings$/, handle: putSettings },
@@ -184,6 +205,16 @@ const SETTINGS_ROUTES: readonly ApiRoute[] = [
   },
 ];
 
+function readCodexModelsFor(ctx: RouteContext): Promise<CodexModelOption[]> {
+  if (ctx.codexCatalogHost === undefined) return Promise.resolve([]);
+  return readCodexModels(ctx.codexCatalogHost, () =>
+    MCP_HTTP_URL_TEMPLATE.replace(
+      MCP_HTTP_PORT_TOKEN,
+      String(ctx.listeningPort),
+    ),
+  );
+}
+
 function buildDeps(ctx: RouteContext): ApiDeps | null {
   const { conversationStore, settingsStore, settingsApplier } = ctx;
   if (!conversationStore || !settingsStore || !settingsApplier) return null;
@@ -192,8 +223,10 @@ function buildDeps(ctx: RouteContext): ApiDeps | null {
     settingsStore,
     settingsApplier,
     getSkillSources: ctx.getSkillSources ?? (() => []),
+    readCodexModels: () => readCodexModelsFor(ctx),
     services: () => ctx.bridge?.services,
     port: ctx.listeningPort,
+    hostProjectRoot: ctx.hostProjectRoot,
   };
 }
 

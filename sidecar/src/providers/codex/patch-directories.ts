@@ -4,14 +4,9 @@ import {
   isWithinDirectory,
   resolveInProject,
 } from "../../agent/edit-targets.js";
+import type { EditRoots } from "../../agent/approval-decisions.js";
 import type { CodexFileChange } from "./adapter.js";
 import { isSecretFileName } from "../../agent/secret-file-globs.js";
-
-export interface PatchRoots {
-  hostProjectRoot: string;
-  /** The project and module roots, resolved. */
-  roots: readonly string[];
-}
 
 const ADD_KIND = "add";
 
@@ -59,7 +54,7 @@ async function createParents(root: string, file: string): Promise<void> {
  */
 export async function createPatchDirectories(
   changes: readonly CodexFileChange[],
-  { hostProjectRoot, roots }: PatchRoots,
+  { hostProjectRoot, roots }: EditRoots,
 ): Promise<void> {
   const deepestFirst = [...roots].sort((a, b) => b.length - a.length);
   for (const created of createdFiles(changes)) {

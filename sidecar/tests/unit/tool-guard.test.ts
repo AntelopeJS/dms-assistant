@@ -77,6 +77,48 @@ const COMMANDS: Call[] = [
   call("LSP", { operation: "hover", filePath: join(ROOT, "a.ts") }),
 ];
 
+const bash = (command: string): Call => call("Bash", { command });
+
+const SKILL_PLUGIN = join(
+  ROOT,
+  "node_modules",
+  ".cache",
+  "dms-assistant",
+  "skill-plugins",
+  "agent-skills",
+  "dms-mockup",
+);
+
+const READ_ONLY_COMMANDS: Call[] = [
+  bash(`cd ${SKILL_PLUGIN} && wc -l SPEC.md && ls mockups`),
+  bash("git status && git log --oneline -5 HEAD..main"),
+  bash("ls src 2>/dev/null | head -20"),
+  bash(`node -e "console.log(process.version)"`),
+];
+
+const DEPENDENCY_COMMANDS: Call[] = [
+  bash("npm install is-odd"),
+  bash('sh -c "npm install is-odd"'),
+  bash("bash -c 'cd src && pnpm add jsvat'"),
+  bash(`node -e "require('fs').writeFileSync('package.json', '{}')"`),
+  bash(`python3 -c "open('pnpm-lock.yaml', 'w').write('')"`),
+  bash("echo '{}' > Package.json"),
+  bash("npx something"),
+  bash("pnpx create-thing"),
+  bash("bunx cowsay hi"),
+  bash("corepack enable"),
+  bash("make install"),
+];
+
+const OUTSIDE_COMMANDS: Call[] = [
+  bash("cat /etc/hostname"),
+  bash("cat ~/.ssh/id_rsa"),
+  bash("cat ${HOME}/.aws/credentials"),
+  bash("ls ~other/notes"),
+  bash("ls ../other"),
+  bash(`cd ${join(ROOT, "src")} && cat ../../secrets.txt`),
+];
+
 const GIT_HOOK_FILES: Call[] = [
   write(join(ROOT, ".git", "hooks", "pre-commit")),
   write(".git/hooks/pre-push"),
@@ -245,6 +287,31 @@ describe("the PreToolUse guard under Auto review in Code scope", () => {
     );
   });
 
+  it("leaves a shell command that stays in the project and names no package tool to the classifier (fails when every command asks)", async () => {
+    expect(await decideAll(READ_ONLY_COMMANDS, "auto", "vibe")).toEqual(
+      each(READ_ONLY_COMMANDS, NONE),
+    );
+  });
+
+  it("hands a command that may install a dependency or write a dependency file to the person, wrapped in sh -c or node -e included (fails when only a leading package manager asks)", async () => {
+    expect(await decideAll(DEPENDENCY_COMMANDS, "auto", "vibe")).toEqual(
+      each(DEPENDENCY_COMMANDS, ASK),
+    );
+  });
+
+  it("still hands such a command to the person when dependency changes no longer always ask", async () => {
+    const settings = { alwaysAskDependencies: false };
+    expect(
+      await decideAll(DEPENDENCY_COMMANDS, "auto", "vibe", settings),
+    ).toEqual(each(DEPENDENCY_COMMANDS, ASK));
+  });
+
+  it("hands a command that names a path outside the read roots to the person", async () => {
+    expect(await decideAll(OUTSIDE_COMMANDS, "auto", "vibe")).toEqual(
+      each(OUTSIDE_COMMANDS, ASK),
+    );
+  });
+
   it("hands an edit of a git hook file to the person", async () => {
     expect(await decideAll(GIT_HOOK_FILES, "auto", "vibe")).toEqual(
       each(GIT_HOOK_FILES, ASK),
@@ -375,7 +442,8 @@ describe("the PreToolUse guard in Safe scope", () => {
     ...UNKNOWN_TOOLS.filter(
       ({ name }) => !name.startsWith(DMS_MCP_TOOL_NAME_PREFIX),
     ),
-    call("Bash", { command: "ls" }),
+    ...READ_ONLY_COMMANDS,
+    ...DEPENDENCY_COMMANDS,
     call("Write", { file_path: join(ROOT, "src", "a.ts"), content: "" }),
     call("NotebookEdit", { notebook_path: join(ROOT, "a.ipynb") }),
     call("Edit", { file_path: join(ROOT, "src", "a.ts") }),
@@ -390,7 +458,7 @@ describe("the PreToolUse guard in Safe scope", () => {
     },
   );
 
-  it("lets the dms mockup and database tools added since through: reading a spec, applying it to a page, reading the project's databases (fails when Safe mode blocks mockup_read_spec)", async () => {
+  it("lets the dms mockup and database tools added since through: reading a spec, applying it to a page, reading the project's databases (fails when MCP mode blocks mockup_read_spec)", async () => {
     const calls = [
       "mockup_read_spec",
       "mockup_apply_to_page",

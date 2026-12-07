@@ -29,7 +29,7 @@ void test("translates the Activity table's query and keys each row by its id", a
   const page = await new harness.routes.AIActivityController().list(
     context(
       "offset=25&limit=25&search=vat&filter_category=is:changed" +
-        "&filter_isReadOnly=is:false&filter_tool=is:Bash&filter_agent=is_not:codex",
+        "&filter_isReadOnly=is:false&filter_tool=is:run_command&filter_agent=is_not:codex",
     ),
   );
   const [request] = sidecar.requests;
@@ -39,7 +39,7 @@ void test("translates the Activity table's query and keys each row by its id", a
     limit: "25",
     search: "vat",
     category: "changed",
-    tool: "Bash",
+    tool: "run_command",
     hideReadOnly: "true",
   });
   assert.equal(page.total, 1);
@@ -215,7 +215,7 @@ void test("serves the settings form empty while the sidecar is turned off, so th
   assert.deepEqual(sidecar.requests, []);
 });
 
-void test("serves the Safe mode switch from the stored scope, beside the scope", async () => {
+void test("serves the MCP mode switch from the stored scope, beside the scope", async () => {
   reset();
   const settings = new harness.routes.AISettingsController();
   answer("GET", "/settings", 200, { generationMode: "safe" });
@@ -228,7 +228,7 @@ void test("serves the Safe mode switch from the stored scope, beside the scope",
   );
 });
 
-void test("saves the Safe mode switch as the stored scope, the switch itself never reaching the sidecar", async () => {
+void test("saves the MCP mode switch as the stored scope, the switch itself never reaching the sidecar", async () => {
   reset();
   answer("PUT", "/settings", 200, {});
   const settings = new harness.routes.AISettingsController();

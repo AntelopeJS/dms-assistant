@@ -1,10 +1,15 @@
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
+import { isMutatingBuilderItem } from "../../agent/item-kinds.js";
 import type { ToolDecision } from "../../agent/provider.js";
-import { isMutatingBuilderTool } from "../../agent/tool-kinds.js";
+import {
+  itemArgs,
+  type McpToolItem,
+  mcpToolName,
+} from "../../agent/tool-items.js";
 import { isAutoAllowedMcpTool } from "../../constants/mcp.js";
 import { JsonValueSchema } from "../../protocol/json.js";
-import { type CodexMcpCall, mcpToolName } from "./adapter.js";
+import type { CodexMcpCall } from "./adapter.js";
 
 export const CODEX_MCP_ELICITATION_METHOD = "mcpServer/elicitation/request";
 
@@ -40,7 +45,7 @@ type ToolCallConsent = z.infer<typeof toolCallConsentSchema>;
 
 /** What the sidecar answers one elicitation with. */
 export type ElicitationVerdict =
-  | { action: "accept"; decision: ToolDecision }
+  | { action: "accept"; decision: ToolDecision; item: McpToolItem }
   | { action: "decline"; reason: string; decision?: ToolDecision };
 
 /** The call in flight on the consent's server whose arguments it carries. */
@@ -59,11 +64,13 @@ function findCall(
  * the Claude path auto-allows them in every mode and scope: the DMS MCP holds
  * its own risky calls until the agent repeats them, and the permission handler
  * asks the person before that repeat. Declines any other tool, and any
- * elicitation that asks for user input.
+ * elicitation that asks for user input. `isAllowed`, when given, narrows the
+ * accepted tools to the ones the session may run: Analyst passes its own.
  */
 export function decideElicitation(
   params: McpElicitationParams | undefined,
   pending: readonly CodexMcpCall[],
+  isAllowed?: (toolName: string) => boolean,
 ): ElicitationVerdict {
   if (params === undefined) {
     return { action: "decline", reason: "declined a malformed elicitation" };
@@ -83,19 +90,26 @@ export function decideElicitation(
     };
   }
   const toolName = mcpToolName(call.server, call.tool);
-  if (!isAutoAllowedMcpTool(toolName)) {
+  if (!(isAllowed?.(toolName) ?? isAutoAllowedMcpTool(toolName))) {
     return {
       action: "decline",
       reason: `declined ${toolName}: not a tool the chat auto-allows`,
       decision: { callId: call.id, toolName, allowedBy: "blocked" },
     };
   }
+  const item: McpToolItem = {
+    type: "mcp_tool",
+    server: call.server,
+    tool: call.tool,
+    args: itemArgs(call.arguments),
+  };
   return {
     action: "accept",
     decision: {
       callId: call.id,
       toolName,
-      allowedBy: isMutatingBuilderTool(toolName) ? "builder_auto" : "read_auto",
+      allowedBy: isMutatingBuilderItem(item) ? "builder_auto" : "read_auto",
     },
+    item,
   };
 }

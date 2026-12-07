@@ -6,20 +6,19 @@ import { projectRoot, writeProjectFile } from "../seed.mjs";
 import { scriptedTurn, withMockClaude } from "./chat/mock-claude.mjs";
 import { putSettings } from "./settings/helpers.mjs";
 import { warmUp, withoutPopup } from "../dev-dashboard.mjs";
+import { stripJourneys } from "./chat/strip.mjs";
+import { dataResultJourneys } from "./chat/data-result.mjs";
+import { ALLOW_EDIT, COMPOSER, LAUNCHER, openChat, send, TURN_TIMEOUT_MS } from "./chat/panel.mjs";
 
 /** @typedef {import("../ai.mjs").Ctx} Ctx */
 /** @typedef {import("../ai.mjs").Tab} Tab */
 
-const LAUNCHER = "Assistant (Ctrl+Shift+K)";
-const COMPOSER = { role: "textbox", name: "Message the assistant", exact: true };
-const TURN_TIMEOUT_MS = 60_000;
 const QUESTION = "How is the home page organised?";
 const REPLY = ["The home page shows ", "the welcome block ", "above the latest projects."];
 const ASK_NOTE = "Add a welcome note";
 const NOTE_FOLDER = "notes";
 const NOTE = `${NOTE_FOLDER}/welcome.md`;
 const NOTE_TEXT = "Welcome to the project.\n";
-const ALLOW_EDIT = { role: "button", name: "Allow edit" };
 /** Where a watch backend loads the fixture module `app` from: the checkout's playground, not the run's copy. */
 const WATCHED_APP_SOURCES = "e2e/playground/src";
 const RELOAD_PROBES = "reload-probes";
@@ -27,35 +26,6 @@ const PROBE_SOURCE = "export {};\n";
 const PROBE_WRITES = 5;
 const PROBE_SPACING_MS = 1500;
 const RELOAD_SETTLE_MS = 5000;
-/**
- * Signs the owner in on the development dashboard's home page and opens the chat panel from the header launcher.
- *
- * @param {Ctx} ctx The journey
- * @returns {Promise<Tab>} The tab, with the panel open
- */
-async function openChat(ctx) {
-  const tab = await ctx.tab();
-  await withoutPopup(tab);
-  await tab.signIn("admin");
-  await warmUp(ctx, tab, "/home");
-  await tab.goto("/home");
-  await tab.click({ role: "button", name: LAUNCHER, exact: true });
-  await ctx.verify("the launcher opens the chat panel", [tab.visible(COMPOSER, { timeoutMs: 30_000 })], { critical: true });
-  return tab;
-}
-
-/**
- * Sends a message from the panel's composer.
- *
- * @param {Tab} tab The tab, with the panel open
- * @param {string} message What the owner asks
- * @returns {Promise<void>}
- */
-async function send(tab, message) {
-  await tab.fill(COMPOSER, message);
-  await tab.press("Enter", COMPOSER);
-}
-
 /**
  * The text of the panel's message bubbles of one side of the conversation, in order.
  *
@@ -122,34 +92,28 @@ async function approvedNoteTurn(ctx, file, after) {
 
 export const journeys = guarded([
   {
-    id: "a-production-dashboard-shows-no-assistant",
-    title: "the production dashboard of the run shows no Assistant launcher, no side panel and no palette assistant, whatever the shortcut, while the backend's sidecar runs and the pages work",
-    entryPoint: "the dashboard header, Ctrl+Shift+K, Ctrl+K, /ai/sidecar-info",
+    id: "a-production-dashboard-shows-the-assistant",
+    title: "the production dashboard of the run shows the owner the Assistant strip, and Ctrl+Shift+K opens the side panel's composer, on every page",
+    entryPoint: "the Assistant strip, Ctrl+Shift+K, /ai/sidecar-info",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
-      const status = await ai(ctx, "status", "GET", "/status");
+      const info = await ai(ctx, "sidecar info", "GET", "/sidecar-info");
       const tab = await ctx.tab();
       await tab.signIn("admin");
       for (const path of ["/home", "/modules/ai/settings", "/verify-plain"]) {
         await tab.goto(path);
-        await tab.page.waitForTimeout(3000);
+        await ctx.verify(`${path}`, [tab.visible({ role: "button", name: LAUNCHER, exact: true }, { timeoutMs: 30_000 })]);
         await tab.page.keyboard.press("Control+Shift+K");
-        await tab.page.waitForTimeout(1500);
-        const launcher = await tab.page.getByRole("button", { name: /^(Open |Close )?(the )?Assistant$/ }).count();
-        const panel = await tab.page.getByPlaceholder(/Ask|message/i).count();
-        const starters = await tab.page.getByText("Explain how this project is organised").count();
-        await ctx.verify(`${path}`, [check("no Assistant button in the header", launcher === 0, launcher), check("no composer after the shortcut", panel === 0, panel), check("no starter prompt", starters === 0, starters)]);
+        await ctx.verify(`${path}: the shortcut opens the composer`, [tab.visible(COMPOSER, { timeoutMs: 30_000 })]);
+        await tab.page.keyboard.press("Control+Shift+K");
       }
-      await tab.page.keyboard.press("Control+K");
-      await tab.page.waitForTimeout(1500);
-      await ctx.verify("the command palette", [pageHas(tab, "has no Assistant group", /Open the assistant|Review approvals/, false)]);
-      await ctx.verify("the backend side", [same("the sidecar runs for a probe all the same", text(status.body, "status"), "ready")]);
+      await ctx.verify("the backend side", [same("the sidecar is enabled", pick(info.body, "disabled"), false)]);
     },
   },
   {
-    id: "a-cold-development-load-names-the-launcher-in-english-and-in-french",
-    title: "on a cold load of the development dashboard the header launcher is named Assistant (Ctrl+Shift+K) without any interaction, in English and, once the owner chose Français, in another browser in French",
-    entryPoint: "the header launcher of `ajs dms dev`, Settings > Language & region",
+    id: "a-cold-development-load-names-the-strip-in-english-and-in-french",
+    title: "on a cold load of the development dashboard the assistant strip is named Assistant (Ctrl+Shift+K) without any interaction, in English and, once the owner chose Français, in another browser in French",
+    entryPoint: "the assistant strip of `ajs dms dev`, Settings > Language & region",
     frontend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
@@ -159,7 +123,7 @@ export const journeys = guarded([
       await tab.signIn("admin");
       await warmUp(ctx, tab, "/settings");
       await tab.goto("/settings");
-      await ctx.verify("English: the launcher is named", [
+      await ctx.verify("English: the strip is named", [
         tab.visible({ role: "heading", name: "Settings", exact: true }, { timeoutMs: 60_000 }),
         tab.visible({ role: "button", name: LAUNCHER, exact: true }, { timeoutMs: 30_000 }),
       ]);
@@ -172,16 +136,18 @@ export const journeys = guarded([
       await withoutPopup(french);
       await french.signIn("admin-fr");
       await french.goto("/settings");
-      await ctx.verify("French, in another browser: the launcher is named", [
+      await ctx.verify("French, in another browser: the strip is named", [
         french.visible({ role: "heading", name: "Paramètres", exact: true }, { timeoutMs: 60_000 }),
         french.visible({ role: "button", name: LAUNCHER, exact: true }, { timeoutMs: 30_000 }),
       ]);
     },
   },
+  ...stripJourneys,
+  ...dataResultJourneys,
   {
     id: "a-message-sent-from-the-panel-gets-the-reply-claude-streams-and-its-token-count",
-    title: "on the development dashboard the owner opens the chat panel from the header launcher and sends a message; the panel shows the message, then the reply Claude (the fake provider) streams for the turn, once and whole, and the tokens the turn reported",
-    entryPoint: "the header launcher of `ajs dms dev`, the chat panel's composer",
+    title: "on the development dashboard the owner opens the chat panel from the assistant strip and sends a message; the panel shows the message, then the reply Claude (the fake provider) streams for the turn, once and whole, and the tokens the turn reported",
+    entryPoint: "the assistant strip of `ajs dms dev`, the chat panel's composer",
     frontend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       await withMockClaude(ctx, scriptedTurn({ reply: REPLY, usage: { input: 120, output: 34 } }), async () => {
@@ -326,13 +292,18 @@ export const covers = [
   "sidecar/src/agent/**",
   "sidecar/src/mcp/**",
   "sidecar/src/prompts/**",
+  "sidecar/src/server/mcp-server-cache.ts",
+  "sidecar/src/state/assistant-mode.ts",
   "sidecar/src/providers/claude/**",
   "sidecar/src/providers/registry.ts",
+  "sidecar/src/providers/tool-items.ts",
   "sidecar/src/providers/types.ts",
   "sidecar/src/protocol/**",
   "sidecar/src/server/chat-events.ts",
   "sidecar/src/server/chat-socket-registry.ts",
   "sidecar/src/server/conversation-runs.ts",
+  "sidecar/src/server/data-tool-mirrors.ts",
+  "frontend-vue/app/runtime/dashboard-actions.ts",
   "sidecar/src/server/host-command-router.ts",
   "sidecar/src/server/host-page.ts",
   "sidecar/src/server/host-socket-registry.ts",

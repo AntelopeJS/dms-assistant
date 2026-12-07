@@ -26,6 +26,8 @@ import {
   sendRulesState,
 } from "./chat-events.js";
 import type { ChatSocketRegistry } from "./chat-socket-registry.js";
+import { type AccessScope, mayHandle, mayRunBuilder } from "./access.js";
+import { handleActor, handleMemberToken } from "./backend-frames.js";
 import { handleChangeSetAction } from "./change-set-actions.js";
 import {
   type ClientMessageHandler,
@@ -36,11 +38,7 @@ import {
   viewerOf,
 } from "./message-gate.js";
 import { interruptConversation } from "./permission-events.js";
-import type {
-  ConnectionContext,
-  RoutingConfig,
-  SidecarServices,
-} from "./services.js";
+import type { ConnectionContext, SidecarServices } from "./services.js";
 import {
   broadcastQueueState,
   buildQueueStateEvent,
@@ -169,18 +167,37 @@ const handleEcho = on(MESSAGE_TYPES.ECHO, (socket, msg) => {
   socket.send(JSON.stringify(reply));
 });
 
-const handleActor = on(MESSAGE_TYPES.ACTOR, (socket, msg, ctx) => {
-  ctx.actor = { userId: msg.userId, name: msg.name };
-  ctx.viewers.set(socket, msg.userId);
-});
+function accessScope(ctx: ConnectionContext): AccessScope {
+  return { actor: ctx.actor, isDevelopment: ctx.isDevelopment };
+}
 
 /**
- * Records who asked, and makes them the conversation's owner when it has none:
- * the first request a conversation receives from a named actor.
+ * A conversation not started yet, about to start in Builder for an actor who
+ * may not run it, starts in Analyst instead.
+ */
+function startInAnalystUnlessBuilder(
+  ctx: ConnectionContext,
+  conversationId: string,
+): void {
+  if (ctx.conversationStore.get(conversationId) !== null) return;
+  if (mayRunBuilder(accessScope(ctx))) return;
+  if (ctx.conversationModes.state(conversationId).assistant === "analyst") {
+    return;
+  }
+  ctx.conversationModes.update(conversationId, { assistant: "analyst" });
+}
+
+/**
+ * Records who asked, whom the turn runs as, and makes them the conversation's
+ * owner when it has none: the first request a conversation receives from a
+ * named actor.
  */
 function noteAsker(ctx: ConnectionContext, conversationId: string): void {
   if (ctx.actor === null) return;
   ctx.askers.set(conversationId, ctx.actor.name);
+  ctx.turnActors.set(conversationId, ctx.actor);
+  ctx.turnCredentials.set(conversationId, ctx.credential);
+  startInAnalystUnlessBuilder(ctx, conversationId);
   ctx.conversationStore.claim(conversationId, ctx.actor.userId);
   const owner = ctx.conversationStore.get(conversationId)?.ownerId;
   if (owner === undefined) return;
@@ -280,6 +297,9 @@ const handlePermissionResponse = onConversation(
       rule: msg.rule,
       feedback: msg.feedback,
       actor: ctx.actor?.name,
+      answeredBy: ctx.actor?.userId,
+      mayAnswerAny: mayRunBuilder(accessScope(ctx)),
+      confirmText: msg.confirmText,
     });
   },
 );
@@ -330,6 +350,7 @@ const handleSetConversationMode = onConversation(
     ctx.conversationModes.update(msg.conversationId, {
       mode: msg.mode,
       generationMode: msg.generationMode,
+      assistant: msg.assistant,
     });
   },
 );
@@ -373,6 +394,7 @@ const handleListConversations = on(
 );
 
 function forgetConversation(ctx: SidecarServices, conversationId: string) {
+  const saved = ctx.conversationStore.get(conversationId)?.savedSession;
   ctx.conversationStore.delete(conversationId);
   ctx.turns.stopAutoFix(conversationId);
   ctx.permissionBus.forgetConversation(conversationId);
@@ -382,7 +404,12 @@ function forgetConversation(ctx: SidecarServices, conversationId: string) {
   ctx.callAudit.forget(conversationId);
   ctx.callLedger.forget(conversationId);
   ctx.askers.delete(conversationId);
-  void ctx.runner.disposeSession(conversationId);
+  ctx.turnActors.delete(conversationId);
+  ctx.turnCredentials.delete(conversationId);
+  void ctx.runner
+    .disposeSession(conversationId)
+    .then(() => ctx.discardSessions(conversationId, saved));
+  ctx.forgetMcpServers(conversationId);
   ctx.liveTurns.end(conversationId);
   ctx.pendingQueue.clear(conversationId);
 }
@@ -398,6 +425,7 @@ const handleDeleteConversation = onConversation(
 
 export interface SettingsApplyDeps {
   settingsStore: SettingsStore;
+  hostProjectRoot: string;
   runner: AgentRunner;
   chatSocketRegistry: ChatSocketRegistry;
 }
@@ -492,6 +520,7 @@ const MESSAGE_HANDLERS = {
   [MESSAGE_TYPES.HELLO]: handleHello,
   [MESSAGE_TYPES.ECHO]: handleEcho,
   [MESSAGE_TYPES.ACTOR]: handleActor,
+  [MESSAGE_TYPES.MEMBER_TOKEN]: handleMemberToken,
   [MESSAGE_TYPES.USER_MESSAGE]: runUserMessage,
   [MESSAGE_TYPES.RETRY_TURN]: handleRetryTurn,
   [MESSAGE_TYPES.PERMISSION_RESPONSE]: handlePermissionResponse,
@@ -536,14 +565,11 @@ export function dispatchMessage(
     console.warn(`${WS_LOG_PREFIX} invalid message`);
     return;
   }
+  if (!mayHandle(accessScope(ctx), msg)) {
+    console.warn(`${WS_LOG_PREFIX} refused ${msg.type}`);
+    return;
+  }
   const handler = MESSAGE_HANDLERS[msg.type];
   if (handler === undefined) return;
   void handler(socket, msg, ctx);
-}
-
-/** A connection's context: the shared services, and no actor until told. */
-export function buildConnectionContext(
-  config: RoutingConfig,
-): ConnectionContext {
-  return { ...config, actor: null };
 }

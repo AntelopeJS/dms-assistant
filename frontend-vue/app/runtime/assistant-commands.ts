@@ -1,4 +1,4 @@
-import { type Ref, type WatchStopHandle, watch } from "vue";
+import type { Ref } from "vue";
 import type { Translate } from "../chat/composables/useChatI18n";
 import type { CurrentPage } from "../chat/types/conversation";
 import { shortcutLabel } from "../chat/utils/platform";
@@ -12,11 +12,8 @@ import {
 	COMMAND_PALETTE_ASSISTANT_ID,
 	COMMAND_PALETTE_ORDER,
 	COMMAND_PALETTE_SOURCE_ID,
-	LAUNCHER_ACTION_ID,
 	LAUNCHER_ICON,
-	LAUNCHER_ICON_COMPONENT_NAME,
 	LAUNCHER_LABEL_KEY,
-	LAUNCHER_ORDER,
 	PALETTE_ANSWER_COMPONENT_NAME,
 	PALETTE_ASSISTANT_LABEL,
 	PALETTE_ASSISTANT_PLACEHOLDER,
@@ -37,17 +34,6 @@ export interface AssistantSidePanel {
 	defaultWidth: number;
 	minWidth: number;
 	maxWidth: number;
-}
-
-/** The header button, in the shape `registerHeaderAction` takes. */
-export interface LauncherAction {
-	id: string;
-	icon: string;
-	/** Drawn in place of `icon` by a DMS that knows the field. */
-	iconComponent: string;
-	label: string;
-	order: number;
-	sidePanelId: string;
 }
 
 /** One entry of the command palette. */
@@ -88,12 +74,15 @@ export interface PaletteAssistant {
 	answerComponent: string;
 }
 
-/** What the palette's entries do. */
+/**
+ * What the palette's entries do. The approvals and the Changes page are the
+ * Builder's: their entries show only when given.
+ */
 export interface AssistantCommandActions {
 	ask: () => void;
 	startConversation: () => void;
-	reviewApprovals: () => void;
-	openChanges: () => void;
+	reviewApprovals?: () => void;
+	openChanges?: () => void;
 }
 
 /** The panel docked on the right of the dashboard; the DMS owns its state. */
@@ -125,43 +114,17 @@ function launcherStateLabelKey(state: LauncherState): string | null {
 }
 
 /**
- * "Assistant · Working (⌘⇧K)": the launcher's label with the assistant's state
- * and its shortcut. The label names the button, so it carries the state the
- * icon only draws. The DMS toggles the panel from it and draws it engaged
- * while the panel is open.
+ * "Assistant · Working (⌘⇧K)": the strip's label with the assistant's state and
+ * its shortcut. The label names the strip's button, so it carries the state
+ * its dot only draws.
  */
-export function launcherAction(
-	t: Translate,
-	state: LauncherState,
-): LauncherAction {
+export function launcherLabel(t: Translate, state: LauncherState): string {
 	const stateKey = launcherStateLabelKey(state);
 	const name =
 		stateKey === null
 			? t(LAUNCHER_LABEL_KEY)
 			: `${t(LAUNCHER_LABEL_KEY)} · ${t(stateKey)}`;
-	return {
-		id: LAUNCHER_ACTION_ID,
-		icon: LAUNCHER_ICON,
-		iconComponent: LAUNCHER_ICON_COMPONENT_NAME,
-		label: `${name} (${shortcutLabel(TOGGLE_SHORTCUT_KEY, true)})`,
-		order: LAUNCHER_ORDER,
-		sidePanelId: SIDE_PANEL_ID,
-	};
-}
-
-/**
- * Registers the launcher now and again whenever its label changes: with the
- * state, the locale, or the messages of a locale that load after the app
- * mounted, which `t` reads reactively.
- */
-export function registerLauncher(
-	t: Translate,
-	state: Readonly<Ref<LauncherState>>,
-	register: (action: LauncherAction) => void,
-): WatchStopHandle {
-	return watch(() => launcherAction(t, state.value), register, {
-		immediate: true,
-	});
+	return `${name} (${shortcutLabel(TOGGLE_SHORTCUT_KEY, true)})`;
 }
 
 /** The palette answers read-only: what it can answer in place comes first. */
@@ -189,12 +152,35 @@ export function paletteAssistant(
 		placeholder: PALETTE_ASSISTANT_PLACEHOLDER,
 		suggestions: () => {
 			const page = currentPage.value;
-			return byReadOnlyFirst(pageSuggestions(page)).map((suggestion) => ({
-				label: t(suggestion.textKey, { page: pageName(page) }),
-				icon: suggestion.icon,
-			}));
+			return byReadOnlyFirst(pageSuggestions(page, "builder")).map(
+				(suggestion) => ({
+					label: t(suggestion.textKey, { page: pageName(page) }),
+					icon: suggestion.icon,
+				}),
+			);
 		},
 		answerComponent: PALETTE_ANSWER_COMPONENT_NAME,
+	};
+}
+
+function approvalsItem(
+	t: Translate,
+	pendingApprovals: Readonly<Ref<number>>,
+	onSelect: () => void,
+): PaletteItem {
+	return {
+		id: "dms-assistant-approvals",
+		label: t("dms_assistant.panel.palette.approvals"),
+		icon: "i-ph-hand-palm",
+		suffix:
+			pendingApprovals.value > 0
+				? t(
+						"dms_assistant.panel.palette.waiting",
+						{ count: pendingApprovals.value },
+						pendingApprovals.value,
+					)
+				: undefined,
+		onSelect,
 	};
 }
 
@@ -208,6 +194,33 @@ export function paletteSource(
 	pendingApprovals: Readonly<Ref<number>>,
 	actions: AssistantCommandActions,
 ): PaletteSource {
+	const items = (): PaletteItem[] => {
+		const list: PaletteItem[] = [
+			{
+				id: "dms-assistant-ask",
+				label: t("dms_assistant.panel.palette.ask"),
+				icon: "i-ph-sparkle",
+				suffix: shortcutLabel(TOGGLE_SHORTCUT_KEY, true),
+				onSelect: actions.ask,
+			},
+			{
+				id: "dms-assistant-new",
+				label: t("dms_assistant.panel.palette.new"),
+				icon: "i-ph-note-pencil",
+				onSelect: actions.startConversation,
+			},
+		];
+		if (actions.reviewApprovals !== undefined)
+			list.push(approvalsItem(t, pendingApprovals, actions.reviewApprovals));
+		if (actions.openChanges !== undefined)
+			list.push({
+				id: "dms-assistant-changes",
+				label: t("dms_assistant.panel.palette.changes"),
+				icon: "i-ph-git-diff",
+				onSelect: actions.openChanges,
+			});
+		return list;
+	};
 	return {
 		id: COMMAND_PALETTE_SOURCE_ID,
 		order: COMMAND_PALETTE_ORDER,
@@ -215,41 +228,7 @@ export function paletteSource(
 			{
 				id: `${COMMAND_PALETTE_SOURCE_ID}-assistant`,
 				label: t("dms_assistant.panel.palette.group"),
-				items: [
-					{
-						id: "dms-assistant-ask",
-						label: t("dms_assistant.panel.palette.ask"),
-						icon: "i-ph-sparkle",
-						suffix: shortcutLabel(TOGGLE_SHORTCUT_KEY, true),
-						onSelect: actions.ask,
-					},
-					{
-						id: "dms-assistant-new",
-						label: t("dms_assistant.panel.palette.new"),
-						icon: "i-ph-note-pencil",
-						onSelect: actions.startConversation,
-					},
-					{
-						id: "dms-assistant-approvals",
-						label: t("dms_assistant.panel.palette.approvals"),
-						icon: "i-ph-hand-palm",
-						suffix:
-							pendingApprovals.value > 0
-								? t(
-										"dms_assistant.panel.palette.waiting",
-										{ count: pendingApprovals.value },
-										pendingApprovals.value,
-									)
-								: undefined,
-						onSelect: actions.reviewApprovals,
-					},
-					{
-						id: "dms-assistant-changes",
-						label: t("dms_assistant.panel.palette.changes"),
-						icon: "i-ph-git-diff",
-						onSelect: actions.openChanges,
-					},
-				],
+				items: items(),
 			},
 		],
 	};

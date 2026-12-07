@@ -1,26 +1,18 @@
 import { z } from "zod";
 import type { RunnerEvent } from "../../agent/runner-events.js";
+import { mcpToolName } from "../../agent/tool-items.js";
 import {
   CODEX_ACTIVITY_BY_METHOD,
   CODEX_TURN_FAILED_MESSAGE,
 } from "../../constants/codex.js";
-import {
-  BASH_COMMAND_ARG,
-  EDIT_FILE_PATH_ARG,
-  TOOL_LEXICON,
-} from "../../constants/tool-lexicon.js";
 import { type JsonValue, JsonValueSchema } from "../../protocol/json.js";
-import type { CodexNotification } from "./client.js";
+import { toolItemOf } from "../tool-items.js";
+import type { JsonRpcNotification } from "../json-rpc.js";
+import { CODEX_TOOL_NAMES } from "./tool-items.js";
 
 const CALL_ID_INDEX_SEPARATOR = ":";
 const FAILED_ITEM_STATUSES = ["failed", "declined"];
 const INTERRUPTED_RESULT = "interrupted";
-
-const TODO_STATUS_BY_PLAN_STATUS = new Map<string, string>([
-  ["pending", "pending"],
-  ["inProgress", "in_progress"],
-  ["completed", "completed"],
-]);
 
 const commandExecutionItemSchema = z.object({
   type: z.literal("commandExecution"),
@@ -113,11 +105,6 @@ export interface CodexMcpCall {
   arguments: JsonValue;
 }
 
-/** The name an MCP tool carries on both providers: `mcp__<server>__<tool>`. */
-export function mcpToolName(server: string, tool: string): string {
-  return `mcp__${server}__${tool}`;
-}
-
 /** One file of a pending Codex patch, as its approval card shows it. */
 export interface CodexFileChange {
   path: string;
@@ -129,7 +116,7 @@ export interface CodexFileChange {
 
 export interface CodexAdapter {
   /** Runner events produced by one app-server notification. */
-  handle(notification: CodexNotification): RunnerEvent[];
+  handle(notification: JsonRpcNotification): RunnerEvent[];
   /**
    * Paths a pending file change touches. A fileChange approval request carries
    * only an itemId, while the item/started that precedes it carries the paths,
@@ -150,7 +137,13 @@ function toolUse(
   toolName: string,
   args: JsonValue,
 ): RunnerEvent {
-  return { type: "tool_use", callId, toolName, args };
+  return {
+    type: "tool_use",
+    callId,
+    toolName,
+    args,
+    item: toolItemOf(toolName, args),
+  };
 }
 
 function toolResult(
@@ -170,12 +163,19 @@ function toMcpCall(item: McpToolCallItem): CodexMcpCall {
   return { id, server, tool, arguments: item.arguments ?? null };
 }
 
+/** The arguments of the call one change of a patch is reported as. */
+function changeArgs(change: FileChangeItem["changes"][number]): JsonValue {
+  const args = { path: change.path, kind: change.kind.type };
+  const movePath = change.kind.move_path ?? undefined;
+  return movePath === undefined ? args : { ...args, move_path: movePath };
+}
+
 function changeCallId(itemId: string, index: number): string {
   return `${itemId}${CALL_ID_INDEX_SEPARATOR}${index}`;
 }
 
 /**
- * The plan turned into one synthetic TodoWrite call. `seq` only has to be
+ * The plan turned into one synthetic `turnPlan` call. `seq` only has to be
  * unique within the conversation, so the count of open calls serves. The
  * tool_use and its result are emitted back to back: a synthetic tool_use with
  * no result would suspend the inactivity timer for good.
@@ -184,15 +184,13 @@ function planUpdatedEvents(
   params: z.infer<typeof planUpdatedParamsSchema>,
   seq: number,
 ): RunnerEvent[] {
-  const plan = params.plan ?? [];
-  const todos = plan.map((step) => ({
-    content: step.step,
-    activeForm: step.step,
-    status: TODO_STATUS_BY_PLAN_STATUS.get(step.status) ?? step.status,
+  const plan = (params.plan ?? []).map(({ step, status }) => ({
+    step,
+    status,
   }));
-  const callId = `${TOOL_LEXICON.TODO_WRITE}${CALL_ID_INDEX_SEPARATOR}${seq}`;
+  const callId = `${CODEX_TOOL_NAMES.PLAN}${CALL_ID_INDEX_SEPARATOR}${seq}`;
   return [
-    toolUse(callId, TOOL_LEXICON.TODO_WRITE, { todos }),
+    toolUse(callId, CODEX_TOOL_NAMES.PLAN, { plan }),
     toolResult(callId, null, false),
   ];
 }
@@ -217,7 +215,7 @@ function completeAgentMessage(item: AgentMessageItem): RunnerEvent[] {
 }
 
 /** What a notification yields without touching the call ledger. */
-function statelessEvents(notification: CodexNotification): RunnerEvent[] {
+function statelessEvents(notification: JsonRpcNotification): RunnerEvent[] {
   if (notification.method !== "item/agentMessage/delta") {
     return activityEvents(notification.method);
   }
@@ -272,11 +270,7 @@ export function createCodexAdapter(): CodexAdapter {
   const mcpCallsById = new Map<string, CodexMcpCall>();
 
   function startCommand(item: CommandExecutionItem): RunnerEvent[] {
-    return [
-      open(item.id, TOOL_LEXICON.BASH, {
-        [BASH_COMMAND_ARG]: item.command,
-      }),
-    ];
+    return [open(item.id, CODEX_TOOL_NAMES.COMMAND, { command: item.command })];
   }
 
   function startFileChange(item: FileChangeItem): RunnerEvent[] {
@@ -290,9 +284,11 @@ export function createCodexAdapter(): CodexAdapter {
       })),
     );
     return item.changes.map((change, index) =>
-      open(changeCallId(item.id, index), TOOL_LEXICON.EDIT, {
-        [EDIT_FILE_PATH_ARG]: change.path,
-      }),
+      open(
+        changeCallId(item.id, index),
+        CODEX_TOOL_NAMES.FILE_CHANGE,
+        changeArgs(change),
+      ),
     );
   }
 

@@ -1,8 +1,7 @@
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { PLATFORM_WINDOWS } from "../constants/native-binary.js";
-import { READ_ONLY_TOOL_PATH_KEYS } from "../constants/read-access.js";
-import { readStringArg, type ToolArgs } from "./edit-targets.js";
+import type { ToolItem, ToolItemOf } from "../protocol/tool-items.js";
 
 /**
  * The roots under which read-only file tools are auto-allowed: the host project
@@ -45,8 +44,6 @@ export function asTheCliReadsIt(path: string): string {
     : withWindowsDrive(trimmed);
 }
 
-const GLOB_TOOL_NAME = "Glob";
-const GLOB_PATTERN_KEY = "pattern";
 const SEGMENT_SEPARATOR = /[\\/]/;
 const ROOTED_PATTERN = /^(?:[\\/~]|[A-Za-z]:)/;
 const PARENT_SEGMENT = "..";
@@ -83,50 +80,55 @@ function hasPaddedSegment(path: string): boolean {
   return segmentsOf(path).some((segment) => segment !== segment.trim());
 }
 
-interface ReadPathArg {
-  managed: boolean;
-  value: string | undefined;
-}
+type ReadItem = ToolItemOf<"file_read"> | ToolItemOf<"file_search">;
 
-function readPathArg(toolName: string, input: ToolArgs): ReadPathArg {
-  const key = READ_ONLY_TOOL_PATH_KEYS.get(toolName);
-  if (key === undefined) return { managed: false, value: undefined };
-  return { managed: true, value: readStringArg(input, key) };
+function isReadItem(item: ToolItem): item is ReadItem {
+  return item.type === "file_read" || item.type === "file_search";
 }
 
 /**
- * Whether a Glob's pattern provably stays under its search directory: relative,
- * with no `..` segment and no segment padded with white space. Any other
- * pattern, an absolute or drive one included, is the person's to allow.
+ * Whether a file-name search's pattern provably stays under its search
+ * directory: relative, with no `..` segment and no segment padded with white
+ * space. Any other pattern, an absolute or drive one included, is the
+ * person's to allow.
  */
-function isPatternPlaceable(toolName: string, input: ToolArgs): boolean {
-  if (toolName !== GLOB_TOOL_NAME) return true;
-  const pattern = readStringArg(input, GLOB_PATTERN_KEY);
-  if (pattern === undefined) return true;
-  const trimmed = pattern.trim();
+function isPatternPlaceable(item: ReadItem): boolean {
+  if (item.type !== "file_search" || item.scope !== "names") return true;
+  const trimmed = item.pattern.trim();
   if (ROOTED_PATTERN.test(trimmed) || hasPaddedSegment(trimmed)) return false;
   return !segmentsOf(trimmed).includes(PARENT_SEGMENT);
 }
 
 /**
- * True only when `toolName` is a read-only file tool that provably stays inside
- * one of the allowed roots; anything the check cannot place goes to the
- * person, so a CLI parsing detail it misses costs a question, never an unasked
- * read. A missing/blank path means the project cwd. A path is read as the CLI
- * reads it (`~` expanded, trimmed) and must have no segment padded with white
- * space; a Glob's pattern must pass {@link isPatternPlaceable}. `..` segments
- * in a path are collapsed by resolve(), so they can't escape a root.
+ * True only when `item` reads or searches files and provably stays inside one
+ * of the allowed roots; anything the check cannot place goes to the person, so
+ * a CLI parsing detail it misses costs a question, never an unasked read. A
+ * missing/blank path means the project cwd. A path is read as the CLI reads it
+ * (`~` expanded, trimmed) and must have no segment padded with white space; a
+ * file-name search's pattern must pass {@link isPatternPlaceable}. `..`
+ * segments in a path are collapsed by resolve(), so they can't escape a root.
  */
 export function isAutoAllowedRead(
-  toolName: string,
-  input: ToolArgs,
-  roots: string[],
+  item: ToolItem,
+  roots: readonly string[],
   cwd: string,
 ): boolean {
-  const { managed, value } = readPathArg(toolName, input);
-  if (!managed || !isPatternPlaceable(toolName, input)) return false;
-  const path = value === undefined ? "" : asTheCliReadsIt(value);
-  if (hasPaddedSegment(path)) return false;
-  const target = resolve(path.length === 0 ? cwd : resolve(cwd, path));
+  if (!isReadItem(item) || !isPatternPlaceable(item)) return false;
+  return isPathInsideRoots(item.path, roots, cwd);
+}
+
+/**
+ * Whether `path`, read as the CLI reads it and resolved against `cwd`, lies
+ * under one of `roots`. A blank path means `cwd`; a path with a segment padded
+ * with white space is never inside.
+ */
+export function isPathInsideRoots(
+  path: string,
+  roots: readonly string[],
+  cwd: string,
+): boolean {
+  const read = asTheCliReadsIt(path);
+  if (hasPaddedSegment(read)) return false;
+  const target = resolve(read.length === 0 ? cwd : resolve(cwd, read));
   return roots.some((root) => isWithin(root, target));
 }

@@ -1,80 +1,29 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { PermissionOutcome } from "../../src/agent/permission-bus.js";
-import type { ToolDecision } from "../../src/agent/provider.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
-import {
-  CODEX_COMMAND_APPROVAL_METHOD,
-  CODEX_FILE_CHANGE_APPROVAL_METHOD,
-} from "../../src/constants/codex.js";
 import { SAFE_MODE_DENIED_MESSAGE } from "../../src/constants/settings.js";
 import { buildDeveloperInstructions } from "../../src/providers/codex/config.js";
+import {
+  APPROVED,
+  buildHandler,
+  buildBus,
+  CHANGED_PATH,
+  COMMAND,
+  COMMAND_REQUEST,
+  CONVERSATION,
+  DENIED,
+  FILE_CHANGE_REQUEST,
+  ITEM_ID,
+  PATCH_DIFF,
+  PROJECT_ROOT,
+  changesOf,
+  settings,
+} from "../helpers/codex-permission-harness.js";
 import { createCodexPermissionHandler } from "../../src/providers/codex/permissions.js";
-import type { TurnSettings } from "../../src/state/settings-types.js";
-import { createTestBus } from "../helpers/permission-bus.js";
-import { TURN_SETTINGS } from "../helpers/turn-settings.js";
+
+const UNKNOWN_METHOD = "item/unknown/requestApproval";
 
 beforeAll(() => setBuilderAvailable(true));
 afterAll(() => setBuilderAvailable(false));
-
-const CONVERSATION = "conv-perm";
-const ITEM_ID = "call_1";
-const PROJECT_ROOT = "/srv/app";
-const CHANGED_PATH = "/srv/app/src/page.ts";
-const COMMAND = "rm -rf build";
-const UNKNOWN_METHOD = "item/unknown/requestApproval";
-
-function settings(overrides: Partial<TurnSettings>): TurnSettings {
-  return { ...TURN_SETTINGS, generationMode: "vibe", ...overrides };
-}
-
-const APPROVED: PermissionOutcome = { isAllowed: true, allowedBy: "approved" };
-const DENIED: PermissionOutcome = { isAllowed: false, allowedBy: "denied" };
-const PATCH_DIFF = "@@ -1 +1 @@\n-a\n+b\n";
-
-function buildBus(outcome: PermissionOutcome) {
-  const { bus } = createTestBus();
-  const requestPermission = vi
-    .spyOn(bus, "requestPermission")
-    .mockImplementation(async () => outcome);
-  return { bus, requestPermission };
-}
-
-function changesOf(itemId: string) {
-  if (itemId !== ITEM_ID) return [];
-  return [{ path: CHANGED_PATH, kind: "update", diff: PATCH_DIFF }];
-}
-
-function buildHandler(
-  current: TurnSettings,
-  outcome = APPROVED,
-  getChanges = changesOf,
-) {
-  const { bus, requestPermission } = buildBus(outcome);
-  const decisions: ToolDecision[] = [];
-  const handler = createCodexPermissionHandler({
-    conversationId: CONVERSATION,
-    permissionBus: bus,
-    getSettings: () => current,
-    getChanges,
-    hostProjectRoot: PROJECT_ROOT,
-    moduleRoots: [],
-    getPendingMcpCalls: () => [],
-    onToolDecision: (decision) => decisions.push(decision),
-  });
-  return { handler, requestPermission, decisions };
-}
-
-const COMMAND_REQUEST = {
-  id: 0,
-  method: CODEX_COMMAND_APPROVAL_METHOD,
-  params: { itemId: ITEM_ID, command: COMMAND },
-};
-
-const FILE_CHANGE_REQUEST = {
-  id: 1,
-  method: CODEX_FILE_CHANGE_APPROVAL_METHOD,
-  params: { itemId: ITEM_ID },
-};
 
 describe("patch paths", () => {
   it("lists a rename's destination among the patch's paths", async () => {
@@ -95,12 +44,26 @@ describe("patch paths", () => {
     await handler.handle(FILE_CHANGE_REQUEST);
     expect(requestPermission).toHaveBeenCalledWith({
       conversationId: CONVERSATION,
-      toolName: "Edit",
+      toolName: "fileChange",
       args: {
-        file_path: CHANGED_PATH,
-        file_paths: [CHANGED_PATH, destination],
-        change_kind: "update",
-        diff: PATCH_DIFF,
+        changes: [
+          {
+            path: CHANGED_PATH,
+            kind: "update",
+            diff: PATCH_DIFF,
+            move_path: destination,
+          },
+        ],
+      },
+      item: {
+        type: "file_change",
+        changes: [
+          {
+            path: CHANGED_PATH,
+            movePath: destination,
+            edit: { type: "patch", kind: "update", diff: PATCH_DIFF },
+          },
+        ],
       },
       callId: ITEM_ID,
     });
@@ -158,29 +121,36 @@ describe("patch paths", () => {
 });
 
 describe("approval routing", () => {
-  it("prompts for a command as a Bash request carrying the command", async () => {
+  it("prompts for a command as a commandExecution request carrying the command (fails a prompt renamed to a Claude Bash)", async () => {
     const { handler, requestPermission } = buildHandler(settings({}));
     const result = await handler.handle(COMMAND_REQUEST);
     expect(result).toEqual({ decision: "accept" });
     expect(requestPermission).toHaveBeenCalledWith({
       conversationId: CONVERSATION,
-      toolName: "Bash",
+      toolName: "commandExecution",
       args: { command: COMMAND },
+      item: { type: "command", command: COMMAND },
       callId: ITEM_ID,
     });
   });
 
-  it("prompts for a patch as an Edit carrying the path from the started item", async () => {
+  it("prompts for a patch as a fileChange request carrying every change from the started item (fails a prompt renamed to a Claude Edit, or one that keeps only the first file)", async () => {
     const { handler, requestPermission } = buildHandler(settings({}));
     await handler.handle(FILE_CHANGE_REQUEST);
     expect(requestPermission).toHaveBeenCalledWith({
       conversationId: CONVERSATION,
-      toolName: "Edit",
+      toolName: "fileChange",
       args: {
-        file_path: CHANGED_PATH,
-        file_paths: [CHANGED_PATH],
-        change_kind: "update",
-        diff: PATCH_DIFF,
+        changes: [{ path: CHANGED_PATH, kind: "update", diff: PATCH_DIFF }],
+      },
+      item: {
+        type: "file_change",
+        changes: [
+          {
+            path: CHANGED_PATH,
+            edit: { type: "patch", kind: "update", diff: PATCH_DIFF },
+          },
+        ],
       },
       callId: ITEM_ID,
     });
@@ -220,7 +190,7 @@ describe("approval routing", () => {
 });
 
 describe("auto-decline modes", () => {
-  it("declines in safe mode without ever prompting the user", async () => {
+  it("declines in MCP mode without ever prompting the user", async () => {
     const { handler, requestPermission } = buildHandler(
       settings({ generationMode: "safe" }),
     );
@@ -288,7 +258,7 @@ describe("consecutive denials", () => {
     );
     await handler.handle(COMMAND_REQUEST);
     expect(decisions).toEqual([
-      { callId: ITEM_ID, toolName: "Bash", allowedBy: "blocked" },
+      { callId: ITEM_ID, toolName: "commandExecution", allowedBy: "blocked" },
     ]);
   });
 });
@@ -298,7 +268,7 @@ describe("developer instructions", () => {
     expect(buildDeveloperInstructions(settings({}))).toBeUndefined();
   });
 
-  it("carries the refusal reason up front in safe mode", () => {
+  it("carries the refusal reason up front in MCP mode", () => {
     expect(
       buildDeveloperInstructions(settings({ generationMode: "safe" })),
     ).toBe(SAFE_MODE_DENIED_MESSAGE);

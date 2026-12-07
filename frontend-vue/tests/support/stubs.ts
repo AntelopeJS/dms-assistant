@@ -12,6 +12,7 @@ import { DmsEmptyState } from "./stand-ins/DmsEmptyState";
 import { DmsStatusPill } from "./stand-ins/DmsStatusPill";
 import { DmsRadioRow } from "./stand-ins/DmsRadioRow";
 import { DmsRowButton } from "./stand-ins/DmsRowButton";
+import { DmsGridTable } from "./stand-ins/DmsGridTable";
 
 /** Every Nuxt UI and DMS component the panel draws, as light stand-ins. */
 export const PANEL_STUBS = {
@@ -31,4 +32,5 @@ export const PANEL_STUBS = {
 	DmsIconWell: true,
 	DmsRadioRow,
 	DmsRowButton,
+	DmsGridTable,
 };

@@ -3,12 +3,14 @@ import type { PendingAttachment } from "../utils/attachments";
 import type { JsonValue } from "./json";
 import type {
 	AllowedBy,
+	AssistantMode,
 	Notice,
 	ProviderName,
 	QuestionAnswerRecord,
 	Scope,
 	ToolOutcome,
 } from "./protocol";
+import type { ToolItem } from "./tool-item";
 
 export type ToolStatus = "pending" | "success" | "error";
 export type ActivityKind = (typeof ACTIVITY_KINDS)[keyof typeof ACTIVITY_KINDS];
@@ -94,12 +96,27 @@ export interface QuestionAnswerMessage {
 }
 
 /**
+ * A value the DMS addressed to the user alone: only the user sees it, the AI
+ * never received it. `content` is the text the DMS sent, JSON for a computation.
+ */
+export interface DataResultMessage {
+	id: string;
+	role: "data_result";
+	content: string;
+	callId?: string;
+	timestampMs: number;
+}
+
+/**
  * What the running turn is doing, as last reported by the sidecar.
  * `receivedAtMs` is the local time of that report, from which the elapsed and
  * quiet durations keep counting until the next one.
  */
 export interface RunProgress {
 	activity: ActivityKind;
+	/** The call a `writing` or `tool` activity is on. */
+	item?: ToolItem;
+	/** What a `retrying` activity says. */
 	detail?: string;
 	elapsedMs: number;
 	idleMs: number;
@@ -110,7 +127,10 @@ export interface ToolCallMessage {
 	id: string;
 	role: "tool";
 	callId: string;
+	/** The provider's own name for the call, as the raw view shows it. */
 	toolName: string;
+	/** The call as an item: what the chat draws. */
+	item: ToolItem;
 	args?: JsonValue;
 	result?: JsonValue;
 	status: ToolStatus;
@@ -128,7 +148,8 @@ export type ConversationMessage =
 	| ErrorMessage
 	| NoticeMessage
 	| ChangeSetMessage
-	| QuestionAnswerMessage;
+	| QuestionAnswerMessage
+	| DataResultMessage;
 
 export interface QueuedMessage {
 	id: string;
@@ -152,6 +173,7 @@ export interface ConversationSummary {
 	pendingApprovals?: number;
 	pendingQuestions?: number;
 	generationMode?: Scope;
+	assistant?: AssistantMode;
 }
 
 /** The page the dashboard shows, which the composer's chip names. */

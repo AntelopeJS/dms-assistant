@@ -5,12 +5,15 @@ import UnavailableState from "../views/UnavailableState.vue";
 import { useGuardRails } from "../views/composables/useGuardRails";
 import {
 	LOCKED_SWITCH_FIELD,
-	MODE_ROWS,
 	SWITCH_ROWS,
+	acpAgentsOf,
 	modeOf,
+	modesOf,
+	visibleModeRows,
 	type ModeRow,
 	type SwitchRow,
 } from "../views/guard-rails";
+import type { ApprovalMode } from "../views/types";
 
 const { t } = useI18n();
 const guard = useGuardRails();
@@ -21,29 +24,55 @@ function settingsText(...segments: string[]): string {
 
 const hint = computed(() => settingsText("hints", "new_conversations"));
 
+/** What an ACP agent runs on until the owner picks a default. */
+const DEFAULT_ACP_MODE: ApprovalMode = "normal";
 const MODE_CARDS_UI = { fieldset: "grid gap-2.5 sm:grid-cols-2" };
 
+const modeRows = computed(() =>
+	guard.values.value ? visibleModeRows(guard.values.value) : [],
+);
+
+/** The ACP agents' names, as the sidecar lists them. */
+const acpAgents = computed(() =>
+	guard.values.value
+		? acpAgentsOf(guard.values.value)
+				.map((agent) => agent.label)
+				.join(", ")
+		: "",
+);
+
+function rowText(row: ModeRow, key: "label" | "description"): string {
+	return t(["dms_assistant", "settings", row.text, key].join("."), {
+		agents: acpAgents.value,
+	});
+}
+
+/**
+ * Every mode reads differently on an ACP agent, which asks only what it
+ * chooses to ask; Auto review also on Codex, which has no safety check.
+ */
+function descriptionKey(row: ModeRow, mode: ApprovalMode): string {
+	if (row.owner === "acp") return "description_acp";
+	return row.owner === "codex" && mode === "auto"
+		? "description_codex"
+		: "description";
+}
+
 function modeItems(row: ModeRow) {
-	return row.modes.map((mode) => ({
+	return modesOf(row).map((mode) => ({
 		value: mode,
 		label: settingsText("mode", mode, "label"),
-		description: settingsText(
-			"mode",
-			mode,
-			row.provider === "codex" && mode === "acceptEdits"
-				? "description_codex"
-				: "description",
-		),
+		description: settingsText("mode", mode, descriptionKey(row, mode)),
 	}));
 }
 
 function pickMode(row: ModeRow, value: unknown): void {
 	const picked = APPROVAL_MODE_SCHEMA.safeParse(value);
-	const mode = picked.success ? modeOf(row, picked.data) : undefined;
+	const mode = picked.success ? modeOf(picked.data) : undefined;
 	if (mode) void guard.save(row.field, mode);
 }
 
-/** Safe mode needs the Builder: without it the switch stays, off, saying why. */
+/** MCP mode needs the Builder: without it the switch stays, off, saying why. */
 function isBuilderMissing(row: SwitchRow): boolean {
 	return (
 		row.field === "safeMode" && guard.values.value?.builderAvailable === false
@@ -102,18 +131,18 @@ function pickSwitch(row: SwitchRow, value: boolean): void {
 				{{ t("dms_assistant.views.guard_rails.description") }}
 			</p>
 			<DmsFieldRow
-				v-for="row in MODE_ROWS"
+				v-for="row in modeRows"
 				:key="row.field"
 				layout="stack"
-				:label="settingsText(row.text, 'label')"
-				:description="settingsText(row.text, 'description')"
+				:label="rowText(row, 'label')"
+				:description="rowText(row, 'description')"
 			>
 				<div class="flex flex-col gap-2">
 					<URadioGroup
-						:model-value="guard.values.value[row.field]"
+						:model-value="guard.values.value[row.field] ?? DEFAULT_ACP_MODE"
 						:items="modeItems(row)"
 						:disabled="guard.isSaving(row.field)"
-						:aria-label="settingsText(row.text, 'label')"
+						:aria-label="rowText(row, 'label')"
 						variant="card"
 						:ui="MODE_CARDS_UI"
 						@update:model-value="pickMode(row, $event)"

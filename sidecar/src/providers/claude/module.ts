@@ -8,6 +8,7 @@ import {
   unavailable,
 } from "../types.js";
 import { createClaudeProvider } from "./provider.js";
+import { deleteClaudeSession } from "./saved-session.js";
 
 /**
  * Resolved by specifier, never imported: the SDK is loaded lazily, and this
@@ -35,4 +36,9 @@ export const claudeModule: ProviderModule = {
   name: "claude",
   create: (options) => createClaudeProvider(options),
   checkAvailability,
+  discardSession: async (_stateDir, _conversationId, saved) => {
+    if (saved?.provider !== "claude") return;
+    if (!isSdkInstalled()) return;
+    await deleteClaudeSession(saved.id);
+  },
 };

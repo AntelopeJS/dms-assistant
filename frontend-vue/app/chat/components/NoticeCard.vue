@@ -41,7 +41,7 @@ const time = computed(() =>
 
 const expiredTool = computed<string>(() => {
 	if (props.notice.kind !== "permission_expired") return "";
-	return toolVerb(describeTool(props.notice.toolName, null), t);
+	return toolVerb(describeTool(props.notice.item), t);
 });
 </script>
 

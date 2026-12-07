@@ -8,6 +8,7 @@ import { type App, computed, ref, shallowRef, type ShallowRef } from "vue";
 import { CHAT_I18N_KEY, type ChatI18n } from "../chat/composables/useChatI18n";
 import type { ChatApi } from "../chat/composables/useChangeSetActions";
 import type { CurrentPage } from "../chat/types/conversation";
+import type { AssistantMode } from "../chat/types/protocol";
 import type { OnboardingController } from "../onboarding/controller";
 import { startOnboarding } from "../onboarding/install";
 import { ONBOARDING_KEY } from "../onboarding/public";
@@ -18,12 +19,12 @@ import {
 import {
 	type AssistantStatusPayload,
 	createAssistantActivity,
+	type OpenAssistantStatusRead,
 } from "../runtime/assistant-activity";
 import {
-	launcherAction,
+	type AssistantCommandActions,
 	paletteAssistant,
 	paletteSource,
-	registerLauncher,
 } from "../runtime/assistant-commands";
 import {
 	ASSISTANT_ACTIONS_KEY,
@@ -53,13 +54,16 @@ import {
 	STATUS_PATH,
 } from "../runtime/constants";
 import { installAssistantPromptListener } from "../runtime/assistant-prompt";
-import { isEmbedded } from "../runtime/embedding";
+import {
+	followAnalystActions,
+	installDashboardRefresh,
+} from "../runtime/dashboard-actions";
+import { isEmbedded, isPreviewFrame } from "../runtime/embedding";
 import {
 	createHostCommandDispatcher,
 	createNavigator,
 } from "../runtime/host-commands";
 import { createLauncherState } from "../runtime/launcher-state";
-import { createMockupFold } from "../runtime/mockup-fold";
 import { mountFoldBar } from "../runtime/fold-bar";
 import {
 	createMockupRuns,
@@ -108,33 +112,50 @@ interface DashboardDeps {
 	router: ReturnType<typeof useDmsRouter>;
 }
 
-function installFold(app: App, session: AssistantSession): () => void {
-	const router = useDmsRouter();
-	const fold = createMockupFold({
-		path: computed(() => router.currentRoute.value.path),
-		panel: session.panel,
-	});
-	const unmountBar = mountFoldBar(app, fold, session.launcherState);
-	const stopPrompts = installAssistantPromptListener((prompt) => {
-		session.intents.push(routePrompt(prompt, session.runs));
-		fold.unfold();
-	});
+/**
+ * The panel's strip on the right edge, for every user who chats. The mockup
+ * editor's prompts reach only a user who may run the Builder.
+ */
+function installStrip(app: App, session: AssistantSession): () => void {
+	const unmountBar = mountFoldBar(app, session.panel, session.launcherState);
+	const stopPrompts = hasBuilder(session)
+		? installAssistantPromptListener((prompt) => {
+				session.intents.push(routePrompt(prompt, session.runs));
+				session.panel.open();
+			})
+		: () => undefined;
 	return () => {
 		stopPrompts();
 		unmountBar();
-		fold.stop();
 	};
 }
 
+function hasBuilder(session: AssistantSession): boolean {
+	return session.modes.includes("builder");
+}
+
+function builderCommandActions(
+	session: AssistantSession,
+): Pick<AssistantCommandActions, "reviewApprovals" | "openChanges"> {
+	if (!hasBuilder(session)) return {};
+	return {
+		reviewApprovals: () => {
+			session.intents.push({ kind: "approvals" });
+			session.panel.open();
+		},
+		openChanges: () => session.navigate(CHANGES_PATH),
+	};
+}
+
+/**
+ * The launcher and the palette's entries. The approvals, the Changes page and
+ * the palette's assistant mode (a read-only Builder turn) join only for a
+ * user who may run the Builder.
+ */
 function registerDashboardEntries(
 	session: AssistantSession,
 	i18n: ChatI18n,
 ): () => void {
-	const stopWatchingLauncher = registerLauncher(
-		i18n.t,
-		session.launcherState,
-		registerHeaderAction,
-	);
 	registerCommandPaletteSource(
 		paletteSource(i18n.t, session.pendingApprovals, {
 			ask: () => {
@@ -142,22 +163,14 @@ function registerDashboardEntries(
 				session.panel.open();
 			},
 			startConversation: () => session.startConversation(),
-			reviewApprovals: () => {
-				session.intents.push({ kind: "approvals" });
-				session.panel.open();
-			},
-			openChanges: () => session.navigate(CHANGES_PATH),
+			...builderCommandActions(session),
 		}),
 	);
-	registerCommandPaletteAssistant(
-		paletteAssistant(i18n.t, session.currentPage),
-	);
+	if (hasBuilder(session))
+		registerCommandPaletteAssistant(
+			paletteAssistant(i18n.t, session.currentPage),
+		);
 	return () => {
-		stopWatchingLauncher();
-		registerHeaderAction({
-			...launcherAction(i18n.t, session.launcherState.value),
-			isVisible: () => false,
-		});
 		unregisterCommandPaletteSource(COMMAND_PALETTE_SOURCE_ID);
 		unregisterCommandPaletteAssistant(COMMAND_PALETTE_ASSISTANT_ID);
 	};
@@ -220,10 +233,10 @@ function registerOnceMounted(
 		if (!isActive) return;
 		context.runWithContext(() => {
 			const stopEntries = registerDashboardEntries(session, i18n);
-			const stopFold = installFold(context.vueApp, session);
+			const stopStrip = installStrip(context.vueApp, session);
 			stop = () => {
 				stopEntries();
-				stopFold();
+				stopStrip();
 			};
 		});
 	});
@@ -246,6 +259,16 @@ export interface AssistantFeatures {
 	builderEnabled: boolean;
 }
 
+/**
+ * The backend's status for a user without the Builder: the route is the
+ * owner's, and what it counts (approvals, working chats) the conversation
+ * lists the stream carries tell already.
+ */
+const unreadStatus: OpenAssistantStatusRead = () => ({
+	data: ref<AssistantStatusPayload | null>(null),
+	refresh: async () => undefined,
+});
+
 interface AssistantRuntime {
 	session: AssistantSession;
 	stops: Array<() => void>;
@@ -260,6 +283,8 @@ function createRuntime(
 	deps: DashboardDeps,
 	controller: SidecarStatusController,
 ): AssistantRuntime {
+	const modes: readonly AssistantMode[] = controller.getModes();
+	const isHost = modes.includes("builder");
 	const navigate = createNavigator({
 		router: deps.router,
 		devReload: deps.devReload,
@@ -272,16 +297,19 @@ function createRuntime(
 		},
 		controller,
 		dispatchHostCommand,
+		isHost,
 	});
 	const panel: ChatPanelState = useSidePanel(SIDE_PANEL_ID);
 	const holds = createStreamHolds();
 	const sidecarStatus = followSidecarStatus(controller, client);
 	const activity = createAssistantActivity({
-		readStatus: (interval) =>
-			useApiData<AssistantStatusPayload>(STATUS_PATH, {
-				refreshInterval: interval,
-				refreshOnPageRefresh: false,
-			}),
+		readStatus: isHost
+			? (interval) =>
+					useApiData<AssistantStatusPayload>(STATUS_PATH, {
+						refreshInterval: interval,
+						refreshOnPageRefresh: false,
+					})
+			: unreadStatus,
 		chat: chat.transport,
 		shouldPoll: () =>
 			!panel.isOpen.value ||
@@ -298,6 +326,7 @@ function createRuntime(
 		isPanelOpen: panel.isOpen,
 	});
 	const currentPage = ref<CurrentPage | null>(null);
+	const analystActions = followAnalystActions(chat.transport);
 	const runs = createMockupRuns({
 		chat: chat.transport,
 		storage: () => window.sessionStorage,
@@ -305,6 +334,7 @@ function createRuntime(
 	});
 	const session = createSession({
 		api: createApi(deps.$authFetch),
+		modes,
 		restartBackend: async () => {
 			await deps.$authFetch(RESTART_PATH, jsonPost("{}"));
 		},
@@ -316,6 +346,7 @@ function createRuntime(
 		activity,
 		launcher,
 		currentPage,
+		canAct: analystActions.canAct,
 		navigate,
 		runs,
 	});
@@ -323,7 +354,13 @@ function createRuntime(
 		runs.stop,
 		installToggleShortcut({ onToggle: panel.toggle }),
 		followPanel({ panel, activity, holds }, client),
-		installHostState(client, currentPage),
+		installHostState(client, currentPage, isHost),
+		analystActions.stop,
+		installDashboardRefresh({
+			chat: chat.transport,
+			currentPath: () => deps.router.currentRoute.value.path,
+			refreshPage: () => refreshPageBlocks(),
+		}),
 		sidecarStatus.stop,
 		activity.stop,
 		launcher.stop,
@@ -353,16 +390,20 @@ function wireAssistant(
 	const stops = [
 		installMockupRunAnswers(session.runs),
 		registerOnceMounted(context, appMounted, session, provided.i18n),
-		installToasts(session, provided.i18n, options.toaster),
-		startOnboarding({
-			session,
-			router: options.router,
-			provided: provided.onboarding,
-			canConnectDatabase: options.features.builderEnabled,
-			userId: () => user.value?._id ?? null,
-			appMounted,
-			runWithContext: (callback) => context.runWithContext(callback),
-		}),
+		...(hasBuilder(session)
+			? [
+					installToasts(session, provided.i18n, options.toaster),
+					startOnboarding({
+						session,
+						router: options.router,
+						provided: provided.onboarding,
+						canConnectDatabase: options.features.builderEnabled,
+						userId: () => user.value?._id ?? null,
+						appMounted,
+						runWithContext: (callback) => context.runWithContext(callback),
+					}),
+				]
+			: []),
 		...runtime.stops,
 	];
 	return () => {
@@ -423,17 +464,21 @@ async function startAssistant(
 }
 
 /**
- * The assistant appears for a signed-in owner in development only: a first
- * probe that finds no dms-assistant backend, or a disabled sidecar, leaves no trace.
- * The session and the onboarding are provided at once, empty until that probe
- * answers, so the panel the server rendered open and the workspace pages
+ * The assistant appears for a signed-in user the backend lets chat: a first
+ * probe that finds no dms-assistant backend, refuses the user, or finds the
+ * sidecar disabled leaves no trace. The modes it answers decide what the tab
+ * offers: an owner in development runs the Builder too, with the onboarding
+ * and the mockup editor's prompts, everyone else the Analyst. The session and the
+ * onboarding are provided at once, empty until that probe answers, so the panel the server rendered open and the workspace pages
  * follow them, and another module's layer finds the public onboarding. A
  * dashboard drawn in a frame (the mockup beside a build's comparison) runs no
- * assistant of its own: it would open a second stream of the same chats.
+ * assistant of its own: it would open a second stream of the same chats. A
+ * `/dms-preview` frame runs nothing at all: no probe, and no panel to withdraw,
+ * as `side-panel.ts` registers none there.
  */
 export function assistantPlugin(features: AssistantFeatures) {
 	return defineDmsPlugin((context) => {
-		if (!import.meta.env.DEV) return;
+		if (isPreviewFrame()) return;
 		const provided: ProvidedAssistant = {
 			session: shallowRef<AssistantSession | null>(null),
 			onboarding: shallowRef<OnboardingController | null>(null),

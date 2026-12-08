@@ -5,5 +5,5 @@ export const UFormField = defineComponent({
 	setup:
 		(_, { slots }) =>
 		() =>
-			h("div", slots.default?.()),
+			h("div", [slots.label && h("label", slots.label()), slots.default?.()]),
 });

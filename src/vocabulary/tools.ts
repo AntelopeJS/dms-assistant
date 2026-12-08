@@ -89,6 +89,25 @@ const MCP_TOOLS = {
     source: "builder",
     isDestructive: true,
   },
+  builder_create_frontend_layer: { icon: "i-ph-stack", source: "builder" },
+  builder_set_connection_access: {
+    icon: "i-ph-lock-simple",
+    source: "builder",
+  },
+  design_get: { icon: "i-ph-palette", source: "builder" },
+  design_update: { icon: "i-ph-paint-brush", source: "builder" },
+  mockup_module_catalog: { icon: "i-ph-puzzle-piece", source: "builder" },
+  mockup_install_modules: { icon: "i-ph-package", source: "builder" },
+  mockup_export_pdf: { icon: "i-ph-file-pdf", source: "builder" },
+  mockup_convert_to_component: { icon: "i-ph-cube", source: "builder" },
+  mockup_link_component: { icon: "i-ph-link", source: "builder" },
+  mockup_annotations: { icon: "i-ph-chat-circle-text", source: "builder" },
+  mockup_from_page: { icon: "i-ph-blueprint", source: "builder" },
+  mockup_patch_spec: { icon: "i-ph-note-pencil", source: "builder" },
+  mockup_resolve_annotation: { icon: "i-ph-check-circle", source: "builder" },
+  mockup_write_spec: { icon: "i-ph-pencil-ruler", source: "builder" },
+  mockup_read_spec: { icon: "i-ph-file-code", source: "builder" },
+  mockup_apply_to_page: { icon: "i-ph-layout", source: "builder" },
 } satisfies Readonly<Record<string, ToolEntry>>;
 
 /** A tool as the activity log names it, by the name that keys its label. */

@@ -80,19 +80,19 @@ function copyDetails(): Promise<void> {
 <style scoped>
 .cb-error {
 	display: flex;
-	gap: 10px;
-	padding: 10px 12px;
+	gap: calc(var(--spacing) * 2.5);
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
 	border: 1px solid var(--dms-error-line);
-	border-radius: var(--ai-radius-md);
+	border-radius: var(--radius-lg);
 	background: var(--dms-error-tint);
-	font-size: 12.5px;
-	line-height: 1.5;
+	font-size: var(--text-xs);
+	line-height: var(--leading-normal);
 	color: var(--ui-text-toned);
 }
 
 .cb-error__icon {
-	width: 16px;
-	height: 16px;
+	width: calc(var(--spacing) * 4);
+	height: calc(var(--spacing) * 4);
 	flex: none;
 	margin-top: 1px;
 	color: var(--ui-error);
@@ -105,16 +105,16 @@ function copyDetails(): Promise<void> {
 }
 
 .cb-error__body b {
-	margin-right: 4px;
-	font-weight: 600;
+	margin-right: calc(var(--spacing) * 1);
+	font-weight: var(--font-weight-semibold);
 	color: var(--ui-text-highlighted);
 }
 
 .cb-error__row {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
-	margin-top: 8px;
+	gap: calc(var(--spacing) * 1.5);
+	margin-top: calc(var(--spacing) * 2);
 }
 
 .cb-error__row:empty {

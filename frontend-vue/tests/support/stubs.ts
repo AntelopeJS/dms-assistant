@@ -6,9 +6,13 @@ import { UDropdownMenu } from "./stand-ins/UDropdownMenu";
 import { UPopover } from "./stand-ins/UPopover";
 import { UInput } from "./stand-ins/UInput";
 import { UTextarea } from "./stand-ins/UTextarea";
+import { UFormField } from "./stand-ins/UFormField";
 import { DmsSegmentedControl } from "./stand-ins/DmsSegmentedControl";
 import { DmsEmptyState } from "./stand-ins/DmsEmptyState";
 import { DmsStatusPill } from "./stand-ins/DmsStatusPill";
+import { DmsRadioRow } from "./stand-ins/DmsRadioRow";
+import { DmsRowButton } from "./stand-ins/DmsRowButton";
+import { DmsGridTable } from "./stand-ins/DmsGridTable";
 
 /** Every Nuxt UI and DMS component the panel draws, as light stand-ins. */
 export const PANEL_STUBS = {
@@ -21,8 +25,12 @@ export const PANEL_STUBS = {
 	UPopover,
 	UInput,
 	UTextarea,
+	UFormField,
 	DmsSegmentedControl,
 	DmsEmptyState,
 	DmsStatusPill,
 	DmsIconWell: true,
+	DmsRadioRow,
+	DmsRowButton,
+	DmsGridTable,
 };

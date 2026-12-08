@@ -52,7 +52,7 @@ function toggle(open: boolean): void {
 		:content="{ onInteractOutside: keepOpen }"
 		:ui="{
 			content:
-				'sm:max-w-[600px] overflow-hidden rounded-2xl divide-y-0 ring-1 ring-default',
+				'sm:max-w-150 overflow-hidden rounded-2xl divide-y-0 ring-1 ring-default',
 		}"
 		data-onboarding
 		@update:open="toggle"
@@ -69,7 +69,7 @@ function toggle(open: boolean): void {
 					<span
 						v-for="segment in 3"
 						:key="segment"
-						class="h-[3px] w-11 rounded-full transition-colors duration-300"
+						class="h-0.75 w-11 rounded-full transition-colors duration-300"
 						:class="segment - 1 <= progress ? 'bg-primary' : 'bg-accented'"
 					/>
 				</div>

@@ -6,7 +6,7 @@
 	"license": "Apache-2.0",
 	"packageManager": "pnpm@10.34.9",
 	"engines": {
-		"@antelopejs/dms-frontend": ">=0.11.16 <0.12.0"
+		"@antelopejs/dms-frontend": ">=0.11.19-0 <0.12.0"
 	},
 	"scripts": {
 		"build": "pnpm --dir \"${DMS_FRONTEND_WORKSPACE:?Set DMS_FRONTEND_WORKSPACE to the generated Inertia workspace}\" build",
@@ -15,12 +15,13 @@
 		"typecheck:tests": "vue-tsc --noEmit -p tsconfig.tests.json | grep -v '^\\(\\.\\./\\)*node_modules/'; test $? -eq 1",
 		"verify-source": "ajs dms verify-source --layer \"$PWD/node_modules/@antelopejs/dms/frontend-vue\" --module \"$PWD\"",
 		"format": "prettier --write .",
-		"lint": "eslint . && prettier --check . && node --input-type=module -e \"import { assertDmsComponents } from '@antelopejs/dms/checks/dms-components'; await assertDmsComponents({ layer: '.', sources: ['../src'] });\"",
+		"lint": "dms-no-suppressions && eslint . && prettier --check . && node --input-type=module -e \"import { assertDmsComponents } from '@antelopejs/dms/checks/dms-components'; await assertDmsComponents({ layer: '.', sources: ['../src'] });\"",
+		"lint:design": "eslint .",
 		"lint:fix": "eslint . --fix && prettier --write .",
 		"test": "vitest run --passWithNoTests && vitest run --config builder/vitest.config.ts"
 	},
 	"dependencies": {
-		"@antelopejs/interface-dms": "0.17.8-next.1231.geb9a4c7",
+		"@antelopejs/interface-dms": "0.17.8-next.1323.gb7fb007",
 		"@inertiajs/vue3": "^3.7.0",
 		"@types/markdown-it": "^14.1.2",
 		"dompurify": "^3.2.4",
@@ -30,13 +31,14 @@
 	},
 	"devDependencies": {
 		"@antelopejs/core": "~1.25.0",
-		"@antelopejs/dms": "0.25.11-next.1231.geb9a4c7",
-		"@antelopejs/dms-frontend": "0.11.19-next.378.ge10ba81",
-		"@antelopejs/interface-api": "~0.3.4",
+		"@antelopejs/dms": "0.25.11-next.1323.gb7fb007",
+		"@antelopejs/dms-eslint-plugin": "0.0.1-next.1323.gb7fb007",
+		"@antelopejs/dms-frontend": "0.11.19-next.381.geffe3bd",
+		"@antelopejs/interface-api": "0.3.6-next.144.gd69ab66",
 		"@antelopejs/interface-api-util": "~0.3.3",
-		"@antelopejs/interface-data-api": "~0.8.2",
-		"@antelopejs/interface-database": "~0.4.3",
-		"@antelopejs/interface-database-decorators": "~0.5.4",
+		"@antelopejs/interface-data-api": "0.8.4-next.178.g31382f5",
+		"@antelopejs/interface-database": "0.4.6-next.160.ge6d2fb7",
+		"@antelopejs/interface-database-decorators": "0.5.5-next.166.gb31e846",
 		"@antelopejs/tooling-configs": "~0.10.22",
 		"@nuxt/eslint-config": "^1.2.0",
 		"@vitejs/plugin-vue": "^6.0.0",

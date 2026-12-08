@@ -64,7 +64,7 @@ function openMockup(mockup: Mockup): void {
 	<OnboardingFrame :title="t('dms_assistant.views.onboarding.continue.title')">
 		<section v-if="last" class="mt-5">
 			<h3
-				class="text-muted mb-2 text-[11px] font-semibold tracking-[0.08em] uppercase"
+				class="text-muted text-2xs mb-2 font-semibold tracking-widest uppercase"
 			>
 				{{ t("dms_assistant.views.onboarding.continue.pick_up") }}
 			</h3>
@@ -78,7 +78,7 @@ function openMockup(mockup: Mockup): void {
 					<UIcon name="i-ph-chat-circle-dots" class="size-4" />
 				</span>
 				<div class="min-w-0 flex-1">
-					<p class="text-highlighted truncate text-[13px] font-semibold">
+					<p class="text-highlighted text-md truncate font-semibold">
 						“{{ last.title }}”
 					</p>
 					<p class="text-muted text-xs">
@@ -101,15 +101,14 @@ function openMockup(mockup: Mockup): void {
 
 		<section v-if="mockups.length > 0" class="mt-5">
 			<h3
-				class="text-muted mb-2 text-[11px] font-semibold tracking-[0.08em] uppercase"
+				class="text-muted text-2xs mb-2 font-semibold tracking-widest uppercase"
 			>
 				{{ t("dms_assistant.views.onboarding.continue.mockups") }}
 			</h3>
 			<ul class="flex flex-col gap-2">
 				<li v-for="mockup in mockups" :key="mockup.name">
-					<button
-						type="button"
-						class="border-default hover:bg-elevated/60 focus-visible:ring-primary flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+					<DmsRowButton
+						class="border-default text-default hover:bg-elevated/60 focus-visible:ring-primary flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left focus-visible:ring-2 focus-visible:outline-0"
 						:data-mockup="mockup.name"
 						@click="openMockup(mockup)"
 					>
@@ -120,7 +119,7 @@ function openMockup(mockup: Mockup): void {
 							<UIcon name="i-ph-frame-corners" class="size-4" />
 						</span>
 						<div class="min-w-0 flex-1">
-							<p class="text-highlighted truncate text-[13px] font-semibold">
+							<p class="text-highlighted text-md truncate font-semibold">
 								{{ mockup.title }}
 							</p>
 							<p class="text-muted truncate text-xs">
@@ -146,14 +145,14 @@ function openMockup(mockup: Mockup): void {
 							class="text-dimmed size-3.5 shrink-0"
 							aria-hidden="true"
 						/>
-					</button>
+					</DmsRowButton>
 				</li>
 			</ul>
 		</section>
 
 		<section v-if="content.databases.length > 0" class="mt-5">
 			<h3
-				class="text-muted mb-2 text-[11px] font-semibold tracking-[0.08em] uppercase"
+				class="text-muted text-2xs mb-2 font-semibold tracking-widest uppercase"
 			>
 				{{ t("dms_assistant.views.onboarding.continue.databases") }}
 			</h3>

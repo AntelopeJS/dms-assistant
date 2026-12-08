@@ -71,40 +71,43 @@ const stepCount = computed(
 <style scoped>
 .cb-plan {
 	border: 1px solid var(--ui-border-accented);
-	border-radius: var(--ai-radius-md);
+	border-radius: var(--radius-lg);
 	background: var(--dms-surface-card);
 	overflow: hidden;
 }
 
 .cb-plan__head {
 	display: grid;
-	gap: 3px;
-	padding: 11px 12px 9px;
+	gap: calc(var(--spacing) * 0.75);
+	padding: calc(var(--spacing) * 2.75) calc(var(--spacing) * 3)
+		calc(var(--spacing) * 2.25);
 }
 
 .cb-plan__eyebrow {
-	font: 600 10px var(--ai-font-mono);
-	letter-spacing: 0.08em;
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
+	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-text-muted);
 }
 
 .cb-plan__note {
-	font-size: 12px;
+	font-size: var(--text-xs);
 	color: var(--ui-text-dimmed);
 }
 
 .cb-plan__body {
-	padding: 8px 12px 10px;
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3)
+		calc(var(--spacing) * 2.5);
 	border-top: 1px solid var(--ui-border-muted);
-	font-size: 12.5px;
+	font-size: var(--text-xs);
 }
 
 .cb-plan__foot {
 	display: flex;
 	justify-content: flex-end;
-	gap: 6px;
-	padding: 8px 10px 8px 12px;
+	gap: calc(var(--spacing) * 1.5);
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5)
+		calc(var(--spacing) * 2) calc(var(--spacing) * 3);
 	border-top: 1px solid var(--ui-border-muted);
 	background: var(--dms-bg-muted);
 }

@@ -40,16 +40,15 @@ const paths = computed(() => [
 		:lede="t('dms_assistant.views.onboarding.paths.lede')"
 	>
 		<div class="mt-6 flex flex-col gap-2.5">
-			<button
+			<DmsRowButton
 				v-for="path in paths"
 				:key="path.id"
-				type="button"
 				:data-path="path.id"
-				class="border-default hover:border-accented hover:bg-elevated/50 focus-visible:ring-primary group flex items-start gap-3.5 rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+				class="border-default text-default hover:border-accented hover:bg-elevated/50 focus-visible:ring-primary group flex items-start gap-3.5 rounded-xl border p-4 text-left focus-visible:ring-2 focus-visible:outline-0"
 				@click="onboarding.send({ type: 'pick', path: path.id })"
 			>
 				<span
-					class="grid size-10 shrink-0 place-items-center rounded-[10px]"
+					class="grid size-10 shrink-0 place-items-center rounded-lg"
 					:class="path.tone"
 					aria-hidden="true"
 				>
@@ -59,7 +58,7 @@ const paths = computed(() => [
 					<span class="text-highlighted block text-sm font-semibold">
 						{{ path.title }}
 					</span>
-					<span class="text-muted mt-0.5 block text-[13px]/5">
+					<span class="text-muted text-md/5 mt-0.5 block">
 						{{ path.text }}
 					</span>
 				</span>
@@ -67,7 +66,7 @@ const paths = computed(() => [
 					name="i-ph-arrow-right"
 					class="text-dimmed mt-3 size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
 				/>
-			</button>
+			</DmsRowButton>
 		</div>
 		<template #footer>
 			<OnboardingDontShow />

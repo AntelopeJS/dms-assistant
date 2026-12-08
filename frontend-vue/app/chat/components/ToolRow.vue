@@ -66,8 +66,7 @@ function onRowClick(): void {
 
 <template>
 	<div class="cb-tool-wrap">
-		<button
-			type="button"
+		<DmsRowButton
 			class="cb-tool"
 			:class="[`is-${state}`, { 'is-open': isOpen }]"
 			:aria-expanded="state === 'waiting' ? undefined : isOpen"
@@ -77,11 +76,15 @@ function onRowClick(): void {
 			<span class="cb-tool__label">{{ verb }}</span>
 			<span class="cb-tool__target">{{ description.target }}</span>
 			<span class="cb-tool__state">
-				<span v-if="state === 'running'" class="spin-ai" aria-hidden="true" />
+				<span
+					v-if="state === 'running'"
+					class="spin-ai rounded-full"
+					aria-hidden="true"
+				/>
 				<UIcon v-else :name="STATE_ICONS[state]" class="cb-tool__state-icon" />
 				{{ stateLabel }}
 			</span>
-		</button>
+		</DmsRowButton>
 		<p v-if="isHiddenFromAi" class="cb-tool__hidden" role="note">
 			<UIcon name="i-ph-eye-slash" class="cb-tool__hidden-icon" />
 			{{ t("dms_assistant.panel.tool.hidden_from_ai") }}
@@ -118,36 +121,38 @@ function onRowClick(): void {
 	display: grid;
 	grid-template-columns: 16px auto minmax(0, 1fr) auto;
 	align-items: center;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 	width: 100%;
-	min-height: 28px;
-	padding: 0 10px;
+	min-height: calc(var(--spacing) * 7);
+	padding: 0 calc(var(--spacing) * 2.5);
 	border: 0;
+	border-radius: 0;
 	background: transparent;
 	color: inherit;
-	font-size: 12.5px;
+	font: inherit;
+	font-size: var(--text-xs);
 	text-align: left;
 	cursor: pointer;
 }
 
 .cb-tool:hover {
-	background: var(--ai-bg-hover);
+	background: var(--ui-bg-elevated);
 }
 
 .cb-tool:focus-visible {
-	outline: 2px solid var(--ai-line);
+	outline: 2px solid var(--dms-assistant-line);
 	outline-offset: -2px;
 }
 
 .cb-tool__icon {
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	color: var(--ui-text-muted);
 }
 
 .cb-tool__label {
 	color: var(--ui-text-toned);
-	font-weight: 500;
+	font-weight: var(--font-weight-medium);
 	white-space: nowrap;
 }
 
@@ -156,22 +161,22 @@ function onRowClick(): void {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font: 450 11.5px var(--ai-font-mono);
+	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);
 	color: var(--ui-text-muted);
 }
 
 .cb-tool__state {
 	display: inline-flex;
 	align-items: center;
-	gap: 5px;
-	font: 500 11px var(--ai-font-mono);
+	gap: calc(var(--spacing) * 1.25);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 	white-space: nowrap;
 }
 
 .cb-tool__state-icon {
-	width: 13px;
-	height: 13px;
+	width: calc(var(--spacing) * 3.25);
+	height: calc(var(--spacing) * 3.25);
 }
 
 .cb-tool.is-done .cb-tool__state-icon {
@@ -179,7 +184,7 @@ function onRowClick(): void {
 }
 
 .cb-tool.is-running .cb-tool__state {
-	color: var(--ai);
+	color: var(--ui-assistant);
 }
 
 .cb-tool.is-waiting {
@@ -205,42 +210,45 @@ function onRowClick(): void {
 }
 
 .cb-tool.is-open {
-	background: var(--ai-bg-hover);
+	background: var(--ui-bg-elevated);
 }
 
 .cb-tool__hidden {
 	display: flex;
 	align-items: flex-start;
-	gap: 6px;
-	margin: 2px 10px 6px 34px;
-	font-size: 12px;
-	line-height: 1.45;
+	gap: calc(var(--spacing) * 1.5);
+	margin: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2.5)
+		calc(var(--spacing) * 1.5) calc(var(--spacing) * 8.5);
+	font-size: var(--text-xs);
+	line-height: var(--leading-normal);
 	color: var(--ui-warning);
 }
 
 .cb-tool__hidden-icon {
 	flex: none;
-	width: 14px;
-	height: 14px;
+	width: calc(var(--spacing) * 3.5);
+	height: calc(var(--spacing) * 3.5);
 	margin-top: 1px;
 }
 
 .cb-tool__detail {
 	display: grid;
-	gap: 6px;
-	margin: 2px 10px 8px 34px;
+	gap: calc(var(--spacing) * 1.5);
+	margin: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2.5)
+		calc(var(--spacing) * 2) calc(var(--spacing) * 8.5);
 }
 
 .cb-kv {
 	display: grid;
 	grid-template-columns: minmax(56px, max-content) minmax(0, 1fr);
-	gap: 3px 10px;
+	gap: calc(var(--spacing) * 0.75) calc(var(--spacing) * 2.5);
 	margin: 0;
-	padding: 8px 10px;
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
-	font: 450 11.5px / 1.5 var(--ai-font-mono);
+	font: var(--font-weight-medium) var(--text-xs) / var(--leading-normal)
+		var(--font-mono);
 	color: var(--ui-text-toned);
 }
 
@@ -255,13 +263,14 @@ function onRowClick(): void {
 
 .cb-raw {
 	margin: 0;
-	max-height: 260px;
+	max-height: calc(var(--spacing) * 65);
 	overflow: auto;
-	padding: 8px 10px;
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
-	font: 450 11px / 1.5 var(--ai-font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) / var(--leading-normal)
+		var(--font-mono);
 	color: var(--ui-text-toned);
 	white-space: pre-wrap;
 	word-break: break-word;
@@ -269,6 +278,6 @@ function onRowClick(): void {
 
 .cb-tool__actions {
 	display: flex;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 }
 </style>

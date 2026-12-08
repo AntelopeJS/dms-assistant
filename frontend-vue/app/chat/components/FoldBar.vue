@@ -27,8 +27,7 @@ const label = computed(() => launcherLabel(t, props.state.value));
 		:aria-label="t('dms_assistant.panel.assistant')"
 		:data-state="props.state.value"
 	>
-		<button
-			type="button"
+		<DmsRowButton
 			class="dms-assistant-fold__button"
 			:aria-label="label"
 			:aria-expanded="props.isOpen.value"
@@ -39,7 +38,7 @@ const label = computed(() => launcherLabel(t, props.state.value));
 			<span class="dms-assistant-fold__tile" aria-hidden="true">
 				<UIcon name="i-ph-sparkle" />
 			</span>
-			<span class="dms-assistant-fold__dot" aria-hidden="true" />
+			<span class="dms-assistant-fold__dot rounded-full" aria-hidden="true" />
 			<span class="dms-assistant-fold__name">
 				{{ t("dms_assistant.panel.assistant") }}
 			</span>
@@ -51,14 +50,14 @@ const label = computed(() => launcherLabel(t, props.state.value));
 				"
 				class="dms-assistant-fold__caret"
 			/>
-		</button>
+		</DmsRowButton>
 	</aside>
 </template>
 
 <style scoped>
 .dms-assistant-fold {
 	position: fixed;
-	top: var(--dms-side-panel-top, 0px);
+	top: 0;
 	right: 0;
 	bottom: 0;
 	z-index: 0;
@@ -75,18 +74,20 @@ const label = computed(() => launcherLabel(t, props.state.value));
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 10px;
+	gap: calc(var(--spacing) * 2.5);
 	width: 100%;
 	height: 100%;
-	padding: 10px 0;
+	padding: calc(var(--spacing) * 2.5) 0;
 	border: 0;
+	border-radius: 0;
+	font: inherit;
 	background: transparent;
 	color: var(--ui-text-muted);
 	cursor: pointer;
 }
 
 .dms-assistant-fold__button:hover {
-	background: var(--ai-bg-hover);
+	background: var(--ui-bg-elevated);
 	color: var(--ui-text-highlighted);
 }
 
@@ -98,24 +99,24 @@ const label = computed(() => launcherLabel(t, props.state.value));
 .dms-assistant-fold__tile {
 	display: grid;
 	place-items: center;
-	width: 26px;
-	height: 26px;
-	border-radius: var(--ai-radius-sm);
-	background: var(--ai-tint);
-	box-shadow: inset 0 0 0 1px var(--ai-line);
-	color: var(--ai);
-	font-size: 14px;
+	width: calc(var(--spacing) * 6.5);
+	height: calc(var(--spacing) * 6.5);
+	border-radius: var(--radius-md);
+	background: var(--dms-assistant-tint);
+	outline: 1px solid var(--dms-assistant-line);
+	outline-offset: -1px;
+	color: var(--ui-assistant);
+	font-size: var(--text-sm);
 }
 
 .dms-assistant-fold__dot {
-	width: 6px;
-	height: 6px;
-	border-radius: 50%;
+	width: calc(var(--spacing) * 1.5);
+	height: calc(var(--spacing) * 1.5);
 	background: var(--ui-success);
 }
 
 .dms-assistant-fold[data-state="working"] .dms-assistant-fold__dot {
-	background: var(--ai);
+	background: var(--ui-assistant);
 	animation: dms-assistant-fold-pulse 1.2s ease-in-out infinite;
 }
 
@@ -129,14 +130,14 @@ const label = computed(() => launcherLabel(t, props.state.value));
 
 .dms-assistant-fold__name {
 	writing-mode: vertical-rl;
-	font-size: 12px;
-	font-weight: 600;
-	letter-spacing: 0.02em;
+	font-size: var(--text-xs);
+	font-weight: var(--font-weight-semibold);
+	letter-spacing: var(--tracking-wide);
 }
 
 .dms-assistant-fold__caret {
-	width: 14px;
-	height: 14px;
+	width: calc(var(--spacing) * 3.5);
+	height: calc(var(--spacing) * 3.5);
 	margin-top: auto;
 }
 

@@ -62,6 +62,7 @@ import { describeStatus, type StatusKind } from "../utils/status-label";
 import { latestTodos } from "../utils/todos";
 import { parseEvent, type WireEnvelope } from "../utils/wire-envelope";
 import ApprovalDock from "./ApprovalDock.vue";
+import ChatToast from "./ChatToast.vue";
 import BlockOutline from "./BlockOutline.vue";
 import ChatEmpty from "./ChatEmpty.vue";
 import Composer from "./Composer.vue";
@@ -635,28 +636,26 @@ onBeforeUnmount(() => {
 			@close="isDrawerOpen = false"
 		/>
 
-		<div v-if="closedNotice" class="cb-toast" role="status">
-			<UIcon name="i-ph-chat-circle-slash" class="cb-toast__icon" />
-			<span class="cb-toast__text">{{ closedNotice }}</span>
-		</div>
+		<ChatToast v-if="closedNotice" icon="i-ph-chat-circle-slash">
+			{{ closedNotice }}
+		</ChatToast>
 
-		<div v-if="list.pendingDelete.value" class="cb-toast" role="status">
-			<UIcon name="i-ph-trash" class="cb-toast__icon" />
-			<span class="cb-toast__text">
-				{{
-					t("dms_assistant.panel.drawer.deleted", {
-						title: list.pendingDelete.value.title,
-					})
-				}}
-			</span>
-			<UButton
-				size="xs"
-				color="neutral"
-				variant="outline"
-				:label="t('dms_assistant.common.undo')"
-				@click="list.undoRemove(list.pendingDelete.value.id)"
-			/>
-		</div>
+		<ChatToast v-if="list.pendingDelete.value" icon="i-ph-trash">
+			{{
+				t("dms_assistant.panel.drawer.deleted", {
+					title: list.pendingDelete.value.title,
+				})
+			}}
+			<template #action>
+				<UButton
+					size="xs"
+					color="neutral"
+					variant="outline"
+					:label="t('dms_assistant.common.undo')"
+					@click="list.undoRemove(list.pendingDelete.value.id)"
+				/>
+			</template>
+		</ChatToast>
 
 		<UndoConflictModal
 			:pending="changeSetActions.pendingUndo.value"
@@ -687,35 +686,6 @@ onBeforeUnmount(() => {
 	flex: none;
 	border-top: 1px solid var(--ui-border);
 	background: var(--dms-bg-sidebar);
-}
-
-.cb-toast {
-	position: absolute;
-	right: 12px;
-	bottom: 12px;
-	left: 12px;
-	z-index: 7;
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	padding: 10px 10px 10px 12px;
-	border: 1px solid var(--ui-border-accented);
-	border-radius: var(--ai-radius-md);
-	background: var(--ui-bg-elevated);
-	box-shadow: var(--dms-shadow-pop);
-	font-size: 12.5px;
-}
-
-.cb-toast__icon {
-	width: 15px;
-	height: 15px;
-	flex: none;
-	color: var(--ui-text-muted);
-}
-
-.cb-toast__text {
-	flex: 1;
-	min-width: 0;
 }
 </style>
 

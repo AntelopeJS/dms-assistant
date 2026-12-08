@@ -45,11 +45,10 @@ const STATUS_BADGE_TONES: Partial<Record<ChangeFileStatus, string>> = {
 	deleted: "error",
 };
 const LINE_CLASSES: Record<RenderedLine["kind"], string> = {
-	context: "text-toned",
-	add: "bg-(--dms-success-tint) text-highlighted shadow-[inset_2px_0_0_var(--ui-success)]",
-	remove:
-		"bg-(--dms-error-tint) text-highlighted shadow-[inset_2px_0_0_var(--ui-error)]",
-	hunk: "bg-(--dms-accent-tint) text-dimmed",
+	context: "text-toned border-transparent",
+	add: "bg-(--dms-success-tint) text-highlighted border-success",
+	remove: "bg-(--dms-error-tint) text-highlighted border-error",
+	hunk: "bg-(--dms-accent-tint) text-dimmed border-transparent",
 };
 const MARKER_CLASSES: Record<RenderedLine["kind"], string> = {
 	context: "text-dimmed",
@@ -118,10 +117,7 @@ function toggle(view: FileView): void {
 </script>
 
 <template>
-	<div
-		class="flex flex-col font-mono text-[11.5px] leading-[1.65]"
-		data-diff-view
-	>
+	<div class="flex flex-col font-mono text-xs leading-relaxed" data-diff-view>
 		<section
 			v-for="(view, index) in views"
 			:key="view.key"
@@ -133,7 +129,7 @@ function toggle(view: FileView): void {
 			data-diff-file
 		>
 			<header
-				class="text-toned flex h-[30px] items-center gap-[7px] bg-(--dms-bg-muted) pr-2 pl-2.5"
+				class="text-toned flex h-7.5 items-center gap-1.75 bg-(--dms-bg-muted) pr-2 pl-2.5"
 				:class="isExpanded(view) && 'border-default border-b'"
 			>
 				<UIcon
@@ -192,7 +188,7 @@ function toggle(view: FileView): void {
 					<div
 						v-for="line in view.lines"
 						:key="line.key"
-						class="grid min-w-max grid-cols-[36px_14px_minmax(0,1fr)] whitespace-pre"
+						class="grid min-w-max grid-cols-[34px_14px_minmax(0,1fr)] border-s-2 whitespace-pre"
 						:class="LINE_CLASSES[line.kind]"
 						:data-line-kind="line.kind"
 						role="row"

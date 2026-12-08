@@ -110,69 +110,54 @@ async function proceed(): Promise<void> {
 		:lede="t('dms_assistant.views.onboarding.ai.lede')"
 	>
 		<div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup">
-			<button
+			<DmsRadioRow
 				v-for="entry in providers"
 				:key="entry.name"
-				type="button"
-				role="radio"
-				:aria-checked="view.choice === entry.name"
+				:model-value="view.choice ?? undefined"
+				:value="entry.name"
+				name="onboarding-ai-provider"
 				:data-provider="entry.name"
-				class="focus-visible:ring-primary relative flex flex-col gap-2.5 rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
-				:class="
-					view.choice === entry.name
-						? 'border-primary ring-primary bg-(--dms-accent-tint) ring-1 ring-inset'
-						: 'border-default hover:border-accented'
+				@update:model-value="
+					onboarding.send({ type: 'choose', provider: entry.name })
 				"
-				@click="onboarding.send({ type: 'choose', provider: entry.name })"
 			>
-				<UBadge
-					v-if="statusOf(entry.name) === 'signed-in'"
-					class="absolute top-3 right-3"
-					color="success"
-					variant="soft"
-					size="sm"
-					:label="t('dms_assistant.views.onboarding.ai.signed_in')"
-				/>
-				<UBadge
-					v-else-if="statusOf(entry.name) === 'expired'"
-					class="absolute top-3 right-3"
-					color="warning"
-					variant="soft"
-					size="sm"
-					:label="t('dms_assistant.views.onboarding.ai.expired')"
-				/>
-				<UBadge
-					v-else-if="isMissing(entry)"
-					class="absolute top-3 right-3"
-					color="neutral"
-					variant="soft"
-					size="sm"
-					:label="t('dms_assistant.views.onboarding.ai.not_installed')"
-				/>
-				<span
-					v-else
-					class="absolute top-3.5 right-3.5 size-4 rounded-full border"
-					:class="
-						view.choice === entry.name
-							? 'border-primary border-[5px]'
-							: 'border-accented'
-					"
-					aria-hidden="true"
-				/>
-				<span class="flex items-center gap-2.5">
+				<template #leading>
 					<ProviderMark :provider="entry.name" />
-					<span class="text-highlighted text-[15px] font-semibold">
+				</template>
+				<template #label>
+					<span class="flex items-center gap-2">
 						{{ providerName(entry.name, providers) }}
+						<UBadge
+							v-if="statusOf(entry.name) === 'signed-in'"
+							color="success"
+							variant="soft"
+							size="sm"
+							:label="t('dms_assistant.views.onboarding.ai.signed_in')"
+						/>
+						<UBadge
+							v-else-if="statusOf(entry.name) === 'expired'"
+							color="warning"
+							variant="soft"
+							size="sm"
+							:label="t('dms_assistant.views.onboarding.ai.expired')"
+						/>
+						<UBadge
+							v-else-if="isMissing(entry)"
+							color="neutral"
+							variant="soft"
+							size="sm"
+							:label="t('dms_assistant.views.onboarding.ai.not_installed')"
+						/>
 					</span>
-				</span>
-				<span class="text-toned text-[13px]">
+				</template>
+				<template #description>
 					{{ t(textOf(entry.name)) }}
-				</span>
-			</button>
+				</template>
+			</DmsRadioRow>
 		</div>
 		<p
 			v-if="hint"
-			class="mt-3 flex items-start gap-1.5 text-[13px]/5"
+			class="text-md/5 mt-3 flex items-start gap-1.5"
 			:class="hint.tone"
 		>
 			<UIcon name="i-ph-info" class="mt-0.5 size-4 shrink-0" />

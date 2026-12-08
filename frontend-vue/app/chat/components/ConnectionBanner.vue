@@ -60,17 +60,18 @@ const labelKey = computed<string>(() =>
 	display: flex;
 	flex: none;
 	align-items: center;
-	gap: 8px;
-	padding: 8px 10px 8px 14px;
+	gap: calc(var(--spacing) * 2);
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5)
+		calc(var(--spacing) * 2) calc(var(--spacing) * 3.5);
 	border-bottom: 1px solid var(--dms-warning-line);
 	background: var(--dms-warning-tint);
-	font-size: 12.5px;
+	font-size: var(--text-xs);
 	color: var(--ui-text-toned);
 }
 
 .cb-banner__icon {
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	flex: none;
 	color: var(--ui-warning);
 }

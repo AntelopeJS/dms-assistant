@@ -138,7 +138,7 @@ function openPage(): void {
 		<header class="flex min-h-16 flex-wrap items-start gap-3 px-5 py-3.5">
 			<div class="min-w-0 flex-1">
 				<p
-					class="text-secondary font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+					class="text-secondary text-2xs font-mono font-semibold tracking-widest uppercase"
 				>
 					✦
 					{{
@@ -149,7 +149,7 @@ function openPage(): void {
 					}}
 				</p>
 				<h2
-					class="text-highlighted mt-1 text-[15px] font-[650]"
+					class="text-highlighted mt-1 text-sm font-semibold"
 					:class="isUndone && 'text-muted line-through'"
 				>
 					{{ changeSet.title }}
@@ -219,7 +219,7 @@ function openPage(): void {
 		</div>
 		<DiffView :files="detail.data.value?.files ?? []" variant="flush" />
 		<footer
-			class="border-default text-muted flex items-center gap-2 border-t bg-(--dms-bg-muted) px-5 py-3 text-[12.5px]"
+			class="border-default text-muted flex items-center gap-2 border-t bg-(--dms-bg-muted) px-5 py-3 text-xs"
 		>
 			<UIcon name="i-ph-info" class="size-4 shrink-0" :aria-hidden="true" />
 			{{ footNote }}

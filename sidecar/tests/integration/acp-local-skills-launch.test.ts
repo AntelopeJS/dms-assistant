@@ -40,7 +40,12 @@ afterEach(async () => {
   harness = undefined;
   resetMockAcp();
   if (project !== undefined) {
-    await rm(project, { recursive: true, force: true });
+    await rm(project, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100,
+    });
     project = undefined;
   }
 });

@@ -13,9 +13,9 @@ defineProps<Props>();
 function toneOf(provider: ProviderName): string {
 	switch (provider) {
 		case "claude":
-			return "bg-[#d97757]/12 text-[#d97757]";
+			return "bg-brand-claude/12 text-brand-claude";
 		case "codex":
-			return "bg-[#10a37f]/12 text-[#10a37f]";
+			return "bg-brand-openai/12 text-brand-openai";
 		default:
 			return "bg-elevated text-toned";
 	}

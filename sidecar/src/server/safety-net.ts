@@ -5,6 +5,7 @@ import {
   runTypecheck,
   type TypecheckResult,
 } from "../agent/typecheck.js";
+import { runDesignLint } from "../agent/design-lint.js";
 import {
   HOST_LOG_SETTLE_MS,
   LOG_LEVEL_ERROR,
@@ -12,6 +13,8 @@ import {
 } from "../constants/logs.js";
 import {
   HEAL_MAX_LOG_LINES,
+  HEAL_PROMPT_DESIGN_LINT_HEADING,
+  HEAL_PROMPT_DESIGN_LINT_INTRO,
   HEAL_PROMPT_HOSTLOG_HEADING,
   HEAL_PROMPT_INTRO,
   HEAL_PROMPT_TYPECHECK_HEADING,
@@ -102,6 +105,7 @@ export interface CollectIssuesDeps {
   logsClient: LogsClient;
   sinceMs: number;
   runTypecheckFn?: (targetRoot: string) => Promise<TypecheckResult>;
+  runDesignLintFn?: (targetRoot: string) => Promise<string | null>;
   delay?: (ms: number) => Promise<void>;
   settleMs?: number;
   logger?: Pick<Console, "warn">;
@@ -150,8 +154,26 @@ async function typecheckRoots(deps: CollectIssuesDeps): Promise<TypecheckPass> {
   return { summaries, typecheck };
 }
 
-function errorLines(summaries: string[], logSummary: string | null): string[] {
-  const text = [...summaries, logSummary ?? ""].join("\n");
+async function designLintRoots(deps: CollectIssuesDeps): Promise<string[]> {
+  const lint =
+    deps.runDesignLintFn ?? ((root) => runDesignLint({ targetRoot: root }));
+  const summaries: string[] = [];
+  for (const root of uniqueEditedRoots(deps.editedFiles, deps.knownRoots)) {
+    const findings = await lint(root);
+    if (findings !== null)
+      summaries.push(`${path.basename(root)}:\n${findings}`);
+  }
+  return summaries;
+}
+
+interface Findings {
+  typeErrors: string[];
+  hostLog: string | null;
+  designLint: string[];
+}
+
+function errorLines({ typeErrors, hostLog, designLint }: Findings): string[] {
+  const text = [...typeErrors, hostLog ?? "", ...designLint].join("\n");
   return text
     .split("\n")
     .map((line) => line.trim())
@@ -159,25 +181,30 @@ function errorLines(summaries: string[], logSummary: string | null): string[] {
     .slice(0, HEAL_MAX_LOG_LINES);
 }
 
-/** Typechecks the edited roots and reads the host's reload errors. */
+/**
+ * Typechecks and design-lints the edited roots and reads the host's reload
+ * errors.
+ */
 export async function inspectBuild(
   deps: CollectIssuesDeps,
 ): Promise<BuildReport> {
   const { summaries, typecheck } = await typecheckRoots(deps);
+  const designLint = await designLintRoots(deps);
   const delay = deps.delay ?? defaultDelay;
   await delay(deps.settleMs ?? HOST_LOG_SETTLE_MS);
   const logs = await deps.logsClient.getLogs({
     since: deps.sinceMs,
     level: LOG_LEVEL_ERROR,
   });
-  const logSummary = summarizeReloadErrors(logs);
-  if (summaries.length === 0 && logSummary === null) {
-    return { healPrompt: null, typecheck, errors: [] };
-  }
+  const findings: Findings = {
+    typeErrors: summaries,
+    hostLog: summarizeReloadErrors(logs),
+    designLint,
+  };
   return {
-    healPrompt: buildHealPrompt(summaries, logSummary),
+    healPrompt: buildHealPrompt(findings),
     typecheck,
-    errors: errorLines(summaries, logSummary),
+    errors: errorLines(findings),
   };
 }
 
@@ -187,18 +214,28 @@ export async function collectBuildIssues(
   return (await inspectBuild(deps)).healPrompt;
 }
 
-function buildHealPrompt(
-  tsSummaries: string[],
-  logSummary: string | null,
-): string {
-  const sections: string[] = [HEAL_PROMPT_INTRO];
-  if (tsSummaries.length > 0) {
+function buildHealPrompt({
+  typeErrors,
+  hostLog,
+  designLint,
+}: Findings): string | null {
+  const buildBroke = typeErrors.length > 0 || hostLog !== null;
+  if (!buildBroke && designLint.length === 0) return null;
+  const sections: string[] = [
+    buildBroke ? HEAL_PROMPT_INTRO : HEAL_PROMPT_DESIGN_LINT_INTRO,
+  ];
+  if (typeErrors.length > 0) {
     sections.push(
-      `${HEAL_PROMPT_TYPECHECK_HEADING}\n${tsSummaries.join("\n\n")}`,
+      `${HEAL_PROMPT_TYPECHECK_HEADING}\n${typeErrors.join("\n\n")}`,
     );
   }
-  if (logSummary !== null) {
-    sections.push(`${HEAL_PROMPT_HOSTLOG_HEADING}\n${logSummary}`);
+  if (hostLog !== null) {
+    sections.push(`${HEAL_PROMPT_HOSTLOG_HEADING}\n${hostLog}`);
+  }
+  if (designLint.length > 0) {
+    sections.push(
+      `${HEAL_PROMPT_DESIGN_LINT_HEADING}\n${designLint.join("\n\n")}`,
+    );
   }
   return sections.join("\n\n");
 }

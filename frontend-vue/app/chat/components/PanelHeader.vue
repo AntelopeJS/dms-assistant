@@ -97,7 +97,7 @@ const moreItems = computed(() => [
 		<div class="cb__title">
 			<b>{{ title }}</b>
 			<span class="cb__status" :data-status="status" aria-live="polite">
-				<span class="cb__dot" />
+				<span class="cb__dot rounded-full" />
 				{{ statusLabel }}
 			</span>
 		</div>
@@ -158,23 +158,24 @@ const moreItems = computed(() => [
 	display: flex;
 	flex: none;
 	align-items: center;
-	gap: 10px;
+	gap: calc(var(--spacing) * 2.5);
 	height: var(--ui-header-height);
-	padding: 0 8px 0 14px;
+	padding: 0 calc(var(--spacing) * 2) 0 calc(var(--spacing) * 3.5);
 	border-bottom: 1px solid var(--ui-border);
 }
 
 .ai-tile {
 	display: grid;
 	place-items: center;
-	width: 28px;
-	height: 28px;
+	width: calc(var(--spacing) * 7);
+	height: calc(var(--spacing) * 7);
 	flex: none;
-	border-radius: var(--ai-radius-sm);
-	background: var(--ai-tint);
-	box-shadow: inset 0 0 0 1px var(--ai-line);
-	color: var(--ai);
-	font-size: 15px;
+	border-radius: var(--radius-md);
+	background: var(--dms-assistant-tint);
+	outline: 1px solid var(--dms-assistant-line);
+	outline-offset: -1px;
+	color: var(--ui-assistant);
+	font-size: var(--text-sm);
 }
 
 .cb__title {
@@ -185,8 +186,8 @@ const moreItems = computed(() => [
 .cb__title b {
 	display: block;
 	overflow: hidden;
-	font-size: 13px;
-	font-weight: 650;
+	font-size: var(--text-md);
+	font-weight: var(--font-weight-semibold);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--ui-text-highlighted);
@@ -195,37 +196,35 @@ const moreItems = computed(() => [
 .cb__status {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 	overflow: hidden;
-	font: 500 10.5px var(--ai-font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--ui-text-muted);
 }
 
 .cb__dot {
-	width: 6px;
-	height: 6px;
+	width: calc(var(--spacing) * 1.5);
+	height: calc(var(--spacing) * 1.5);
 	flex: none;
-	border-radius: 50%;
-	background: var(--ui-success);
-	box-shadow: 0 0 6px var(--ui-success);
+	color: var(--ui-success);
+	background: currentColor;
+	box-shadow: var(--shadow-glow);
 }
 
 .cb__status[data-status="working"] .cb__dot {
-	background: var(--ai);
-	box-shadow: 0 0 6px var(--ai);
+	color: var(--ui-assistant);
 	animation: dms-assistant-pulse 1.2s ease-in-out infinite;
 }
 
 .cb__status[data-status="waiting"] .cb__dot,
 .cb__status[data-status="connecting"] .cb__dot {
-	background: var(--ui-warning);
-	box-shadow: 0 0 6px var(--ui-warning);
+	color: var(--ui-warning);
 }
 
 .cb__status[data-status="offline"] .cb__dot {
-	background: var(--ui-error);
+	color: var(--ui-error);
 	box-shadow: none;
 }
 

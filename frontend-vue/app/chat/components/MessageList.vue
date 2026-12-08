@@ -356,9 +356,9 @@ function canRetry(error: ErrorMessage): boolean {
 		<li v-else-if="showActivity" class="message-item" data-role="status">
 			<div class="cb-thinking thinking" aria-live="polite">
 				<span class="cb-thinking__dots" aria-hidden="true">
-					<i />
-					<i />
-					<i />
+					<i class="rounded-full" />
+					<i class="rounded-full" />
+					<i class="rounded-full" />
 				</span>
 				<span class="thinking-label">{{ activityLabel }}</span>
 				<span v-if="quietLabel" class="thinking-quiet">{{ quietLabel }}</span>
@@ -372,25 +372,26 @@ function canRetry(error: ErrorMessage): boolean {
 .message-list {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: calc(var(--spacing) * 3.5);
 	margin: 0;
-	padding: 16px 14px 20px;
+	padding: calc(var(--spacing) * 4) calc(var(--spacing) * 3.5)
+		calc(var(--spacing) * 5);
 	list-style: none;
 }
 
 .message-item {
 	display: grid;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 	min-width: 0;
 }
 
 .cb-sep {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: calc(var(--spacing) * 2.5);
 	color: var(--ui-text-dimmed);
-	font: 600 10px var(--ai-font-mono);
-	letter-spacing: 0.08em;
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
+	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 }
 
@@ -406,7 +407,7 @@ function canRetry(error: ErrorMessage): boolean {
 	align-self: flex-end;
 	justify-items: end;
 	max-width: 86%;
-	gap: 4px;
+	gap: calc(var(--spacing) * 1);
 }
 
 .message-bubble {
@@ -415,13 +416,14 @@ function canRetry(error: ErrorMessage): boolean {
 }
 
 .cb-user__bubble {
-	padding: 9px 12px;
+	padding: calc(var(--spacing) * 2.25) calc(var(--spacing) * 3);
 	border: 1px solid var(--ui-border);
-	border-radius: 14px 14px 4px 14px;
+	border-radius: var(--radius-xl) var(--radius-xl) var(--radius-sm)
+		var(--radius-xl);
 	background: var(--ui-bg-accented);
 	color: var(--ui-text-highlighted);
-	font-size: 13.5px;
-	line-height: 1.5;
+	font-size: var(--text-sm);
+	line-height: var(--leading-normal);
 	white-space: pre-wrap;
 }
 
@@ -429,8 +431,8 @@ function canRetry(error: ErrorMessage): boolean {
 .cb-ai__meta {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	font: 500 10.5px var(--ai-font-mono);
+	gap: calc(var(--spacing) * 1.5);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
@@ -438,7 +440,7 @@ function canRetry(error: ErrorMessage): boolean {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: flex-end;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -447,13 +449,13 @@ function canRetry(error: ErrorMessage): boolean {
 .cb-att {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
-	max-width: 220px;
-	padding: 4px 8px;
+	gap: calc(var(--spacing) * 1.5);
+	max-width: calc(var(--spacing) * 55);
+	padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
 	border: 1px solid var(--ui-border);
-	border-radius: 7px;
+	border-radius: var(--radius-md);
 	background: var(--dms-surface-card);
-	font-size: 12px;
+	font-size: var(--text-xs);
 	color: var(--ui-text-toned);
 }
 
@@ -463,14 +465,14 @@ function canRetry(error: ErrorMessage): boolean {
 }
 
 .cb-att__thumb {
-	max-width: 180px;
-	max-height: 180px;
+	max-width: calc(var(--spacing) * 45);
+	max-height: calc(var(--spacing) * 45);
 	object-fit: contain;
 }
 
 .cb-att__icon {
-	width: 14px;
-	height: 14px;
+	width: calc(var(--spacing) * 3.5);
+	height: calc(var(--spacing) * 3.5);
 	color: var(--ui-text-muted);
 }
 
@@ -481,21 +483,21 @@ function canRetry(error: ErrorMessage): boolean {
 }
 
 .cb-att__size {
-	font: 500 10.5px var(--ai-font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
 .message-bubble-assistant {
 	color: var(--ui-text-toned);
-	font-size: 13.5px;
-	line-height: 1.6;
+	font-size: var(--text-sm);
+	line-height: var(--leading-relaxed);
 }
 
 .cb-ai__actions {
 	display: flex;
 	align-items: center;
-	gap: 2px;
-	margin-top: -4px;
+	gap: calc(var(--spacing) * 0.5);
+	margin-top: calc(var(--spacing) * -1);
 	color: var(--ui-text-dimmed);
 	opacity: 0;
 	transition: opacity 120ms;
@@ -515,21 +517,20 @@ function canRetry(error: ErrorMessage): boolean {
 .cb-thinking {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: calc(var(--spacing) * 2.5);
 	color: var(--ui-text-muted);
-	font-size: 13px;
+	font-size: var(--text-md);
 }
 
 .cb-thinking__dots {
 	display: inline-flex;
-	gap: 4px;
+	gap: calc(var(--spacing) * 1);
 }
 
 .cb-thinking__dots i {
-	width: 6px;
-	height: 6px;
-	border-radius: 50%;
-	background: var(--ai);
+	width: calc(var(--spacing) * 1.5);
+	height: calc(var(--spacing) * 1.5);
+	background: var(--ui-assistant);
 	animation: dms-assistant-bounce 1.1s ease-in-out infinite;
 }
 
@@ -543,12 +544,12 @@ function canRetry(error: ErrorMessage): boolean {
 
 .thinking-quiet {
 	color: var(--ui-text-toned);
-	font-size: 11.5px;
+	font-size: var(--text-xs);
 }
 
 .thinking-clock {
 	margin-left: auto;
-	font: 500 11px var(--ai-font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
@@ -556,18 +557,18 @@ function canRetry(error: ErrorMessage): boolean {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 8px;
-	padding: 9px 12px;
+	gap: calc(var(--spacing) * 2);
+	padding: calc(var(--spacing) * 2.25) calc(var(--spacing) * 3);
 	border: 1px solid var(--dms-warning-line);
-	border-radius: var(--ai-radius-md);
+	border-radius: var(--radius-lg);
 	background: var(--dms-warning-tint);
-	font-size: 12.5px;
+	font-size: var(--text-xs);
 	color: var(--ui-text-toned);
 }
 
 .run-stalled__icon {
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	color: var(--ui-warning);
 }
 

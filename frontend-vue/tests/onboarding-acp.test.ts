@@ -337,7 +337,7 @@ describe("the AI step with ACP agents", () => {
 		expect(wrapper.text()).toContain(
 			"Found a Claude login on this machine (owner@example.com).",
 		);
-		await wrapper.find('[data-provider="zeta"]').trigger("click");
+		await wrapper.find('[data-provider="zeta"] input').trigger("change");
 		await showChoice();
 		expect(wrapper.text()).toContain(
 			"zeta Agent is signed in on this machine.",

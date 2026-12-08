@@ -160,9 +160,9 @@ export const pageJourneys = [
       await tab.goto("/modules/ai/settings");
       const inOrder = (/** @type {string[]} */ labels) => new RegExp(labels.map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s\\S]*"), "i");
       await ctx.verify("the page, top to bottom", [
-        pageHas(tab, "the title and its subtitle", /Settings\s*Defaults for new conversations\. Changes save as you go/),
+        pageHas(tab, "the title and its subtitle", /Settings\s*The agent, its connection and the approval defaults\. Changes save as you go/),
         pageHas(tab, "the banner", inOrder(["Saved instantly", "Run Codex on your ChatGPT plan", "Sign in with ChatGPT", "Paste the return address"])),
-        pageHas(tab, "the sections, AI then Builder then the Guard rails card then Usage", inOrder(["AI", "Builder", "Guard rails", "Usage"])),
+        pageHas(tab, "the sections, AI agent then Connection then the Guard rails card then Builder then Usage", inOrder(["AI agent", "Connection", "Guard rails", "Builder", "Usage"])),
         pageHas(tab, "the AI section", inOrder(["Coding agent", "Claude Code", "Codex", "Claude model", "Thinking", "Off", "Low", "Medium", "High", "Unanswered requests", "Deny after", "Notify me in the DMS"])),
         pageHas(tab, "the Guard rails card says what it holds", inOrder(["Guard rails", "What the agent may do without asking you."])),
         pageHas(tab, "the default mode on Claude Code", inOrder(["Default mode on Claude Code", "Ask first", "Auto review", "Accept edits", "Plan only", "Default mode on Codex"])),

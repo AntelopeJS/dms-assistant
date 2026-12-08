@@ -5,7 +5,6 @@ import {
 	SEND_HOTKEY,
 } from "../constants/conversation";
 import { APPROVAL_MODES } from "../constants/modes";
-import { clearOfStrip } from "../constants/strip";
 import { useChatI18n } from "../composables/useChatI18n";
 import { useComposerAttachments } from "../composables/useComposerAttachments";
 import type { CurrentPage } from "../types/conversation";
@@ -26,6 +25,7 @@ import { shortcutLabel } from "../utils/platform";
 import { isAcpProvider, providerDisplayName } from "../utils/providers";
 import { pageChipLabel } from "../utils/suggestions";
 import type { MockupBlock } from "../../runtime/assistant-prompt";
+import ComposerSelector from "./ComposerSelector.vue";
 
 defineOptions({ name: "ChatComposer" });
 
@@ -398,74 +398,40 @@ defineExpose({
 					variant="ghost"
 					square
 					icon="i-ph-paperclip"
+					class="cb-fixed"
 					:disabled="isDisabled"
 					:aria-label="t('dms_assistant.panel.composer.attach')"
 					:title="t('dms_assistant.panel.composer.attach')"
 					@click="fileInputRef?.inputRef?.click()"
 				/>
-				<UDropdownMenu
-					v-if="assistantModes.length > 1"
-					:items="assistantItems"
-					:content="clearOfStrip({ side: 'top', align: 'start' })"
-				>
-					<UButton
-						color="neutral"
-						variant="ghost"
-						size="xs"
-						class="cb-mode-btn composer-assistant"
-						:title="t(assistantLook.descriptionKey)"
-					>
-						<UIcon :name="assistantLook.icon" />
-						{{ t(assistantLook.labelKey) }}
-						<UIcon name="i-ph-caret-down" />
-					</UButton>
-				</UDropdownMenu>
-				<span
-					v-else
-					class="cb-mode-label composer-assistant-label"
+				<ComposerSelector
+					:class="
+						assistantModes.length > 1
+							? 'composer-assistant'
+							: 'composer-assistant-label'
+					"
+					:items="assistantModes.length > 1 ? assistantItems : undefined"
+					:icon="assistantLook.icon"
+					:label="t(assistantLook.labelKey)"
 					:title="t(assistantLook.descriptionKey)"
-				>
-					<UIcon :name="assistantLook.icon" />
-					{{ t(assistantLook.labelKey) }}
-				</span>
-				<UDropdownMenu
+				/>
+				<ComposerSelector
 					v-if="isBuilder"
+					:class="{ 'is-safe': mode.generationMode === 'safe' }"
 					:items="scopeItems"
-					:content="clearOfStrip({ side: 'top', align: 'start' })"
-				>
-					<UButton
-						color="neutral"
-						variant="ghost"
-						size="xs"
-						class="cb-mode-btn"
-						:class="{ 'is-safe': mode.generationMode === 'safe' }"
-						:title="
-							t(
-								`dms_assistant.panel.composer.scope_desc.${mode.generationMode}`,
-							)
-						"
-					>
-						<UIcon :name="SCOPE_ICONS[mode.generationMode]" />
-						{{ t(`dms_assistant.common.scope.${mode.generationMode}`) }}
-						<UIcon name="i-ph-caret-down" />
-					</UButton>
-				</UDropdownMenu>
-				<UDropdownMenu
+					:icon="SCOPE_ICONS[mode.generationMode]"
+					:label="t(`dms_assistant.common.scope.${mode.generationMode}`)"
+					:title="
+						t(`dms_assistant.panel.composer.scope_desc.${mode.generationMode}`)
+					"
+				/>
+				<ComposerSelector
 					v-if="isBuilder"
 					:items="modeItems"
-					:content="clearOfStrip({ side: 'top', align: 'start' })"
-				>
-					<UButton
-						color="neutral"
-						variant="ghost"
-						size="xs"
-						class="cb-mode-btn"
-					>
-						<UIcon :name="modeLook.icon" />
-						{{ t(modeLook.labelKey) }}
-						<UIcon name="i-ph-caret-down" />
-					</UButton>
-				</UDropdownMenu>
+					:icon="modeLook.icon"
+					:label="t(modeLook.labelKey)"
+					:title="t(modeDescriptionKey(modeLook))"
+				/>
 				<span class="cb-input__spacer" />
 				<UButton
 					v-if="isRunning"
@@ -474,7 +440,7 @@ defineExpose({
 					variant="outline"
 					square
 					icon="i-ph-stop"
-					class="cb-send composer-stop"
+					class="cb-fixed composer-stop"
 					:aria-label="t('dms_assistant.panel.composer.stop')"
 					:title="t('dms_assistant.panel.composer.stop_hint')"
 					@click="emit('stop')"
@@ -485,7 +451,7 @@ defineExpose({
 					color="secondary"
 					square
 					:icon="isRunning ? 'i-ph-queue' : 'i-ph-arrow-up'"
-					class="cb-send composer-send"
+					class="cb-fixed composer-send"
 					:disabled="isSendDisabled"
 					:aria-label="t('dms_assistant.panel.composer.send')"
 					:title="
@@ -542,6 +508,7 @@ defineExpose({
 }
 
 .cb-input {
+	container: cb-composer / inline-size;
 	border: 1px solid var(--ui-border-accented);
 	border-radius: var(--radius-lg);
 	background: var(--dms-bg-field);
@@ -692,41 +659,8 @@ defineExpose({
 	flex: 1;
 }
 
-.cb-mode-btn {
-	display: inline-flex;
-	align-items: center;
-	gap: calc(var(--spacing) * 1.25);
-	height: calc(var(--spacing) * 6.5);
-	padding: 0 calc(var(--spacing) * 2);
-	border: 1px solid transparent;
-	border-radius: var(--radius-md);
-	background: transparent;
-	color: var(--ui-text-muted);
-	font-size: var(--text-xs);
-	font-weight: var(--font-weight-semibold);
-	white-space: nowrap;
-	cursor: pointer;
-}
-
-.cb-mode-btn:hover {
-	background: var(--ui-bg-elevated);
-	color: var(--ui-text-highlighted);
-}
-
-.cb-mode-label {
-	display: inline-flex;
-	align-items: center;
-	gap: calc(var(--spacing) * 1.25);
-	height: calc(var(--spacing) * 6.5);
-	padding: 0 calc(var(--spacing) * 2);
-	color: var(--ui-text-muted);
-	font-size: var(--text-xs);
-	font-weight: var(--font-weight-semibold);
-	white-space: nowrap;
-}
-
-.cb-mode-btn.is-safe {
-	color: var(--ui-success);
+.cb-fixed {
+	flex-shrink: 0;
 }
 
 .cb-composer__file {

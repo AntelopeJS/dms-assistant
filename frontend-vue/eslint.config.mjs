@@ -13,4 +13,6 @@ export default antelopeNuxtConfig({
 		},
 		rules: { "no-undef": "error" },
 	})
-	.append(dms.configs.recommended);
+	.append(dms.configs.recommended, {
+		settings: { dms: { variables: ["--dms-side-panel-top"] } },
+	});

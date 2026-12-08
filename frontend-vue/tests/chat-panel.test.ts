@@ -309,3 +309,49 @@ describe("the shared stream going away and coming back", () => {
 		expect(panel.find(".thinking").exists()).toBe(true);
 	});
 });
+
+describe("the rail on the drawer's left edge", () => {
+	it("closes the panel when clicked (fails when the column only draws the rail and does not close the drawer)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		await panel.get(".dms-assistant-drawer-rail button").trigger("click");
+		expect(harness.session.panel.isOpen.value).toBe(false);
+	});
+
+	it("is not a side rail for the DMS to measure (fails when the column carries data-dms-side-rail or the fold class, which the DMS would take for the window's rail)", async () => {
+		const panel = await openPanel(createHarness());
+		const column = panel.get(".dms-assistant-drawer-rail");
+		expect(column.attributes("data-dms-side-rail")).toBeUndefined();
+		expect(column.classes()).not.toContain("dms-assistant-fold");
+		expect(panel.findAll("[data-dms-side-rail], .dms-assistant-fold")).toEqual(
+			[],
+		);
+	});
+
+	it("is the panel's first child and shows the session's launcher state (fails when the column follows the chat or ignores the state)", async () => {
+		const harness = createHarness();
+		harness.launcherState.value = "working";
+		const panel = await openPanel(harness);
+		expect(panel.get(".dms-assistant-panel").element.firstElementChild).toBe(
+			panel.get(".dms-assistant-drawer-rail").element,
+		);
+		const button = panel.get(".dms-assistant-drawer-rail button");
+		expect(button.attributes("data-state")).toBe("working");
+		expect(button.attributes("aria-expanded")).toBe("true");
+		harness.launcherState.value = "question";
+		await nextTick();
+		expect(button.attributes("data-state")).toBe("question");
+	});
+
+	it("is drawn from the first paint, before the session arrives, and a click without a session does nothing (fails when the column waits for the session or throws without it)", async () => {
+		const panel = mount(ChatPanel, {
+			global: { provide: providedSession(null), stubs: PANEL_STUBS },
+		});
+		await nextTick();
+		expect(panel.find(".dms-assistant-drawer-rail").exists()).toBe(true);
+		const button = panel.get(".dms-assistant-drawer-rail button");
+		expect(button.attributes("data-state")).toBe("connected");
+		await expect(button.trigger("click")).resolves.toBeUndefined();
+		panel.unmount();
+	});
+});

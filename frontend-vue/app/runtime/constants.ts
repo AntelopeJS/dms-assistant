@@ -1,3 +1,5 @@
+import { STRIP_WIDTH_PX } from "../chat/constants/strip";
+
 export const SIDECAR_INFO_PATH = "/ai/sidecar-info";
 /** Event stream to receive, POST to send: HTTP the DMS frontend server relays. */
 export const CHANNEL_PATH = "/ai/channel";
@@ -66,10 +68,11 @@ export const SIDE_PANEL_ID = "dms-assistant:assistant";
 
 /** The DOM id the DMS gives the element of the side panel `SIDE_PANEL_ID`. */
 export const SIDE_PANEL_DOM_ID = `dms-side-panel-${SIDE_PANEL_ID}`;
-export const PANEL_DEFAULT_WIDTH_PX = 460;
-export const PANEL_MIN_WIDTH_PX = 360;
+/** The open panel's widths include the rail it carries on its left edge from 1024px. */
+export const PANEL_DEFAULT_WIDTH_PX = 460 + STRIP_WIDTH_PX;
+export const PANEL_MIN_WIDTH_PX = 360 + STRIP_WIDTH_PX;
 /** Wide enough for a diff side by side; the DMS caps it at 60% of the window too. */
-export const PANEL_MAX_WIDTH_PX = 820;
+export const PANEL_MAX_WIDTH_PX = 820 + STRIP_WIDTH_PX;
 export const COMMAND_PALETTE_ASSISTANT_ID = "dms-assistant:assistant";
 export const PALETTE_ANSWER_COMPONENT_NAME = "DmsAssistantPaletteAnswer";
 export const PALETTE_ASSISTANT_LABEL = "$dms_assistant.panel.palette.assistant";

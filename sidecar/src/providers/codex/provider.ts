@@ -28,6 +28,7 @@ import {
 } from "../../constants/codex.js";
 import {
   CHATGPT_ACCESS_TOKEN_PATH,
+  CHATGPT_MEMBER_QUERY_PARAM,
   CHATGPT_NOT_SIGNED_IN_MESSAGE,
 } from "../../constants/chatgpt.js";
 import { type DmsMcpAccess, dmsMcpAccessFor } from "../../mcp/dms-server.js";
@@ -38,6 +39,7 @@ import type { TurnSettings } from "../../state/settings-types.js";
 import { createCodexAdapter } from "./adapter.js";
 import { analystGuardFor, prepareAnalystLaunch } from "./analyst.js";
 import { readAccountStatus } from "./chatgpt/credentials.js";
+import { memberCodexTokens } from "./chatgpt/member-tokens.js";
 import { buildCodexTurnInput } from "./attachments.js";
 import type { JsonRpcHandlers, JsonRpcNotification } from "../json-rpc.js";
 import {
@@ -344,6 +346,26 @@ async function handshake(
 }
 
 /**
+ * The token route address of a member's conversation, which answers with the
+ * member's own token; undefined when the turn runs on the machine's account.
+ *
+ * @throws Error when the member's token was not registered or the credential is not Codex's
+ */
+function accessTokenUrlFor(
+  options: CodexProviderOptions,
+  ctx: ProviderSessionContext,
+): string | undefined {
+  if (ctx.memberCredential === undefined) return undefined;
+  const id = memberCodexTokens.idOf(ctx.conversationId);
+  if (ctx.memberCredential.provider !== "codex" || id === undefined) {
+    throw new Error("The member has no Codex credential for this session.");
+  }
+  const url = new URL(CHATGPT_ACCESS_TOKEN_PATH, options.getMcpUrl());
+  url.searchParams.set(CHATGPT_MEMBER_QUERY_PARAM, id);
+  return url.toString();
+}
+
+/**
  * Registers the conversation's MCP binding, spawns its app-server and opens its
  * thread. Whatever was acquired is released before a failure is rethrown: the
  * app-server, its home, its pid record and the MCP binding. The access token
@@ -355,7 +377,8 @@ async function openCodexProcess(
   handlers: JsonRpcHandlers,
 ): Promise<OpenedCodexProcess> {
   const installation = assertUsableInstallation();
-  if (!readAccountStatus().isSignedIn) {
+  const accessTokenUrl = accessTokenUrlFor(options, ctx);
+  if (accessTokenUrl === undefined && !readAccountStatus().isSignedIn) {
     throw new Error(CHATGPT_NOT_SIGNED_IN_MESSAGE);
   }
   const analyst = await prepareAnalystLaunch(
@@ -379,10 +402,9 @@ async function openCodexProcess(
       hostProjectRoot: ctx.hostProjectRoot,
       moduleRoots: options.moduleRoots ?? [],
       dmsAccess: dmsMcpAccessFor(ctx.settings),
-      accessTokenUrl: new URL(
-        CHATGPT_ACCESS_TOKEN_PATH,
-        options.getMcpUrl(),
-      ).toString(),
+      accessTokenUrl:
+        accessTokenUrl ??
+        new URL(CHATGPT_ACCESS_TOKEN_PATH, options.getMcpUrl()).toString(),
       handlers,
       stopGraces: options.stopGraces,
       analystCatalogPath: analyst.analystCatalogPath,

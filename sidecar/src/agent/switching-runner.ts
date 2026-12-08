@@ -30,7 +30,7 @@ interface SwitchState {
   isClosed: boolean;
 }
 
-function unavailableError(name: ProviderName, reason: string): Error {
+export function unavailableError(name: ProviderName, reason: string): Error {
   const prefix = PROVIDER_UNAVAILABLE_ERROR.replace(
     PROVIDER_LABEL_TOKEN,
     providerLabel(name),

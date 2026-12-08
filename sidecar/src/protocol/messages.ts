@@ -40,6 +40,7 @@ export const MESSAGE_TYPES = {
   QUEUE_CLEAR: "queue_clear",
   ACTOR: "actor",
   MEMBER_TOKEN: "member_token",
+  MEMBER_AI_CREDENTIAL: "member_ai_credential",
   REVOKE_RULE: "revoke_rule",
   SET_CONVERSATION_MODE: "set_conversation_mode",
   STOP_AUTOFIX: "stop_autofix",
@@ -270,6 +271,47 @@ export const MemberTokenMsg = z.object({
   expiresAt: z.string().max(MAX_ACTOR_FIELD_CHARS),
 });
 
+/** How a member's Claude credential is used: a subscription token or an API key. */
+export const MEMBER_CLAUDE_CREDENTIAL_KINDS = [
+  "oauth-token",
+  "api-key",
+] as const;
+
+/** The longest secret a member credential frame carries; the longest real one is a ChatGPT JWT. */
+const MAX_AI_SECRET_CHARS = 16_384;
+
+/**
+ * The credential a member runs their turns on, linked in the DMS: their own
+ * Claude token or key, or their ChatGPT access token for Codex.
+ */
+export const MemberAiCredentialSchema = z.discriminatedUnion("provider", [
+  z.object({
+    provider: z.literal("claude"),
+    kind: z.enum(MEMBER_CLAUDE_CREDENTIAL_KINDS),
+    secret: z.string().min(1).max(MAX_AI_SECRET_CHARS),
+  }),
+  z.object({
+    provider: z.literal("codex"),
+    accessToken: z.string().min(1).max(MAX_AI_SECRET_CHARS),
+    /** Epoch milliseconds. */
+    expiresAt: z.number(),
+    /** The ChatGPT account id that goes with the token, when the member's link has one. */
+    accountId: z.string().min(1).max(MAX_AI_SECRET_CHARS).optional(),
+  }),
+]);
+export type MemberAiCredential = z.infer<typeof MemberAiCredentialSchema>;
+
+/**
+ * Backend -> server: the credential the socket's user runs turns on, sent on
+ * stream start and before each turn. `null` says the member has linked no
+ * subscription. Sent only by the backend bridge, which drops any browser frame
+ * of this type.
+ */
+export const MemberAiCredentialMsg = z.object({
+  type: z.literal(MESSAGE_TYPES.MEMBER_AI_CREDENTIAL),
+  credential: MemberAiCredentialSchema.nullable(),
+});
+
 /** Chat -> server: the conversation's own approval mode and scope. */
 export const SetConversationModeMsg = z.object({
   type: z.literal(MESSAGE_TYPES.SET_CONVERSATION_MODE),
@@ -425,6 +467,7 @@ export const AnyClientMessage = z.discriminatedUnion("type", [
   QueueClearMsg,
   ActorMsg,
   MemberTokenMsg,
+  MemberAiCredentialMsg,
   RevokeRuleMsg,
   SetConversationModeMsg,
   StopAutoFixMsg,

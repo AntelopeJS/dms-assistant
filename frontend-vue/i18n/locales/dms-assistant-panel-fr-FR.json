@@ -84,6 +84,13 @@
 				"text_safe": "Je modifie vos pages et vos données uniquement via les outils DMS, jamais votre code.",
 				"text_vibe": "Je peux ajouter ou réorganiser des blocs, créer des pages et des tables, écrire du code sur mesure, ou expliquer vos données.",
 				"read_only": "lecture seule",
+				"blocked_not_configured_owner_title": "L'assistant n'est pas configuré",
+				"blocked_not_configured_owner_text": "Renseignez l'identifiant IA du serveur, puis rechargez.",
+				"blocked_not_available_title": "L'assistant n'est pas disponible",
+				"blocked_not_available_text": "Demandez à un propriétaire.",
+				"blocked_link_subscription_title": "Liez votre abonnement IA",
+				"blocked_link_subscription_text": "Liez votre abonnement IA pour utiliser l'assistant.",
+				"blocked_link_subscription_link": "Ouvrir Mes agents IA",
 				"suggest": {
 					"add_chart": "Ajouter un graphique à {page}",
 					"add_filter": "Ajouter un filtre au tableau de {page}",
@@ -170,6 +177,21 @@
 				"hint": "L'IA n'a pas reçu cette valeur, seulement son statut et sa forme.",
 				"error_title": "Le calcul a échoué."
 			},
+			"access": {
+				"line": "Lecture : {read} · Actions : {actions} · Abonnement : {subscription}",
+				"read_off": "désactivée",
+				"read_structure": "structure",
+				"read_data": "données",
+				"actions_on": "activées",
+				"actions_off": "désactivées",
+				"subscription_member": "{provider} (le vôtre)",
+				"subscription_server": "{provider} (serveur)",
+				"subscription_machine": "{provider} (cette machine)",
+				"not_linked": "non lié",
+				"provider_claude": "Claude",
+				"provider_codex": "Codex",
+				"provider_unknown": "Agent IA"
+			},
 			"errors": {
 				"turn_title": "Le tour s'est arrêté.",
 				"local_title": "Non envoyé.",
@@ -183,7 +205,8 @@
 				"codex_not_signed_in": "Connectez-vous avec ChatGPT dans Assistant › Réglages pour utiliser Codex avec votre forfait ChatGPT.",
 				"open_settings": "Ouvrir les paramètres",
 				"acp_not_signed_in": "Exécutez `{command}` dans un terminal pour vous connecter à {agent}, puis renvoyez votre message.",
-				"acp_cli_missing": "Installez {package} pour activer {agent}."
+				"acp_cli_missing": "Installez {package} pour activer {agent}.",
+				"subscription_not_linked": "Liez votre abonnement IA pour utiliser l'assistant."
 			},
 			"plan": {
 				"title": "Plan proposé",
@@ -309,6 +332,7 @@
 				"placeholder_running": "Ajouter un message à la file…",
 				"placeholder_question": "Ou répondez avec vos propres mots…",
 				"placeholder_offline": "Vous pourrez envoyer des messages une fois la connexion rétablie",
+				"placeholder_unavailable": "L'assistant n'est pas disponible",
 				"attach": "Joindre des fichiers",
 				"drop_files": "Déposez les fichiers à joindre",
 				"remove_page": "Retirer le contexte de la page",

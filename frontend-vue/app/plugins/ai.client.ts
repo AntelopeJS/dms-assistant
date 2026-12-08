@@ -43,7 +43,10 @@ import {
 	type ChatPanelState,
 } from "../runtime/assistant-session";
 import { createSession, jsonPost } from "../runtime/assistant-session-factory";
+import { parseAssistantAccess } from "../chat/utils/access";
+import { followAssistantAccess } from "../runtime/assistant-access";
 import {
+	ACCESS_PATH,
 	CHANGES_PATH,
 	COMMAND_PALETTE_ASSISTANT_ID,
 	COMMAND_PALETTE_SOURCE_ID,
@@ -327,6 +330,11 @@ function createRuntime(
 	});
 	const currentPage = ref<CurrentPage | null>(null);
 	const analystActions = followAnalystActions(chat.transport);
+	const assistantAccess = followAssistantAccess({
+		read: async () => parseAssistantAccess(await deps.$authFetch(ACCESS_PATH)),
+		chat: chat.transport,
+		isPanelOpen: panel.isOpen,
+	});
 	const runs = createMockupRuns({
 		chat: chat.transport,
 		storage: () => window.sessionStorage,
@@ -347,6 +355,7 @@ function createRuntime(
 		launcher,
 		currentPage,
 		canAct: analystActions.canAct,
+		access: assistantAccess.access,
 		navigate,
 		runs,
 	});
@@ -356,6 +365,7 @@ function createRuntime(
 		followPanel({ panel, activity, holds }, client),
 		installHostState(client, currentPage, isHost),
 		analystActions.stop,
+		assistantAccess.stop,
 		installDashboardRefresh({
 			chat: chat.transport,
 			currentPath: () => deps.router.currentRoute.value.path,

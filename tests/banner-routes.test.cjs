@@ -217,6 +217,7 @@ void test("words the Codex sign-in reason in the settings page's own text, in ev
         available: false,
         reason: "Sign in with ChatGPT in Assistant › Settings.",
         code: "codex_not_signed_in",
+        tier: "native",
       },
     },
   });

@@ -24,3 +24,14 @@ export const handleMemberToken = on(
     });
   },
 );
+
+/**
+ * The backend hands the socket the credential its user runs turns on, or
+ * `null` when they linked none. A member-mode turn reads it as it starts.
+ */
+export const handleMemberAiCredential = on(
+  MESSAGE_TYPES.MEMBER_AI_CREDENTIAL,
+  (_socket, msg, ctx) => {
+    ctx.credential.receiveAiCredential(msg.credential);
+  },
+);

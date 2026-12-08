@@ -44,7 +44,7 @@ A mockup is `mockups/<name>/spec.json` in your repo, drawn by the real DMS rende
 - Runs a coding agent in a local sidecar. The agent is Claude Code by default, OpenAI's Codex, or one of the second-tier ACP agents, Gemini CLI, GitHub Copilot CLI and OpenCode, and it reads the project, its loaded modules and their skills.
 - Edits pages through the builder tools of the DMS MCP server in MCP mode, or writes code in Code mode. It then typechecks and shows the result live.
 - Saves every turn that touches the project as a change set you can review, undo and redo.
-- Adds an **Assistant** module for owners, with the **Settings**, **Changes** and **Activity** pages.
+- Adds an **Assistant** module for owners, with the **Settings**, **Changes** and **Activity** pages. In production, the Settings page shows the agent that the config sets and offers no sign-in, Guard rails or Builder.
 
 ### From your own Claude Code or Codex
 
@@ -72,7 +72,9 @@ The builder itself, its interface [`@antelopejs/interface-dms-builder`](https://
 
 ### Builder and Analyst
 
-Each conversation runs in one of two modes. **Builder** is everything above: it edits the project, for owners, in development only. **Analyst** answers questions about the data, reading only what the signed-in user may see, with no file, shell, web or builder tool. It runs in development and in production for every user holding the `ai.assistant` permission. `DMS_ASSISTANT=0` turns the assistant off.
+Each conversation runs in one of two modes. **Builder** is everything above: it edits the project, for owners, in development only. **Analyst** answers questions about the data, reading only what the signed-in user may see, with no file, shell, web or builder tool. It runs in development, and in production for every user holding the `ai.assistant` permission, once the `dms` module's config sets `dms.ai.analyst` to `"structure"` or `"data"`. In production with `dms.ai.analyst` set to `false`, the default, the module loads nothing. `DMS_ASSISTANT=0` turns the assistant off.
+
+In production, `dms.ai.subscription` decides whose agent answers. With `"member"`, the default, each member's own Claude or Codex subscription answers, and a member who linked none gets a refusal, never the server's credential. With `"server"`, the machine's credential answers, on the agent that the `provider` key names. Production runs Claude Code or Codex only. Gemini CLI, GitHub Copilot CLI and OpenCode run in development only, on the machine's own subscription, which always answers there.
 
 
 ## Install
@@ -106,6 +108,12 @@ dms: {
 | ------------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
 | `backendUrl`              | `http://localhost:5010`     | The origin the sidecar reaches the backend on. Point it at the origin the `api` module reserved. |
 | `builder.api.enabled`     | `true` in development only  | Turns the database connect routes on or off, whatever the mode.                                |
+| `provider`                | `claude`                    | Production only. The agent under a server subscription: `claude` or `codex`. |
+| `model`                   | `claude-opus-5-5`           | Production only. The model Claude Code and Codex run on.                                       |
+| `thinking`                | `medium`                    | Production only. `off`, `low`, `medium` or `high`.                                             |
+| `unansweredRequests`      | `{ denyAfterMinutes: 5, notify: true }` | Production only. Minutes (`5`, `15` or `30`) before an unanswered request is denied, and whether a toast announces it. |
+
+In production, the Settings page shows `provider`, `model`, `thinking` and `unansweredRequests` read-only. In development, the module ignores them, and you pick the agent and the model on the Settings page. A key with a wrong value keeps its default.
 
 Claude Code runs with its own credentials, either its login or `ANTHROPIC_API_KEY` in the backend's environment. Codex runs on your ChatGPT plan and uses no OpenAI API key. To use Codex, install `@openai/codex` at a version `peerDependencies` accepts, then press **Sign in with ChatGPT** in **Assistant** › **Settings**. On a DMS that runs on another machine, finish the sign-in with **Paste the return address**. Gemini CLI, GitHub Copilot CLI and OpenCode are CLIs you install (`@google/gemini-cli`, `@github/copilot`, `opencode-ai`) and sign in to in a terminal (`gemini`, `copilot login`, `opencode auth login`), then pick under **Coding agent**. They have no MCP mode and no Plan only, and each turn's edits are one change set you can undo.
 
@@ -118,12 +126,12 @@ Start the backend with `ajs project dev -w`, then the frontend with `ajs dms dev
 | Package                                     | Supported                    | Tested with                  |
 | ------------------------------------------- | ---------------------------- | ---------------------------- |
 | `@antelopejs/agent-skills`                  | `~0.11.0`                    | `0.11.2`                     |
-| `@antelopejs/dms`                           | `0.25.11-next.1231.geb9a4c7` | `0.25.11-next.1231.geb9a4c7` |
-| `@antelopejs/interface-api`                 | `~0.3.4`                     | `0.3.5`                      |
+| `@antelopejs/dms`                           | `0.25.11-next.1250.g60ea082` | `0.25.11-next.1250.g60ea082` |
+| `@antelopejs/interface-api`                 | `0.3.6-next.144.gd69ab66`    | `0.3.6-next.144.gd69ab66`    |
 | `@antelopejs/interface-core`                | `~0.5.2`                     | `0.5.4`                      |
-| `@antelopejs/interface-database-decorators` | `~0.5.4`                     | `0.5.4`                      |
-| `@antelopejs/interface-dms`                 | `0.17.8-next.1231.geb9a4c7`  | `0.17.8-next.1231.geb9a4c7`  |
-| `@antelopejs/interface-dms-builder`         | `0.6.7-next.1231.geb9a4c7`   | `0.6.7-next.1231.geb9a4c7`   |
+| `@antelopejs/interface-database-decorators` | `0.5.5-next.166.gb31e846`    | `0.5.5-next.166.gb31e846`    |
+| `@antelopejs/interface-dms`                 | `0.17.8-next.1250.g60ea082`  | `0.17.8-next.1250.g60ea082`  |
+| `@antelopejs/interface-dms-builder`         | `0.6.7-next.1242.g190a3ad`   | `0.6.7-next.1242.g190a3ad`   |
 
 <!-- antelopejs-docs-compat:end -->
 
@@ -141,6 +149,7 @@ The dashboard runs on `@antelopejs/dms-frontend` 0.11.11 or later, below 0.12.0.
 - [Mockups](https://dms.antelopejs.com/docs/modules/assistant/mockups): draft the pages, comment on them, and build them
 - [Configuration](https://dms.antelopejs.com/docs/modules/assistant/configuration), with the agent providers, Codex, the ACP agents, MCP mode, the chat's MCP servers and remote access
 - [Usage](https://dms.antelopejs.com/docs/modules/assistant/usage/chat)
+- [Production](https://dms.antelopejs.com/docs/modules/assistant/production): the module keys, what the DMS decides, and member or server subscriptions
 - [Extending](https://dms.antelopejs.com/docs/modules/assistant/extending)
 - [FAQ](https://dms.antelopejs.com/docs/modules/assistant/faq)
 - [Database connection](https://dms.antelopejs.com/docs/modules/assistant/database-connection): the routes that connect an existing database

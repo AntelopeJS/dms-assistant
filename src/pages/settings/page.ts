@@ -8,32 +8,43 @@ import {
 } from "@antelopejs/interface-dms/base";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { FormPageLayout } from "@antelopejs/interface-dms/base/layouts";
+import type { FormSection } from "@antelopejs/interface-dms/base/form-types";
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { PAGE_IDS, PAGE_ORDER, PAGE_ROUTES } from "../../constants/pages";
 import { blockMeta, blockText, DAY_AXIS, pageMenu } from "../meta";
+import { pagesEnvironment } from "../environment";
 import { applySidecarSettings } from "./availability";
-import { SETTINGS_SECTIONS } from "./sections";
+import { agentSection, BUILDER_SECTION } from "./sections";
 
+const CONNECTION_PATH = "settings.connection";
 const USAGE_PATH = "settings.usage";
 const USAGE_SUMMARY_ROWS = 3;
 
-const settingsForm = Form({
-  fetchUrl: PAGE_ROUTES.SETTINGS,
-  submitUrl: PAGE_ROUTES.SETTINGS,
-  saveMode: "instant",
-  sectionNav: "none",
-  sections: SETTINGS_SECTIONS,
-})
-  .meta(blockMeta("settings.form", "i-ph-sliders"))
-  .onFilter(applySidecarSettings);
+const { development, subscription } = pagesEnvironment();
+const isConnectionShown = development || subscription === "server";
+
+function settingsForm(sections: FormSection[], path: string, icon: string) {
+  return Form({
+    fetchUrl: PAGE_ROUTES.SETTINGS,
+    submitUrl: PAGE_ROUTES.SETTINGS,
+    saveMode: "instant",
+    sectionNav: "none",
+    sections,
+  })
+    .meta(blockMeta(path, icon))
+    .onFilter(applySidecarSettings);
+}
 
 /**
- * AI Settings, the module's landing page: what needs the owner (the assistant
- * offline with Restart, a failed turn, requests waiting), the ChatGPT account
- * Codex runs on, the AI and Builder defaults in one form saving each change on
- * its own to `/ai/settings`, the guard rails in a card of the assistant's own
- * (a form's save cannot send the header `/ai/settings` requires to change
- * them), then the tokens the conversations used.
+ * AI Settings, the module's landing page, top to bottom: what needs the owner
+ * (the assistant offline with Restart, a failed turn, requests waiting), the
+ * agent's settings in a form saving each change on its own to `/ai/settings`,
+ * where the assistant's agent comes from (the server's credential, the ChatGPT
+ * account Codex runs on), then in development the guard rails in a card of the
+ * assistant's own (a form's save cannot send the header `/ai/settings` requires
+ * to change them) and the Builder's form, and the tokens the conversations
+ * used. In production the agent's settings are the project's config, shown and
+ * not edited, and a member's own subscription needs no connection to show.
  */
 @RegisterPage()
 export class AISettingsPage extends PageController(
@@ -45,15 +56,42 @@ export class AISettingsPage extends PageController(
     blockMeta("settings.status_banner", "i-ph-bell-ringing"),
   );
 
-  static chatgpt = Banner({ fetchUrl: PAGE_ROUTES.CODEX_ACCOUNT_BANNER }).meta(
-    blockMeta("settings.chatgpt", "i-ph-open-ai-logo"),
+  static settings = settingsForm(
+    [agentSection(subscription)],
+    "settings.form",
+    "i-ph-sliders",
   );
 
-  static settings = settingsForm;
+  static connection = isConnectionShown
+    ? Section({
+        title: blockText(CONNECTION_PATH, "title"),
+        description: blockText(CONNECTION_PATH, "caption"),
+        card: false,
+      })
+        .meta(blockMeta(CONNECTION_PATH, "i-ph-plugs-connected"))
+        .child(
+          "machine",
+          Banner({ fetchUrl: PAGE_ROUTES.CONNECTION_BANNER }).meta(
+            blockMeta("settings.machine_credential", "i-ph-key"),
+          ),
+        )
+        .child(
+          "chatgpt",
+          Banner({ fetchUrl: PAGE_ROUTES.CODEX_ACCOUNT_BANNER }).meta(
+            blockMeta("settings.chatgpt", "i-ph-open-ai-logo"),
+          ),
+        )
+    : undefined;
 
-  static guardRails = CustomComponent("DmsAssistantGuardRails").meta(
-    blockMeta("settings.guard_rails", "i-ph-shield-check"),
-  );
+  static guardRails = development
+    ? CustomComponent("DmsAssistantGuardRails").meta(
+        blockMeta("settings.guard_rails", "i-ph-shield-check"),
+      )
+    : undefined;
+
+  static builder = development
+    ? settingsForm([BUILDER_SECTION], "settings.builder_form", "i-ph-hammer")
+    : undefined;
 
   static usage = Section({
     title: blockText(USAGE_PATH, "title"),

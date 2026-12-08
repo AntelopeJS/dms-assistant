@@ -24,6 +24,7 @@ export default defineConfig({
       source: { type: "local", path: "node_modules/@antelopejs/dms" },
       config: {
         homepage: "/home",
+        ai: { analyst: "data" },
         meta: { title: "AntelopeJS AI", description: "AI verification" },
         auth: {
           jwtSecret: process.env.DMS_JWT_SECRET ?? "dev",
@@ -40,11 +41,7 @@ export default defineConfig({
       },
     },
     mongodb: {
-      source: {
-        type: "package",
-        package: "@antelopejs/mongodb",
-        version: ">=1.8.11 <1.9.0",
-      },
+      source: { type: "local", path: "node_modules/@antelopejs/mongodb" },
       config: {
         url: process.env.MONGO_URL ?? "mongodb://localhost:27017",
         database: process.env.MONGO_DATABASE ?? "verify_dms_assistant",
@@ -84,11 +81,7 @@ export default defineConfig({
       },
     },
     api: {
-      source: {
-        type: "package",
-        package: "@antelopejs/api",
-        version: "~1.7.8",
-      },
+      source: { type: "local", path: "node_modules/@antelopejs/api" },
       config: {
         servers: [{ protocol: "http", port: preferredApiPort }],
         publicBaseUrl: process.env.DMS_CLIENT_BASE_URL,

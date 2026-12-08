@@ -3,10 +3,13 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   CHATGPT_ACCESS_TOKEN_PATH,
   CHATGPT_CALLBACK_PATH,
+  CHATGPT_MEMBER_QUERY_PARAM,
+  CHATGPT_MEMBER_TOKEN_EXPIRED_MESSAGE,
 } from "../../../constants/chatgpt.js";
 import { CONTENT_TYPE, HTTP_STATUS } from "../../../constants/http.js";
 import { sendResponse } from "../../../server/http-io.js";
 import { getAccessToken } from "./credentials.js";
+import { memberCodexTokens } from "./member-tokens.js";
 import { finishLogin, type LoginResponse } from "./login.js";
 import { randomUrlSafe } from "./oauth.js";
 
@@ -56,15 +59,43 @@ function hasTokenSecret(req: IncomingMessage): boolean {
 }
 
 /**
+ * A member's app-server asks under the id it was started with and is answered
+ * with that member's token, or refused. It is never answered with the
+ * machine's account, whatever the id.
+ */
+function sendMemberToken(res: ServerResponse, id: string): void {
+  const credential = memberCodexTokens.read(id);
+  if (credential === undefined) {
+    sendResponse(res, HTTP_STATUS.UNAUTHORIZED, CONTENT_TYPE.TEXT, "");
+    return;
+  }
+  if (credential.expiresAt <= Date.now()) {
+    sendResponse(
+      res,
+      HTTP_STATUS.UNAVAILABLE,
+      CONTENT_TYPE.TEXT,
+      CHATGPT_MEMBER_TOKEN_EXPIRED_MESSAGE,
+    );
+    return;
+  }
+  sendResponse(res, HTTP_STATUS.OK, CONTENT_TYPE.TEXT, credential.accessToken);
+}
+
+/**
  * Plain text both ways: the auth command prints the body as the bearer token,
  * or as the reason the request failed, which Codex then reports in the turn.
  */
 async function sendAccessToken(
   req: IncomingMessage,
   res: ServerResponse,
+  memberId: string | null,
 ): Promise<void> {
   if (!hasTokenSecret(req)) {
     sendResponse(res, HTTP_STATUS.UNAUTHORIZED, CONTENT_TYPE.TEXT, "");
+    return;
+  }
+  if (memberId !== null) {
+    sendMemberToken(res, memberId);
     return;
   }
   try {
@@ -92,7 +123,15 @@ export async function handleChatGptRequest(
       CHATGPT_CALLBACK_PATH,
       async () => sendLoginPage(res, await finishLogin(url.searchParams)),
     ],
-    [CHATGPT_ACCESS_TOKEN_PATH, () => sendAccessToken(req, res)],
+    [
+      CHATGPT_ACCESS_TOKEN_PATH,
+      () =>
+        sendAccessToken(
+          req,
+          res,
+          url.searchParams.get(CHATGPT_MEMBER_QUERY_PARAM),
+        ),
+    ],
   ]);
   const route = routes.get(url.pathname);
   if (route === undefined) return false;

@@ -22,6 +22,7 @@ import {
 import { useChatChannel } from "../composables/useChatChannel";
 import { useChatI18n } from "../composables/useChatI18n";
 import { useConversation } from "../composables/useConversation";
+import { useComposerLabels } from "../composables/useComposerLabels";
 import {
 	persistConversationId,
 	resolveConversationId,
@@ -35,6 +36,7 @@ import { useQuestionQueue } from "../composables/useQuestionQueue";
 import { useQueueActions } from "../composables/useQueueActions";
 import { useRunClock } from "../composables/useRunClock";
 import { useSettings } from "../composables/useSettings";
+import { useStatusLine } from "../composables/useStatusLine";
 import {
 	ACTIVITY_PAGE_PATH,
 	CHANGE_SET_QUERY_KEY,
@@ -49,18 +51,17 @@ import type { AssistantMode, UserTurnExtras } from "../types/protocol";
 import type { QuestionReply } from "../types/question";
 import type { PendingAttachment } from "../utils/attachments";
 import { changingBlock } from "../utils/block-target";
-import { composerPlaceholderKey } from "../utils/composer-placeholder";
-import { composerUsageLabel } from "../utils/composer-usage";
+import type { AssistantAccess } from "../utils/access";
 import { newUuid } from "../utils/ids";
 import {
 	type MockupRequest,
 	mockupRequestMessage,
 } from "../utils/mockup-requests";
 import { findProvider, providerDisplayName } from "../utils/providers";
-import { isRunStalled, runElapsedMs } from "../utils/run-status";
-import { describeStatus, type StatusKind } from "../utils/status-label";
+import { isRunStalled } from "../utils/run-status";
 import { latestTodos } from "../utils/todos";
 import { parseEvent, type WireEnvelope } from "../utils/wire-envelope";
+import AccessLine from "./AccessLine.vue";
 import ApprovalDock from "./ApprovalDock.vue";
 import BlockOutline from "./BlockOutline.vue";
 import ChatEmpty from "./ChatEmpty.vue";
@@ -84,6 +85,8 @@ interface Props {
 	page: CurrentPage | null;
 	/** Whether Analyst may propose dashboard actions the user confirms. */
 	canAct: boolean;
+	/** What the DMS says of the user's assistant access, `null` until it answers. */
+	access: AssistantAccess | null;
 	/** The sidecar is coming back up: the transcript stays, under a banner. */
 	isReviving: boolean;
 	api: ChatApi | null;
@@ -207,46 +210,31 @@ const title = computed(
 			?.title || t("dms_assistant.panel.new_conversation"),
 );
 
-const status = computed<StatusKind>(() => {
-	if (!isConnected.value)
-		return channel.connectionStatus.value === "disconnected"
-			? "offline"
-			: "connecting";
-	if (pendingCount.value > 0) return "waiting";
-	return isRunning.value ? "working" : "ready";
+const { status, statusLabel } = useStatusLine(t, {
+	isConnected,
+	connectionStatus: channel.connectionStatus,
+	pendingCount,
+	isRunning,
+	progress: conversation.progress,
+	nowMs,
+	agentName,
+	model: conversation.model,
 });
 
-const statusLabel = computed<string>(() =>
-	describeStatus(
-		{
-			kind: status.value,
-			elapsedMs: runElapsedMs(conversation.progress.value, nowMs.value),
-			pendingCount: pendingCount.value,
-			agentName: agentName.value,
-			model: conversation.model.value,
-		},
-		t,
-	),
+const isNewConversation = computed(
+	() => conversation.messages.value.length === 0,
 );
+const hasQuestion = computed(() => questions.queue.value.length > 0);
 
-const usageLabel = computed<string>(() =>
-	composerUsageLabel(t, {
-		isConnected: isConnected.value,
-		usage: conversation.usage.value,
-		isNew: conversation.messages.value.length === 0,
-	}),
-);
-
-const placeholder = computed<string>(() =>
-	t(
-		composerPlaceholderKey({
-			isConnected: isConnected.value,
-			hasQuestion: questions.queue.value.length > 0,
-			isRunning: isRunning.value,
-			isBuilder: mode.isBuilder.value,
-		}),
-	),
-);
+const { usageLabel, placeholder, isUnavailable } = useComposerLabels(t, {
+	isConnected,
+	isRunning,
+	isBuilder: mode.isBuilder,
+	hasQuestion,
+	isNew: isNewConversation,
+	usage: conversation.usage,
+	access: () => props.access,
+});
 
 const isEmpty = computed(
 	() => conversation.messages.value.length === 0 && !isRunning.value,
@@ -513,6 +501,13 @@ onBeforeUnmount(() => {
 			@revoke-rule="permissions.revokeRule"
 		/>
 
+		<AccessLine
+			v-if="access"
+			:access="access"
+			:providers="settings.providers"
+			@open="navigate"
+		/>
+
 		<ConnectionBanner
 			:status="channel.connectionStatus.value"
 			:is-reviving="isReviving"
@@ -530,7 +525,9 @@ onBeforeUnmount(() => {
 				:scope="mode.current.value.generationMode"
 				:assistant="mode.current.value.assistant"
 				:can-act="canAct"
+				:access="access"
 				@suggest="setDraft"
+				@open-access="navigate"
 			/>
 			<MessageList
 				v-else
@@ -601,7 +598,7 @@ onBeforeUnmount(() => {
 			/>
 			<Composer
 				ref="composerRef"
-				:is-disabled="!isConnected || providerProblem"
+				:is-disabled="!isConnected || providerProblem || isUnavailable"
 				:is-running="isRunning"
 				:mode="mode.current.value"
 				:provider="settings.provider"

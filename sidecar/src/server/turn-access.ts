@@ -4,6 +4,7 @@ import type { ProviderName, SavedSession } from "../state/types.js";
 import type { RunnerContext } from "../agent/runner.js";
 import type { AiMcpServer } from "../mcp/types.js";
 import { mayRunBuilder } from "./access.js";
+import { assertMemberCredential, turnProvider } from "./member-turn.js";
 import type { SidecarServices } from "./services.js";
 
 /** Whether the conversation's next turn runs as Analyst. */
@@ -38,15 +39,18 @@ export async function refreshAnalystTools(
 }
 
 /**
- * Lets a turn start: refuses a Builder turn its asker may not run. In
- * production nobody may, and in development only the users the backend lets.
+ * Lets a turn start: refuses a Builder turn its asker may not run (in
+ * production nobody may, and in development only the users the backend lets),
+ * and a turn on the member's own subscription when they linked none.
  *
  * @throws Error with `BUILDER_REFUSED_MESSAGE` for a refused Builder turn
+ * @throws TurnRefusedError for a member who linked no subscription
  */
 export function admitTurn(
   services: SidecarServices,
   conversationId: string,
 ): void {
+  assertMemberCredential(services, conversationId);
   if (isAnalystTurn(services, conversationId)) return;
   const scope = {
     actor: services.turnActors.get(conversationId) ?? null,
@@ -76,7 +80,7 @@ export function savedSessionHooks(
   services: SidecarServices,
   conversationId: string,
 ): Pick<RunnerContext, "savedSessionId" | "onSessionSaved"> {
-  const { provider } = services.settingsStore.get();
+  const provider = turnProvider(services, conversationId);
   const saved = services.conversationStore.get(conversationId)?.savedSession;
   const { assistant } = services.conversationModes.state(conversationId);
   return {

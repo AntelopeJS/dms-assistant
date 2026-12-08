@@ -95,6 +95,10 @@ export const SCOPES: Record<
     kind: "none",
     why: "hands the connection the member token its user reads data with: only the DMS backend sends it, over its own credential",
   },
+  member_ai_credential: {
+    kind: "none",
+    why: "hands the connection the AI credential its user runs turns on: only the DMS backend sends it, over its own credential",
+  },
   user_message: {
     kind: "send",
     world: "settled",

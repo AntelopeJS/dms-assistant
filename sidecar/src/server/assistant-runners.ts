@@ -8,12 +8,14 @@ import {
   createAgentRunner,
   type TurnGrounding,
 } from "../agent/runner.js";
+import { createMemberRunner } from "../agent/member-runner.js";
 import {
   createSwitchingRunner,
   type ProviderRunnerFactory,
 } from "../agent/switching-runner.js";
 import { ANALYST_NATIVE_ONLY_REASON } from "../constants/analyst.js";
 import type { AiMcpServerDeps } from "../mcp/types.js";
+import { memberCodexTokens } from "../providers/codex/chatgpt/member-tokens.js";
 import {
   providerModule,
   providerUnavailableReason,
@@ -25,8 +27,11 @@ import type {
 import type { SkillSource } from "../skills/types.js";
 import type { AssistantMode } from "../state/assistant-mode.js";
 import { keyedRecord } from "../state/keyed-record.js";
+import type { ProductionProfile } from "../state/production-profile.js";
 import type { AppSettings, TurnSettings } from "../state/settings-types.js";
 import {
+  NATIVE_PROVIDER_NAMES,
+  type NativeProviderName,
   PROVIDER_NAMES,
   type ProviderName,
   providerTier,
@@ -35,6 +40,8 @@ import {
 /** What the runners are built from, of the sidecar's options. */
 export interface AssistantRunnerOptions {
   hostProjectRoot: string;
+  /** In production, what the backend derived from its config; its `member` subscription runs Analyst on each member's own credential. */
+  productionProfile?: ProductionProfile;
   moduleRoots?: string[];
   skillDirs?: SkillSource[];
   providerRuntime: ProviderHostRuntime;
@@ -110,6 +117,12 @@ const ANALYST_PROFILE: RunnerProfile = {
   ground: groundAnalystTurn,
 };
 
+function pickNative(
+  factories: Record<ProviderName, ProviderRunnerFactory>,
+): Record<NativeProviderName, ProviderRunnerFactory> {
+  return keyedRecord(NATIVE_PROVIDER_NAMES, (name) => factories[name]);
+}
+
 /**
  * The runner of every conversation: Builder's and Analyst's, each switching
  * with the provider setting. Analyst runs on a first-tier provider only, and
@@ -137,14 +150,28 @@ export function buildAssistantRunner(
     settings,
     unavailableReason,
   );
-  const analyst = createSwitchingRunner(
-    buildRunnerFactories(options, runtime, ANALYST_PROFILE),
-    settings,
-    (name) =>
-      providerTier(name) === "native"
-        ? unavailableReason(name)
-        : ANALYST_NATIVE_ONLY_REASON,
+  const analystFactories = buildRunnerFactories(
+    options,
+    runtime,
+    ANALYST_PROFILE,
   );
+  const analystReason = (name: ProviderName): string | undefined =>
+    providerTier(name) === "native"
+      ? unavailableReason(name)
+      : ANALYST_NATIVE_ONLY_REASON;
+  const analyst =
+    options.productionProfile?.subscription === "member"
+      ? createMemberRunner({
+          factories: pickNative(analystFactories),
+          settings,
+          unavailableReason: analystReason,
+          onCredential: (conversationId, credential) => {
+            if (credential.provider === "codex") {
+              memberCodexTokens.set(conversationId, credential);
+            }
+          },
+        })
+      : createSwitchingRunner(analystFactories, settings, analystReason);
   return createAssistantRunner({
     runners: { builder, analyst },
     modeOf: (conversationId) =>

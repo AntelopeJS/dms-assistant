@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MESSAGE_ROLES } from "../constants/conversation";
-import { SERVER_EVENT_TYPES } from "../constants/protocol";
+import { RUN_ERROR_KEYS, SERVER_EVENT_TYPES } from "../constants/protocol";
 import type {
 	ConversationMessage,
 	ToolCallMessage,
@@ -61,6 +61,7 @@ const TOOL_END_SCHEMA = z.object({
 const RUN_ERROR_SCHEMA = z.object({
 	error: z.string(),
 	isRetryable: z.boolean().optional(),
+	code: z.string().optional(),
 });
 
 const RUN_PROGRESS_SCHEMA = z.object({
@@ -222,9 +223,12 @@ function endTool(state: ConversationState, event: ToolEndEvent): void {
 
 function failRun(state: ConversationState, event: RunErrorEvent): void {
 	endTurn(state);
+	const error = buildErrorMessage(event.error, event.isRetryable ?? true);
+	const contentKey =
+		event.code === undefined ? undefined : RUN_ERROR_KEYS.get(event.code);
 	appendMessage(
 		state,
-		buildErrorMessage(event.error, event.isRetryable ?? true),
+		contentKey === undefined ? error : { ...error, contentKey },
 	);
 }
 

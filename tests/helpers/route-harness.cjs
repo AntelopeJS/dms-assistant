@@ -36,6 +36,7 @@ const CLIENT_TOKEN = "client-secret";
  *   routes: Map<string, SidecarAnswer>,
  *   isDown: boolean,
  *   isDisabled: boolean,
+ *   isDevelopment: boolean,
  * }}
  */
 const sidecar = {
@@ -44,6 +45,7 @@ const sidecar = {
   routes: new Map(),
   isDown: false,
   isDisabled: false,
+  isDevelopment: true,
 };
 
 /**
@@ -123,7 +125,19 @@ function loadControllers() {
     ["@antelopejs/interface-api", api],
     [
       "@antelopejs/interface-dms/auth",
-      { AuthOwnerOnly: decorator, AuthRawUser: decorator },
+      { AuthOwnerOnly: decorator, AuthRawUser: decorator, AuthUser: decorator },
+    ],
+    ["../runtime-mode", { isDevelopment: async () => sidecar.isDevelopment }],
+    [
+      "../assistant/permission",
+      {
+        /** @param {unknown} _ctx @param {{ _id: string }} user */
+        authorizeAssistantUser: async (_ctx, user) => ({
+          user,
+          tenantId: "tenant-1",
+          modes: ["analyst"],
+        }),
+      },
     ],
     ["../lifecycle/spawn-sidecar", lifecycle],
     ["../../lifecycle/spawn-sidecar", lifecycle],
@@ -134,14 +148,19 @@ function loadControllers() {
       if (file.startsWith(DIST_DIR)) delete require.cache[file];
     }
     return {
+      ...require("../../dist/routes/access.js"),
       ...require("../../dist/routes/activity.js"),
       ...require("../../dist/routes/changes.js"),
       ...require("../../dist/routes/codex-account.js"),
+      ...require("../../dist/routes/connection.js"),
       ...require("../../dist/routes/metrics.js"),
       ...require("../../dist/routes/onboarding.js"),
       ...require("../../dist/routes/settings.js"),
       ...require("../../dist/routes/status.js"),
       ...require("../../dist/pages/settings/availability.js"),
+      config: require("../../dist/config.js"),
+      dmsAi: require("../../dist/dms-ai.js"),
+      environment: require("../../dist/pages/environment.js"),
     };
   } finally {
     restoreRequire();
@@ -173,6 +192,7 @@ function reset() {
   sidecar.routes = new Map();
   sidecar.isDown = false;
   sidecar.isDisabled = false;
+  sidecar.isDevelopment = true;
 }
 
 /**

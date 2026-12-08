@@ -25,6 +25,8 @@ export interface ProviderConfig {
   moduleRoots: string[];
   skillDirs: SkillSource[];
   buildOptions: SessionOptionsBuilder;
+  /** Where a member's session keeps its CLI state; the sidecar's state directory. */
+  stateDir?: string;
   /** Analyst's query keeps the tool surface it started with; Builder's follows the settings. */
   profile: AssistantMode;
 }

@@ -83,6 +83,7 @@ function build(provider: ProviderName) {
   let current: AppSettings = settingsFor(provider);
   const settings: SettingsStore = {
     get: () => current,
+    lockedKeys: () => [],
     set: (next) => {
       current = next;
     },

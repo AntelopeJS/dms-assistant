@@ -10,6 +10,20 @@ export const ANALYST_EXECUTE_ACTION_TOOL_NAME = "execute_action";
 export const BUILDER_REFUSED_MESSAGE =
   "Builder is not available here: this conversation can only run in Analyst mode.";
 
+/**
+ * The codes a refused turn carries on its `run_error`, so the chat words the
+ * refusal in the user's language instead of showing the English message.
+ */
+export const TURN_ERROR_CODES = ["member_credential_missing"] as const;
+export type TurnErrorCode = (typeof TURN_ERROR_CODES)[number];
+
+/**
+ * Why a member-subscription turn did not start: the member linked no Claude or
+ * Codex subscription, and the assistant never runs on the server's instead.
+ */
+export const MEMBER_CREDENTIAL_MISSING_MESSAGE =
+  "Link your subscription to use the assistant: add your Claude or ChatGPT subscription in My AI agents.";
+
 /** Where the DMS serves its MCP tools, under the backend's origin. */
 export const DMS_MCP_ROUTE_PATH = "/dms/mcp";
 /** The header naming the MCP session a call belongs to: the conversation. */

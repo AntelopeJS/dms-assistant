@@ -27,7 +27,11 @@ import {
 } from "./chat-events.js";
 import type { ChatSocketRegistry } from "./chat-socket-registry.js";
 import { type AccessScope, mayHandle, mayRunBuilder } from "./access.js";
-import { handleActor, handleMemberToken } from "./backend-frames.js";
+import {
+  handleActor,
+  handleMemberAiCredential,
+  handleMemberToken,
+} from "./backend-frames.js";
 import { handleChangeSetAction } from "./change-set-actions.js";
 import {
   type ClientMessageHandler,
@@ -433,14 +437,16 @@ export interface SettingsApplyDeps {
 /**
  * Single source of truth for applying a settings change, whether it arrives over
  * the chat WS (mode bar) or the HTTP API (Settings admin page). Always
- * broadcasts the new settings to every connected chat so both stay in sync.
+ * broadcasts the new settings to every connected chat so both stay in sync. The
+ * runner is handed what the store holds afterwards, so a key the production
+ * profile locks never reaches it changed.
  */
 export function applySettings(
   deps: SettingsApplyDeps,
   next: AppSettings,
 ): void {
   deps.settingsStore.set(next);
-  deps.runner.applySettings(next);
+  deps.runner.applySettings(deps.settingsStore.get());
   deps.chatSocketRegistry.broadcast(buildSettingsUpdateEvent(deps));
 }
 
@@ -451,7 +457,7 @@ function applySettingsPatch(
 ): AppSettings {
   const next = mergeSettings(deps.settingsStore.get(), patch);
   applySettings(deps, next);
-  return next;
+  return deps.settingsStore.get();
 }
 
 const handleSetSettings = on(MESSAGE_TYPES.SET_SETTINGS, (_s, msg, ctx) => {
@@ -521,6 +527,7 @@ const MESSAGE_HANDLERS = {
   [MESSAGE_TYPES.ECHO]: handleEcho,
   [MESSAGE_TYPES.ACTOR]: handleActor,
   [MESSAGE_TYPES.MEMBER_TOKEN]: handleMemberToken,
+  [MESSAGE_TYPES.MEMBER_AI_CREDENTIAL]: handleMemberAiCredential,
   [MESSAGE_TYPES.USER_MESSAGE]: runUserMessage,
   [MESSAGE_TYPES.RETRY_TURN]: handleRetryTurn,
   [MESSAGE_TYPES.PERMISSION_RESPONSE]: handlePermissionResponse,

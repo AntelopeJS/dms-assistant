@@ -282,6 +282,7 @@ const TRACED_CLAUDE_ENTRY = z.object({
   systemPrompt: z
     .union([z.string(), z.looseObject({ type: z.string() })])
     .optional(),
+  env: z.record(z.string(), z.string().optional()).optional(),
   name: z.string().optional(),
   input: ToolArgsSchema.optional(),
   decidedBy: z.string().optional(),

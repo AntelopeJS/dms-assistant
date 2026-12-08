@@ -15,6 +15,7 @@ import {
   GRACEFUL_EXIT_CODE,
   IDLE_SHUTDOWN_ENV_VAR,
   SIDECAR_BUILD_ID_FLAG,
+  SIDECAR_PRODUCTION_PROFILE_FLAG,
   SIDECAR_TOKEN_BYTES,
 } from "./constants/daemon.js";
 import { MCP_HTTP_PORT_TOKEN, MCP_HTTP_URL_TEMPLATE } from "./constants/mcp.js";
@@ -64,6 +65,10 @@ import {
 import { createHostState } from "./state/host-state.js";
 import { removeLock, writeLock } from "./state/lock.js";
 import {
+  parseProductionProfile,
+  type ProductionProfile,
+} from "./state/production-profile.js";
+import {
   createSettingsStore,
   type SettingsStore,
 } from "./state/settings-store.js";
@@ -80,6 +85,8 @@ export interface ParsedArgs {
   builderEnabled: boolean;
   /** Core's development flag, passed by the dms-assistant module: Builder runs only then. */
   isDevelopment: boolean;
+  /** What the backend derived from its config in production; absent in development. */
+  productionProfile?: ProductionProfile;
 }
 
 type ArgParser = (value: string, acc: ParsedArgs) => void;
@@ -167,6 +174,12 @@ const ARG_PARSERS = new Map<string, ArgParser>([
     SIDECAR_BUILDER_FLAG,
     (v, a) => {
       a.builderEnabled = v === "1";
+    },
+  ],
+  [
+    SIDECAR_PRODUCTION_PROFILE_FLAG,
+    (v, a) => {
+      a.productionProfile = parseProductionProfile(v);
     },
   ],
   [
@@ -287,9 +300,13 @@ async function buildConversationStore(
   return conversationStore;
 }
 
-async function buildSettingsStore(root: string): Promise<SettingsStore> {
+async function buildSettingsStore(
+  root: string,
+  profile: ProductionProfile | undefined,
+): Promise<SettingsStore> {
   const settingsStore = createSettingsStore({
     filePath: buildSettingsFilePath(root),
+    profile,
   });
   await settingsStore.load();
   return settingsStore;
@@ -387,6 +404,7 @@ function buildWsStack({
     },
     logsClient,
     isDevelopment: args.isDevelopment,
+    productionProfile: args.productionProfile,
     hostState,
     hostSocketRegistry,
     navigationCompleter,
@@ -424,7 +442,10 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   setBuilderAvailable(args.builderEnabled);
   const conversationStore = await buildConversationStore(args.root);
-  const settingsStore = await buildSettingsStore(args.root);
+  const settingsStore = await buildSettingsStore(
+    args.root,
+    args.productionProfile,
+  );
   const settingsApplier: SettingsApplier = {
     apply: (next) => settingsStore.set(next),
   };
@@ -474,6 +495,7 @@ async function main(): Promise<void> {
       hostProjectRoot: args.root,
       moduleRoots: args.moduleRoots,
     },
+    productionProfile: args.productionProfile,
   });
   const ws = buildWsStack({
     args,

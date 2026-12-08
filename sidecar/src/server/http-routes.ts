@@ -37,6 +37,8 @@ import type { SettingsStore } from "../state/settings-store.js";
 import { readSidecarVersion } from "../state/sidecar-version.js";
 import type { ChangeSetRecord } from "../state/types.js";
 import { handleChangeSetAction } from "./change-set-actions.js";
+import type { ProductionProfile } from "../state/production-profile.js";
+import { accessStatusOf } from "./access-status.js";
 import { type ViewerActivity, viewerActivity } from "./chat-events.js";
 import type { SettingsApplier } from "./http.js";
 import { readBody, sendJson } from "./http-io.js";
@@ -67,6 +69,8 @@ export interface ApiDeps {
   port: number;
   /** The project's root, where an agent's CLI is looked for and its sessions start. */
   hostProjectRoot: string;
+  /** What the backend derived from its config in production; absent in development. */
+  profile?: ProductionProfile;
 }
 
 interface RouteMatch {
@@ -178,6 +182,7 @@ async function statusRoute(
     mode: defaultModeOf(settings),
     generationMode: settings.generationMode,
     ...activity,
+    access: accessStatusOf(deps.profile, deps.hostProjectRoot),
     port: deps.port,
     version: await readSidecarVersion(),
     checkpointsAvailable: services?.checkpoints.isAvailable() ?? false,

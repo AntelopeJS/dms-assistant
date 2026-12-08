@@ -66,7 +66,6 @@ import {
 } from "./tool-surface.js";
 import { dmsMcpAccessFor } from "../../mcp/dms-server.js";
 import {
-  buildClaudeEnv,
   type ClaudeEffort,
   type ClaudeProcessEnv,
   resolvePermissionMode,
@@ -75,6 +74,7 @@ import {
 import { createInputQueue } from "./input-queue.js";
 import { createModelTrack } from "./model-fallback.js";
 import { resolveClaudeBinary } from "./resolve-binary.js";
+import { sessionClaudeEnv } from "./session-env.js";
 import { buildSafeModeHooks, type SdkHooks } from "./safe-mode.js";
 import {
   createWriteGroups,
@@ -134,6 +134,7 @@ interface PromptOptionsInput {
   abortController: AbortController;
   skillLoadout: SkillLoadout | undefined;
   hostProjectRoot: string;
+  env: ClaudeProcessEnv;
 }
 
 function buildBasePromptOptions(input: PromptOptionsInput): PromptOptions {
@@ -152,7 +153,7 @@ function buildBasePromptOptions(input: PromptOptionsInput): PromptOptions {
     hooks: withWriteGroup(withSecretFileGuard(input.hooks), input.writeGroups),
     ...resolveModelOptions(input.settings),
     abortController: input.abortController,
-    env: buildClaudeEnv(process.env, input.hostProjectRoot),
+    env: input.env,
   };
   const claudeBinary = resolveClaudeBinary();
   if (claudeBinary === undefined) return base;
@@ -430,6 +431,7 @@ async function buildSessionOptions(
     abortController,
     skillLoadout: await buildSkillLoadout(skillSources, ctx.hostProjectRoot),
     hostProjectRoot: ctx.hostProjectRoot,
+    env: await sessionClaudeEnv(config.stateDir, ctx),
   });
 }
 
@@ -505,8 +507,10 @@ const SESSION_OPTIONS_BY_PROFILE: Record<AssistantMode, SessionOptionsBuilder> =
 
 export function createClaudeProvider(
   options?: AgentProviderOptions,
+  stateDir?: string,
 ): AgentProvider {
   const config: ProviderConfig = {
+    stateDir,
     timeoutMs: resolveTimeoutMs(options),
     moduleRoots: options?.moduleRoots ?? [],
     skillDirs: options?.skillDirs ?? [],

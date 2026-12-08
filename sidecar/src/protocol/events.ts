@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ACTIVITY_KINDS } from "../constants/agent.js";
+import { TURN_ERROR_CODES } from "../constants/analyst.js";
 import {
   ALLOWED_BY_VALUES,
   CHANGE_FILE_STATUSES,
@@ -108,6 +109,8 @@ export const RunErrorEvent = z.object({
   conversationId: z.string(),
   error: z.string(),
   isRetryable: z.boolean().optional(),
+  /** Set when the turn was refused rather than failed: the chat words it itself. */
+  code: z.enum(TURN_ERROR_CODES).optional(),
 });
 
 /**

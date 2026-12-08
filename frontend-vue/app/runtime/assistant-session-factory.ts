@@ -1,6 +1,7 @@
 import { readonly, type Ref } from "vue";
 import { OWNER_UI_HEADERS } from "../../builder/app/runtime/owner-ui";
 import type { ChatApi } from "../chat/composables/useChangeSetActions";
+import type { AssistantAccess } from "../chat/utils/access";
 import type { CurrentPage } from "../chat/types/conversation";
 import type { AssistantMode } from "../chat/types/protocol";
 import type { AssistantActivity } from "./assistant-activity";
@@ -37,6 +38,7 @@ export interface SessionParts {
 	launcher: LauncherStateHandle;
 	currentPage: Ref<CurrentPage | null>;
 	canAct: Readonly<Ref<boolean>>;
+	access: Readonly<Ref<AssistantAccess | null>>;
 	navigate: Navigator;
 	runs: MockupRuns;
 }
@@ -65,6 +67,7 @@ export function createSession(parts: SessionParts): AssistantSession {
 		runs: parts.runs,
 		currentPage: readonly(parts.currentPage),
 		canAct: parts.canAct,
+		access: parts.access,
 		api: parts.api,
 		lastError: activity.lastError,
 		restart: async () => {

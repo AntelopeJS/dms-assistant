@@ -281,6 +281,8 @@ async function reloadedOnceAfterTheTurn(ctx, probes) {
 /** The user-facing files these journeys cover, as globs relative to the repository root. */
 export const covers = [
   "frontend-vue/dms.frontend.ts",
+  "sidecar/src/server/member-turn.ts",
+  "sidecar/src/server/turn-usage.ts",
   "frontend-vue/app/plugins/**",
   "frontend-vue/app/runtime/**",
   "frontend-vue/app/chat/**",

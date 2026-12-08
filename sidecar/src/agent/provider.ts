@@ -1,6 +1,9 @@
 import type { AllowedBy } from "../constants/audit.js";
 import type { AiMcpServer } from "../mcp/types.js";
-import type { AttachmentType } from "../protocol/messages.js";
+import type {
+  AttachmentType,
+  MemberAiCredential,
+} from "../protocol/messages.js";
 import type { SkillSource } from "../skills/types.js";
 import type { AssistantMode } from "../state/assistant-mode.js";
 import type { CurrentPage } from "../state/host-state.js";
@@ -66,6 +69,12 @@ export interface ProviderSessionContext extends ToolCallHooks {
   getCurrentPage: () => CurrentPage;
   /** Settings in force when the session is created. */
   settings: TurnSettings;
+  /**
+   * The signed-in member's own credential, set only when turns run on the
+   * member's subscription. The session runs on it and on nothing of the
+   * machine's: not an environment variable, a saved token or a CLI login.
+   */
+  memberCredential?: MemberAiCredential;
   permissionBus?: PermissionBus;
   /** Shows a provider's own questions on the chat's question card. */
   requestQuestion?: (req: QuestionRequest) => Promise<QuestionAnswers>;

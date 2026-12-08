@@ -57,7 +57,7 @@ const label = computed(() => launcherLabel(t, props.state.value));
 <style scoped>
 .dms-assistant-fold {
 	position: fixed;
-	top: 0;
+	top: var(--dms-side-panel-top, 0px);
 	right: 0;
 	bottom: 0;
 	z-index: 0;

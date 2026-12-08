@@ -47,6 +47,7 @@ export default defineConfig({
         apiBaseUrl: "${@api.API_PUBLIC_BASE_URL}",
         clientBaseUrl: dmsClientUrl,
         homepage: "/shop/board",
+        ai: { analyst: "data" },
         meta: { title: "DMS Builder", description: "Builder verification" },
         auth: {
           jwtSecret: process.env.DMS_JWT_SECRET ?? "dev",

@@ -55,6 +55,23 @@ describe("the assistant's strip", () => {
 		);
 	});
 
+	it("exposes the open state to the CSS that hides it beside the open drawer (fails when the aside carries no data-open)", () => {
+		const open = mountStrip(true);
+		expect(open.get("[data-dms-side-rail]").attributes("data-open")).toBe(
+			"true",
+		);
+		open.unmount();
+		expect(
+			mountStrip(false).get("[data-dms-side-rail]").attributes("data-open"),
+		).toBeUndefined();
+	});
+
+	it("draws the rail button with the launcher state and the assistant's name (fails when the extraction drops the state from the button)", () => {
+		const strip = mountStrip(false);
+		expect(strip.get("button").attributes("data-state")).toBe("connected");
+		expect(strip.get("button").text()).toBe("dms_assistant.panel.assistant");
+	});
+
 	it("toggles the panel from its button (fails when the strip only opens it)", async () => {
 		const onToggle = vi.fn();
 		await mountStrip(true, onToggle).get("button").trigger("click");

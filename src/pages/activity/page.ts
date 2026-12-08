@@ -16,6 +16,7 @@ import {
 import { ACTIVITY_CATEGORIES, i18nKey } from "../../vocabulary";
 import {
   blockMeta,
+  customBlockMeta,
   PERIOD_ICON,
   pageMenu,
   ROW_DRAWER_DIRECTION,
@@ -41,7 +42,10 @@ const TABS: TableViewTab[] = [
 ];
 
 const DETAIL_DRAWER = CustomComponent("DmsAssistantActivityDetail").meta(
-  blockMeta("activity.detail", "i-ph-sidebar-simple"),
+  customBlockMeta("activity.detail", "i-ph-sidebar-simple", {
+    level: "organism",
+    madeOf: ["button", "badge", "card"],
+  }),
 );
 
 /**

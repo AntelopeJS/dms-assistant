@@ -34,8 +34,12 @@ const EDIT_ITEM: ToolItem = {
 
 const COMMAND_ITEM: ToolItem = { type: "command", command: "pnpm add jsvat" };
 
-function mcp(tool: string, args: JsonObject = {}): ToolItem {
-	return { type: "mcp_tool", server: "dms-assistant", tool, args };
+function mcp(
+	tool: string,
+	args: JsonObject = {},
+	server = "dms-assistant",
+): ToolItem {
+	return { type: "mcp_tool", server, tool, args };
 }
 
 function permissionRequest(

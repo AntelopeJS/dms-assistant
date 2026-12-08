@@ -19,17 +19,23 @@ describe("the kind of a DMS MCP tool", () => {
     "builder_configure_column_groups",
     "builder_set_connection_access",
     "mockup_apply_to_page",
+    "mockup_convert_to_component",
+    "mockup_link_component",
+    "design_update",
+    "builder_create_frontend_layer",
   ])("counts %s, a listed tool, as a change", (name) => {
     expect(isMutatingBuilderItem(callOf(dms(name)))).toBe(true);
     expect(permissionKindOf(callOf(dms(name)))).toBe("builder");
   });
 
-  it.each(["mockup_read_spec", "database_project"])(
-    "counts %s as a read",
-    (name) => {
-      expect(isMutatingBuilderItem(callOf(dms(name)))).toBe(false);
-    },
-  );
+  it.each([
+    "mockup_read_spec",
+    "database_project",
+    "design_get",
+    "mockup_module_catalog",
+  ])("counts %s as a read", (name) => {
+    expect(isMutatingBuilderItem(callOf(dms(name)))).toBe(false);
+  });
 
   it("counts a DMS tool the lists do not name as a change, so it is tracked and checkpointed (fails a classifier that leaves it a read)", () => {
     const item = callOf(dms("drop_everything"));

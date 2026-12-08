@@ -6,15 +6,15 @@
   "packageManager": "pnpm@10.34.9",
   "dependencies": {
     "@antelopejs/api": "1.7.13-next.205.g93a2765",
-    "@antelopejs/dms": "0.25.11-next.1250.g60ea082",
+    "@antelopejs/dms": "0.25.11-next.1253.g0bcc00c",
     "@antelopejs/interface-api": "0.3.6-next.144.gd69ab66",
     "@antelopejs/interface-api-util": "~0.3.3",
     "@antelopejs/interface-core": "~0.5.2",
     "@antelopejs/interface-data-api": "0.8.4-next.178.g31382f5",
     "@antelopejs/interface-database": "0.4.6-next.160.ge6d2fb7",
     "@antelopejs/interface-database-decorators": "0.5.5-next.166.gb31e846",
-    "@antelopejs/interface-dms": "0.17.8-next.1250.g60ea082",
-    "@antelopejs/interface-dms-builder": "0.6.7-next.1242.g190a3ad",
+    "@antelopejs/interface-dms": "0.17.8-next.1253.g0bcc00c",
+    "@antelopejs/interface-dms-builder": "0.6.7-next.1323.gb7fb007",
     "@antelopejs/mongodb": "1.8.16-next.266.gd45e3b5",
     "@antelopejs/mysql": "~0.2.7",
     "@antelopejs/postgres": "~0.4.3",
@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
-    "@antelopejs/dms-frontend": "0.11.19-next.378.ge10ba81",
+    "@antelopejs/dms-frontend": "0.11.19-next.381.geffe3bd",
     "@types/node": "^22.20.7",
     "rimraf": "^6.0.1",
     "typescript": "^6.0.3"

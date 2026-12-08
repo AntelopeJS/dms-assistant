@@ -51,22 +51,22 @@ const { t } = useChatI18n();
 <style scoped>
 .cb-rules {
 	display: grid;
-	gap: 10px;
-	width: 320px;
+	gap: calc(var(--spacing) * 2.5);
+	width: calc(var(--spacing) * 80);
 	max-width: 100%;
-	padding: 12px;
+	padding: calc(var(--spacing) * 3);
 }
 
 .cb-rules__title {
-	font: 600 10px var(--ai-font-mono, ui-monospace, monospace);
-	letter-spacing: 0.08em;
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
+	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-text-muted);
 }
 
 .cb-rules__list {
 	display: grid;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -75,12 +75,12 @@ const { t } = useChatI18n();
 .cb-rules__item {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 }
 
 .cb-rules__icon {
-	width: 15px;
-	height: 15px;
+	width: calc(var(--spacing) * 3.75);
+	height: calc(var(--spacing) * 3.75);
 	flex: none;
 	color: var(--ui-text-muted);
 }
@@ -88,14 +88,14 @@ const { t } = useChatI18n();
 .cb-rules__label {
 	flex: 1;
 	min-width: 0;
-	font-size: 12.5px;
+	font-size: var(--text-xs);
 	overflow-wrap: anywhere;
 }
 
 .cb-rules__empty,
 .cb-rules__note {
 	margin: 0;
-	font-size: 11.5px;
+	font-size: var(--text-xs);
 	color: var(--ui-text-dimmed);
 }
 </style>

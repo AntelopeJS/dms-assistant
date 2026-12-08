@@ -27,15 +27,16 @@ const path = computed(() => accessLinkPath(props.access));
 
 <template>
 	<div class="cb__access">
-		<a
+		<ULink
 			v-if="path !== null"
+			raw
 			class="cb__access-link"
-			:href="path"
+			:to="path"
 			:title="line"
 			@click.prevent="emit('open', path)"
 		>
 			{{ line }}
-		</a>
+		</ULink>
 		<span v-else class="cb__access-text" :title="line">{{ line }}</span>
 	</div>
 </template>
@@ -44,9 +45,9 @@ const path = computed(() => accessLinkPath(props.access));
 .cb__access {
 	flex: none;
 	min-width: 0;
-	padding: 5px 14px;
+	padding: calc(var(--spacing) * 1.25) calc(var(--spacing) * 3.5);
 	border-bottom: 1px solid var(--ui-border);
-	font: 500 10.5px var(--ai-font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-muted);
 }
 

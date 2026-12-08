@@ -32,7 +32,7 @@ export const agentRadio = (label) => ({ role: "radio", name: new RegExp(`^${labe
 
 /**
  * @param {string} label The agent's label
- * @returns {{ role: string, name: RegExp }} Its card in the onboarding, whose name may start with a badge such as Not installed
+ * @returns {{ role: string, name: RegExp }} Its card in the onboarding, whose name may end with a badge such as Not installed
  */
 export const agentCard = (label) => ({ role: "radio", name: new RegExp(label) });
 

@@ -14,14 +14,13 @@ const { t } = useChatI18n();
 		:title="t('dms_assistant.views.onboarding.start.title')"
 		:lede="t('dms_assistant.views.onboarding.start.lede')"
 	>
-		<button
-			type="button"
+		<DmsRowButton
 			data-new-mockup
 			class="border-default hover:border-accented hover:bg-elevated/50 focus-visible:ring-primary group mt-6 flex w-full items-start gap-3.5 rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
 			@click="onboarding.openNewMockup()"
 		>
 			<span
-				class="text-secondary grid size-10 shrink-0 place-items-center rounded-[10px] bg-(--dms-assistant-tint)"
+				class="text-secondary grid size-10 shrink-0 place-items-center rounded-lg bg-(--dms-assistant-tint)"
 				aria-hidden="true"
 			>
 				<UIcon name="i-ph-frame-corners" class="size-5" />
@@ -30,7 +29,7 @@ const { t } = useChatI18n();
 				<span class="text-highlighted block text-sm font-semibold">
 					{{ t("dms_assistant.views.onboarding.start.card_title") }}
 				</span>
-				<span class="text-muted mt-0.5 block text-[13px]/5">
+				<span class="text-muted text-md/5 mt-0.5 block">
 					{{ t("dms_assistant.views.onboarding.start.card_text") }}
 				</span>
 			</span>
@@ -38,7 +37,7 @@ const { t } = useChatI18n();
 				name="i-ph-arrow-right"
 				class="text-dimmed mt-3 size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
 			/>
-		</button>
+		</DmsRowButton>
 		<template #footer>
 			<OnboardingDontShow />
 			<span class="flex-1" />

@@ -83,22 +83,22 @@ onBeforeUnmount(cancelStreamed);
 }
 
 .chat-markdown :deep(p) {
-	margin: 0 0 8px;
+	margin: 0 0 calc(var(--spacing) * 2);
 }
 
 .chat-markdown :deep(ul),
 .chat-markdown :deep(ol) {
-	margin: 0 0 8px;
-	padding-left: 20px;
+	margin: 0 0 calc(var(--spacing) * 2);
+	padding-left: calc(var(--spacing) * 5);
 }
 
 .chat-markdown :deep(li) {
-	margin: 2px 0;
+	margin: calc(var(--spacing) * 0.5) 0;
 }
 
 .chat-markdown :deep(li > ul),
 .chat-markdown :deep(li > ol) {
-	margin: 2px 0;
+	margin: calc(var(--spacing) * 0.5) 0;
 }
 
 .chat-markdown :deep(h1),
@@ -107,9 +107,9 @@ onBeforeUnmount(cancelStreamed);
 .chat-markdown :deep(h4),
 .chat-markdown :deep(h5),
 .chat-markdown :deep(h6) {
-	margin: 12px 0 6px;
-	line-height: 1.3;
-	font-weight: 600;
+	margin: calc(var(--spacing) * 3) 0 calc(var(--spacing) * 1.5);
+	line-height: var(--leading-tight);
+	font-weight: var(--font-weight-semibold);
 	color: var(--ui-text-highlighted);
 }
 
@@ -138,21 +138,21 @@ onBeforeUnmount(cancelStreamed);
 }
 
 .chat-markdown :deep(code) {
-	font-family: var(--ai-font-mono);
+	font-family: var(--font-mono);
 	font-size: 0.9em;
 	background: var(--ui-bg-accented);
 	border: 1px solid var(--ui-border);
-	border-radius: 6px;
-	padding: 1px 4px;
+	border-radius: var(--radius-sm);
+	padding: 1px calc(var(--spacing) * 1);
 }
 
 .chat-markdown :deep(pre) {
-	margin: 0 0 8px;
-	padding: 10px 12px;
+	margin: 0 0 calc(var(--spacing) * 2);
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
 	overflow-x: auto;
 	background: var(--ui-bg-accented);
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 }
 
 .chat-markdown :deep(pre code) {
@@ -162,8 +162,9 @@ onBeforeUnmount(cancelStreamed);
 }
 
 .chat-markdown :deep(blockquote) {
-	margin: 0 0 8px;
-	padding: 2px 0 2px 12px;
+	margin: 0 0 calc(var(--spacing) * 2);
+	padding: calc(var(--spacing) * 0.5) 0 calc(var(--spacing) * 0.5)
+		calc(var(--spacing) * 3);
 	border-left: 3px solid var(--ui-border-accented);
 	color: var(--ui-text-muted);
 }
@@ -172,26 +173,26 @@ onBeforeUnmount(cancelStreamed);
 	display: block;
 	overflow-x: auto;
 	border-collapse: collapse;
-	margin: 0 0 8px;
+	margin: 0 0 calc(var(--spacing) * 2);
 	font-size: 0.95em;
 }
 
 .chat-markdown :deep(th),
 .chat-markdown :deep(td) {
 	border: 1px solid var(--ui-border);
-	padding: 4px 8px;
+	padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
 	text-align: left;
 }
 
 .chat-markdown :deep(th) {
 	background: var(--ui-bg-accented);
-	font-weight: 600;
+	font-weight: var(--font-weight-semibold);
 	color: var(--ui-text-highlighted);
 }
 
 .chat-markdown :deep(hr) {
 	border: 0;
 	border-top: 1px solid var(--ui-border);
-	margin: 12px 0;
+	margin: calc(var(--spacing) * 3) 0;
 }
 </style>

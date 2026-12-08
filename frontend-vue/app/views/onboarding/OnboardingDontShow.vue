@@ -12,6 +12,6 @@ const { t } = useChatI18n();
 		v-model="onboarding.dontShow.value"
 		:label="t('dms_assistant.views.onboarding.dont_show')"
 		color="neutral"
-		:ui="{ label: 'text-[13px] font-normal text-toned' }"
+		:ui="{ label: 'text-md font-normal text-toned' }"
 	/>
 </template>

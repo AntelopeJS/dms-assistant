@@ -491,9 +491,9 @@
 			},
 			{
 				"callId": "toolu_061",
-				"verb": "Mockup write spec",
-				"icon": "i-ph-wrench",
-				"target": "",
+				"verb": "dms_assistant.tools.write_mockup",
+				"icon": "i-ph-pencil-ruler",
+				"target": "crm",
 				"isReadOnly": false,
 				"isSteps": false
 			},
@@ -719,8 +719,8 @@
 			"dms_assistant.panel.activity.writing · dms_assistant.tools.list_relations…",
 			"dms_assistant.panel.activity.tool · dms_assistant.tools.list_relations…",
 			"dms_assistant.panel.activity.thinking…",
-			"dms_assistant.panel.activity.writing · Mockup write spec…",
-			"dms_assistant.panel.activity.tool · Mockup write spec…",
+			"dms_assistant.panel.activity.writing · dms_assistant.tools.write_mockup…",
+			"dms_assistant.panel.activity.tool · dms_assistant.tools.write_mockup…",
 			"dms_assistant.panel.activity.thinking…",
 			"dms_assistant.panel.activity.writing · Builder shiny new tool…",
 			"dms_assistant.panel.activity.tool · Builder shiny new tool…",
@@ -1464,10 +1464,10 @@
 			},
 			{
 				"callId": "toolu_061",
-				"verb": "Mockup write spec",
+				"verb": "dms_assistant.tools.write_mockup",
 				"icon": "i-ph-squares-four",
 				"card": {
-					"title": "Mockup write spec",
+					"title": "dms_assistant.tools.write_mockup crm",
 					"sub": "",
 					"onceLabel": "dms_assistant.panel.approvals.once_time",
 					"allowLabel": "dms_assistant.panel.approvals.allow",

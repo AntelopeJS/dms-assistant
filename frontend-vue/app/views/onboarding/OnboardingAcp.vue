@@ -48,7 +48,7 @@ async function checkAgain(): Promise<void> {
 		</template>
 		<div
 			v-if="isCliMissing"
-			class="border-warning/40 bg-warning/10 text-toned mt-5 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px]/5"
+			class="border-warning/40 bg-warning/10 text-toned text-md/5 mt-5 flex items-start gap-2.5 rounded-xl border px-4 py-3"
 			role="status"
 			data-acp-notice="install"
 		>
@@ -64,7 +64,7 @@ async function checkAgain(): Promise<void> {
 		</div>
 		<div
 			v-else
-			class="border-default bg-elevated/50 text-toned mt-5 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px]/5"
+			class="border-default bg-elevated/50 text-toned text-md/5 mt-5 flex items-start gap-2.5 rounded-xl border px-4 py-3"
 			role="status"
 			data-acp-notice="sign-in"
 		>
@@ -77,11 +77,7 @@ async function checkAgain(): Promise<void> {
 				}}
 			</p>
 		</div>
-		<p
-			v-if="isStillSignedOut"
-			class="text-warning mt-3 text-[13px]"
-			role="status"
-		>
+		<p v-if="isStillSignedOut" class="text-warning text-md mt-3" role="status">
 			{{
 				isCliMissing
 					? t("dms_assistant.views.onboarding.acp.still_missing", { agent })

@@ -46,6 +46,37 @@ describe("the write group of a mockup write", () => {
     TEST_TIMEOUT_MS,
   );
 
+  it.each([
+    [
+      "mockup_convert_to_component",
+      { mockup: "bikes", path: "/pages/0/tree/0", name: "hero" },
+    ],
+    [
+      "mockup_link_component",
+      { mockup: "bikes", path: "/pages/0/tree/0", component: "Hero" },
+    ],
+  ])(
+    "is the same on %s and a patch of one turn (fails while that tool is not a mockup write)",
+    async (tool, input) => {
+      const [write, patch] = (
+        await runTurn(
+          [
+            { id: "write", name: `${DMS}${tool}`, input },
+            {
+              id: "patch",
+              name: `${DMS}mockup_patch_spec`,
+              input: { name: "bikes", ops: [] },
+            },
+          ],
+          { turns: 1 },
+        )
+      ).toolInputs;
+      expect(write?.input?.writeGroup).toMatch(WRITE_GROUP_PATTERN);
+      expect(patch?.input?.writeGroup).toBe(write?.input?.writeGroup);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   it(
     "is another one on the next turn of the same session",
     async () => {

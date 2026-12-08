@@ -23,13 +23,13 @@ const onboarding = useOnboarding();
 		<slot name="lead" />
 		<h2
 			v-if="title || $slots.title"
-			class="text-highlighted text-[19px]/7 font-semibold tracking-tight text-balance"
+			class="text-highlighted text-lg/7 font-semibold tracking-tight text-balance"
 		>
 			<slot name="title">{{ title }}</slot>
 		</h2>
 		<p
 			v-if="lede || $slots.lede"
-			class="text-toned mt-1.5 max-w-[29rem] text-sm/6 text-pretty"
+			class="text-toned mt-1.5 max-w-116 text-sm/6 text-pretty"
 		>
 			<slot name="lede">{{ lede }}</slot>
 		</p>

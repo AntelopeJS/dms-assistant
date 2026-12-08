@@ -30,33 +30,33 @@ const card = computed(() => classifyDataResult(props.content));
 		</header>
 
 		<div v-if="card.view.kind === 'table'" class="cb-data__scroll" tabindex="0">
-			<table class="cb-data__table">
-				<thead>
+			<DmsGridTable class="cb-data__table">
+				<template #thead>
 					<tr>
 						<th v-for="column in card.view.columns" :key="column" scope="col">
 							{{ column }}
 						</th>
 					</tr>
-				</thead>
-				<tbody>
+				</template>
+				<template #tbody>
 					<tr v-for="(row, rowIndex) in card.view.rows" :key="rowIndex">
 						<td v-for="(cell, cellIndex) in row" :key="cellIndex">
 							{{ cell }}
 						</td>
 					</tr>
-				</tbody>
-			</table>
+				</template>
+			</DmsGridTable>
 		</div>
 
 		<div v-else-if="card.view.kind === 'pairs'" class="cb-data__scroll">
-			<table class="cb-data__table cb-data__table--pairs">
-				<tbody>
+			<DmsGridTable class="cb-data__table cb-data__table--pairs">
+				<template #tbody>
 					<tr v-for="pair in card.view.pairs" :key="pair.key">
 						<th scope="row">{{ pair.key }}</th>
 						<td>{{ pair.value }}</td>
 					</tr>
-				</tbody>
-			</table>
+				</template>
+			</DmsGridTable>
 		</div>
 
 		<p v-else-if="card.view.kind === 'figure'" class="cb-data__figure">
@@ -80,14 +80,14 @@ const card = computed(() => classifyDataResult(props.content));
 <style scoped>
 .cb-data {
 	display: grid;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 	min-width: 0;
-	padding: 10px 12px;
-	border: 1px solid var(--ai-line);
-	border-radius: var(--ai-radius-md);
-	background: var(--ai-tint);
-	font-size: 12.5px;
-	line-height: 1.5;
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
+	border: 1px solid var(--dms-assistant-line);
+	border-radius: var(--radius-md);
+	background: var(--dms-assistant-tint);
+	font-size: var(--text-xs);
+	line-height: var(--leading-normal);
 	color: var(--ui-text-toned);
 }
 
@@ -95,45 +95,50 @@ const card = computed(() => classifyDataResult(props.content));
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 4px 8px;
+	gap: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
 }
 
 .cb-data__icon {
-	width: 14px;
-	height: 14px;
+	width: calc(var(--spacing) * 3.5);
+	height: calc(var(--spacing) * 3.5);
 	flex: none;
-	color: var(--ai);
+	color: var(--ui-assistant);
 }
 
 .cb-data__label {
-	font: 600 10px var(--ai-font-mono);
-	letter-spacing: 0.08em;
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
+	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
-	color: var(--ai);
+	color: var(--ui-assistant);
 }
 
 .cb-data__hint {
-	font-size: 11.5px;
+	font-size: var(--text-xs);
 	color: var(--ui-text-muted);
 }
 
 .cb-data__scroll {
-	max-height: 260px;
+	max-height: calc(var(--spacing) * 65);
 	overflow: auto;
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-sm);
 	background: var(--dms-surface-card);
 }
 
 .cb-data__table {
-	width: 100%;
 	border-collapse: collapse;
-	font-size: 12px;
+	font-size: var(--text-xs);
+}
+
+.cb-data__table :deep(thead) {
+	font: inherit;
+	letter-spacing: normal;
+	text-transform: none;
 }
 
 .cb-data__table th,
 .cb-data__table td {
-	padding: 5px 10px;
+	padding: calc(var(--spacing) * 1.25) calc(var(--spacing) * 2.5);
 	border-bottom: 1px solid var(--ui-border);
 	text-align: left;
 	white-space: nowrap;
@@ -143,56 +148,56 @@ const card = computed(() => classifyDataResult(props.content));
 	position: sticky;
 	top: 0;
 	background: var(--ui-bg-elevated);
-	font-weight: 600;
+	font-weight: var(--font-weight-semibold);
 	color: var(--ui-text-highlighted);
 }
 
-.cb-data__table tbody tr:last-child > * {
+.cb-data__table :deep(tbody) > tr:last-child > * {
 	border-bottom: 0;
 }
 
 .cb-data__table--pairs th {
-	font-weight: 600;
+	font-weight: var(--font-weight-semibold);
 	color: var(--ui-text-muted);
 }
 
 .cb-data__figure {
 	margin: 0;
-	font: 600 22px var(--ai-font-mono);
+	font: var(--font-weight-semibold) var(--text-xl) var(--font-mono);
 	color: var(--ui-text-highlighted);
 	overflow-wrap: anywhere;
 }
 
 .cb-data__error {
 	display: grid;
-	gap: 2px;
+	gap: calc(var(--spacing) * 0.5);
 	color: var(--ui-error);
 	overflow-wrap: anywhere;
 }
 
 .cb-data__json {
-	max-height: 260px;
+	max-height: calc(var(--spacing) * 65);
 	margin: 0;
-	padding: 8px 10px;
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
 	overflow: auto;
 	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-sm);
 	background: var(--dms-surface-card);
-	font: 500 11.5px var(--ai-font-mono);
+	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);
 	color: var(--ui-text-highlighted);
 }
 
 .cb-data__warning {
 	display: flex;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 	margin: 0;
 	color: var(--ui-warning);
 }
 
 .cb-data__warning-icon {
-	width: 14px;
-	height: 14px;
+	width: calc(var(--spacing) * 3.5);
+	height: calc(var(--spacing) * 3.5);
 	flex: none;
-	margin-top: 2px;
+	margin-top: calc(var(--spacing) * 0.5);
 }
 </style>

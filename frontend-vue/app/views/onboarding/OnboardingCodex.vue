@@ -71,7 +71,7 @@ const isRemote = computed(() => props.view.mode === "remote");
 				class="w-full"
 				:color="problem ? 'error' : 'primary'"
 				:highlight="problem !== null"
-				:ui="{ base: 'font-mono text-[13px]' }"
+				:ui="{ base: 'font-mono text-md' }"
 				@keydown.enter="pasted.trim() && connect()"
 			/>
 			<p v-if="problem" class="text-error mt-2 text-xs" role="alert">
@@ -86,7 +86,7 @@ const isRemote = computed(() => props.view.mode === "remote");
 		<div v-else class="mt-6 flex flex-col items-start gap-3">
 			<template v-if="view.mode === 'waiting'">
 				<p
-					class="text-toned flex items-center gap-2 text-[13px]"
+					class="text-toned text-md flex items-center gap-2"
 					aria-live="polite"
 				>
 					<span class="relative flex size-2">

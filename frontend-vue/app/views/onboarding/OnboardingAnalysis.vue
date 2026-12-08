@@ -120,7 +120,7 @@ onMounted(load);
 		<div v-if="proposal" class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
 			<section class="border-default rounded-xl border p-4">
 				<h3
-					class="text-muted mb-3 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase"
+					class="text-muted text-2xs mb-3 flex items-center gap-1.5 font-semibold tracking-widest uppercase"
 				>
 					<UIcon name="i-ph-table" class="size-3.5" />
 					{{ t("dms_assistant.views.onboarding.analysis.tables") }}
@@ -131,7 +131,7 @@ onMounted(load);
 					<li
 						v-for="table in tables"
 						:key="table.relation"
-						class="text-highlighted flex items-center gap-2 text-[13px]"
+						class="text-highlighted text-md flex items-center gap-2"
 					>
 						<UIcon name="i-ph-rows" class="text-dimmed size-4 shrink-0" />
 						<span class="min-w-0 flex-1 truncate">{{ table.relation }}</span>
@@ -143,7 +143,7 @@ onMounted(load);
 			</section>
 			<section class="border-default rounded-xl border p-4">
 				<h3
-					class="text-muted mb-3 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase"
+					class="text-muted text-2xs mb-3 flex items-center gap-1.5 font-semibold tracking-widest uppercase"
 				>
 					<UIcon name="i-ph-layout" class="size-3.5" />
 					{{ t("dms_assistant.views.onboarding.analysis.screens") }}
@@ -161,7 +161,7 @@ onMounted(load);
 							:label="screen.title"
 							:ui="{
 								root: 'min-w-0 flex-1',
-								label: 'truncate text-[13px] text-highlighted',
+								label: 'truncate text-md text-highlighted',
 							}"
 							@update:model-value="tick(screen.relation, $event === true)"
 						/>

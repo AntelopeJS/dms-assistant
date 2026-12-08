@@ -27,12 +27,15 @@ const choices = ref<number[]>([]);
 const customTexts = ref<string[]>([]);
 const skipped = ref<boolean[]>([]);
 const rootEl = ref<HTMLElement | null>(null);
-const customEl = ref<HTMLTextAreaElement | null>(null);
+const customEl = ref<{ textareaRef: HTMLTextAreaElement | null } | null>(null);
 
 const questions = computed(() => props.request.questions);
 const total = computed(() => questions.value.length);
 const current = computed(() => questions.value[page.value]);
 const choice = computed(() => choices.value[page.value] ?? NONE);
+const radioName = computed(
+	() => `question-${props.request.requestId}-${page.value}`,
+);
 const isLast = computed(() => page.value >= total.value - 1);
 
 const countdown = computed<string>(() => {
@@ -64,7 +67,8 @@ function setAt<T>(list: T[], index: number, value: T): T[] {
 function pick(index: number): void {
 	choices.value = setAt(choices.value, page.value, index);
 	skipped.value = setAt(skipped.value, page.value, false);
-	if (index === OTHER) void nextTick(() => customEl.value?.focus());
+	if (index === OTHER)
+		void nextTick(() => customEl.value?.textareaRef?.focus());
 }
 
 function replyAt(index: number): QuestionReply {
@@ -153,10 +157,12 @@ function onKeydown(event: KeyboardEvent): void {
 				{{ countdown }}
 			</span>
 			<div v-if="total > 1" class="cb-ask__pages" role="tablist">
-				<button
+				<UButton
 					v-for="(_, index) in questions"
 					:key="index"
-					type="button"
+					color="neutral"
+					variant="ghost"
+					size="xs"
 					role="tab"
 					class="cb-ask__page"
 					:class="{ 'is-active': index === page }"
@@ -164,54 +170,66 @@ function onKeydown(event: KeyboardEvent): void {
 					@click="page = index"
 				>
 					{{ index + 1 }}
-				</button>
+				</UButton>
 			</div>
 		</div>
 		<div class="cb-ask__q">{{ current.question }}</div>
 		<div class="cb-ask__opts" role="radiogroup">
-			<button
+			<DmsRadioRow
 				v-for="(option, index) in current.options"
 				:key="option.label"
-				type="button"
-				role="radio"
+				:model-value="choice"
+				:value="index"
+				:name="radioName"
 				class="opt-card"
 				:class="{ 'is-selected': choice === index }"
-				:aria-checked="choice === index"
-				@click="pick(index)"
+				@update:model-value="pick(index)"
 			>
-				<span class="opt-card__k">{{ index + 1 }}</span>
-				<b>{{ option.label }}</b>
-				<UBadge
-					v-if="index === 0"
-					size="sm"
-					color="secondary"
-					variant="subtle"
-					:label="t('dms_assistant.panel.questions.suggested')"
-				/>
-				<span v-if="option.description" class="opt-card__d">
+				<template #leading>
+					<span class="opt-card__k">{{ index + 1 }}</span>
+				</template>
+				<template #label>
+					<span class="opt-card__label">
+						{{ option.label }}
+						<UBadge
+							v-if="index === 0"
+							size="sm"
+							color="secondary"
+							variant="subtle"
+							:label="t('dms_assistant.panel.questions.suggested')"
+						/>
+					</span>
+				</template>
+				<template v-if="option.description" #description>
 					{{ option.description }}
-				</span>
-			</button>
-			<button
-				type="button"
-				role="radio"
+				</template>
+			</DmsRadioRow>
+			<DmsRadioRow
+				:model-value="choice"
+				:value="OTHER"
+				:name="radioName"
 				class="opt-card"
 				:class="{ 'is-selected': choice === OTHER }"
-				:aria-checked="choice === OTHER"
-				@click="pick(OTHER)"
+				@update:model-value="pick(OTHER)"
 			>
-				<span class="opt-card__k">{{ current.options.length + 1 }}</span>
-				<b>{{ t("dms_assistant.panel.questions.other") }}</b>
-				<span class="opt-card__d">
+				<template #leading>
+					<span class="opt-card__k">{{ current.options.length + 1 }}</span>
+				</template>
+				<template #label>
+					{{ t("dms_assistant.panel.questions.other") }}
+				</template>
+				<template #description>
 					{{ t("dms_assistant.panel.questions.other_hint") }}
-				</span>
-			</button>
-			<textarea
+				</template>
+			</DmsRadioRow>
+			<UTextarea
 				v-if="choice === OTHER"
 				ref="customEl"
 				v-model="customTexts[page]"
+				variant="none"
+				size="xs"
 				class="cb-ask__custom"
-				rows="2"
+				:rows="2"
 				:placeholder="t('dms_assistant.panel.questions.other_placeholder')"
 			/>
 		</div>
@@ -254,141 +272,125 @@ function onKeydown(event: KeyboardEvent): void {
 <style scoped>
 .cb-ask {
 	display: grid;
-	gap: 10px;
-	padding: 12px 14px;
+	gap: calc(var(--spacing) * 2.5);
+	padding: calc(var(--spacing) * 3) calc(var(--spacing) * 3.5);
 	border-bottom: 1px solid var(--ui-border-muted);
-	background: linear-gradient(180deg, var(--ai-tint), transparent 60%);
+	background: linear-gradient(
+		180deg,
+		var(--dms-assistant-tint),
+		transparent 60%
+	);
 	outline: none;
 }
 
 .cb-ask:focus-visible {
-	box-shadow: inset 0 0 0 2px var(--ai-line);
+	outline: 2px solid var(--dms-assistant-line);
+	outline-offset: -2px;
 }
 
 .cb-ask__top {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: calc(var(--spacing) * 2);
 }
 
 .cb-ask__eyebrow {
 	flex: 1;
 	min-width: 0;
-	font: 600 10px var(--ai-font-mono);
-	letter-spacing: 0.08em;
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
+	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
-	color: var(--ai);
+	color: var(--ui-assistant);
 }
 
 .cb-ask__timer {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
-	font: 500 11px var(--ai-font-mono);
+	gap: calc(var(--spacing) * 1);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-muted);
 }
 
 .cb-ask__pages {
 	display: inline-flex;
-	padding: 2px;
-	border-radius: 7px;
+	padding: calc(var(--spacing) * 0.5);
+	border-radius: var(--radius-md);
 	background: var(--ui-bg-accented);
 }
 
 .cb-ask__page {
-	min-width: 22px;
-	height: 20px;
+	padding: 0 calc(var(--spacing) * 1.5);
+	min-width: calc(var(--spacing) * 5.5);
+	height: calc(var(--spacing) * 5);
 	border: 0;
-	border-radius: 5px;
+	border-radius: var(--radius-sm);
 	background: transparent;
 	color: var(--ui-text-muted);
-	font: 600 11px var(--ai-font-mono);
+	font: var(--font-weight-semibold) var(--text-2xs) var(--font-mono);
 	cursor: pointer;
 }
 
 .cb-ask__page.is-active {
 	background: var(--dms-surface-card);
 	color: var(--ui-text-highlighted);
-	box-shadow: 0 0 0 1px var(--ui-border);
+	outline: 1px solid var(--ui-border);
+}
+
+.cb-ask__page:focus-visible,
+.cb-ask__page.is-active:focus-visible {
+	outline: 2px solid var(--dms-assistant-line);
+	outline-offset: 1px;
 }
 
 .cb-ask__q {
-	font-size: 13.5px;
-	font-weight: 600;
-	line-height: 1.4;
+	font-size: var(--text-sm);
+	font-weight: var(--font-weight-semibold);
+	line-height: var(--leading-snug);
 	color: var(--ui-text-highlighted);
 }
 
 .cb-ask__opts {
 	display: grid;
-	gap: 6px;
-}
-
-.opt-card {
-	display: grid;
-	grid-template-columns: 18px minmax(0, 1fr) auto;
-	align-items: start;
-	gap: 2px 10px;
-	width: 100%;
-	padding: 9px 10px;
-	border: 1px solid var(--ui-border);
-	border-radius: var(--ai-radius-sm);
-	background: var(--dms-surface-card);
-	color: inherit;
-	text-align: left;
-	cursor: pointer;
-}
-
-.opt-card:hover {
-	border-color: var(--ui-border-accented);
-}
-
-.opt-card.is-selected {
-	border-color: var(--ai-line);
-	background: var(--ai-tint);
-	box-shadow: 0 0 0 3px var(--ai-tint);
+	gap: calc(var(--spacing) * 1.5);
 }
 
 .opt-card__k {
 	display: grid;
 	place-items: center;
-	width: 18px;
-	height: 18px;
+	width: calc(var(--spacing) * 4.5);
+	height: calc(var(--spacing) * 4.5);
 	margin-top: 1px;
 	border: 1px solid var(--ui-border-accented);
-	border-radius: 5px;
-	font: 600 10px var(--ai-font-mono);
+	border-radius: var(--radius-sm);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	color: var(--ui-text-muted);
 }
 
 .opt-card.is-selected .opt-card__k {
-	border-color: var(--ai);
-	background: var(--ai);
+	border-color: var(--ui-assistant);
+	background: var(--ui-assistant);
 	color: var(--ui-bg);
 }
-
-.opt-card b {
-	font-size: 12.5px;
-	font-weight: 600;
-	color: var(--ui-text-highlighted);
-}
-
-.opt-card__d {
-	grid-column: 2;
-	font-size: 12px;
-	line-height: 1.45;
-	color: var(--ui-text-muted);
+.opt-card__label {
+	display: inline-flex;
+	align-items: center;
+	gap: calc(var(--spacing) * 1.5);
 }
 
 .cb-ask__custom {
+	display: flex;
 	width: 100%;
-	padding: 8px 10px;
-	border: 1px solid var(--ai-line);
-	border-radius: var(--ai-radius-sm);
+}
+
+.cb-ask__custom :deep(textarea) {
+	width: 100%;
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
+	border: 1px solid var(--dms-assistant-line);
+	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 	color: var(--ui-text-highlighted);
 	font: inherit;
-	font-size: 12.5px;
+	font-size: var(--text-xs);
 	resize: vertical;
 	outline: none;
 }
@@ -396,7 +398,7 @@ function onKeydown(event: KeyboardEvent): void {
 .cb-ask__foot {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 }
 
 .cb-ask__spacer {
@@ -404,7 +406,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .cb-ask__count {
-	font: 500 10.5px var(--ai-font-mono);
+	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 </style>

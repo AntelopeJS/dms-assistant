@@ -5,6 +5,7 @@ import type { LogsClient } from "../../src/logs/logs-client.js";
 import type { BufferedLog } from "../../src/logs/types.js";
 import {
   collectBuildIssues,
+  inspectBuild,
   summarizeReloadErrors,
   uniqueEditedRoots,
 } from "../../src/server/safety-net.js";
@@ -121,5 +122,67 @@ describe("collectBuildIssues", () => {
     });
     expect(result).not.toBeNull();
     expect(result).toContain("reload failed");
+  });
+});
+
+describe("the design lint in the safety net", () => {
+  const base = {
+    editedFiles: [path.join(PROJECT, "frontend-vue", "components", "A.vue")],
+    knownRoots: KNOWN_ROOTS,
+    sinceMs: 0,
+    delay: async () => {},
+    logsClient: noLogs(),
+  };
+  const finding =
+    "frontend-vue/components/A.vue:3:5 error Use <UButton> instead of a raw <button> dms/no-raw-control";
+  const linted = async () => finding;
+
+  it("asks for a fix of the design findings when the build is healthy", async () => {
+    const report = await inspectBuild({
+      ...base,
+      runTypecheckFn: async () => clean,
+      runDesignLintFn: linted,
+    });
+    expect(report.healPrompt).toContain(finding);
+    expect(report.healPrompt).not.toContain("broke the build");
+    expect(report.errors).toContain(finding);
+    expect(report.typecheck).toBe("passed");
+  });
+
+  it("puts the design findings beside the type errors", async () => {
+    const report = await inspectBuild({
+      ...base,
+      runTypecheckFn: async () => broken,
+      runDesignLintFn: linted,
+    });
+    expect(report.healPrompt).toContain("error TS2322");
+    expect(report.healPrompt).toContain(finding);
+  });
+
+  it("lints each edited root once", async () => {
+    const linting: string[] = [];
+    await inspectBuild({
+      ...base,
+      editedFiles: [
+        path.join(PROJECT, "frontend-vue", "a.vue"),
+        path.join(PROJECT, "frontend-vue", "b.vue"),
+        path.join(DMS_ASSISTANT, "src", "c.ts"),
+      ],
+      runTypecheckFn: async () => clean,
+      runDesignLintFn: async (root) => {
+        linting.push(root);
+        return null;
+      },
+    });
+    expect(linting.sort()).toEqual([PROJECT, DMS_ASSISTANT]);
+  });
+
+  it("asks for nothing when no edited root has a design lint", async () => {
+    const report = await inspectBuild({
+      ...base,
+      runTypecheckFn: async () => clean,
+      runDesignLintFn: async () => null,
+    });
+    expect(report.healPrompt).toBeNull();
   });
 });

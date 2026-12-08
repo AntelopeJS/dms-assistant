@@ -476,6 +476,7 @@
 			"read_database_setup": "Read the database setup",
 			"read_mockup": "Read the mockup",
 			"configure_column_groups": "Configure column groups",
+			"set_connection_access": "Set the connection access",
 			"apply_mockup": "Apply the mockup to a page",
 			"configure_project": "Configure project",
 			"map_tables": "Map database tables",
@@ -509,6 +510,19 @@
 			"configure_query": "Configure query",
 			"remove_query": "Remove query",
 			"search_tools": "Load tools",
+			"read_design": "Read the design system",
+			"update_design": "Update the design system",
+			"create_frontend_layer": "Create the frontend layer",
+			"browse_modules": "Browse DMS modules",
+			"install_modules": "Install the mockup's modules",
+			"export_mockup_pdf": "Export the mockup to PDF",
+			"convert_to_component": "Convert to a reusable component",
+			"link_component": "Link a custom component",
+			"read_annotations": "Read mockup annotations",
+			"mock_up_page": "Mock up a page",
+			"patch_mockup": "Edit the mockup",
+			"resolve_annotation": "Resolve an annotation",
+			"write_mockup": "Write the mockup",
 			"verify_page": "Verifying the page"
 		}
 	}

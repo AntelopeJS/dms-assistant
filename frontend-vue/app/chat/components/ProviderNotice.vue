@@ -68,35 +68,35 @@ const reasonText = computed(() => {
 
 <style scoped>
 .chat-view-provider {
-	padding: 0 14px 16px;
+	padding: 0 calc(var(--spacing) * 3.5) calc(var(--spacing) * 4);
 }
 
 .cb-provider {
 	display: flex;
-	gap: 10px;
-	padding: 10px 12px;
+	gap: calc(var(--spacing) * 2.5);
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
 	border: 1px solid var(--dms-error-line);
-	border-radius: var(--ai-radius-md);
+	border-radius: var(--radius-lg);
 	background: var(--dms-error-tint);
-	font-size: 12.5px;
-	line-height: 1.5;
+	font-size: var(--text-xs);
+	line-height: var(--leading-normal);
 	color: var(--ui-text-toned);
 }
 
 .cb-provider__icon {
-	width: 16px;
-	height: 16px;
+	width: calc(var(--spacing) * 4);
+	height: calc(var(--spacing) * 4);
 	flex: none;
 	margin-top: 1px;
 	color: var(--ui-error);
 }
 
 .cb-provider b {
-	font-weight: 600;
+	font-weight: var(--font-weight-semibold);
 	color: var(--ui-text-highlighted);
 }
 
 .cb-provider__row {
-	margin-top: 8px;
+	margin-top: calc(var(--spacing) * 2);
 }
 </style>

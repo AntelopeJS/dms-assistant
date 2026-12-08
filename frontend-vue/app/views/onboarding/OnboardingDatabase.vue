@@ -301,14 +301,14 @@ watch(database.phase, async (phase) => {
 				size="lg"
 				class="w-full"
 				:disabled="busy"
-				:ui="{ base: 'font-mono text-[13px]' }"
+				:ui="{ base: 'font-mono text-md' }"
 				@update:model-value="editUrl(String($event))"
 				@keydown.enter="canConnect && connect()"
 			/>
 		</UFormField>
 		<ul
 			v-if="database.checks.value.length > 0"
-			class="mt-4 flex flex-col gap-1.5 text-[13px]"
+			class="text-md mt-4 flex flex-col gap-1.5"
 			aria-live="polite"
 		>
 			<li
@@ -361,18 +361,17 @@ watch(database.phase, async (phase) => {
 			class="mt-4"
 			data-access-choice
 		>
-			<legend class="text-highlighted mb-2 text-[13px] font-semibold">
+			<legend class="text-highlighted text-md mb-2 font-semibold">
 				{{ t("dms_assistant.views.onboarding.database.access_title") }}
 			</legend>
 			<div class="grid gap-2 sm:grid-cols-2" role="radiogroup">
-				<button
+				<DmsRowButton
 					v-for="option in ACCESS_OPTIONS"
 					:key="option.value"
-					type="button"
 					role="radio"
 					:aria-checked="access === option.value"
 					:data-access="option.value"
-					class="focus-visible:ring-primary flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+					class="text-default focus-visible:ring-primary flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left focus-visible:ring-2 focus-visible:outline-0"
 					:class="
 						access === option.value
 							? 'border-primary bg-primary/10 ring-primary ring-1 ring-inset'
@@ -386,12 +385,12 @@ watch(database.phase, async (phase) => {
 						:class="access === option.value ? 'text-primary' : 'text-muted'"
 					/>
 					<span class="min-w-0">
-						<span class="text-highlighted block text-[13px] font-semibold">
+						<span class="text-highlighted text-md block font-semibold">
 							{{ t(option.label) }}
 						</span>
 						<span class="text-muted block text-xs">{{ t(option.hint) }}</span>
 					</span>
-				</button>
+				</DmsRowButton>
 			</div>
 		</fieldset>
 		<p

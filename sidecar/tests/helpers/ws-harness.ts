@@ -297,7 +297,12 @@ export async function startWsHarness(
     stop,
     close: async () => {
       await stop();
-      await rm(tmpDir, { recursive: true, force: true });
+      await rm(tmpDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 100,
+      });
     },
   };
 }

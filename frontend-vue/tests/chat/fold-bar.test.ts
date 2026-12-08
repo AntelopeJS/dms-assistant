@@ -12,6 +12,7 @@ import {
 	type ChatI18n,
 } from "../../app/chat/composables/useChatI18n";
 import type { LauncherState } from "../../app/runtime/launcher-state";
+import { PANEL_STUBS } from "../support/stubs";
 
 let wrapper: VueWrapper | null = null;
 
@@ -31,7 +32,10 @@ function mountStrip(
 			state: ref<LauncherState>("connected"),
 			onToggle,
 		},
-		global: { provide: i18n ? { [CHAT_I18N_KEY]: i18n } : {} },
+		global: {
+			provide: i18n ? { [CHAT_I18N_KEY]: i18n } : {},
+			stubs: PANEL_STUBS,
+		},
 	});
 	return wrapper;
 }

@@ -26,12 +26,12 @@ const MOVE_KEYS: ReadonlyMap<string, number> = new Map([
 const editingId = ref<string | null>(null);
 const draft = ref("");
 const draggedId = ref<string | null>(null);
-const editorEl = ref<HTMLTextAreaElement[]>([]);
+const editorEl = ref<{ textareaRef: HTMLTextAreaElement | null }[]>([]);
 
 function startEdit(item: QueuedMessage): void {
 	editingId.value = item.id;
 	draft.value = item.content;
-	void nextTick(() => editorEl.value[0]?.focus());
+	void nextTick(() => editorEl.value[0]?.textareaRef?.focus());
 }
 
 function saveEdit(): void {
@@ -106,11 +106,13 @@ function onDrop(index: number): void {
 					<span class="cb-queued__editing">
 						{{ t("dms_assistant.panel.queue.editing") }}
 					</span>
-					<textarea
+					<UTextarea
 						ref="editorEl"
 						v-model="draft"
+						variant="none"
+						size="xs"
 						class="cb-queued__editor"
-						rows="2"
+						:rows="2"
 						:aria-label="t('dms_assistant.panel.queue.edit')"
 						@keydown="onEditorKeydown"
 					/>
@@ -132,8 +134,10 @@ function onDrop(index: number): void {
 					</div>
 				</template>
 				<template v-else>
-					<button
-						type="button"
+					<UButton
+						color="neutral"
+						variant="ghost"
+						size="xs"
 						class="cb-queued__handle"
 						draggable="true"
 						:aria-label="t('dms_assistant.panel.queue.reorder')"
@@ -143,7 +147,7 @@ function onDrop(index: number): void {
 						@keydown="onHandleKeydown($event, index, item.id)"
 					>
 						<UIcon name="i-ph-dots-six-vertical" />
-					</button>
+					</UButton>
 					<span class="cb-queued__n">
 						{{ index === 0 ? t("dms_assistant.panel.queue.next") : index + 1 }}
 					</span>
@@ -187,8 +191,8 @@ function onDrop(index: number): void {
 <style scoped>
 .cb-queue {
 	display: grid;
-	gap: 6px;
-	padding: 8px 14px;
+	gap: calc(var(--spacing) * 1.5);
+	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3.5);
 	border-bottom: 1px solid var(--ui-border-muted);
 }
 
@@ -196,20 +200,20 @@ function onDrop(index: number): void {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	min-height: 24px;
+	min-height: calc(var(--spacing) * 6);
 }
 
 .cb-queue__title {
-	font: 600 10px var(--ai-font-mono);
-	letter-spacing: 0.08em;
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
+	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
 	color: var(--ui-text-muted);
 }
 
 .cb-queue__list {
 	display: grid;
-	gap: 6px;
-	max-height: 168px;
+	gap: calc(var(--spacing) * 1.5);
+	max-height: calc(var(--spacing) * 42);
 	margin: 0;
 	padding: 0;
 	overflow: auto;
@@ -219,13 +223,14 @@ function onDrop(index: number): void {
 .cb-queued {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	min-height: 32px;
-	padding: 4px 4px 4px 6px;
+	gap: calc(var(--spacing) * 2);
+	min-height: calc(var(--spacing) * 8);
+	padding: calc(var(--spacing) * 1) calc(var(--spacing) * 1)
+		calc(var(--spacing) * 1) calc(var(--spacing) * 1.5);
 	border: 1px dashed var(--ui-border-accented);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 	background: var(--dms-surface-card);
-	font-size: 12.5px;
+	font-size: var(--text-xs);
 	color: var(--ui-text-toned);
 }
 
@@ -236,40 +241,48 @@ function onDrop(index: number): void {
 .cb-queued.is-editing {
 	display: grid;
 	grid-template-columns: auto 1fr;
-	gap: 6px 8px;
-	padding: 6px 6px 6px 10px;
+	gap: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
+	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 1.5)
+		calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
 	border-style: solid;
-	border-color: var(--ai-line);
-	box-shadow: 0 0 0 3px var(--ai-tint);
+	border-color: var(--dms-assistant-line);
+	color: var(--ui-assistant);
+	box-shadow: var(--shadow-halo-sm);
+}
+
+:where(.cb-queued.is-editing) > * {
+	color: var(--ui-text);
 }
 
 .cb-queued__handle {
+	font: inherit;
 	display: grid;
 	place-items: center;
-	width: 18px;
-	height: 22px;
+	width: calc(var(--spacing) * 4.5);
+	height: calc(var(--spacing) * 5.5);
 	padding: 0;
 	border: 0;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	background: transparent;
 	color: var(--ui-text-dimmed);
 	cursor: grab;
 }
 
 .cb-queued__handle:focus-visible {
-	outline: 2px solid var(--ai-line);
+	outline: 2px solid var(--dms-assistant-line);
+	outline-offset: 0;
 }
 
 .cb-queued__n {
-	font: 600 10px var(--ai-font-mono);
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
 }
 
 .cb-queued__editing {
-	font: 600 10px var(--ai-font-mono);
-	letter-spacing: 0.08em;
+	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
+	letter-spacing: var(--tracking-widest);
 	text-transform: uppercase;
-	color: var(--ai);
+	color: var(--ui-assistant);
 }
 
 .cb-queued__txt {
@@ -283,25 +296,30 @@ function onDrop(index: number): void {
 .cb-queued__files {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
-	padding: 0 6px;
-	height: 20px;
+	gap: calc(var(--spacing) * 1);
+	padding: 0 calc(var(--spacing) * 1.5);
+	height: calc(var(--spacing) * 5);
 	border: 1px solid var(--ui-border);
-	border-radius: 6px;
-	font-size: 10.5px;
+	border-radius: var(--radius-sm);
+	font-size: var(--text-2xs);
 	color: var(--ui-text-muted);
 }
 
 .cb-queued__editor {
 	grid-column: 1 / -1;
+	display: flex;
 	width: 100%;
-	padding: 6px 8px;
+}
+
+.cb-queued__editor :deep(textarea) {
+	width: 100%;
+	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
 	border: 1px solid var(--ui-border-accented);
-	border-radius: var(--ai-radius-sm);
+	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 	color: var(--ui-text-highlighted);
 	font: inherit;
-	font-size: 12.5px;
+	font-size: var(--text-xs);
 	resize: vertical;
 	outline: none;
 }
@@ -310,6 +328,6 @@ function onDrop(index: number): void {
 	grid-column: 1 / -1;
 	display: flex;
 	justify-content: flex-end;
-	gap: 6px;
+	gap: calc(var(--spacing) * 1.5);
 }
 </style>

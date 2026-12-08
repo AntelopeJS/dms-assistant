@@ -13,10 +13,10 @@ importers:
     dependencies:
       '@antelopejs/api':
         specifier: ~1.7.13
-        version: 1.7.13(@antelopejs/core@1.25.3(mocha@12.0.3))
+        version: 1.7.13(@antelopejs/core@1.25.4(mocha@12.0.3))
       '@antelopejs/dms':
         specifier: ~0.26.0
-        version: 0.26.0(@antelopejs/core@1.25.3(mocha@12.0.3))(bare-buffer@3.7.4)(typescript@6.0.3)
+        version: 0.26.0(@antelopejs/core@1.25.4(mocha@12.0.3))(bare-buffer@3.7.4)(typescript@6.0.3)
       '@antelopejs/interface-api':
         specifier: ~0.3.6
         version: 0.3.6(@antelopejs/interface-core@0.5.4)
@@ -46,23 +46,23 @@ importers:
         version: 1.9.0
       '@antelopejs/mysql':
         specifier: ~0.2.7
-        version: 0.2.11(@types/node@24.19.4)
+        version: 0.2.12(@types/node@24.19.4)
       '@antelopejs/postgres':
         specifier: ~0.4.3
-        version: 0.4.8
+        version: 0.4.9
       '@antelopejs/rethinkdb':
         specifier: ~1.10.6
-        version: 1.10.9
+        version: 1.10.10
       zod:
         specifier: ^4
         version: 4.6.7
     devDependencies:
       '@antelopejs/core':
         specifier: ~1.25.0
-        version: 1.25.3(mocha@12.0.3)
+        version: 1.25.4(mocha@12.0.3)
       '@antelopejs/dms-frontend':
         specifier: ~0.11.19
-        version: 0.11.19(@antelopejs/core@1.25.3(mocha@12.0.3))
+        version: 0.11.19(@antelopejs/core@1.25.4(mocha@12.0.3))
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4
@@ -86,8 +86,8 @@ packages:
       '@antelopejs/core':
         optional: true
 
-  '@antelopejs/core@1.25.3':
-    resolution: {integrity: sha512-cf78oIMK5EqyIfYQGlFuClHMo5GKfzlvqeifJqc8YhA9LaYLyk5q3Ou4QQDaSRm6fyanhHRvx/w9yoeYPGjKug==}
+  '@antelopejs/core@1.25.4':
+    resolution: {integrity: sha512-sgvylP+0Fc/vlh3V3dQ7sAq1L99IDnW7jVs3eI6b41IdMDrR2bm8r/Nyz4vgQFspIvhiNbBKRG6j40WenzpmBQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -209,8 +209,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
-  '@antelopejs/interface-rethinkdb@0.1.2':
-    resolution: {integrity: sha512-zRfrsGLL2zOexmbCZ5+ciMo3yMjWAgobKukkDMoPsVdBE/zIBMQ5CZTCCFGHa9rdNOYfZAvjagkTABxDaF/aqg==}
+  '@antelopejs/interface-rethinkdb@0.1.3':
+    resolution: {integrity: sha512-btqsTFJ2d6lqsqgpivzhoXboMRVsPc50wLpHngCj1Ff/k1C7E/TeIZkKwCZXpLE3GTBW4p06LtCJeFmmVmS8bQ==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
@@ -218,16 +218,16 @@ packages:
     resolution: {integrity: sha512-9YyuHfzq3VYBZUO7FIxCSAUF3eT945lBaoRWFRwI4OrwlLKoX7/85paf0Wzy0VvcVvq6wqJkxmRTS5z97z2KyQ==}
     engines: {node: '>=20.19.0'}
 
-  '@antelopejs/mysql@0.2.11':
-    resolution: {integrity: sha512-ITt6gUs3BTDk8mEjbKJLjXEszhRO0FFQs+6ltPQRhFvykumwnw9fvJlw+7qibqjW6uTxKQFO9i1ig6lZlzw8Bg==}
+  '@antelopejs/mysql@0.2.12':
+    resolution: {integrity: sha512-2lk/cBuPKHPMp+j7OByTd3ZeB84cmLJWdxXV3KuFUs0Z+bzNIRNx8XqJoaxuRrbSsZy2rGjhXB3BNuePifT+ew==}
     engines: {node: '>=22'}
 
-  '@antelopejs/postgres@0.4.8':
-    resolution: {integrity: sha512-iIz0b0MlNEscoJ3uSxFwJBrAMtTGVa/+ZgudHzO5w6vsdS97qfGZJ/uMgJ2oqK4KSTxTEtLRxzYCvxTxzYTQuw==}
+  '@antelopejs/postgres@0.4.9':
+    resolution: {integrity: sha512-AVssgWvB5YUrDXpB7Wx8I93ePfEQM0Y/mHdsQ34GWpVmMDLuvOaP4BmroP3ZbMAHDimMaB5CBNj395qdziXZwA==}
     engines: {node: '>=22'}
 
-  '@antelopejs/rethinkdb@1.10.9':
-    resolution: {integrity: sha512-qobky6iWjTJs2pFNO2GXLn6BB/qgHJeAme6VKPg3PeIabFWl6RBs6WMyXp4OIRE1CUqN7XsLi9f4iSPEXTcLqQ==}
+  '@antelopejs/rethinkdb@1.10.10':
+    resolution: {integrity: sha512-qKL6AQpMwLyoF9JCa+mZ1SolptuTFGDWJCHcqIR/xsujzkOqHBsPVO9eauL/gAusZo/GbKcBSi5SaDkMSV15tQ==}
 
   '@asamuzakjp/css-color@5.1.11':
     resolution: {integrity: sha512-KVw6qIiCTUQhByfTd78h2yD1/00waTmm9uy/R7Ck/ctUyAPj+AEDLkQIdJW0T8+qGgj3j5bpNKK7Q3G+LedJWg==}
@@ -517,6 +517,10 @@ packages:
     resolution: {integrity: sha512-ELhY3JEerIBbhgW+rh0/8glkZAaMqn1x3BAvp3yTULSEGozMK/5PT6WTdBgsdvJqwwmv7MAQNOydfYbvK1Vgfw==}
     engines: {node: 20 || >=22}
 
+  brace-expansion@5.1.4:
+    resolution: {integrity: sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==}
+    engines: {node: 20 || >=22}
+
   browser-stdout@1.3.1:
     resolution: {integrity: sha512-qhAVI1+Av2X7qelOfAIYwXONood6XlZE/fXaBSmW/T5SzLAmCgzi+eiWE7fUvbHaeNBQH13UftjpXxsfLkMpgw==}
 
@@ -675,8 +679,8 @@ packages:
   fast-string-width@3.0.2:
     resolution: {integrity: sha512-gX8LrtNEI5hq8DVUfRQMbr5lpaS4nMIWV+7XEbXk2b8kiQIizgnlr12B4dA3ZEx3308ze0O4Q1R+cHts8kyUJg==}
 
-  fast-wrap-ansi@0.2.2:
-    resolution: {integrity: sha512-7F2Fl+TjRSenLqlU3UjSH0iyqopqoZIu7eZVpEirP2g1GtWa2G/ecEmBdgz31+Mxr+ELclgg6sokpSFIQiZ02Q==}
+  fast-wrap-ansi@0.2.4:
+    resolution: {integrity: sha512-JOeD2reFcbgF7Qz7OXH6wZ+BQUGGJYvMBjYl6wGJHhAe2sLahOawXXMYdoV37pGZnjp/RY5d5XFijOgO20CWMw==}
 
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
@@ -709,6 +713,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@14.0.3:
     resolution: {integrity: sha512-A1vjIwC3qpdCso45Iw127gnp7sPhqgY8lUQhDrArIs+GbmfaaVPFuoyy7WyLT9EPZCRZ7j7aLdwUhQmHWesEow==}
@@ -781,8 +786,8 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
-  js-yaml@5.5.0:
-    resolution: {integrity: sha512-paNr4LFIFPjeeSmwNYdrb8FafLLG/Cr2Af3GjbsHJ5CxIjH4r0c2emlmRdAtpPAieP1gRVzk6buBbVP5gBMGAg==}
+  js-yaml@5.5.1:
+    resolution: {integrity: sha512-yGfcrUmqLe9gF2XWYmoS05HHltnn8w+OW/F7EYBUXXTnqTRjOcliEcSQ/K4joI5ioKhwkAemxHAnxMNuwT5JLg==}
     hasBin: true
 
   jsdom@29.1.1:
@@ -929,8 +934,8 @@ packages:
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
-  mysql2@3.26.0:
-    resolution: {integrity: sha512-zM3GPCWL1gHvOr+9IWoYxKLTWGQlY1n+m1lTRClgXp6IN+xcSpoZC+XMJbH3i+0ZRZPxCIxbPjn2uuVpGO90Hg==}
+  mysql2@3.26.1:
+    resolution: {integrity: sha512-oaKGziozCVXn3/UQyGIvtSqdWyjbPx04+7/p9QAWOmPkUVSirQpzYaiT6stQys2dOeakrHvM4q46YUXpmUkt8w==}
     engines: {node: '>= 8.0'}
     peerDependencies:
       '@types/node': '>= 8'
@@ -1109,10 +1114,6 @@ packages:
     resolution: {integrity: sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==}
     engines: {node: '>=0.10.0'}
 
-  rethinkdb-ts@2.7.0:
-    resolution: {integrity: sha512-dKgkAppl/L8HX7h12rrs+cqT/uH8Cgq/tyyNEq6a8Sr9JCUpQYOpWPX8WAx6iAwJJbwBp79IpgHzpo/8MP0pdg==}
-    engines: {node: '>=18.x <=22.x'}
-
   rethinkdb-ts@3.0.0:
     resolution: {integrity: sha512-UwZeYd7zH1UkqJFChpw8Qv1qykjitlb3ApH3kOGtB06I7D7q9NeKaGQN/txrQZUmYcy5p6McjqsVttIQOdsKjA==}
     engines: {node: '>=20.x <=24.x'}
@@ -1182,8 +1183,8 @@ packages:
     resolution: {integrity: sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==}
     engines: {node: '>= 10.x'}
 
-  sql-escaper@1.10.2:
-    resolution: {integrity: sha512-P6x6WD/wh6I/k95oEtSeblLcrO+h2zctqymOQkcUNj/Y1D5VEXpJY7qak1LvHnVRKFS12FyqiIgTWjYmmVe5SA==}
+  sql-escaper@1.10.3:
+    resolution: {integrity: sha512-X0fuDP95fXheQgq5AH0QwMQi8gQzcxioWIYft3SJLvJaCdSNAHkHQ6pPEKYQc/F6BnJpz+ybPYMNBSFEM7V7sw==}
     engines: {bun: '>=1.0.0', deno: '>=2.0.0', node: '>=12.0.0'}
 
   standard-as-callback@2.1.0:
@@ -1231,8 +1232,8 @@ packages:
   tar-stream@3.3.0:
     resolution: {integrity: sha512-rQZZfW2Q4YDCFJyP8KFDG+gfMzcOHaMYq0gb9jzH2gsK0P5qXVpu+UoKE1qaZcs3/R6QVkJr2228nlZoM1V5PA==}
 
-  tar@8.0.5:
-    resolution: {integrity: sha512-iYroSHv/iVs5Bfy7uXCZVTye64oecqEETP3jvxksDcJlf8E3hreHYyhT+Qu7b+JgniditLaQbk4ZujNAnPEX9w==}
+  tar@8.1.5:
+    resolution: {integrity: sha512-59kJNNa8gqGzB/R+qFijxZx6HY0ItDoEutkEG9BY00b4vbJ9F3QdP4jLg9LkP6sG0fPSBL9wVSCrEhFRHEbjaA==}
     engines: {node: '>=22'}
 
   teex@1.0.1:
@@ -1380,7 +1381,7 @@ snapshots:
       qr-image: 3.2.0
       thirty-two: 0.0.2
 
-  '@antelopejs/api@1.7.13(@antelopejs/core@1.25.3(mocha@12.0.3))':
+  '@antelopejs/api@1.7.13(@antelopejs/core@1.25.4(mocha@12.0.3))':
     dependencies:
       '@antelopejs/interface-api': 0.3.6(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.6(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
@@ -1388,12 +1389,12 @@ snapshots:
       reflect-metadata: 0.2.2
       ws: 8.23.1
     optionalDependencies:
-      '@antelopejs/core': 1.25.3(mocha@12.0.3)
+      '@antelopejs/core': 1.25.4(mocha@12.0.3)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@antelopejs/core@1.25.3(mocha@12.0.3)':
+  '@antelopejs/core@1.25.4(mocha@12.0.3)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
       '@clack/prompts': 1.9.0
@@ -1405,7 +1406,7 @@ snapshots:
       proper-lockfile: 4.1.2
       reflect-metadata: 0.2.2
       semver: 7.8.6
-      tar: 8.0.5
+      tar: 8.1.5
       typescript: 5.9.3
       yaml: 2.9.1
     optionalDependencies:
@@ -1418,9 +1419,9 @@ snapshots:
 
   '@antelopejs/dms-eslint-plugin@0.0.1': {}
 
-  '@antelopejs/dms-frontend@0.11.19(@antelopejs/core@1.25.3(mocha@12.0.3))':
+  '@antelopejs/dms-frontend@0.11.19(@antelopejs/core@1.25.4(mocha@12.0.3))':
     dependencies:
-      '@antelopejs/core': 1.25.3(mocha@12.0.3)
+      '@antelopejs/core': 1.25.4(mocha@12.0.3)
       '@intlify/message-compiler': 11.4.24
       chokidar: 4.0.3
       commander: 13.1.0
@@ -1434,7 +1435,7 @@ snapshots:
       '@oxc-parser/binding-linux-x64-gnu': 0.160.0
       '@oxc-parser/binding-win32-x64-msvc': 0.160.0
 
-  '@antelopejs/dms@0.26.0(@antelopejs/core@1.25.3(mocha@12.0.3))(bare-buffer@3.7.4)(typescript@6.0.3)':
+  '@antelopejs/dms@0.26.0(@antelopejs/core@1.25.4(mocha@12.0.3))(bare-buffer@3.7.4)(typescript@6.0.3)':
     dependencies:
       2fa: 0.1.2
       '@antelopejs/dms-design': 0.0.1
@@ -1471,7 +1472,7 @@ snapshots:
       ua-parser-js: 2.0.10
       zod: 4.6.7
     optionalDependencies:
-      '@antelopejs/core': 1.25.3(mocha@12.0.3)
+      '@antelopejs/core': 1.25.4(mocha@12.0.3)
       '@antelopejs/interface-database-catalog': 0.1.2(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-dms-automation': 0.7.5(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-redis': 0.0.11(@antelopejs/interface-core@0.5.4)
@@ -1573,10 +1574,10 @@ snapshots:
       - supports-color
     optional: true
 
-  '@antelopejs/interface-rethinkdb@0.1.2(@antelopejs/interface-core@0.5.4)':
+  '@antelopejs/interface-rethinkdb@0.1.3(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
-      rethinkdb-ts: 2.7.0
+      rethinkdb-ts: 3.0.0
     optional: true
 
   '@antelopejs/mongodb@1.9.0':
@@ -1601,16 +1602,16 @@ snapshots:
       - snappy
       - socks
 
-  '@antelopejs/mysql@0.2.11(@types/node@24.19.4)':
+  '@antelopejs/mysql@0.2.12(@types/node@24.19.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-catalog': 0.1.2(@antelopejs/interface-core@0.5.4)
-      mysql2: 3.26.0(@types/node@24.19.4)
+      mysql2: 3.26.1(@types/node@24.19.4)
     transitivePeerDependencies:
       - '@types/node'
 
-  '@antelopejs/postgres@0.4.8':
+  '@antelopejs/postgres@0.4.9':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.4)
@@ -1620,7 +1621,7 @@ snapshots:
     transitivePeerDependencies:
       - pg-native
 
-  '@antelopejs/rethinkdb@1.10.9':
+  '@antelopejs/rethinkdb@1.10.10':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.4)
@@ -1629,7 +1630,7 @@ snapshots:
       reflect-metadata: 0.2.2
       rethinkdb-ts: 3.0.0
     optionalDependencies:
-      '@antelopejs/interface-rethinkdb': 0.1.2(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-rethinkdb': 0.1.3(@antelopejs/interface-core@0.5.4)
 
   '@asamuzakjp/css-color@5.1.11':
     dependencies:
@@ -1658,14 +1659,14 @@ snapshots:
   '@clack/core@1.6.0':
     dependencies:
       fast-string-width: 3.0.2
-      fast-wrap-ansi: 0.2.2
+      fast-wrap-ansi: 0.2.4
       sisteransi: 2.0.1
 
   '@clack/prompts@1.9.0':
     dependencies:
       '@clack/core': 1.6.0
       fast-string-width: 3.0.2
-      fast-wrap-ansi: 0.2.2
+      fast-wrap-ansi: 0.2.4
       sisteransi: 2.0.1
 
   '@csstools/color-helpers@6.1.3': {}
@@ -1894,6 +1895,11 @@ snapshots:
     dependencies:
       balanced-match: 4.0.4
 
+  brace-expansion@5.1.4:
+    dependencies:
+      balanced-match: 4.0.4
+    optional: true
+
   browser-stdout@1.3.1:
     optional: true
 
@@ -2041,7 +2047,7 @@ snapshots:
     dependencies:
       fast-string-truncated-width: 3.0.3
 
-  fast-wrap-ansi@0.2.2:
+  fast-wrap-ansi@0.2.4:
     dependencies:
       fast-string-width: 3.0.2
 
@@ -2147,7 +2153,7 @@ snapshots:
 
   jiti@2.7.0: {}
 
-  js-yaml@5.5.0:
+  js-yaml@5.5.1:
     dependencies:
       argparse: 3.0.4
     optional: true
@@ -2244,7 +2250,7 @@ snapshots:
 
   minimatch@10.2.6:
     dependencies:
-      brace-expansion: 5.1.2
+      brace-expansion: 5.1.4
     optional: true
 
   minimatch@11.0.10:
@@ -2279,7 +2285,7 @@ snapshots:
       glob: 13.0.7
       is-path-inside: 4.0.0
       is-unicode-supported: 0.1.0
-      js-yaml: 5.5.0
+      js-yaml: 5.5.1
       minimatch: 10.2.6
       ms: 2.1.3
       picocolors: 1.1.1
@@ -2302,7 +2308,7 @@ snapshots:
 
   ms@2.1.3: {}
 
-  mysql2@3.26.0(@types/node@24.19.4):
+  mysql2@3.26.1(@types/node@24.19.4):
     dependencies:
       '@types/node': 24.19.4
       aws-ssl-profiles: 1.1.2
@@ -2310,7 +2316,7 @@ snapshots:
       iconv-lite: 0.7.3
       long: 5.3.2
       lru.min: 1.1.5
-      sql-escaper: 1.10.2
+      sql-escaper: 1.10.3
 
   nanoid@3.3.20: {}
 
@@ -2481,9 +2487,6 @@ snapshots:
 
   require-from-string@2.0.2: {}
 
-  rethinkdb-ts@2.7.0:
-    optional: true
-
   rethinkdb-ts@3.0.0: {}
 
   retry@0.12.0: {}
@@ -2530,7 +2533,7 @@ snapshots:
 
   split2@4.2.0: {}
 
-  sql-escaper@1.10.2: {}
+  sql-escaper@1.10.3: {}
 
   standard-as-callback@2.1.0:
     optional: true
@@ -2595,7 +2598,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@8.0.5: {}
+  tar@8.1.5: {}
 
   teex@1.0.1:
     dependencies:

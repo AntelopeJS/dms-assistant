@@ -3,6 +3,11 @@ import { computed } from "vue";
 import { useChatI18n } from "../composables/useChatI18n";
 import type { CurrentPage } from "../types/conversation";
 import type { AssistantMode, Scope } from "../types/protocol";
+import {
+	accessBlock,
+	accessLinkPath,
+	type AssistantAccess,
+} from "../utils/access";
 import { pageName, pageSuggestions } from "../utils/suggestions";
 
 interface Props {
@@ -11,16 +16,23 @@ interface Props {
 	assistant: AssistantMode;
 	/** Whether Analyst may propose dashboard actions the user confirms. */
 	canAct: boolean;
+	/** What the DMS says of the user's access: it may say the assistant cannot be used. */
+	access: AssistantAccess | null;
 }
 
 interface Emits {
 	suggest: [text: string];
+	openAccess: [path: string];
 }
 
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const { t } = useChatI18n();
 
+const block = computed(() => accessBlock(props.access));
+const accessPath = computed(() =>
+	props.access === null ? null : accessLinkPath(props.access),
+);
 const name = computed(() => pageName(props.page));
 const isAnalyst = computed(() => props.assistant === "analyst");
 const title = computed(() => {
@@ -48,7 +60,27 @@ const suggestions = computed(() =>
 </script>
 
 <template>
-	<div class="cb-empty">
+	<div v-if="block !== null" class="cb-empty cb-empty--blocked">
+		<span class="ai-tile ai-tile--lg" aria-hidden="true">
+			<UIcon name="i-ph-lock-key" />
+		</span>
+		<h3>
+			{{ t(`dms_assistant.panel.empty.blocked_${block}_title`) }}
+		</h3>
+		<p>
+			{{ t(`dms_assistant.panel.empty.blocked_${block}_text`) }}
+		</p>
+		<ULink
+			v-if="block === 'link_subscription' && accessPath !== null"
+			raw
+			class="cb-empty__link"
+			:to="accessPath"
+			@click.prevent="emit('openAccess', accessPath)"
+		>
+			{{ t("dms_assistant.panel.empty.blocked_link_subscription_link") }}
+		</ULink>
+	</div>
+	<div v-else class="cb-empty">
 		<span class="ai-tile ai-tile--lg" aria-hidden="true">
 			<UIcon name="i-ph-sparkle" />
 		</span>
@@ -117,6 +149,12 @@ const suggestions = computed(() =>
 	margin: 0;
 	font-size: var(--text-md);
 	color: var(--ui-text-muted);
+}
+
+.cb-empty__link {
+	margin-top: calc(var(--spacing) * 2);
+	font-size: var(--text-xs);
+	color: var(--ui-primary);
 }
 
 .cb-suggest {

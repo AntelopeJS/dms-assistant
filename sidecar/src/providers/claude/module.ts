@@ -9,6 +9,7 @@ import {
 } from "../types.js";
 import { createClaudeProvider } from "./provider.js";
 import { deleteClaudeSession } from "./saved-session.js";
+import { removeMemberClaudeConfigDir } from "./session-env.js";
 
 /**
  * Resolved by specifier, never imported: the SDK is loaded lazily, and this
@@ -34,9 +35,10 @@ function checkAvailability(): ProviderAvailability {
  */
 export const claudeModule: ProviderModule = {
   name: "claude",
-  create: (options) => createClaudeProvider(options),
+  create: (options, runtime) => createClaudeProvider(options, runtime.stateDir),
   checkAvailability,
-  discardSession: async (_stateDir, _conversationId, saved) => {
+  discardSession: async (stateDir, conversationId, saved) => {
+    await removeMemberClaudeConfigDir(stateDir, conversationId);
     if (saved?.provider !== "claude") return;
     if (!isSdkInstalled()) return;
     await deleteClaudeSession(saved.id);

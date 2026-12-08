@@ -184,7 +184,7 @@ describe("moving through the popup", () => {
 		});
 		expect(connected.view).toEqual({ kind: "connected", provider: "codex" });
 		expect(transition(connected, { type: "next" }).view).toEqual({
-			kind: "paths",
+			kind: "start",
 		});
 	});
 
@@ -192,8 +192,7 @@ describe("moving through the popup", () => {
 		const ready = firstFlow(
 			input({ state: state({ claude: CLAUDE_CLI }), hasContent: true }),
 		);
-		const scratch = transition(ready, { type: "pick", path: "scratch" });
-		expect(transition(scratch, { type: "back" }).view).toEqual({
+		expect(transition(ready, { type: "back" }).view).toEqual({
 			kind: "continue",
 		});
 		const ai = transition(firstFlow(input()), { type: "get-started" });
@@ -206,12 +205,8 @@ describe("moving through the popup", () => {
 	});
 
 	it("keeps an analysis off the Back path, so the written connection is not submitted again", () => {
-		const form = transition(
-			firstFlow(input({ state: state({ claude: CLAUDE_CLI }) })),
-			{
-				type: "pick",
-				path: "connect-database",
-			},
+		const form = firstFlow(
+			input({ state: state({ claude: CLAUDE_CLI }), step: "connect-database" }),
 		);
 		const analysis = transition(form, {
 			type: "analysed",
@@ -219,8 +214,7 @@ describe("moving through the popup", () => {
 			module: "builder-db-shop-tables",
 		});
 		expect(transition(analysis, { type: "back" }).view).toEqual({
-			kind: "ready",
-			provider: "claude",
+			kind: "start",
 		});
 	});
 });

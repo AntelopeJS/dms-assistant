@@ -15,21 +15,37 @@ import {
   REQUEST_TIMEOUT_MINUTES,
   THINKING_LEVELS,
 } from "./settings-types.js";
+import {
+  lockedSettingsKeys,
+  overlaySettings,
+  type ProductionProfile,
+} from "./production-profile.js";
 import { PROVIDER_NAMES } from "./types.js";
 
 export interface CreateSettingsStoreOptions {
   filePath: string;
+  /** Absent in development: the stored settings are the settings. */
+  profile?: ProductionProfile;
 }
 
 export interface SettingsStore {
+  /** The settings in force: the stored ones, with the profile's over the keys it locks. */
   get(): AppSettings;
+  /**
+   * Takes new settings. A key the profile locks keeps its stored value on
+   * disk: the profile's value is never written to the settings file.
+   */
   set(next: AppSettings): void;
+  /** The keys the production profile fixes, none in development. */
+  lockedKeys(): readonly (keyof AppSettings)[];
   load(): Promise<void>;
   flush(): Promise<void>;
 }
 
 interface SettingsState {
   filePath: string;
+  profile: ProductionProfile | undefined;
+  /** What the file holds, never the profile's overlay. */
   current: AppSettings;
   inflight: Promise<void> | null;
 }
@@ -143,13 +159,23 @@ export function createSettingsStore(
 ): SettingsStore {
   const state: SettingsState = {
     filePath: options.filePath,
+    profile: options.profile,
     current: DEFAULT_SETTINGS,
     inflight: null,
   };
+  const { profile } = state;
+  const locked = profile === undefined ? [] : lockedSettingsKeys(profile);
   return {
-    get: () => state.current,
+    get: () =>
+      profile === undefined
+        ? state.current
+        : overlaySettings(state.current, profile),
+    lockedKeys: () => locked,
     set: (next) => {
-      state.current = next;
+      const stored = state.current;
+      const kept: AppSettings = { ...next };
+      for (const key of locked) Object.assign(kept, { [key]: stored[key] });
+      state.current = kept;
       writeSettings(state);
     },
     load: async () => {

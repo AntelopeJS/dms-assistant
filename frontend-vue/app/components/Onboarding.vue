@@ -14,9 +14,8 @@ import OnboardingCodex from "../views/onboarding/OnboardingCodex.vue";
 import OnboardingConnected from "../views/onboarding/OnboardingConnected.vue";
 import OnboardingContinue from "../views/onboarding/OnboardingContinue.vue";
 import OnboardingDatabase from "../views/onboarding/OnboardingDatabase.vue";
-import OnboardingPaths from "../views/onboarding/OnboardingPaths.vue";
 import OnboardingReady from "../views/onboarding/OnboardingReady.vue";
-import OnboardingScratch from "../views/onboarding/OnboardingScratch.vue";
+import OnboardingStart from "../views/onboarding/OnboardingStart.vue";
 import OnboardingWelcome from "../views/onboarding/OnboardingWelcome.vue";
 
 defineOptions({ name: ONBOARDING_COMPONENT_NAME });
@@ -89,9 +88,8 @@ function toggle(open: boolean): void {
 			<OnboardingCodex v-else-if="view.kind === 'codex'" :view="view" />
 			<OnboardingAcp v-else-if="view.kind === 'acp'" :view="view" />
 			<OnboardingConnected v-else-if="view.kind === 'connected'" :view="view" />
-			<OnboardingPaths v-else-if="view.kind === 'paths'" />
+			<OnboardingStart v-else-if="view.kind === 'start'" />
 			<OnboardingContinue v-else-if="view.kind === 'continue'" />
-			<OnboardingScratch v-else-if="view.kind === 'scratch'" />
 			<OnboardingDatabase v-else-if="view.kind === 'connect-database'" />
 			<OnboardingAnalysis v-else :view="view" />
 		</template>

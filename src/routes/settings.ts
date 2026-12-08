@@ -28,6 +28,7 @@ const READ_ONLY_SETTINGS = [
   "codexModels",
   "alwaysAskDeletions",
   "defaults",
+  "lockedKeys",
 ] as const;
 
 /** Deletions always ask: the form shows it as a locked switch. */
@@ -56,10 +57,9 @@ function writesGuardRail(update: SettingsBody): boolean {
 
 /** The flat settings object the form reads, with the read-only capabilities. */
 function formSettings(settings: SettingsBody): SettingsBody {
-  return {
-    ...asFormValues(settings),
-    alwaysAskDeletions: ALWAYS_ASK_DELETIONS,
-  };
+  const values = asFormValues(settings);
+  delete values.lockedKeys;
+  return { ...values, alwaysAskDeletions: ALWAYS_ASK_DELETIONS };
 }
 
 /** The partial update the sidecar takes: writable keys, numbers as numbers. */

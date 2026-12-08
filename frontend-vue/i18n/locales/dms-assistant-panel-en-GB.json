@@ -84,6 +84,13 @@
 				"text_safe": "I change your pages and data through the DMS tools only, never your code.",
 				"text_vibe": "I can add or rearrange blocks, create pages and tables, write custom code, or explain your data.",
 				"read_only": "read only",
+				"blocked_not_configured_owner_title": "The assistant is not configured",
+				"blocked_not_configured_owner_text": "Set the server's AI credential, then reload.",
+				"blocked_not_available_title": "The assistant is not available",
+				"blocked_not_available_text": "Ask an owner.",
+				"blocked_link_subscription_title": "Link your AI subscription",
+				"blocked_link_subscription_text": "Link your AI subscription to use the assistant.",
+				"blocked_link_subscription_link": "Open My AI agents",
 				"suggest": {
 					"add_chart": "Add a chart to {page}",
 					"add_filter": "Add a filter to the table on {page}",
@@ -170,6 +177,21 @@
 				"hint": "The AI did not receive this value, only its status and shape.",
 				"error_title": "The computation failed."
 			},
+			"access": {
+				"line": "Read: {read} · Actions: {actions} · Subscription: {subscription}",
+				"read_off": "off",
+				"read_structure": "structure",
+				"read_data": "data",
+				"actions_on": "on",
+				"actions_off": "off",
+				"subscription_member": "{provider} (yours)",
+				"subscription_server": "{provider} (server)",
+				"subscription_machine": "{provider} (this machine)",
+				"not_linked": "not linked",
+				"provider_claude": "Claude",
+				"provider_codex": "Codex",
+				"provider_unknown": "AI agent"
+			},
 			"errors": {
 				"turn_title": "The turn stopped.",
 				"local_title": "Not sent.",
@@ -183,7 +205,8 @@
 				"codex_not_signed_in": "Sign in with ChatGPT in Assistant › Settings to run Codex on your ChatGPT plan.",
 				"open_settings": "Open settings",
 				"acp_not_signed_in": "Run `{command}` in a terminal to sign in to {agent}, then send your message again.",
-				"acp_cli_missing": "Install {package} to enable {agent}."
+				"acp_cli_missing": "Install {package} to enable {agent}.",
+				"subscription_not_linked": "Link your AI subscription to use the assistant."
 			},
 			"plan": {
 				"title": "Proposed plan",
@@ -309,6 +332,7 @@
 				"placeholder_running": "Queue a follow-up…",
 				"placeholder_question": "Or reply in your own words…",
 				"placeholder_offline": "Messages can be sent once the connection is back",
+				"placeholder_unavailable": "The assistant is not available",
 				"attach": "Attach files",
 				"drop_files": "Drop files to attach",
 				"remove_page": "Remove page context",

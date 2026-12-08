@@ -2,6 +2,7 @@ import type { InjectionKey, Ref, ShallowRef } from "vue";
 import type { ChatApi } from "../chat/composables/useChangeSetActions";
 import type { CurrentPage } from "../chat/types/conversation";
 import type { AssistantMode } from "../chat/types/protocol";
+import type { AssistantAccess } from "../chat/utils/access";
 import type { ChatTransport } from "./chat-transport";
 import type { LauncherState } from "./launcher-state";
 import type { MockupRuns } from "./mockup-runs";
@@ -71,6 +72,8 @@ export interface AssistantSession {
 	currentPage: Readonly<Ref<CurrentPage | null>>;
 	/** Whether the user's Analyst may propose dashboard actions they confirm. */
 	canAct: Readonly<Ref<boolean>>;
+	/** What the DMS says of the user's assistant access, `null` until it answers. */
+	access: Readonly<Ref<AssistantAccess | null>>;
 	/** The dashboard's authenticated requests, for the panel's own HTTP calls. */
 	api: ChatApi;
 	/** Why the sidecar last failed to start, when the backend knows. */

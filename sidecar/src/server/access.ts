@@ -57,8 +57,8 @@ function isHostHello(msg: AnyClientMessageType): msg is ClientHelloMsgType {
 
 /**
  * Whether the actor may send this kind of message at all. The actor frame
- * itself always passes: only the backend can send one, the bridge dropping any
- * a browser sends. Settings, change sets, reload holds and the host role (the
+ * itself always passes, as do the member token and the member's AI credential:
+ * only the backend can send them, the bridge dropping any a browser sends. Settings, change sets, reload holds and the host role (the
  * browser the agent drives) are Builder's; an approval reaches the permission
  * bus, which settles one only on an answer it may take. Whether the conversation
  * a message names is theirs is the message gate's check.
@@ -69,7 +69,8 @@ export function mayHandle(
 ): boolean {
   if (
     msg.type === MESSAGE_TYPES.ACTOR ||
-    msg.type === MESSAGE_TYPES.MEMBER_TOKEN
+    msg.type === MESSAGE_TYPES.MEMBER_TOKEN ||
+    msg.type === MESSAGE_TYPES.MEMBER_AI_CREDENTIAL
   ) {
     return true;
   }

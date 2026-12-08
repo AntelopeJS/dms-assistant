@@ -57,6 +57,19 @@ export const SERVER_EVENT_TYPES = {
 	DATA_RESULT: "data_result",
 } as const;
 
+/** The code a `run_error` carries when the backend refuses a turn for a reason the chat words itself. */
+export const RUN_ERROR_CODES = {
+	SUBSCRIPTION_NOT_LINKED: "member_credential_missing",
+} as const;
+
+/** The chat's own wording of each coded turn error. */
+export const RUN_ERROR_KEYS: ReadonlyMap<string, string> = new Map([
+	[
+		RUN_ERROR_CODES.SUBSCRIPTION_NOT_LINKED,
+		"dms_assistant.panel.errors.subscription_not_linked",
+	],
+]);
+
 /** The role the chat says hello with. */
 export const CHAT_ROLE = "chat";
 

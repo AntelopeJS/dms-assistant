@@ -204,4 +204,10 @@ export const covers = [
   "sidecar/src/constants/settings.ts",
   "sidecar/src/state/store.ts",
   "sidecar/src/state/conversations.ts",
+  "sidecar/src/state/production-profile.ts",
+  "src/dms-ai.ts",
+  "src/pages/environment.ts",
+  "src/routes/access.ts",
+  "src/routes/connection.ts",
+  "sidecar/src/server/access-status.ts",
 ];

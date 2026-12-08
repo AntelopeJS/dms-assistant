@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AuthOwnerOnly, AuthRawUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { ROUTE_PREFIX } from "../constants/module";
+import { ACCESS_SUBSCRIPTIONS } from "../constants/production";
 import {
   hasSidecarGivenUp,
   isSidecarDisabled,
@@ -36,6 +37,14 @@ const SidecarStatus = z.looseObject({
   port: z.number().optional(),
   version: z.string().optional(),
   lastError: z.string().optional(),
+  access: z
+    .object({
+      production: z.boolean(),
+      subscription: z.enum(ACCESS_SUBSCRIPTIONS),
+      configured: z.boolean(),
+    })
+    .optional()
+    .catch(undefined),
   checkpointsAvailable: z.boolean().optional(),
 });
 
@@ -60,7 +69,7 @@ function processState(): ProcessState {
  * it does not answer, both with the process state: the chat and the Settings
  * banner always have something to draw, and knows whether a restart can help.
  */
-async function readStatus(viewer: User): Promise<AssistantStatus> {
+export async function readStatus(viewer: User): Promise<AssistantStatus> {
   const path = `${STATUS_PATH}${buildQuery({ viewer: viewer._id })}`;
   try {
     const response = await requestSidecar(path);

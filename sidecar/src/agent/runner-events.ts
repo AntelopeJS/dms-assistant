@@ -1,4 +1,5 @@
 import type { ACTIVITY_KINDS } from "../constants/agent.js";
+import type { TurnErrorCode } from "../constants/analyst.js";
 import type { JsonValue } from "../protocol/json.js";
 import type { ToolItem } from "../protocol/tool-items.js";
 
@@ -43,6 +44,8 @@ export interface RunnerError {
   type: "error";
   message: string;
   isRetryable?: boolean;
+  /** Set on a refusal the chat words itself, see `TURN_ERROR_CODES`. */
+  code?: TurnErrorCode;
 }
 
 /**

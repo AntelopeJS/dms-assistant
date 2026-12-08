@@ -4,12 +4,10 @@ import { useBuilderApi } from "../../../builder/app/runtime/api";
 import {
 	ENGINES,
 	engineOfScheme,
-	refusalText,
 } from "../../../builder/app/runtime/database-connect";
 import type { MappingProposal } from "../../../builder/app/runtime/database-types";
 import { useChatI18n } from "../../chat/composables/useChatI18n";
 import {
-	mappingInput,
 	type ScreenKind,
 	screensOf,
 	tablesOf,
@@ -20,8 +18,8 @@ import { useOnboarding } from "../../onboarding/runtime";
 import OnboardingFrame from "./OnboardingFrame.vue";
 
 /**
- * What the analysis of a new connection found: its tables, and the screens it proposes, to build
- * at once through the builder's mapping or to draft first as a mockup in the chat.
+ * What the analysis of a new connection found: its tables, and the screens it proposes, to draft
+ * first as a mockup in the chat.
  */
 const props = defineProps<{
 	view: Extract<OnboardingView, { kind: "analysis" }>;
@@ -40,7 +38,6 @@ const { t, locale } = useChatI18n();
 const proposal = ref<MappingProposal | null>(null);
 const ticked = ref<ReadonlySet<string>>(new Set());
 const problem = ref<string | null>(null);
-const building = ref(false);
 
 const screens = computed(() =>
 	proposal.value === null ? [] : screensOf(proposal.value),
@@ -93,23 +90,6 @@ async function load(): Promise<void> {
 	} catch (error) {
 		problem.value = api.failure(error).detail;
 	}
-}
-
-async function build(): Promise<void> {
-	if (proposal.value === null) return;
-	building.value = true;
-	problem.value = null;
-	const result = await api.mapDatabase(
-		mappingInput(proposal.value, ticked.value),
-	);
-	building.value = false;
-	if (!result.ok) {
-		problem.value = refusalText(result.error);
-		return;
-	}
-	const page = result.data.resources.find((entry) => entry.page)?.page;
-	if (page === undefined) onboarding.close();
-	else onboarding.navigate(page.startsWith("/") ? page : `/${page}`);
 }
 
 function mockup(): void {
@@ -204,14 +184,6 @@ onMounted(load);
 				@click="onboarding.send({ type: 'back' })"
 			/>
 			<span class="flex-1" />
-			<UButton
-				:label="t('dms_assistant.views.onboarding.analysis.build')"
-				color="neutral"
-				variant="outline"
-				:disabled="chosen.length === 0"
-				:loading="building"
-				@click="build"
-			/>
 			<UButton
 				:label="t('dms_assistant.views.onboarding.analysis.mockup')"
 				icon="i-ph-frame-corners"

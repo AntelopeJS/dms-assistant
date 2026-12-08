@@ -162,3 +162,46 @@ void test("starts no sidecar with the disable flag, in development or production
     delete process.env.DMS_ASSISTANT;
   }
 });
+
+const PROFILE = {
+  subscription: "server",
+  provider: "codex",
+  model: "gpt-5",
+  thinking: "high",
+  requestTimeoutMinutes: 15,
+  notifyRequests: false,
+};
+
+void test("passes the production profile as JSON in production (fails a launcher that drops it or sends another encoding)", async () => {
+  /** @type {string[][]} */
+  const spawns = [];
+  await loadLauncher(spawns, false).spawnSidecar({
+    hostProjectRoot: process.cwd(),
+    productionProfile: PROFILE,
+  });
+  assert.equal(spawns.length, 1);
+  assert.deepEqual(
+    JSON.parse(valueAfter(spawns[0], "--production-profile") ?? "null"),
+    PROFILE,
+  );
+});
+
+void test("passes no production profile in development, whatever it is given (fails a launcher that locks a developer's settings)", async () => {
+  /** @type {string[][]} */
+  const spawns = [];
+  await loadLauncher(spawns, true).spawnSidecar({
+    hostProjectRoot: process.cwd(),
+    productionProfile: PROFILE,
+  });
+  assert.equal(spawns.length, 1);
+  assert.equal(spawns[0].includes("--production-profile"), false);
+});
+
+void test("passes no production profile when none is given", async () => {
+  /** @type {string[][]} */
+  const spawns = [];
+  await loadLauncher(spawns, false).spawnSidecar({
+    hostProjectRoot: process.cwd(),
+  });
+  assert.equal(spawns[0].includes("--production-profile"), false);
+});

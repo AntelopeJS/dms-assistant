@@ -36,6 +36,7 @@ import type {
 import { isClientAuthorized } from "./client-auth.js";
 import type { SkillSource } from "../skills/types.js";
 import type { ConversationStore } from "../state/conversations.js";
+import type { ProductionProfile } from "../state/production-profile.js";
 import { mergeSettings, type SettingsStore } from "../state/settings-store.js";
 import type { AppSettings } from "../state/settings-types.js";
 import { readSidecarVersion } from "../state/sidecar-version.js";
@@ -59,6 +60,11 @@ export interface SidecarBridge {
  * that gate them, and the defaults the settings form offers to go back to.
  */
 interface SettingsPayload extends AppSettings {
+  /**
+   * The settings the production profile fixes: a write to one is refused, and
+   * the page shows it read-only. Empty in development.
+   */
+  lockedKeys: readonly (keyof AppSettings)[];
   builderAvailable: boolean;
   providers: ProviderStatusMap;
   /** The models Codex offers, which `codexModel` picks from. */
@@ -82,9 +88,13 @@ interface CreateHttpServerOptions {
   bridge?: SidecarBridge;
   /** Where the settings routes start the app-server that reads Codex's model catalog; without it they list no models. */
   codexCatalogHost?: ProviderCatalogHost;
+  /** The production profile the backend passed; absent in development. */
+  productionProfile?: ProductionProfile;
 }
 
 const DEFAULT_BUILD_ID = "";
+/** What a refused write to a locked setting answers, as `{ error }`. */
+const LOCKED_BY_CONFIG_ERROR = "locked_by_config";
 const PUBLIC_PATHS: readonly string[] = ["/health"];
 
 interface CreateHttpServerResult {
@@ -116,6 +126,7 @@ async function buildSettingsPayload(
 ): Promise<SettingsPayload> {
   return {
     ...settings,
+    lockedKeys: deps.settingsStore.lockedKeys(),
     builderAvailable: getBuilderAvailable(),
     providers: getProviderStatuses({
       hostProjectRoot: deps.hostProjectRoot,
@@ -133,7 +144,25 @@ function safeParseJson<T extends z.ZodType>(schema: T, body: string) {
   }
 }
 
-/** PUT /settings: a partial body merged over the stored settings. */
+/**
+ * Whether the patch changes a locked key. A locked key the patch repeats at
+ * its current value changes nothing, so a form that sends every field back is
+ * not refused for the ones it did not touch.
+ */
+function writesLockedKey(
+  store: SettingsStore,
+  current: AppSettings,
+  patch: z.infer<typeof SettingsPatchSchema>,
+): boolean {
+  return store
+    .lockedKeys()
+    .some((key) => patch[key] !== undefined && patch[key] !== current[key]);
+}
+
+/**
+ * PUT /settings: a partial body merged over the stored settings, refused with
+ * `locked_by_config` when it writes a key the production profile fixes.
+ */
 async function putSettings(
   req: IncomingMessage,
   res: ServerResponse,
@@ -146,9 +175,17 @@ async function putSettings(
     });
     return;
   }
-  const next = mergeSettings(deps.settingsStore.get(), result.data);
-  deps.settingsApplier.apply(next);
-  sendJson(res, HTTP_STATUS.OK, await buildSettingsPayload(next, deps));
+  const current = deps.settingsStore.get();
+  if (writesLockedKey(deps.settingsStore, current, result.data)) {
+    sendJson(res, HTTP_STATUS.BAD_REQUEST, { error: LOCKED_BY_CONFIG_ERROR });
+    return;
+  }
+  deps.settingsApplier.apply(mergeSettings(current, result.data));
+  sendJson(
+    res,
+    HTTP_STATUS.OK,
+    await buildSettingsPayload(deps.settingsStore.get(), deps),
+  );
 }
 
 const PastedCallbackSchema = z.object({ url: z.string().min(1) });
@@ -227,6 +264,7 @@ function buildDeps(ctx: RouteContext): ApiDeps | null {
     services: () => ctx.bridge?.services,
     port: ctx.listeningPort,
     hostProjectRoot: ctx.hostProjectRoot,
+    profile: ctx.productionProfile,
   };
 }
 

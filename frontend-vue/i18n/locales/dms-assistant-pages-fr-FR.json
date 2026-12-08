@@ -19,7 +19,7 @@
 			},
 			"settings": {
 				"title": "Réglages",
-				"description": "Valeurs par défaut des nouvelles conversations. Les changements s'enregistrent au fur et à mesure"
+				"description": "L'agent, sa connexion et les valeurs par défaut d'approbation. Les changements s'enregistrent au fur et à mesure."
 			}
 		},
 		"blocks": {
@@ -52,9 +52,19 @@
 					"name": "Compte ChatGPT",
 					"description": "Le compte ChatGPT sur lequel tourne Codex, avec connexion et déconnexion"
 				},
+				"connection": {
+					"name": "Connexion",
+					"description": "D'où vient l'agent de l'assistant",
+					"title": "Connexion",
+					"caption": "L'identifiant sur lequel tourne l'agent de l'assistant."
+				},
+				"machine_credential": {
+					"name": "Identifiant du serveur",
+					"description": "Indique si le serveur détient l'identifiant de l'agent configuré"
+				},
 				"form": {
 					"name": "Réglages de l'assistant",
-					"description": "Valeurs par défaut de l'IA et du Builder"
+					"description": "L'agent, son modèle et sa réflexion, et le sort des demandes sans réponse"
 				},
 				"guard_rails": {
 					"name": "Garde-fous",
@@ -84,6 +94,10 @@
 				"status_banner": {
 					"name": "Alerte de l'assistant",
 					"description": "Signale l'assistant hors ligne, l'échec de son dernier tour ou des demandes qui vous attendent"
+				},
+				"builder_form": {
+					"name": "Réglages du Builder",
+					"description": "Conservation des points de contrôle, qui s'applique au Builder en développement"
 				}
 			}
 		},
@@ -255,7 +269,7 @@
 			},
 			"sections": {
 				"ai": {
-					"label": "IA",
+					"label": "Agent IA",
 					"description": "Quel agent répond et comment il réfléchit."
 				},
 				"builder": {
@@ -421,6 +435,23 @@
 			"default_mode_acp": {
 				"label": "Mode par défaut avec {agents}",
 				"description": "Ce que ces agents peuvent faire sans vous demander d'abord. Ils écrivent les fichiers eux-mêmes : Plan seulement n'est pas proposé et le mode MCP ne s'applique pas."
+			},
+			"locked": {
+				"badge": "Défini dans antelope.config"
+			},
+			"connection": {
+				"configured": {
+					"title": "{agent} tourne sur l'identifiant du serveur",
+					"description": "L'identifiant est détenu par le serveur. Les membres n'ont aucun abonnement à lier."
+				},
+				"missing": {
+					"title": "L'assistant n'est pas configuré",
+					"description": "Le serveur ne détient aucun identifiant pour {agent}. Définissez-le sur le serveur, puis redémarrez le DMS."
+				},
+				"codex_signed_out": {
+					"title": "Codex n'est pas connecté sur le serveur",
+					"description": "Connectez Codex sur le serveur, ou définissez son identifiant, pour que l'assistant puisse tourner dessus."
+				}
 			}
 		},
 		"status": {
@@ -446,7 +477,8 @@
 		"errors": {
 			"outside_owner_ui": "Cette route ne répond qu'à l'interface de l'assistant : envoyez l'en-tête {header}.",
 			"missing_token": "Jeton manquant.",
-			"unknown_provider": "Fournisseur inconnu."
+			"unknown_provider": "Fournisseur inconnu.",
+			"development_only": "Cette route répond uniquement en développement."
 		}
 	}
 }

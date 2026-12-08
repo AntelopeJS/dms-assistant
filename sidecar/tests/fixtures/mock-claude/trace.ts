@@ -35,6 +35,7 @@ interface TraceEntry {
   strictMcpConfig?: Options["strictMcpConfig"];
   tools?: Options["tools"];
   systemPrompt?: Options["systemPrompt"];
+  env?: Options["env"];
 }
 
 interface TracedMcpServer {
@@ -82,5 +83,6 @@ export function traceOptions(options: Options | undefined): void {
     strictMcpConfig: options.strictMcpConfig,
     tools: options.tools,
     systemPrompt: options.systemPrompt,
+    env: options.env,
   });
 }

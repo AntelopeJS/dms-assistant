@@ -5,13 +5,18 @@ import {
 } from "../constants/agent.js";
 import { DEFAULT_SETTINGS } from "../constants/settings.js";
 import type { AiMcpServer } from "../mcp/types.js";
-import type { AttachmentType, FocusBlockType } from "../protocol/messages.js";
+import type {
+  AttachmentType,
+  FocusBlockType,
+  MemberAiCredential,
+} from "../protocol/messages.js";
 import type { CurrentPage } from "../state/host-state.js";
 import {
   type AppSettings,
   type TurnSettings,
 } from "../state/settings-types.js";
 import type { TokenUsage } from "../state/types.js";
+import { memberCredentialKey } from "./member-credential-key.js";
 import { createDisposalTracker, type DisposalTracker } from "./disposals.js";
 import { conversationSettings, defaultModeOf } from "./effective-mode.js";
 import { prependHostContext } from "./host-context.js";
@@ -43,6 +48,11 @@ export interface RunnerContext extends ToolCallHooks {
    * the provider's business.
    */
   attachments?: AttachmentType[];
+  /**
+   * The member's own credential, present only when turns run on it. The
+   * conversation's session runs on it, and is opened again when it changes.
+   */
+  memberCredential?: MemberAiCredential;
   /** False when the user removed the page chip from the composer. */
   includePageContext?: boolean;
   /** The mockup block the user asked about, stated in the host context. */
@@ -117,6 +127,8 @@ export interface AgentRunnerOptions {
 interface SessionManager {
   provider: AgentProvider;
   sessions: Map<string, ProviderSession>;
+  /** What each live session's member credential was: see `memberCredentialKey`. */
+  credentialKeys: Map<string, string | undefined>;
   settings: AppSettings;
   resolveSettings: ConversationSettingsResolver;
   ground: TurnGrounding;
@@ -162,6 +174,7 @@ function createSession(
     hostProjectRoot: ctx.hostProjectRoot,
     getCurrentPage: ctx.getCurrentPage,
     settings: settingsOf(manager, ctx.conversationId),
+    memberCredential: ctx.memberCredential,
     permissionBus: ctx.permissionBus,
     requestQuestion: ctx.requestQuestion,
     mcpServer: ctx.createMcpServer?.(),
@@ -179,6 +192,7 @@ function createSession(
     onSessionSaved: ctx.onSessionSaved,
     onDisposed: (disposal) => {
       manager.sessions.delete(ctx.conversationId);
+      manager.credentialKeys.delete(ctx.conversationId);
       manager.disposals.track(disposal);
     },
   });
@@ -196,15 +210,23 @@ async function openSession(
     throw new Error(RUNNER_CLOSED_MESSAGE);
   }
   manager.sessions.set(ctx.conversationId, session);
+  manager.credentialKeys.set(
+    ctx.conversationId,
+    memberCredentialKey(ctx.memberCredential),
+  );
   return session;
 }
 
-function getOrCreateSession(
+async function getOrCreateSession(
   manager: SessionManager,
   ctx: RunnerContext,
 ): Promise<ProviderSession> {
   const existing = manager.sessions.get(ctx.conversationId);
-  if (existing !== undefined) return Promise.resolve(existing);
+  if (existing !== undefined) {
+    const key = memberCredentialKey(ctx.memberCredential);
+    if (manager.credentialKeys.get(ctx.conversationId) === key) return existing;
+    await disposeSession(manager, ctx.conversationId);
+  }
   if (manager.isClosed) return Promise.reject(new Error(RUNNER_CLOSED_MESSAGE));
   const opening = openSession(manager, ctx);
   manager.disposals.track(opening.then(ignoreOutcome, ignoreOutcome));
@@ -246,6 +268,7 @@ function disposeSession(
   const session = manager.sessions.get(conversationId);
   if (session === undefined) return Promise.resolve();
   manager.sessions.delete(conversationId);
+  manager.credentialKeys.delete(conversationId);
   const disposal = session.dispose();
   manager.disposals.track(disposal);
   return disposal;
@@ -284,6 +307,7 @@ export function createAgentRunner(
   const manager: SessionManager = {
     provider,
     sessions: new Map(),
+    credentialKeys: new Map(),
     settings: options?.settings ?? DEFAULT_SETTINGS,
     resolveSettings: options?.resolveSettings ?? onProviderDefaultMode,
     ground: options?.ground ?? groundWithHostContext,

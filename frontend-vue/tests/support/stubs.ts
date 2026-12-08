@@ -1,5 +1,6 @@
 import { UButton } from "./stand-ins/UButton";
 import { UKbd } from "./stand-ins/UKbd";
+import { ULink } from "./stand-ins/ULink";
 import { UBadge } from "./stand-ins/UBadge";
 import { UModal } from "./stand-ins/UModal";
 import { UDropdownMenu } from "./stand-ins/UDropdownMenu";
@@ -19,6 +20,7 @@ export const PANEL_STUBS = {
 	UIcon: true,
 	UButton,
 	UKbd,
+	ULink,
 	UBadge,
 	UModal,
 	UDropdownMenu,

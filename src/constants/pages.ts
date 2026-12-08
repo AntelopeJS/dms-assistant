@@ -32,6 +32,7 @@ const USAGE_DAYS = 14;
 export const PAGE_ROUTES = {
   STATUS_BANNER: `${ROUTE_PREFIX}/status/banner`,
   SIDECAR_RESTART: `${ROUTE_PREFIX}/sidecar/restart`,
+  CONNECTION_BANNER: `${ROUTE_PREFIX}/connection/banner`,
   CODEX_ACCOUNT_BANNER: `${ROUTE_PREFIX}/codex/account/banner`,
   CODEX_LOGOUT: `${ROUTE_PREFIX}/codex/logout`,
   CODEX_CALLBACK: `${ROUTE_PREFIX}/codex/callback`,

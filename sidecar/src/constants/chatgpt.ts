@@ -98,6 +98,13 @@ export const CHATGPT_LOCK_TIMEOUT_MS = 30_000;
  * secret travels in the app-server's environment, never on disk.
  */
 export const CHATGPT_ACCESS_TOKEN_PATH = "/codex/access-token";
+/**
+ * The query parameter a member's app-server names itself by on that route: it
+ * is answered with the member's own token and never with the machine's account.
+ */
+export const CHATGPT_MEMBER_QUERY_PARAM = "member";
+export const CHATGPT_MEMBER_TOKEN_EXPIRED_MESSAGE =
+  "Your ChatGPT sign-in has expired: link your subscription again in My AI agents.";
 export const CHATGPT_TOKEN_URL_ENV = "DMS_ASSISTANT_CHATGPT_TOKEN_URL";
 export const CHATGPT_TOKEN_SECRET_ENV = "DMS_ASSISTANT_CHATGPT_TOKEN_SECRET";
 /**

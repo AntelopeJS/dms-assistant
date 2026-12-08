@@ -97,11 +97,11 @@
   },
   "dependencies": {
     "@antelopejs/agent-skills": "0.11.3-next.142.gf2d1894",
-    "@antelopejs/dms": "0.25.11-next.1323.gb7fb007",
+    "@antelopejs/dms": "0.25.11-next.1253.g0bcc00c",
     "@antelopejs/interface-api": "0.3.6-next.144.gd69ab66",
     "@antelopejs/interface-core": "~0.5.2",
     "@antelopejs/interface-database-decorators": "0.5.5-next.166.gb31e846",
-    "@antelopejs/interface-dms": "0.17.8-next.1323.gb7fb007",
+    "@antelopejs/interface-dms": "0.17.8-next.1253.g0bcc00c",
     "@antelopejs/interface-dms-builder": "0.6.7-next.1323.gb7fb007",
     "@anthropic-ai/claude-agent-sdk": "^0.3.337",
     "@anthropic-ai/claude-code": "^2.1.337",

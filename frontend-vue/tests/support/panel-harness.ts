@@ -10,6 +10,7 @@ import {
 	shallowRef,
 } from "vue";
 import type { ChatApi } from "../../app/chat/composables/useChangeSetActions";
+import type { AssistantAccess } from "../../app/chat/utils/access";
 import type { CurrentPage } from "../../app/chat/types/conversation";
 import ChatPanel from "../../app/components/ChatPanel.vue";
 import {
@@ -60,6 +61,8 @@ export interface Harness {
 	/** The state the session reports for the strip. */
 	launcherState: Ref<LauncherState>;
 	api: AssistantSession["api"];
+	/** What the DMS says of the user's access: set it to change what the panel shows. */
+	access: Ref<AssistantAccess | null>;
 	/** How many holds keep the tab's stream open. */
 	streamHolds: number;
 }
@@ -120,6 +123,7 @@ export function createHarness(
 		get: vi.fn().mockResolvedValue({ conflicts: [] }),
 		post: vi.fn(),
 	};
+	const access = ref<AssistantAccess | null>(null);
 	const panel = createSidePanel();
 	const intents = createPanelIntents();
 	const session: AssistantSession = {
@@ -152,6 +156,7 @@ export function createHarness(
 		}),
 		currentPage: ref(page),
 		canAct: followAnalystActions(hub.transport).canAct,
+		access,
 		api,
 		lastError,
 		restart,
@@ -171,6 +176,7 @@ export function createHarness(
 		lastError,
 		launcherState,
 		api,
+		access,
 		streamHolds: 0,
 	};
 	return harness;

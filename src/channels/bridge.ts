@@ -6,6 +6,7 @@ import {
   ACTOR_FRAME_TYPE,
   BRIDGE_CLOSE_CODE,
   CHANNEL_EVENTS,
+  MEMBER_AI_CREDENTIAL_FRAME_TYPE,
   MEMBER_TOKEN_FRAME_TYPE,
 } from "../constants/channels";
 import { rawDataToText } from "../lifecycle/raw-data";
@@ -18,9 +19,12 @@ const EMPTY_PAYLOAD = "{}";
  * A frame can only decode to a backend type if it spells it out, or escapes
  * one of its characters: frames with neither are forwarded unparsed.
  */
-const BACKEND_SPELLINGS = [ACTOR_FRAME_TYPE, MEMBER_TOKEN_FRAME_TYPE].map(
-  (type) => Buffer.from(type),
-);
+const BACKEND_FRAME_TYPES = [
+  ACTOR_FRAME_TYPE,
+  MEMBER_TOKEN_FRAME_TYPE,
+  MEMBER_AI_CREDENTIAL_FRAME_TYPE,
+] as const;
+const BACKEND_SPELLINGS = BACKEND_FRAME_TYPES.map((type) => Buffer.from(type));
 const UNICODE_ESCAPE = Buffer.from("\\u");
 
 /** Who a bridge acts for: the signed-in user the sidecar records. */
@@ -35,10 +39,7 @@ export interface ChannelActor {
 }
 
 const TypedFrameSchema = z.object({ type: z.unknown() });
-const BackendFrameTypeSchema = z.enum([
-  ACTOR_FRAME_TYPE,
-  MEMBER_TOKEN_FRAME_TYPE,
-]);
+const BackendFrameTypeSchema = z.enum(BACKEND_FRAME_TYPES);
 
 /** The sidecar socket behind one browser stream: what a posted message is addressed to. */
 export interface ChannelBridge {
@@ -71,7 +72,8 @@ function mayBeBackendFrame(message: Buffer): boolean {
 /**
  * Whether a browser frame claims to be a frame only the backend may send:
  * the actor frame, which the sidecar would otherwise record whoever it names,
- * or a member token, which would let it read data as someone else.
+ * a member token, which would let it read data as someone else, or a member's
+ * agent credential, which would let it run turns on someone else's subscription.
  */
 export function isBackendFrame(message: Buffer): boolean {
   if (!mayBeBackendFrame(message)) return false;

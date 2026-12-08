@@ -15,7 +15,10 @@ import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types";
 import { z } from "zod";
 import { I18N_SECTIONS } from "../constants/i18n";
 import { ROUTE_PREFIX } from "../constants/module";
+import { HTTP_STATUS } from "../constants/http";
 import { PAGE_ROUTES } from "../constants/pages";
+import { getConfig } from "../config";
+import { isDevelopment } from "../runtime-mode";
 import { type JsonBody, requestSidecar } from "../sidecar";
 import { i18nKey } from "../vocabulary";
 import { bannerAnswer } from "./banner";
@@ -28,6 +31,8 @@ const CALLBACK_PATH = "/codex/callback";
 /** Field of the paste dialog, sent as the request body. */
 const PASTED_URL_FIELD = "url";
 const NO_STORE = { "Cache-Control": "no-store" };
+/** The agent whose account the banner is about: in production it shows only when the project's config names it. */
+const CODEX_PROVIDER = "codex";
 
 /**
  * What the sidecar says about the ChatGPT account Codex runs on: whether one
@@ -129,11 +134,44 @@ function signedOutBanner(loginUrl: string): BannerContent {
   };
 }
 
-function accountBanner(account: CodexAccount): BannerContent | null {
+/** In production the account is the server's: its state is shown, and signing in or out is done on the server. */
+function serverAccountBanner(account: CodexAccount): BannerContent {
+  if (account.isSignedIn) return { ...signedInBanner(account), actions: [] };
+  return {
+    tone: "warning",
+    size: "sm",
+    icon: "i-ph-open-ai-logo",
+    title: i18nKey(
+      I18N_SECTIONS.SETTINGS,
+      "connection",
+      "codex_signed_out",
+      "title",
+    ),
+    description: i18nKey(
+      I18N_SECTIONS.SETTINGS,
+      "connection",
+      "codex_signed_out",
+      "description",
+    ),
+  };
+}
+
+function accountBanner(
+  account: CodexAccount,
+  isDev: boolean,
+): BannerContent | null {
+  if (!isDev) return serverAccountBanner(account);
   if (account.isSignedIn) return signedInBanner(account);
   return account.loginUrl === undefined
     ? null
     : signedOutBanner(account.loginUrl);
+}
+
+/** The refusal of a sign-in or sign-out in production, where the server's account is managed on the server. */
+function developmentOnly(): HTTPResult {
+  return new HTTPResult(HTTP_STATUS.FORBIDDEN, {
+    message: i18nKey(I18N_SECTIONS.ERRORS, "development_only"),
+  });
 }
 
 /** What the sign-in form posts: the address the browser landed on. */
@@ -143,19 +181,27 @@ interface PastedCallbackBody {
 
 /**
  * Settings' ChatGPT account: the banner offering to sign in or out, the
- * pasted return address that completes a remote sign-in, and the sign-out. No
- * banner while the sidecar does not answer: the Settings page already says it
- * is down.
+ * pasted return address that completes a remote sign-in, and the sign-out, in
+ * development. In production it only says whether the server's account is
+ * signed in, and only when the project's config runs the assistant on Codex.
+ * No banner while the sidecar does not answer: the Settings page already says
+ * it is down.
  */
 @AuthOwnerOnly()
 export class AICodexAccountController extends Controller(ROUTE_PREFIX) {
   @Get(`${ACCOUNT_PATH}/banner`)
   async banner(): Promise<HTTPResult> {
     try {
+      const isDev = await isDevelopment();
+      if (!isDev && getConfig().provider !== CODEX_PROVIDER) {
+        return HTTPResult.withHeaders(bannerAnswer(null), NO_STORE);
+      }
       const response = await requestSidecar(ACCOUNT_PATH);
       const account = CodexAccountSchema.safeParse(response.body);
       const content =
-        response.isOk && account.success ? accountBanner(account.data) : null;
+        response.isOk && account.success
+          ? accountBanner(account.data, isDev)
+          : null;
       return HTTPResult.withHeaders(bannerAnswer(content), NO_STORE);
     } catch {
       return HTTPResult.withHeaders(bannerAnswer(null), NO_STORE);
@@ -163,9 +209,10 @@ export class AICodexAccountController extends Controller(ROUTE_PREFIX) {
   }
 
   @Post(CALLBACK_PATH)
-  finishSignIn(
+  async finishSignIn(
     @JSONBody() body?: PastedCallbackBody,
   ): Promise<JsonBody | HTTPResult | undefined> {
+    if (!(await isDevelopment())) return developmentOnly();
     return relay(CALLBACK_PATH, ANY_ANSWER, asIs, {
       method: "POST",
       body: { url: body?.[PASTED_URL_FIELD] },
@@ -173,7 +220,8 @@ export class AICodexAccountController extends Controller(ROUTE_PREFIX) {
   }
 
   @Post(LOGOUT_PATH)
-  logout(): Promise<JsonBody | HTTPResult | undefined> {
+  async logout(): Promise<JsonBody | HTTPResult | undefined> {
+    if (!(await isDevelopment())) return developmentOnly();
     return relay(LOGOUT_PATH, ANY_ANSWER, asIs, { method: "POST" });
   }
 }

@@ -12,6 +12,7 @@ import type { LogsClient } from "../logs/logs-client.js";
 import type { AiMcpServer } from "../mcp/types.js";
 import type { ConversationStore } from "../state/conversations.js";
 import type { HostState } from "../state/host-state.js";
+import type { ProductionProfile } from "../state/production-profile.js";
 import type { SettingsStore } from "../state/settings-store.js";
 import type { SavedSession } from "../state/types.js";
 import type { ChatSocketRegistry } from "./chat-socket-registry.js";
@@ -44,6 +45,11 @@ export interface SidecarServices {
   dataToolMirrors: DataToolMirrors;
   /** Core's development flag, as the backend passed it: Builder runs only then. */
   isDevelopment: boolean;
+  /**
+   * What the backend derived from its config in production; absent in
+   * development, where the machine's own credential and the settings file rule.
+   */
+  profile?: ProductionProfile;
   editTracker: EditTracker;
   logsClient: LogsClient;
   moduleRoots: string[];

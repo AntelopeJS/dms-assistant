@@ -8,12 +8,13 @@ import { isAnalystToolName, MCP_SERVER_KEY } from "../../constants/mcp.js";
 import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
 import { ANALYST_SYSTEM_PROMPT } from "../../prompts/analyst.js";
 import { toolItemOfInput } from "../tool-items.js";
-import { buildClaudeEnv, resolveModelOptions } from "./config.js";
+import { resolveModelOptions } from "./config.js";
 import type {
   SessionOptions,
   SessionOptionsBuilder,
 } from "./session-options.js";
 import { resolveClaudeBinary } from "./resolve-binary.js";
+import { sessionClaudeEnv } from "./session-env.js";
 import { SDK_SESSION_SETTINGS } from "./session-settings.js";
 
 const ANALYST_DENIAL = "Analyst can only read data through its own tools.";
@@ -54,8 +55,8 @@ function analystCanUseTool(ctx: ProviderSessionContext): CanUseTool {
  * files, shell, web, skills or subagents), no MCP server but its own (not the
  * DMS MCP server), and no settings, CLAUDE.md, hook or plugin read from disk.
  */
-export const buildAnalystSessionOptions: SessionOptionsBuilder = (
-  _config,
+export const buildAnalystSessionOptions: SessionOptionsBuilder = async (
+  config,
   ctx,
   _live,
   _writeGroups,
@@ -74,12 +75,10 @@ export const buildAnalystSessionOptions: SessionOptionsBuilder = (
       ctx.mcpServer === undefined ? {} : { [MCP_SERVER_KEY]: ctx.mcpServer },
     ...resolveModelOptions(ctx.settings),
     abortController,
-    env: buildClaudeEnv(process.env, ctx.hostProjectRoot),
+    env: await sessionClaudeEnv(config.stateDir, ctx),
   };
   const claudeBinary = resolveClaudeBinary();
-  return Promise.resolve(
-    claudeBinary === undefined
-      ? options
-      : { ...options, pathToClaudeCodeExecutable: claudeBinary },
-  );
+  return claudeBinary === undefined
+    ? options
+    : { ...options, pathToClaudeCodeExecutable: claudeBinary };
 };

@@ -52,6 +52,7 @@ function fakeCredentials({
     revoke: async (token) => {
       revoked.push(token);
     },
+    aiCredential: async () => undefined,
     refreshLeadMs: leadMs,
     idleMs,
   };

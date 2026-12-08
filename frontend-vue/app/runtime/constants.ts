@@ -58,6 +58,8 @@ export const MODAL_OPEN_SELECTOR = '[role="dialog"][aria-modal="true"]';
 
 /** The dashboard route of the mockups. */
 export const MOCKUP_PATH = "/mockup";
+/** The mockups route opened on dms's single "New mockup" form. */
+export const NEW_MOCKUP_PATH = "/mockups?new=1";
 export const CHAT_PANEL_COMPONENT_NAME = "DmsAssistantChatPanel";
 /** The panel's id among the dashboard's docked side panels. */
 export const SIDE_PANEL_ID = "dms-assistant:assistant";
@@ -90,6 +92,7 @@ export const COMMAND_PALETTE_SOURCE_ID = "dms-assistant";
 export const COMMAND_PALETTE_ORDER = 60;
 /** The backend's view of the sidecar: pending approvals, last start error. */
 export const STATUS_PATH = "/ai/status";
+export const ACCESS_PATH = "/ai/access";
 export const RESTART_PATH = "/ai/sidecar/restart";
 export const CHANGES_PATH = "/modules/ai/changes";
 /**

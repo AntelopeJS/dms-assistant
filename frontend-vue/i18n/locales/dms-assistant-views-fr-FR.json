@@ -151,8 +151,7 @@
 					"databases": "Bases de données",
 					"project": "Projet",
 					"external": "{name} · Externe",
-					"new_scratch": "Nouveau : de zéro",
-					"connect": "Connecter une base"
+					"new_mockup": "Nouvelle maquette"
 				},
 				"progress": "Étape {step} sur 3",
 				"widget": {
@@ -167,8 +166,8 @@
 					"lede_after": ".",
 					"ai_title": "Connecter Claude ou Codex",
 					"ai_text": "Utilisez votre abonnement actuel. Environ une minute.",
-					"start_title": "Choisir un point de départ",
-					"start_text": "De zéro, ou depuis une base de données existante.",
+					"start_title": "Commencer une maquette",
+					"start_text": "Commencez par une maquette, de zéro ou depuis une base de données.",
 					"shape_title": "Le façonner",
 					"shape_text": "Itérez sur une maquette vivante, puis construisez-la pour de vrai.",
 					"skip": "Plus tard",
@@ -238,27 +237,15 @@
 					"title_claude": "Claude est connecté",
 					"title_codex": "Codex est connecté",
 					"lede": "L’assistant est prêt. Dites-nous maintenant d’où vous partez.",
-					"next": "Choisir un point de départ",
+					"next": "Commencer une maquette",
 					"title_acp": "{agent} est connecté"
 				},
-				"paths": {
-					"title": "D’où partez-vous ?",
-					"lede": "Choisissez-en un. Vous pourrez toujours faire l’autre plus tard.",
-					"scratch_title": "Partir de zéro",
-					"scratch_text": "Décrivez votre produit. Nous esquissons une maquette vivante que vous affinez avant que quoi que ce soit ne soit construit.",
-					"database_title": "Partir d’une base de données existante",
-					"database_text": "Connectez {engines}. Nous lisons le schéma et proposons les écrans.",
+				"start": {
+					"title": "Commencer par une maquette",
+					"lede": "Donnez un titre, décrivez votre besoin, joignez des fichiers et choisissez une base si vous en avez une. L’assistant esquisse une maquette vivante que vous affinez avant que quoi que ce soit ne soit construit.",
+					"card_title": "Nouvelle maquette",
+					"card_text": "Décrivez votre produit, joignez vos références, partez au besoin d’une base de données.",
 					"explore": "Je vais d’abord explorer"
-				},
-				"scratch": {
-					"title": "Que construisez-vous ?",
-					"lede": "Quelques phrases suffisent. L’assistant demande ce dont il a besoin, puis vous montre une maquette.",
-					"placeholder": "Un back-office pour ma location de vélos : vélos, clients, locations, et un tableau de bord du chiffre d’affaires par semaine…",
-					"suggestion_crm": "CRM pour une petite agence",
-					"suggestion_inventory": "Stocks et fournisseurs",
-					"suggestion_events": "Inscriptions à des événements",
-					"suggestion_support": "Tickets de support",
-					"start": "Lancer la maquette"
 				},
 				"database": {
 					"title": "Connectez votre base de données",
@@ -305,7 +292,6 @@
 					"kind_status": "table + statut",
 					"kind_tabs": "table + onglets",
 					"loading": "Lecture de l’analyse…",
-					"build": "Construire directement",
 					"mockup": "Générer une première maquette"
 				},
 				"acp": {

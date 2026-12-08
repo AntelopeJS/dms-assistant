@@ -73,6 +73,7 @@ onMounted(() => {
 				:runs="session.runs"
 				:page="session.currentPage.value"
 				:can-act="session.canAct.value"
+				:access="session.access.value"
 				:is-reviving="status === SIDECAR_STATUS_REVIVING"
 				:api="session.api"
 				:modes="session.modes"

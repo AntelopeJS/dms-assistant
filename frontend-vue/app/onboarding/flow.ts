@@ -13,16 +13,15 @@ export type OnboardingView =
 	| { kind: "codex"; mode: CodexMode }
 	| { kind: "acp"; provider: ProviderName }
 	| { kind: "connected"; provider: ProviderName }
-	| { kind: "paths" }
+	| { kind: "start" }
 	| { kind: "continue" }
-	| { kind: "scratch" }
 	| { kind: "connect-database" }
 	| { kind: "analysis"; connection: string; module: string };
 
 export type ViewKind = OnboardingView["kind"];
 
-/** The view that picks a starting point: Continue once the project has content, the two paths before. */
-export type StartingPoint = Extract<ViewKind, "paths" | "continue">;
+/** The view that picks a starting point: Continue once the project has content, the New mockup card before. */
+export type StartingPoint = Extract<ViewKind, "start" | "continue">;
 
 export interface OnboardingFlow {
 	view: OnboardingView;
@@ -42,7 +41,6 @@ export type FlowEvent =
 	| { type: "signed-in"; provider: ProviderName }
 	| { type: "use-login" }
 	| { type: "next" }
-	| { type: "pick"; path: "scratch" | "connect-database" }
 	| { type: "analysed"; connection: string; module: string }
 	| { type: "back" };
 
@@ -55,9 +53,8 @@ export const PROGRESS: Record<ViewKind, 0 | 1 | 2> = {
 	codex: 1,
 	acp: 1,
 	connected: 1,
-	paths: 2,
+	start: 2,
 	continue: 2,
-	scratch: 2,
 	"connect-database": 2,
 	analysis: 2,
 };
@@ -112,7 +109,7 @@ export function firstFlow(input: FirstViewInput): OnboardingFlow {
 	const base = {
 		history: [],
 		landing: connect ? ("connect-database" as const) : ("start" as const),
-		start: input.hasContent ? ("continue" as const) : ("paths" as const),
+		start: input.hasContent ? ("continue" as const) : ("start" as const),
 	};
 	const works = selectedWorks(state);
 	if (works && connect) return { ...base, view: { kind: "connect-database" } };
@@ -209,8 +206,6 @@ export function transition(
 		case "use-login":
 		case "next":
 			return settle(flow, afterLogin(flow));
-		case "pick":
-			return go(flow, { kind: event.path });
 		case "analysed":
 			return {
 				...flow,

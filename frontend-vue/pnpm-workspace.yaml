@@ -5,5 +5,5 @@ minimumReleaseAgeExclude:
   - "@antelopejs/*"
 overrides:
   "@antelopejs/interface-core": "~0.5.2"
-  "@antelopejs/dms>@antelopejs/interface-dms": "0.17.8-next.1253.g0bcc00c"
-  "@antelopejs/dms>@antelopejs/interface-dms-builder": "0.6.7-next.1323.gb7fb007"
+  "@antelopejs/dms>@antelopejs/interface-dms": "~0.18.0"
+  "@antelopejs/dms>@antelopejs/interface-dms-builder": "~0.6.7"

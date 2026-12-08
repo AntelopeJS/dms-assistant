@@ -398,6 +398,7 @@ defineExpose({
 					variant="ghost"
 					square
 					icon="i-ph-paperclip"
+					class="cb-fixed"
 					:disabled="isDisabled"
 					:aria-label="t('dms_assistant.panel.composer.attach')"
 					:title="t('dms_assistant.panel.composer.attach')"
@@ -416,7 +417,9 @@ defineExpose({
 						:title="t(assistantLook.descriptionKey)"
 					>
 						<UIcon :name="assistantLook.icon" />
-						{{ t(assistantLook.labelKey) }}
+						<span class="cb-mode-btn__label">
+							{{ t(assistantLook.labelKey) }}
+						</span>
 						<UIcon name="i-ph-caret-down" />
 					</UButton>
 				</UDropdownMenu>
@@ -426,7 +429,9 @@ defineExpose({
 					:title="t(assistantLook.descriptionKey)"
 				>
 					<UIcon :name="assistantLook.icon" />
-					{{ t(assistantLook.labelKey) }}
+					<span class="cb-mode-btn__label">
+						{{ t(assistantLook.labelKey) }}
+					</span>
 				</span>
 				<UDropdownMenu
 					v-if="isBuilder"
@@ -446,7 +451,9 @@ defineExpose({
 						"
 					>
 						<UIcon :name="SCOPE_ICONS[mode.generationMode]" />
-						{{ t(`dms_assistant.common.scope.${mode.generationMode}`) }}
+						<span class="cb-mode-btn__label">
+							{{ t(`dms_assistant.common.scope.${mode.generationMode}`) }}
+						</span>
 						<UIcon name="i-ph-caret-down" />
 					</UButton>
 				</UDropdownMenu>
@@ -460,9 +467,10 @@ defineExpose({
 						variant="ghost"
 						size="xs"
 						class="cb-mode-btn"
+						:title="t(modeDescriptionKey(modeLook))"
 					>
 						<UIcon :name="modeLook.icon" />
-						{{ t(modeLook.labelKey) }}
+						<span class="cb-mode-btn__label">{{ t(modeLook.labelKey) }}</span>
 						<UIcon name="i-ph-caret-down" />
 					</UButton>
 				</UDropdownMenu>
@@ -474,7 +482,7 @@ defineExpose({
 					variant="outline"
 					square
 					icon="i-ph-stop"
-					class="cb-send composer-stop"
+					class="cb-fixed composer-stop"
 					:aria-label="t('dms_assistant.panel.composer.stop')"
 					:title="t('dms_assistant.panel.composer.stop_hint')"
 					@click="emit('stop')"
@@ -485,7 +493,7 @@ defineExpose({
 					color="secondary"
 					square
 					:icon="isRunning ? 'i-ph-queue' : 'i-ph-arrow-up'"
-					class="cb-send composer-send"
+					class="cb-fixed composer-send"
 					:disabled="isSendDisabled"
 					:aria-label="t('dms_assistant.panel.composer.send')"
 					:title="
@@ -542,6 +550,7 @@ defineExpose({
 }
 
 .cb-input {
+	container: cb-composer / inline-size;
 	border: 1px solid var(--ui-border-accented);
 	border-radius: var(--radius-lg);
 	background: var(--dms-bg-field);
@@ -692,6 +701,10 @@ defineExpose({
 	flex: 1;
 }
 
+.cb-fixed {
+	flex-shrink: 0;
+}
+
 .cb-mode-btn {
 	display: inline-flex;
 	align-items: center;
@@ -706,6 +719,8 @@ defineExpose({
 	font-weight: var(--font-weight-semibold);
 	white-space: nowrap;
 	cursor: pointer;
+	min-width: 0;
+	position: relative;
 }
 
 .cb-mode-btn:hover {
@@ -723,6 +738,24 @@ defineExpose({
 	font-size: var(--text-xs);
 	font-weight: var(--font-weight-semibold);
 	white-space: nowrap;
+	min-width: 0;
+	position: relative;
+}
+
+.cb-mode-btn__label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+@container cb-composer (width < 560px) {
+	.cb-mode-btn__label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
 }
 
 .cb-mode-btn.is-safe {

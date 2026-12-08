@@ -2,6 +2,54 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.6.0
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.5.2...v0.6.0)
+
+### 🚀 Enhancements
+
+- **sidecar:** Give both providers the project's instructions and the DMS prompt ([#231](https://github.com/AntelopeJS/dms-assistant/pull/231))
+- **sidecar:** Run Codex's chat modes like Claude's, with its model, effort and plan mode ([#234](https://github.com/AntelopeJS/dms-assistant/pull/234))
+- **sidecar:** Answer Codex's request_user_input on the chat's question card ([#238](https://github.com/AntelopeJS/dms-assistant/pull/238))
+- **sidecar:** Keep a conversation's agent session across a sidecar restart ([#237](https://github.com/AntelopeJS/dms-assistant/pull/237))
+- Run the assistant on Gemini CLI, GitHub Copilot CLI and OpenCode over ACP ([#243](https://github.com/AntelopeJS/dms-assistant/pull/243))
+- **sidecar:** Serve the DMS skills to the ACP agents through load_skill ([#246](https://github.com/AntelopeJS/dms-assistant/pull/246))
+- Promote work/2026-12-04-dms-mockup-ux-problems-in-panel-toggles-caaffeec to main ([#229](https://github.com/AntelopeJS/dms-assistant/pull/229))
+- Builder and Analyst assistant modes, Analyst reading data through /dms/mcp ([#199](https://github.com/AntelopeJS/dms-assistant/pull/199))
+- **sidecar:** Ground Analyst turns with the attached page ([#247](https://github.com/AntelopeJS/dms-assistant/pull/247))
+- **analyst:** Perform dashboard actions confirmed on the approval card ([#208](https://github.com/AntelopeJS/dms-assistant/pull/208))
+- Promote work/2026-12-06-fix-the-bugs-and-gaps-found-in-the-2026-93556d1c to main ([#255](https://github.com/AntelopeJS/dms-assistant/pull/255))
+- Promote work/2026-12-04-design-system-rollout-land-alessaloisio-63196624 to main ([#228](https://github.com/AntelopeJS/dms-assistant/pull/228))
+- Promote work/2026-12-07-ai-agents-and-mockup-entry to main ([#262](https://github.com/AntelopeJS/dms-assistant/pull/262))
+
+### 🩹 Fixes
+
+- **deps:** Update claude code and agent sdk ([#215](https://github.com/AntelopeJS/dms-assistant/pull/215))
+- **deps:** Update dependency @anthropic-ai/claude-agent-sdk to ^0.3.336 ([#222](https://github.com/AntelopeJS/dms-assistant/pull/222))
+- **deps:** Restore @antelopejs/dms floor and move to tooling-configs ~0.10.22 ([#226](https://github.com/AntelopeJS/dms-assistant/pull/226))
+- **routes:** Answer onboarding refusals with translation keys ([#233](https://github.com/AntelopeJS/dms-assistant/pull/233))
+- **activity:** Name each logged call by its tool item, not its provider's tool name ([#235](https://github.com/AntelopeJS/dms-assistant/pull/235))
+- **deps:** Update claude code and agent sdk ([#241](https://github.com/AntelopeJS/dms-assistant/pull/241))
+- **sidecar:** Turn off the ACP agents' own skill folders while Machine-local skills is off ([#250](https://github.com/AntelopeJS/dms-assistant/pull/250))
+- **frontend-vue:** Lead every mockup prompt with the skill it must use ([#257](https://github.com/AntelopeJS/dms-assistant/pull/257))
+
+### 💅 Refactors
+
+- **sidecar:** Replace Claude tool names with a provider-neutral ToolItem model ([#232](https://github.com/AntelopeJS/dms-assistant/pull/232))
+
+### 🏡 Chore
+
+- **deps:** Update @antelopejs/tooling-configs to v0.10.20 ([#219](https://github.com/AntelopeJS/dms-assistant/pull/219))
+- **deps:** Update @antelopejs/tooling-configs to v0.10.21 ([#223](https://github.com/AntelopeJS/dms-assistant/pull/223))
+- **deps:** Update antelopejs tooling configs ([#224](https://github.com/AntelopeJS/dms-assistant/pull/224))
+- **deps:** Update dependency @antelopejs/interface-dms to v0.17.7 ([#225](https://github.com/AntelopeJS/dms-assistant/pull/225))
+- **deps:** Update non-major dependencies ([#254](https://github.com/AntelopeJS/dms-assistant/pull/254))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- Thomas
+
 ## v0.5.2
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.5.1...v0.5.2)

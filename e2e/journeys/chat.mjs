@@ -7,6 +7,7 @@ import { scriptedTurn, withMockClaude } from "./chat/mock-claude.mjs";
 import { putSettings } from "./settings/helpers.mjs";
 import { warmUp, withoutPopup } from "../dev-dashboard.mjs";
 import { stripJourneys } from "./chat/strip.mjs";
+import { drawerJourneys } from "./chat/drawer.mjs";
 import { dataResultJourneys } from "./chat/data-result.mjs";
 import { ALLOW_EDIT, COMPOSER, LAUNCHER, openChat, send, TURN_TIMEOUT_MS } from "./chat/panel.mjs";
 
@@ -143,6 +144,7 @@ export const journeys = guarded([
     },
   },
   ...stripJourneys,
+  ...drawerJourneys,
   ...dataResultJourneys,
   {
     id: "a-message-sent-from-the-panel-gets-the-reply-claude-streams-and-its-token-count",

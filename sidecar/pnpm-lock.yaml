@@ -33,8 +33,8 @@ importers:
         specifier: ~0.6.7
         version: 0.6.7(@antelopejs/interface-core@0.5.4)
       '@antelopejs/tooling-configs':
-        specifier: ~0.10.22
-        version: 0.10.23(knip@6.51.0)
+        specifier: 0.10.24-next.571.g9cbc319
+        version: 0.10.24-next.571.g9cbc319(knip@6.51.0)
       '@openai/codex':
         specifier: 0.173.0
         version: 0.173.0
@@ -70,8 +70,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
-  '@antelopejs/tooling-configs@0.10.23':
-    resolution: {integrity: sha512-r9SmsVZ0qE4yM6ErYRijpzoqvc8FzADx58jF7JNBOo4m+jiEsuD0RcqfJVE54M37oTHX6IdI4wX4XjvJ1dy0ow==}
+  '@antelopejs/tooling-configs@0.10.24-next.571.g9cbc319':
+    resolution: {integrity: sha512-gqlz+4P+LF3C31xqKK/Z2ctiHtc0kVNvZti8nM4QnBmS29FEI9yfl7Rd1TqYKQO5R11W8h1J1zmhkd/J9Dk4Kg==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -1794,7 +1794,7 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/tooling-configs@0.10.23(knip@6.51.0)':
+  '@antelopejs/tooling-configs@0.10.24-next.571.g9cbc319(knip@6.51.0)':
     dependencies:
       '@oxlint/plugins': 1.96.0
       dts-bundle-generator: 9.5.1
@@ -2013,7 +2013,7 @@ snapshots:
     dependencies:
       '@hono/node-server': 1.19.17(hono@4.13.13)
       ajv: 8.20.0
-      ajv-formats: 3.0.1
+      ajv-formats: 3.0.1(ajv@8.20.0)
       content-type: 1.0.5
       cors: 2.8.6
       cross-spawn: 7.0.6
@@ -2396,8 +2396,8 @@ snapshots:
       mime-types: 3.0.2
       negotiator: 1.1.0
 
-  ajv-formats@3.0.1:
-    dependencies:
+  ajv-formats@3.0.1(ajv@8.20.0):
+    optionalDependencies:
       ajv: 8.20.0
 
   ajv@8.20.0:

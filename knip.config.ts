@@ -10,19 +10,19 @@ import { antelopeKnipConfig } from "@antelopejs/tooling-configs/knip";
  * separate workspaces with their own development manifests. The e2e kit loads
  * the journeys modules by path, so they are entries.
  */
+const config = antelopeKnipConfig({
+  ignoreDependencies: [
+    "@anthropic-ai/claude-code",
+    "@anthropic-ai/claude-agent-sdk",
+    "@modelcontextprotocol/sdk",
+    "zod",
+  ],
+  entry: ["e2e/journeys/*.mjs", "e2e/builder/journeys/*.mjs"],
+  project: ["e2e/**/*.mjs"],
+  ignore: ["frontend-vue/**", "sidecar/tests/**"],
+});
+
 export default {
-  workspaces: {
-    ".": antelopeKnipConfig({
-      ignoreDependencies: [
-        "@anthropic-ai/claude-code",
-        "@anthropic-ai/claude-agent-sdk",
-        "@modelcontextprotocol/sdk",
-        "zod",
-      ],
-      entry: ["e2e/journeys/*.mjs", "e2e/builder/journeys/*.mjs"],
-      project: ["e2e/**/*.mjs"],
-      ignore: ["frontend-vue/**", "sidecar/tests/**"],
-    }),
-  },
+  workspaces: { ".": config.workspaces?.["."] ?? config },
   ignoreWorkspaces: ["frontend-vue", "sidecar"],
 };

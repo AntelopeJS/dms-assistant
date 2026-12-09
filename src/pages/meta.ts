@@ -23,6 +23,23 @@ export function blockMeta(path: string, icon: string): ComponentMetadata {
   };
 }
 
+/** The level and made-of list the interface requires of a custom component. */
+export type ComponentTags = Required<
+  Pick<ComponentMetadata, "level" | "madeOf">
+>;
+
+/**
+ * {@link blockMeta} for a custom component, which also declares its level and
+ * what it is made of for the mockup's Composants tab.
+ */
+export function customBlockMeta(
+  path: string,
+  icon: string,
+  tags: ComponentTags,
+): ComponentMetadata {
+  return { ...blockMeta(path, icon), ...tags };
+}
+
 /** A block's own text, next to its role-editor title. */
 export function blockText(path: string, key: string): string {
   return i18nKey(I18N_SECTIONS.BLOCKS, path, key);

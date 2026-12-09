@@ -11,7 +11,13 @@ import { FormPageLayout } from "@antelopejs/interface-dms/base/layouts";
 import type { FormSection } from "@antelopejs/interface-dms/base/form-types";
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { PAGE_IDS, PAGE_ORDER, PAGE_ROUTES } from "../../constants/pages";
-import { blockMeta, blockText, DAY_AXIS, pageMenu } from "../meta";
+import {
+  blockMeta,
+  blockText,
+  customBlockMeta,
+  DAY_AXIS,
+  pageMenu,
+} from "../meta";
 import { pagesEnvironment } from "../environment";
 import { applySidecarSettings } from "./availability";
 import { agentSection, BUILDER_SECTION } from "./sections";
@@ -85,7 +91,10 @@ export class AISettingsPage extends PageController(
 
   static guardRails = development
     ? CustomComponent("DmsAssistantGuardRails").meta(
-        blockMeta("settings.guard_rails", "i-ph-shield-check"),
+        customBlockMeta("settings.guard_rails", "i-ph-shield-check", {
+          level: "organism",
+          madeOf: ["card", "input"],
+        }),
       )
     : undefined;
 

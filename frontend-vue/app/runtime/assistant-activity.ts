@@ -47,7 +47,7 @@ export interface AssistantActivity {
 }
 
 /** The read of the backend's status: `useApiData`, polled every `interval`. */
-export interface AssistantStatusRead {
+interface AssistantStatusRead {
 	data: Readonly<Ref<AssistantStatusPayload | null>>;
 	/**
 	 * Reads again now and drops the answer of a request still in flight. A

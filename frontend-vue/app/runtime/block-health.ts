@@ -13,7 +13,7 @@ const UNKNOWN_TYPE = "Block";
 /** How long the host waits for a page's blocks to stop loading. */
 export const BLOCK_SETTLE_BUDGET_MS = 15_000;
 /** How long the blocks of a page must stay unchanged before it counts as settled. */
-export const BLOCK_QUIET_MS = 700;
+const BLOCK_QUIET_MS = 700;
 
 const BLOCK_STATES = ["loading", "ok", "empty", "error"] as const;
 type BlockState = (typeof BLOCK_STATES)[number];
@@ -25,7 +25,7 @@ export type BlockFact = {
 	state: BlockState;
 };
 
-export type ReportedBlock = BlockFact & { state: ReportedState };
+type ReportedBlock = BlockFact & { state: ReportedState };
 
 export type PageBlocks = {
 	status: "settled" | "timeout" | "superseded";

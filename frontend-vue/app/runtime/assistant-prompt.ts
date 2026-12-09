@@ -32,7 +32,7 @@ const NameSchema = z
 const TitleSchema = z.optional(z.string().check(z.maxLength(MAX_NAME_LENGTH)));
 
 /** The mockup block a prompt is about, in the spec's own terms. */
-export const MockupBlockSchema = z.object({
+const MockupBlockSchema = z.object({
 	mockup: NameSchema,
 	page: NameSchema,
 	path: NameSchema,
@@ -82,7 +82,7 @@ const NewMockupPromptSchema = z.object({
 });
 
 /** The `detail` of {@link MOCKUP_ASSISTANT_PROMPT_EVENT}. Mirrors `MockupAssistantPrompt` of dms. */
-export const MockupAssistantPromptSchema = z.union([
+const MockupAssistantPromptSchema = z.union([
 	BuildPromptSchema,
 	ResolveCommentsPromptSchema,
 	NewMockupPromptSchema,
@@ -92,7 +92,7 @@ export const MockupAssistantPromptSchema = z.union([
 /** The prompts that start a run of the assistant on a mockup. */
 export const MockupRunSourceSchema = z.enum(["build", "resolve-comments"]);
 
-export type MockupRunSource = z.infer<typeof MockupRunSourceSchema>;
+type MockupRunSource = z.infer<typeof MockupRunSourceSchema>;
 
 /**
  * The `detail` of {@link MOCKUP_ASSISTANT_RUN_EVENT}: the run of `source` on

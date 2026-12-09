@@ -84,7 +84,7 @@
     "e2e:builder": "playwright test -c e2e/builder",
     "docs:capture": "env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u CLAUDE_CODE_OAUTH_TOKEN -u ANTHROPIC_BASE_URL CLAUDE_CONFIG_DIR=\"$PWD/docs/capture-login\" XDG_CONFIG_HOME=\"$PWD/node_modules/.cache/docs-capture\" antelopejs-capture",
     "format": "oxfmt . && pnpm --dir frontend-vue format",
-    "knip": "knip --dependencies && pnpm --dir sidecar knip",
+    "knip": "knip --dependencies && knip --workspace frontend-vue && pnpm --dir sidecar knip",
     "knip:all": "knip",
     "prepare": "node -e \"const{existsSync}=require('fs'),{spawnSync}=require('child_process');const env=Object.assign({},process.env,{GIT_DIR:'.git',GIT_WORK_TREE:'.'});const run=(command,stdio)=>spawnSync(command,{env,stdio,shell:true}).status;if(existsSync('.git')&&run('git rev-parse --git-dir','ignore')===0&&run('lefthook version','ignore')===0)process.exitCode=run('lefthook install','inherit')\"",
     "checks": "antelopejs-checks",
@@ -93,7 +93,8 @@
     "sync:check": "antelopejs-sync --check",
     "format:check": "oxfmt --check .",
     "suppressions": "antelopejs-suppressions",
-    "suppressions:update": "antelopejs-suppressions --update"
+    "suppressions:update": "antelopejs-suppressions --update",
+    "ci:gates": "npx -y --loglevel=error github:AntelopeJS/.github#v2 docs skills extra module-locks secrets"
   },
   "dependencies": {
     "@antelopejs/agent-skills": "~0.11.3",
@@ -115,7 +116,7 @@
     "@antelopejs/dms-frontend": "~0.11.19",
     "@antelopejs/interface-data-api": "~0.8.4",
     "@antelopejs/interface-database": "~0.4.6",
-    "@antelopejs/tooling-configs": "~0.10.22",
+    "@antelopejs/tooling-configs": "0.11.1-next.573.ge594638",
     "@playwright/test": "~1.65.0",
     "@types/node": "^24.19.4",
     "@types/ws": "^8.5.12",

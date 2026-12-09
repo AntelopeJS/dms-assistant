@@ -86,7 +86,7 @@ export const RefusalSchema = z.object({
 });
 
 /** The backend's onboarding state, or an error naming what it answered instead. */
-export function parseOnboardingState(value: WireValue): OnboardingState {
+function parseOnboardingState(value: WireValue): OnboardingState {
 	const state = OnboardingStateSchema.safeParse(value);
 	if (!state.success) {
 		throw new Error("The onboarding state has another shape");
@@ -118,7 +118,7 @@ function otherLogins(logins: z.infer<typeof LoginsSchema>) {
 }
 
 /** The token check's answer; one of another shape reads as Anthropic not answering. */
-export function parseTokenCheck(value: WireValue): ClaudeTokenCheck {
+function parseTokenCheck(value: WireValue): ClaudeTokenCheck {
 	const accepted = AcceptedTokenSchema.safeParse(value);
 	if (accepted.success) return accepted.data;
 	const refused = RefusedTokenSchema.safeParse(value);

@@ -27,7 +27,7 @@ export interface LauncherSnapshot {
  */
 export type LauncherMemory = "idle" | "running" | "unseen" | "seen";
 
-export type LauncherEvent =
+type LauncherEvent =
 	{ type: "observe"; snapshot: LauncherSnapshot } | { type: "holdEnd" };
 
 function isBusy(snapshot: LauncherSnapshot): boolean {
@@ -49,7 +49,7 @@ function observe(
  * connection shows, an open panel clears an `unseen` mark, and only the end
  * of the hold clears a `seen` one.
  */
-export function rememberLauncher(
+function rememberLauncher(
 	memory: LauncherMemory,
 	event: LauncherEvent,
 ): LauncherMemory {

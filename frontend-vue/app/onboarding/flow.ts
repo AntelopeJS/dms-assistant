@@ -2,7 +2,7 @@ import { loginOf, type OnboardingState, type ProviderName } from "./contract";
 import type { OnboardingStep } from "./public";
 
 /** The ChatGPT sign-in: before it, waiting for the new tab, or pasting the address a remote browser could not load. */
-export type CodexMode = "idle" | "waiting" | "remote";
+type CodexMode = "idle" | "waiting" | "remote";
 
 /** What the popup shows. Each view holds only what it is about; the data it lists is read where it is drawn. */
 export type OnboardingView =
@@ -21,7 +21,7 @@ export type OnboardingView =
 export type ViewKind = OnboardingView["kind"];
 
 /** The view that picks a starting point: Continue once the project has content, the New mockup card before. */
-export type StartingPoint = Extract<ViewKind, "start" | "continue">;
+type StartingPoint = Extract<ViewKind, "start" | "continue">;
 
 export interface OnboardingFlow {
 	view: OnboardingView;

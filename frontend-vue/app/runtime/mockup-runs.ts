@@ -13,7 +13,7 @@ import type { TypedMessage } from "./typed-message";
 const STORAGE_KEY = "dms-assistant-mockup-runs";
 
 /** What a run is about: the mockup's folder name and the prompt that started it. */
-export type MockupRunTarget = Pick<MockupAssistantRun, "mockup" | "source">;
+type MockupRunTarget = Pick<MockupAssistantRun, "mockup" | "source">;
 
 const StoredRunsSchema = z.array(
 	z.object({

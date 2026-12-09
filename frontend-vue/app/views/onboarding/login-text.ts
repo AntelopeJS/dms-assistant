@@ -61,7 +61,7 @@ function sourceKey(source: LoginSource): string {
 }
 
 /** A plan as the sidecar spells it, as a person reads it: `max` is Max. */
-export function planName(plan: string | undefined): string | undefined {
+function planName(plan: string | undefined): string | undefined {
 	const words = plan?.replace(/[_-]+/g, " ").trim();
 	if (!words) return undefined;
 	return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;

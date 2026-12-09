@@ -13,7 +13,7 @@ export interface ChatApi {
 	post: <T>(path: string, body?: JsonValue) => Promise<T>;
 }
 
-export interface UndoConflict {
+interface UndoConflict {
 	changeSetId: string;
 	number: number;
 	title: string;

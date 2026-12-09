@@ -6,7 +6,7 @@ import { JSON_VALUE_SCHEMA } from "./json";
 type Scalar = string | number | boolean | null;
 
 /** What the card draws a value the DMS addressed to the user as. */
-export type DataResultView =
+type DataResultView =
 	| { kind: "table"; columns: string[]; rows: string[][] }
 	| { kind: "pairs"; pairs: Array<{ key: string; value: string }> }
 	| { kind: "figure"; text: string }

@@ -51,7 +51,7 @@ export interface ActiveRule extends PermissionRule {
 	createdAtMs: number;
 }
 
-export type DiffLineKind = "context" | "add" | "remove";
+type DiffLineKind = "context" | "add" | "remove";
 
 export interface DiffLine {
 	kind: DiffLineKind;
@@ -121,14 +121,14 @@ export interface HeldPreview {
  * Another call to a Builder tool the DMS holds a call of. `args` are the
  * call's own, not a preview from the DMS.
  */
-export interface HeldToolPreview {
+interface HeldToolPreview {
 	type: "held_tool";
 	operation: string;
 	args: JsonObject;
 }
 
 /** One field an edit changes on one row: one language of it for a translated field. */
-export interface ActionChange {
+interface ActionChange {
 	field: string;
 	label?: string;
 	language?: string;
@@ -137,7 +137,7 @@ export interface ActionChange {
 }
 
 /** One value of the action's dialog the agent filled in, with the dialog's label for it. */
-export interface ActionField {
+interface ActionField {
 	id: string;
 	label?: string;
 	value: JsonValue;
@@ -182,7 +182,7 @@ export type PermissionPreview =
 export type PermissionKind =
 	"edit" | "command" | "web" | "destructive" | "builder" | "other";
 
-export type ChangeSetState = "applied" | "undone";
+type ChangeSetState = "applied" | "undone";
 export type TypecheckOutcome = "passed" | "failed" | "skipped";
 export type ChangeSetFileStatus = "added" | "modified" | "deleted";
 
@@ -215,7 +215,7 @@ export interface ChangeSetSummary {
 	builderOps: number;
 }
 
-export interface AutoFixNotice {
+interface AutoFixNotice {
 	kind: "autofix";
 	attempt: number;
 	maxAttempts: number;
@@ -223,7 +223,7 @@ export interface AutoFixNotice {
 	timestampMs: number;
 }
 
-export interface PermissionExpiredNotice {
+interface PermissionExpiredNotice {
 	kind: "permission_expired";
 	toolName: string;
 	item: ToolItem;
@@ -231,20 +231,20 @@ export interface PermissionExpiredNotice {
 	timestampMs: number;
 }
 
-export interface QuestionSkippedNotice {
+interface QuestionSkippedNotice {
 	kind: "question_skipped";
 	header: string;
 	timestampMs: number;
 }
 
-export interface ModelFallbackNotice {
+interface ModelFallbackNotice {
 	kind: "model_fallback";
 	requestedModel: string;
 	usedModel: string;
 	timestampMs: number;
 }
 
-export interface AutoUnavailableNotice {
+interface AutoUnavailableNotice {
 	kind: "auto_unavailable";
 	model: string;
 	timestampMs: number;
@@ -315,7 +315,7 @@ export interface UserTurnExtras {
 }
 
 /** A message the chat sends for one conversation. */
-export interface ConversationRequest<Type extends string> {
+interface ConversationRequest<Type extends string> {
 	type: Type;
 	conversationId: string;
 }
@@ -342,26 +342,26 @@ export interface QueuedItemRequest extends UserTurnExtras {
 	attachments?: WireAttachment[];
 }
 
-export interface QueueEnqueueMessage extends ConversationRequest<
+interface QueueEnqueueMessage extends ConversationRequest<
 	typeof CLIENT_MESSAGE_TYPES.QUEUE_ENQUEUE
 > {
 	item: QueuedItemRequest;
 }
 
-export interface QueueCancelMessage extends ConversationRequest<
+interface QueueCancelMessage extends ConversationRequest<
 	typeof CLIENT_MESSAGE_TYPES.QUEUE_CANCEL
 > {
 	id: string;
 }
 
-export interface QueueUpdateMessage extends ConversationRequest<
+interface QueueUpdateMessage extends ConversationRequest<
 	typeof CLIENT_MESSAGE_TYPES.QUEUE_UPDATE
 > {
 	id: string;
 	content: string;
 }
 
-export interface QueueMoveMessage extends ConversationRequest<
+interface QueueMoveMessage extends ConversationRequest<
 	typeof CLIENT_MESSAGE_TYPES.QUEUE_MOVE
 > {
 	id: string;
@@ -386,7 +386,7 @@ export interface QuestionResponseMessage extends ConversationRequest<
 	skipped?: boolean[];
 }
 
-export interface SetConversationModeMessage extends ConversationRequest<
+interface SetConversationModeMessage extends ConversationRequest<
 	typeof CLIENT_MESSAGE_TYPES.SET_CONVERSATION_MODE
 > {
 	assistant?: AssistantMode;
@@ -394,7 +394,7 @@ export interface SetConversationModeMessage extends ConversationRequest<
 	generationMode?: Scope;
 }
 
-export interface RevokeRuleMessage extends ConversationRequest<
+interface RevokeRuleMessage extends ConversationRequest<
 	typeof CLIENT_MESSAGE_TYPES.REVOKE_RULE
 > {
 	ruleId: string;

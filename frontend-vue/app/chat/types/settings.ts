@@ -5,8 +5,8 @@ import type {
 	Scope,
 } from "./protocol";
 
-export type ThinkingLevel = "off" | "low" | "medium" | "high";
-export type { NativeProviderName, ProviderName };
+type ThinkingLevel = "off" | "low" | "medium" | "high";
+export type { ProviderName };
 
 /**
  * How a provider is driven. A native one has its own interface in the chat;

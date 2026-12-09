@@ -40,7 +40,7 @@ export function hasContent(content: ProjectContent): boolean {
 }
 
 /** How long the conversation list may take before the project reads as having none. */
-export const CONVERSATIONS_TIMEOUT_MS = 8_000;
+const CONVERSATIONS_TIMEOUT_MS = 8_000;
 
 /** The tab's stream, held open for as long as a read needs it. */
 export interface ConversationStream {

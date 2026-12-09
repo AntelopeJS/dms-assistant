@@ -6,7 +6,7 @@ settings:
 
 overrides:
   '@antelopejs/interface-core': ~0.5.2
-  '@antelopejs/dms>@antelopejs/interface-dms': ~0.18.0
+  '@antelopejs/dms>@antelopejs/interface-dms': 0.18.1-next.1272.ga156ba8
   '@antelopejs/dms>@antelopejs/interface-dms-builder': ~0.6.7
 
 importers:

@@ -21,7 +21,7 @@
 		"test": "vitest run --passWithNoTests && vitest run --config builder/vitest.config.ts"
 	},
 	"dependencies": {
-		"@antelopejs/interface-dms": "~0.18.0",
+		"@antelopejs/interface-dms": "0.18.1-next.1272.ga156ba8",
 		"@inertiajs/vue3": "^3.7.0",
 		"@types/markdown-it": "^14.1.2",
 		"dompurify": "^3.2.4",

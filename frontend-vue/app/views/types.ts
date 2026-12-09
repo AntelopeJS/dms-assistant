@@ -8,7 +8,7 @@ export type ScopeId = "safe" | "vibe";
 export type ApprovalMode = "normal" | "auto" | "acceptEdits" | "plan";
 type AssistantState = "ready" | "working" | "waiting";
 export type TypecheckOutcome = "passed" | "failed" | "skipped";
-export type ChangeSetState = "applied" | "undone";
+type ChangeSetState = "applied" | "undone";
 export type ChangeFileStatus = "added" | "modified" | "deleted";
 export type DiffLineKind = "context" | "add" | "remove";
 
@@ -56,7 +56,7 @@ export interface DiffFile {
 	isBinary?: boolean;
 }
 
-export interface ChangeSetFile {
+interface ChangeSetFile {
 	path: string;
 	status: ChangeFileStatus;
 	added: number;
@@ -121,7 +121,7 @@ export interface ActivityRow {
 	expiresAtMs?: number;
 }
 
-export interface DecisionStep {
+interface DecisionStep {
 	atMs: number;
 	label: string;
 }

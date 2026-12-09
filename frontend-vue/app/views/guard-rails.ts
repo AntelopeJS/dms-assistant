@@ -32,7 +32,7 @@ export interface ModeRow {
 	owner: "claude" | "codex" | "acp";
 }
 
-export const MODE_ROWS: readonly ModeRow[] = [
+const MODE_ROWS: readonly ModeRow[] = [
 	{ field: "defaultModeClaude", text: "default_mode_claude", owner: "claude" },
 	{ field: "defaultModeCodex", text: "default_mode_codex", owner: "codex" },
 	{ field: "defaultModeAcp", text: "default_mode_acp", owner: "acp" },

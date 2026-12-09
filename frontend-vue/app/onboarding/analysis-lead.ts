@@ -13,7 +13,7 @@ export interface AnalysisLead {
 	release: () => void;
 }
 
-export function analysisLead(locks: Locks | undefined): AnalysisLead {
+function analysisLead(locks: Locks | undefined): AnalysisLead {
 	let held: { connection: string; release: () => void } | undefined;
 	let asking: { connection: string; dropped: boolean } | undefined;
 

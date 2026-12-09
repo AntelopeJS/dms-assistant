@@ -4,7 +4,7 @@ import { z } from "zod";
  * What every sidecar event carries: its type, and the conversation it belongs
  * to when it belongs to one. A conversation id that is not text reads as none.
  */
-export const WIRE_ENVELOPE_SCHEMA = z.looseObject({
+const WIRE_ENVELOPE_SCHEMA = z.looseObject({
 	type: z.string(),
 	conversationId: z.string().optional().catch(undefined),
 });

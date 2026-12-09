@@ -31,12 +31,9 @@ export interface ToolDescription {
 	isReadOnly: boolean;
 }
 
-export const ARGUMENTS_SCHEMA: z.ZodType<JsonObject> = z.record(
-	z.string(),
-	z.json(),
-);
-export const TEXT_SCHEMA = z.string();
-export const TEXT_OR_NUMBER_SCHEMA = z.union([z.string(), z.number()]);
+const ARGUMENTS_SCHEMA: z.ZodType<JsonObject> = z.record(z.string(), z.json());
+const TEXT_SCHEMA = z.string();
+const TEXT_OR_NUMBER_SCHEMA = z.union([z.string(), z.number()]);
 
 /** The arguments a call carries: an empty set when they are not an object. */
 export function argumentsOf(value: JsonValue | undefined): JsonObject {
@@ -45,7 +42,7 @@ export function argumentsOf(value: JsonValue | undefined): JsonObject {
 }
 
 /** An argument of its own, never one the object inherits. */
-export function memberOf(args: JsonObject, key: string): JsonValue | undefined {
+function memberOf(args: JsonObject, key: string): JsonValue | undefined {
 	return Object.hasOwn(args, key) ? args[key] : undefined;
 }
 
@@ -54,7 +51,7 @@ export function textOf(value: JsonValue | undefined): string | null {
 	return parsed.success ? parsed.data : null;
 }
 
-export function readString(args: JsonObject, key: string): string {
+function readString(args: JsonObject, key: string): string {
 	const parsed = TEXT_OR_NUMBER_SCHEMA.safeParse(memberOf(args, key));
 	return parsed.success ? String(parsed.data).trim() : "";
 }
@@ -74,7 +71,7 @@ export function quote(value: string): string {
 	return text === "" ? "" : `“${text}”`;
 }
 
-export function joined(...readers: TargetReader[]): TargetReader {
+function joined(...readers: TargetReader[]): TargetReader {
 	return (args) =>
 		readers
 			.map((read) => read(args))
@@ -92,21 +89,21 @@ export function hostAndPath(value: string): string {
 	}
 }
 
-export function countOf(key: string): TargetReader {
+function countOf(key: string): TargetReader {
 	return (args) => {
 		const value = memberOf(args, key);
 		return Array.isArray(value) ? String(value.length) : "";
 	};
 }
 
-export function nested(key: string, inner: string): TargetReader {
+function nested(key: string, inner: string): TargetReader {
 	return (args) => readString(argumentsOf(memberOf(args, key)), inner);
 }
 
 export const none: TargetReader = () => "";
 
-export const TOOL_QUERY_PREFIX = /^select:/;
-export const TOOL_LIST_SEPARATOR = ",";
+const TOOL_QUERY_PREFIX = /^select:/;
+const TOOL_LIST_SEPARATOR = ",";
 
 /** "select:mcp__dms-assistant__list_pages,…" → "list_pages, …". */
 export function toolQuery(query: string): string {
@@ -196,7 +193,7 @@ export const ITEM_VERBS = {
 	SEARCH_TOOLS: "search_tools",
 } as const;
 
-export const ASSISTANT_TOOLS = {
+const ASSISTANT_TOOLS = {
 	get_current_page: readOnly("read_current_page", ICONS.BROWSER, none),
 	navigate_to_page: readOnly("open_page", ICONS.OPEN, firstOf("path")),
 	find_pages_using: readOnly(
@@ -237,7 +234,7 @@ export const ASSISTANT_TOOLS = {
 	),
 };
 
-export const BUILDER_TOOLS = {
+const BUILDER_TOOLS = {
 	builder_catalog: readOnly("browse_blocks", ICONS.BLOCK, none),
 	builder_list_pages: readOnly("list_pages", ICONS.PAGE, none),
 	builder_page_structure: readOnly("read_page", ICONS.PAGE, firstOf("pageRef")),
@@ -376,7 +373,7 @@ export const BUILDER_TOOLS = {
 };
 
 /** Tools of the DMS's own development MCP server. */
-export const DMS_TOOLS = {
+const DMS_TOOLS = {
 	page_verify: readOnly("verify_page", ICONS.CHECK, firstOf("page")),
 	design_get: readOnly("read_design", ICONS.DESIGN, firstOf("mockup")),
 	design_update: changing(

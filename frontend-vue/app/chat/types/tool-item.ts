@@ -12,7 +12,7 @@ export interface ReplaceStep {
 	replaceAll: boolean;
 }
 
-export type PatchKind = "add" | "delete" | "update";
+type PatchKind = "add" | "delete" | "update";
 
 /** What a change does to its file. */
 export type FileEdit =
@@ -35,7 +35,7 @@ export interface TodoStep {
 	status: string;
 }
 
-export type FileSearchScope = "names" | "contents" | "folder";
+type FileSearchScope = "names" | "contents" | "folder";
 
 /** A tool call as the chat draws it, whatever provider made it. */
 export type ToolItem =
@@ -58,5 +58,5 @@ export type ToolItem =
 	| { type: "mcp_tool"; server: string; tool: string; args: JsonObject }
 	| { type: "tool"; name: string; args: JsonObject };
 
-export type ToolItemType = ToolItem["type"];
+type ToolItemType = ToolItem["type"];
 export type ToolItemOf<T extends ToolItemType> = Extract<ToolItem, { type: T }>;

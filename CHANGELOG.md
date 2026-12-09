@@ -2,6 +2,31 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.6.1
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.6.0...v0.6.1)
+
+### 🚀 Enhancements
+
+- **pages:** Tag every custom component with its level and made-of list ([#265](https://github.com/AntelopeJS/dms-assistant/pull/265))
+
+### 🩹 Fixes
+
+- **strip:** Carry the rail on the open drawer and keep the composer's send button whole ([#266](https://github.com/AntelopeJS/dms-assistant/pull/266))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#267](https://github.com/AntelopeJS/dms-assistant/pull/267))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.23 ([#268](https://github.com/AntelopeJS/dms-assistant/pull/268))
+
+### 🤖 CI
+
+- **e2e:** Run every journey and the integration journeys on pull requests ([#264](https://github.com/AntelopeJS/dms-assistant/pull/264))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.6.0
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.5.2...v0.6.0)

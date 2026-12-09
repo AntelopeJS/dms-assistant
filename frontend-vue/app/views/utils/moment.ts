@@ -2,7 +2,7 @@ type DateTimeFormatter = (
 	options: Intl.DateTimeFormatOptions,
 ) => Intl.DateTimeFormat;
 
-export type Translate = (
+type Translate = (
 	key: string,
 	params?: Record<string, string | number>,
 ) => string;

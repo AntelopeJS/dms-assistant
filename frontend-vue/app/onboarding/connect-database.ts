@@ -62,7 +62,7 @@ const RESUMED_LOOP = 0;
  * the access to give a database the account can write to, then the connection written and
  * analysed.
  */
-export type ConnectPhase =
+type ConnectPhase =
 	| { kind: "form" }
 	| { kind: "checking" }
 	| { kind: "choosing" }

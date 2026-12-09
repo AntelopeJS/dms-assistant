@@ -33,8 +33,8 @@ importers:
         specifier: ~0.6.7
         version: 0.6.7(@antelopejs/interface-core@0.5.4)
       '@antelopejs/tooling-configs':
-        specifier: 0.10.24-next.571.g9cbc319
-        version: 0.10.24-next.571.g9cbc319(knip@6.51.0)
+        specifier: 0.11.1-next.573.ge594638
+        version: 0.11.1-next.573.ge594638(knip@6.51.0)
       '@openai/codex':
         specifier: 0.173.0
         version: 0.173.0
@@ -70,8 +70,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
-  '@antelopejs/tooling-configs@0.10.24-next.571.g9cbc319':
-    resolution: {integrity: sha512-gqlz+4P+LF3C31xqKK/Z2ctiHtc0kVNvZti8nM4QnBmS29FEI9yfl7Rd1TqYKQO5R11W8h1J1zmhkd/J9Dk4Kg==}
+  '@antelopejs/tooling-configs@0.11.1-next.573.ge594638':
+    resolution: {integrity: sha512-YqYAN3f7Fp/gJ4cC8AHJAzTUcMZjaGZXNI6m0oi2tHlEoXr5pMaNJnUPv43Zq/5gb8o2z/rcxs66YnExkR0MSA==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -1794,7 +1794,7 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/tooling-configs@0.10.24-next.571.g9cbc319(knip@6.51.0)':
+  '@antelopejs/tooling-configs@0.11.1-next.573.ge594638(knip@6.51.0)':
     dependencies:
       '@oxlint/plugins': 1.96.0
       dts-bundle-generator: 9.5.1

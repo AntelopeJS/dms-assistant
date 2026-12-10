@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@antelopejs/interface-redis': 0.0.13-next.96.g40692d8
+  '@antelopejs/interface-redis': ~0.1.0
   '@antelopejs/interface-core': ~0.5.2
   '@antelopejs/dms>@antelopejs/interface-dms': ~0.18.1
   '@antelopejs/dms>@antelopejs/interface-dms-builder': ~0.6.7
@@ -18,8 +18,8 @@ importers:
         specifier: ~0.11.3
         version: 0.11.3
       '@antelopejs/dms':
-        specifier: 0.26.3-next.1312.ge10fad7
-        version: 0.26.3-next.1312.ge10fad7(@antelopejs/core@1.25.5(mocha@12.0.3))(@playwright/test@1.65.2)(bare-buffer@3.7.4)(typescript@6.0.3)
+        specifier: ~0.27.0
+        version: 0.27.0(@antelopejs/core@1.25.5(mocha@12.0.3))(@playwright/test@1.65.2)(bare-buffer@3.7.4)(typescript@6.0.3)
       '@antelopejs/interface-api':
         specifier: ~0.3.6
         version: 0.3.6(@antelopejs/interface-core@0.5.4)
@@ -156,6 +156,15 @@ packages:
       eslint:
         optional: true
 
+  '@antelopejs/dms-eslint-plugin@0.0.2':
+    resolution: {integrity: sha512-a2r24Djfh+NcXTzTzuEYSvgiwv66GKazydgOOXxmLQw0wMW2icUvIWmWG/nO6EsRpFFtaPQgOa8FXkL4lByhkg==}
+    hasBin: true
+    peerDependencies:
+      eslint: ^9.24.0 || ^10.0.0
+    peerDependenciesMeta:
+      eslint:
+        optional: true
+
   '@antelopejs/dms-frontend@0.11.20':
     resolution: {integrity: sha512-RltpjUbXl2TxAR61HUxlTQZvbm6OnCcn/Bud8ipbIRCstIZSb7Fm93uTKL5v9Aot23sfePFWyXpsykM22nrsHw==}
     engines: {node: '>=20.19.0'}
@@ -163,8 +172,8 @@ packages:
     peerDependencies:
       '@antelopejs/core': ~1.25.0
 
-  '@antelopejs/dms@0.26.3-next.1312.ge10fad7':
-    resolution: {integrity: sha512-aWOZd8qPd7a7ww/Kmd6alYhk9mwQt1ERTvOmF2Z2pzTdudv+O+vYHDvRmefDnPzenCFFnHy/OKXkVgbWXc59Ng==}
+  '@antelopejs/dms@0.27.0':
+    resolution: {integrity: sha512-FQuCLylaRyxEYdTr74u7r4B96cC7CZPS+sOGUHNZyGFh31iu2frQXwdAWqr2xXfph6IBJrGjRFEWW11b6uPwPQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       '@antelopejs/core': ~1.25.0
@@ -249,8 +258,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
-  '@antelopejs/interface-redis@0.0.13-next.96.g40692d8':
-    resolution: {integrity: sha512-ra/9hq8veuKLdb8M+tpfHo4dLTuOASifOVi7tYTGuhKxpWXntPejA0z4rE7iUt6sbGDIYmMq2znEOesp9x37pQ==}
+  '@antelopejs/interface-redis@0.1.0':
+    resolution: {integrity: sha512-FOVf+XNSe3Xr+KlE6AnQJxckNM2JiGQSurp2/fNKNKCsMEXCCyjENzcyP2dhJItMF40k5ktCjzs/g1yyTThdAg==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
@@ -3765,6 +3774,8 @@ snapshots:
 
   '@antelopejs/dms-eslint-plugin@0.0.1': {}
 
+  '@antelopejs/dms-eslint-plugin@0.0.2': {}
+
   '@antelopejs/dms-frontend@0.11.20(@antelopejs/core@1.25.5(mocha@12.0.3))':
     dependencies:
       '@antelopejs/core': 1.25.5(mocha@12.0.3)
@@ -3781,11 +3792,11 @@ snapshots:
       '@oxc-parser/binding-linux-x64-gnu': 0.160.0
       '@oxc-parser/binding-win32-x64-msvc': 0.160.0
 
-  '@antelopejs/dms@0.26.3-next.1312.ge10fad7(@antelopejs/core@1.25.5(mocha@12.0.3))(@playwright/test@1.65.2)(bare-buffer@3.7.4)(typescript@6.0.3)':
+  '@antelopejs/dms@0.27.0(@antelopejs/core@1.25.5(mocha@12.0.3))(@playwright/test@1.65.2)(bare-buffer@3.7.4)(typescript@6.0.3)':
     dependencies:
       2fa: 0.1.2
       '@antelopejs/dms-design': 0.0.2
-      '@antelopejs/dms-eslint-plugin': 0.0.1
+      '@antelopejs/dms-eslint-plugin': 0.0.2
       '@antelopejs/interface-api': 0.3.6(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.6(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
@@ -3821,7 +3832,7 @@ snapshots:
       '@antelopejs/core': 1.25.5(mocha@12.0.3)
       '@antelopejs/interface-database-catalog': 0.1.2(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-dms-automation': 0.7.5(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-redis': 0.0.13-next.96.g40692d8(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-redis': 0.1.0(@antelopejs/interface-core@0.5.4)
       '@playwright/test': 1.65.2
       playwright-core: 1.65.2
       typescript: 6.0.3
@@ -3901,7 +3912,7 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/interface-redis@0.0.13-next.96.g40692d8(@antelopejs/interface-core@0.5.4)':
+  '@antelopejs/interface-redis@0.1.0(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
       ioredis: 6.1.1

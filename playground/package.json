@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@antelopejs/api": "~1.7.13",
-    "@antelopejs/dms": "0.26.3-next.1312.ge10fad7",
+    "@antelopejs/dms": "~0.27.0",
     "@antelopejs/interface-api": "~0.3.6",
     "@antelopejs/interface-api-util": "~0.3.3",
     "@antelopejs/interface-core": "~0.5.2",
@@ -34,7 +34,7 @@
   "packageManager": "pnpm@10.34.9",
   "pnpm": {
     "overrides": {
-      "@antelopejs/interface-redis": "0.0.13-next.96.g40692d8",
+      "@antelopejs/interface-redis": "~0.1.0",
       "@antelopejs/interface-core": "$@antelopejs/interface-core"
     }
   },

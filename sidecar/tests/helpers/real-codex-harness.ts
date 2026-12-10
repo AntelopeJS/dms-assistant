@@ -45,10 +45,15 @@ export function writes(
   file: string,
 ): (request: CapturedModelRequest) => FakeModelTurn {
   const patch = patchAdding(file);
-  return (request) =>
-    request.endsWithToolOutput
-      ? { kind: "say", text: "done" }
-      : { kind: "apply_patch", patch };
+  return (request) => {
+    if (request.endsWithToolOutput) {
+      console.warn(
+        `[wbb78fabd-68 probe] apply_patch output: ${request.lastToolOutput}`,
+      );
+      return { kind: "say", text: "done" };
+    }
+    return { kind: "apply_patch", patch };
+  };
 }
 
 /** A fake model that writes the project's file on its first call and reports it done on its next. */

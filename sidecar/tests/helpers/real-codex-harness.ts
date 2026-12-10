@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { mkdtemp } from "node:fs/promises";
 import { removeCodexFolder } from "./codex-home.js";
 import { tmpdir } from "node:os";
@@ -102,7 +102,9 @@ export async function openRealCodexRun(
 ): Promise<RealCodexRun> {
   const directory =
     options.directory ??
-    (await mkdtemp(join(tmpdir(), "dms-assistant-real-codex-")));
+    (await mkdtemp(
+      join(realpathSync.native(tmpdir()), "dms-assistant-real-codex-"),
+    ));
   let savedSessionId: string | undefined;
   const written = join(directory, WRITTEN_FILE);
   const fake: FakeResponses = await startFakeResponses(script);

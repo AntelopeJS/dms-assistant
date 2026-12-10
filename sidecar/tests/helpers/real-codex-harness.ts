@@ -48,7 +48,7 @@ export function writes(
   return (request) => {
     if (request.endsWithToolOutput) {
       console.warn(
-        `[wbb78fabd-68 probe] apply_patch output: ${request.lastToolOutput}`,
+        `[wbb78fabd-68 probe] apply_patch output: ${request.body.slice(-2000)}`,
       );
       return { kind: "say", text: "done" };
     }

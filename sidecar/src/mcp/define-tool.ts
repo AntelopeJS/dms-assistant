@@ -19,7 +19,7 @@ export type McpToolInputSchema = Record<string, ZodType>;
  * that moving a tool to a neutral definition changes no handler typing: an
  * optional zod field stays present-but-undefined rather than becoming optional.
  */
-export type McpToolArgs<Schema extends McpToolInputSchema> = {
+type McpToolArgs<Schema extends McpToolInputSchema> = {
   [K in keyof Schema]: Schema[K] extends { _output: infer Output }
     ? Output
     : never;

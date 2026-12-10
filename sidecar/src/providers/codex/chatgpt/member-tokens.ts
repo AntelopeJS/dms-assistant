@@ -25,7 +25,7 @@ export interface MemberCodexTokens {
   forget(conversationId: string): void;
 }
 
-export function createMemberCodexTokens(): MemberCodexTokens {
+function createMemberCodexTokens(): MemberCodexTokens {
   const byConversation = new Map<string, Held>();
   const byId = new Map<string, Held>();
   return {

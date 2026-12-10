@@ -15,8 +15,7 @@ import {
 import { ASSISTANT_MODES } from "../state/assistant-mode.js";
 import { PROVIDER_NAMES } from "../state/types.js";
 
-export const ROLES = ["chat", "host", "reload"] as const;
-export type Role = (typeof ROLES)[number];
+const ROLES = ["chat", "host", "reload"] as const;
 export const ROLE = { CHAT: "chat", HOST: "host", RELOAD: "reload" } as const;
 
 export const MESSAGE_TYPES = {
@@ -63,31 +62,31 @@ export const PERMISSION_DECISION_VALUES = [
 ] as const;
 
 /** "Suggest a change": the user's words become the reason the agent reads. */
-export const MAX_DENIAL_FEEDBACK_CHARS = 2000;
+const MAX_DENIAL_FEEDBACK_CHARS = 2000;
 /** The longest confirmation text a permission answer carries. */
-export const MAX_CONFIRM_TEXT_CHARS = 500;
+const MAX_CONFIRM_TEXT_CHARS = 500;
 const MAX_ACTOR_FIELD_CHARS = 200;
 
-export const CHANGE_SET_ACTIONS = ["undo", "redo"] as const;
+const CHANGE_SET_ACTIONS = ["undo", "redo"] as const;
 
 /**
  * Chat -> server: the opening handshake. `follow` marks a chat that follows
  * the conversation next to the one its socket shows (the command palette's
  * answer): the socket keeps receiving both.
  */
-export const ClientHelloMsg = z.object({
+const ClientHelloMsg = z.object({
   type: z.literal(MESSAGE_TYPES.HELLO),
   role: z.enum(ROLES),
   conversationId: z.string().optional(),
   follow: z.boolean().optional(),
 });
 
-export const EchoMsg = z.object({
+const EchoMsg = z.object({
   type: z.literal(MESSAGE_TYPES.ECHO),
   payload: z.string(),
 });
 
-export const ServerEchoReplyMsg = z.object({
+const ServerEchoReplyMsg = z.object({
   type: z.literal(MESSAGE_TYPES.ECHO_REPLY),
   payload: z.string(),
   serverTimeMs: z.number(),
@@ -106,7 +105,7 @@ const MAX_ATTACHMENT_BASE64_CHARS =
  * base64-encoded (no `data:` prefix); `size` is the pre-encoding byte length.
  * Both are capped so a rogue client can't spend unbounded memory decoding it.
  */
-export const AttachmentSchema = z.object({
+const AttachmentSchema = z.object({
   name: z.string().min(1).max(255),
   mimeType: z.string().min(1).max(255),
   size: z.number().int().nonnegative().max(MAX_ATTACHMENT_BYTES),
@@ -119,7 +118,7 @@ const FOCUS_BLOCK_NAME = z.string().min(1).max(500);
  * The mockup block a turn is about, handed over by the mockup editor: the
  * mockup, its page in the spec, the block's path there, and its type.
  */
-export const FocusBlockSchema = z.object({
+const FocusBlockSchema = z.object({
   mockup: FOCUS_BLOCK_NAME,
   page: FOCUS_BLOCK_NAME,
   path: FOCUS_BLOCK_NAME,
@@ -131,7 +130,7 @@ export const FocusBlockSchema = z.object({
  * removed the page chip: the turn is sent without the page it was typed on.
  * `focusBlock` is the mockup block the user asked about, when there is one.
  */
-export const UserMessageMsg = z.object({
+const UserMessageMsg = z.object({
   type: z.literal(MESSAGE_TYPES.USER_MESSAGE),
   conversationId: z.string(),
   content: z.string(),
@@ -164,21 +163,21 @@ export const QueuedItemSchema = z.object({
  * queue. The server is the sole owner: it stores, broadcasts QUEUE_STATE, and
  * drives the dequeue, so the queue survives reconnects exactly-once.
  */
-export const QueueEnqueueMsg = z.object({
+const QueueEnqueueMsg = z.object({
   type: z.literal(MESSAGE_TYPES.QUEUE_ENQUEUE),
   conversationId: z.string(),
   item: QueuedItemSchema,
 });
 
 /** Chat -> server: drop a not-yet-started follow-up from the server queue. */
-export const QueueCancelMsg = z.object({
+const QueueCancelMsg = z.object({
   type: z.literal(MESSAGE_TYPES.QUEUE_CANCEL),
   conversationId: z.string(),
   id: z.string(),
 });
 
 /** Chat -> server: rewrite a not-yet-started follow-up. */
-export const QueueUpdateMsg = z.object({
+const QueueUpdateMsg = z.object({
   type: z.literal(MESSAGE_TYPES.QUEUE_UPDATE),
   conversationId: z.string(),
   id: z.string(),
@@ -186,7 +185,7 @@ export const QueueUpdateMsg = z.object({
 });
 
 /** Chat -> server: move a not-yet-started follow-up to another position. */
-export const QueueMoveMsg = z.object({
+const QueueMoveMsg = z.object({
   type: z.literal(MESSAGE_TYPES.QUEUE_MOVE),
   conversationId: z.string(),
   id: z.string(),
@@ -194,7 +193,7 @@ export const QueueMoveMsg = z.object({
 });
 
 /** Chat -> server: drop every not-yet-started follow-up. */
-export const QueueClearMsg = z.object({
+const QueueClearMsg = z.object({
   type: z.literal(MESSAGE_TYPES.QUEUE_CLEAR),
   conversationId: z.string(),
 });
@@ -209,7 +208,7 @@ export const PermissionRuleSchema = z.object({
  * Chat -> server: the answer to a permission request. `rule` is required with
  * allow_rule and must be one of the request's ruleOptions.
  */
-export const PermissionResponseMsg = z.object({
+const PermissionResponseMsg = z.object({
   type: z.literal(MESSAGE_TYPES.PERMISSION_RESPONSE),
   conversationId: z.string(),
   requestId: z.string(),
@@ -220,7 +219,7 @@ export const PermissionResponseMsg = z.object({
   confirmText: z.string().max(MAX_CONFIRM_TEXT_CHARS).optional(),
 });
 
-export const RevokeRuleMsg = z.object({
+const RevokeRuleMsg = z.object({
   type: z.literal(MESSAGE_TYPES.REVOKE_RULE),
   conversationId: z.string(),
   ruleId: z.string(),
@@ -232,7 +231,7 @@ export const RevokeRuleMsg = z.object({
  * chosen option label or free-text ("Other") answer; `skipped[i]` marks a
  * question the user left to the agent ("Skip, you decide").
  */
-export const QuestionResponseMsg = z.object({
+const QuestionResponseMsg = z.object({
   type: z.literal(MESSAGE_TYPES.QUESTION_RESPONSE),
   conversationId: z.string(),
   requestId: z.string(),
@@ -246,7 +245,7 @@ export const QuestionResponseMsg = z.object({
  * backend bridge, right after the socket opens; the bridge drops any browser
  * frame of this type.
  */
-export const ActorMsg = z.object({
+const ActorMsg = z.object({
   type: z.literal(MESSAGE_TYPES.ACTOR),
   userId: z.string().max(MAX_ACTOR_FIELD_CHARS),
   name: z.string().max(MAX_ACTOR_FIELD_CHARS),
@@ -256,7 +255,7 @@ export const ActorMsg = z.object({
 });
 
 /** What a member token lets its holder do on `/dms/mcp`. */
-export const MEMBER_TOKEN_SCOPES = ["read", "read-write"] as const;
+const MEMBER_TOKEN_SCOPES = ["read", "read-write"] as const;
 export type MemberTokenScope = (typeof MEMBER_TOKEN_SCOPES)[number];
 
 /**
@@ -264,7 +263,7 @@ export type MemberTokenScope = (typeof MEMBER_TOKEN_SCOPES)[number];
  * `/dms/mcp`, replaced by a fresh one at each turn and before it expires.
  * Sent only by the backend bridge, which drops any browser frame of this type.
  */
-export const MemberTokenMsg = z.object({
+const MemberTokenMsg = z.object({
   type: z.literal(MESSAGE_TYPES.MEMBER_TOKEN),
   token: z.string().max(MAX_ACTOR_FIELD_CHARS),
   scope: z.enum(MEMBER_TOKEN_SCOPES).optional(),
@@ -272,10 +271,7 @@ export const MemberTokenMsg = z.object({
 });
 
 /** How a member's Claude credential is used: a subscription token or an API key. */
-export const MEMBER_CLAUDE_CREDENTIAL_KINDS = [
-  "oauth-token",
-  "api-key",
-] as const;
+const MEMBER_CLAUDE_CREDENTIAL_KINDS = ["oauth-token", "api-key"] as const;
 
 /** The longest secret a member credential frame carries; the longest real one is a ChatGPT JWT. */
 const MAX_AI_SECRET_CHARS = 16_384;
@@ -284,7 +280,7 @@ const MAX_AI_SECRET_CHARS = 16_384;
  * The credential a member runs their turns on, linked in the DMS: their own
  * Claude token or key, or their ChatGPT access token for Codex.
  */
-export const MemberAiCredentialSchema = z.discriminatedUnion("provider", [
+const MemberAiCredentialSchema = z.discriminatedUnion("provider", [
   z.object({
     provider: z.literal("claude"),
     kind: z.enum(MEMBER_CLAUDE_CREDENTIAL_KINDS),
@@ -313,7 +309,7 @@ export const MemberAiCredentialMsg = z.object({
 });
 
 /** Chat -> server: the conversation's own approval mode and scope. */
-export const SetConversationModeMsg = z.object({
+const SetConversationModeMsg = z.object({
   type: z.literal(MESSAGE_TYPES.SET_CONVERSATION_MODE),
   conversationId: z.string(),
   mode: z.enum(CHAT_MODES).optional(),
@@ -322,18 +318,18 @@ export const SetConversationModeMsg = z.object({
 });
 
 /** Chat -> server: interrupt the running auto-fix turn and skip the rest. */
-export const StopAutoFixMsg = z.object({
+const StopAutoFixMsg = z.object({
   type: z.literal(MESSAGE_TYPES.STOP_AUTOFIX),
   conversationId: z.string(),
 });
 
 /** Chat -> server: run the conversation's last user message again. */
-export const RetryTurnMsg = z.object({
+const RetryTurnMsg = z.object({
   type: z.literal(MESSAGE_TYPES.RETRY_TURN),
   conversationId: z.string(),
 });
 
-export const ChangeSetActionMsg = z.object({
+const ChangeSetActionMsg = z.object({
   type: z.literal(MESSAGE_TYPES.CHANGE_SET_ACTION),
   conversationId: z.string().optional(),
   changeSetId: z.string(),
@@ -345,12 +341,12 @@ export const ChangeSetActionMsg = z.object({
  * Reload host -> server: the module applied the `reload_hold` event with this
  * `seq` (the hold or release finished, reloads included).
  */
-export const ReloadHoldAppliedMsg = z.object({
+const ReloadHoldAppliedMsg = z.object({
   type: z.literal(MESSAGE_TYPES.RELOAD_HOLD_APPLIED),
   seq: z.number().int().nonnegative(),
 });
 
-export const HostStateUpdateMsg = z.object({
+const HostStateUpdateMsg = z.object({
   type: z.literal(MESSAGE_TYPES.HOST_STATE_UPDATE),
   currentPage: z.object({
     path: z.string(),
@@ -362,22 +358,18 @@ export const HostStateUpdateMsg = z.object({
  * `blocksWithinMs` announces a `host_page_blocks` report for this path within
  * that time. A host that cannot report block health leaves it out.
  */
-export const HostNavigationCompleteMsg = z.object({
+const HostNavigationCompleteMsg = z.object({
   type: z.literal(MESSAGE_TYPES.HOST_NAVIGATION_COMPLETE),
   path: z.string(),
   blocksWithinMs: z.number().int().positive().optional(),
 });
 
-export const BLOCK_REPORT_STATUSES = [
-  "settled",
-  "timeout",
-  "superseded",
-] as const;
+const BLOCK_REPORT_STATUSES = ["settled", "timeout", "superseded"] as const;
 
 /** The states of a data block that need the agent's attention. */
-export const REPORTED_BLOCK_STATES = ["empty", "error", "loading"] as const;
+const REPORTED_BLOCK_STATES = ["empty", "error", "loading"] as const;
 
-export const PageBlockSchema = z.object({
+const PageBlockSchema = z.object({
   path: z.string().optional(),
   type: z.string(),
   state: z.enum(REPORTED_BLOCK_STATES),
@@ -387,7 +379,7 @@ export const PageBlockSchema = z.object({
  * What the dashboard's data blocks showed once the page at `path` stopped
  * changing: how many there are, and the ones not showing data.
  */
-export const HostPageBlocksMsg = z.object({
+const HostPageBlocksMsg = z.object({
   type: z.literal(MESSAGE_TYPES.HOST_PAGE_BLOCKS),
   path: z.string(),
   status: z.enum(BLOCK_REPORT_STATUSES),
@@ -395,11 +387,11 @@ export const HostPageBlocksMsg = z.object({
   blocks: z.array(PageBlockSchema),
 });
 
-export const ListConversationsMsg = z.object({
+const ListConversationsMsg = z.object({
   type: z.literal(MESSAGE_TYPES.LIST_CONVERSATIONS),
 });
 
-export const DeleteConversationMsg = z.object({
+const DeleteConversationMsg = z.object({
   type: z.literal(MESSAGE_TYPES.DELETE_CONVERSATION),
   conversationId: z.string(),
 });
@@ -409,7 +401,7 @@ export const DeleteConversationMsg = z.object({
  * client that omits a field, or one provider's default mode, leaves it alone
  * rather than resetting it.
  */
-export const SettingsPatchFields = {
+const SettingsPatchFields = {
   provider: z.enum(PROVIDER_NAMES).optional(),
   defaultModes: z
     .object({
@@ -442,7 +434,7 @@ export const SetSettingsMsg = z.object({
  * Sent by the chat when the user hits Stop: gracefully interrupt the running
  * turn (the SDK query) while keeping the conversation session alive.
  */
-export const InterruptTurnMsg = z.object({
+const InterruptTurnMsg = z.object({
   type: z.literal(MESSAGE_TYPES.INTERRUPT_TURN),
   conversationId: z.string(),
 });
@@ -477,30 +469,14 @@ export const AnyClientMessage = z.discriminatedUnion("type", [
 ]);
 export type AnyClientMessageType = z.infer<typeof AnyClientMessage>;
 export type ClientHelloMsgType = z.infer<typeof ClientHelloMsg>;
-export type EchoMsgType = z.infer<typeof EchoMsg>;
 export type ServerEchoReplyMsgType = z.infer<typeof ServerEchoReplyMsg>;
 export type UserMessageMsgType = z.infer<typeof UserMessageMsg>;
 export type AttachmentType = z.infer<typeof AttachmentSchema>;
 export type FocusBlockType = z.infer<typeof FocusBlockSchema>;
-export type PermissionResponseMsgType = z.infer<typeof PermissionResponseMsg>;
-export type QuestionResponseMsgType = z.infer<typeof QuestionResponseMsg>;
-export type HostStateUpdateMsgType = z.infer<typeof HostStateUpdateMsg>;
-export type HostNavigationCompleteMsgType = z.infer<
-  typeof HostNavigationCompleteMsg
->;
-export type HostPageBlocksMsgType = z.infer<typeof HostPageBlocksMsg>;
 export type PageBlockType = z.infer<typeof PageBlockSchema>;
-export type ListConversationsMsgType = z.infer<typeof ListConversationsMsg>;
-export type DeleteConversationMsgType = z.infer<typeof DeleteConversationMsg>;
-export type SetSettingsMsgType = z.infer<typeof SetSettingsMsg>;
-export type InterruptTurnMsgType = z.infer<typeof InterruptTurnMsg>;
 export type QueuedItemType = z.infer<typeof QueuedItemSchema>;
-export type QueueEnqueueMsgType = z.infer<typeof QueueEnqueueMsg>;
-export type QueueCancelMsgType = z.infer<typeof QueueCancelMsg>;
 export type PermissionRuleType = z.infer<typeof PermissionRuleSchema>;
 export type SettingsPatchType = z.infer<typeof SettingsPatchSchema>;
-export type SetConversationModeMsgType = z.infer<typeof SetConversationModeMsg>;
 export type ChangeSetActionMsgType = z.infer<typeof ChangeSetActionMsg>;
-export type ReloadHoldAppliedMsgType = z.infer<typeof ReloadHoldAppliedMsg>;
 export type PermissionDecisionValue =
   (typeof PERMISSION_DECISION_VALUES)[number];

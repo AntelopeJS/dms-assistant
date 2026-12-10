@@ -13,7 +13,7 @@ import {
 } from "./constants/production";
 
 /** What the assistant does with a request nobody answered, in production. */
-export interface UnansweredRequestsConfig {
+interface UnansweredRequestsConfig {
   /** Minutes before an unanswered request is denied. */
   denyAfterMinutes?: DenyAfterMinutes;
   /** Whether the approver is notified of a request waiting for them. */
@@ -81,7 +81,7 @@ const UnansweredRequestsSchema = z
  * (`provider`, `model`, `thinking`, `unansweredRequests`), each on its default
  * when its value is wrong. Anything else leaves the module on its defaults.
  */
-export const ConfigSchema = z
+const ConfigSchema = z
   .object({
     backendUrl: z.unknown().optional(),
     builder: z.unknown().optional(),

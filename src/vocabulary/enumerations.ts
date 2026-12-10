@@ -41,7 +41,7 @@ export const AGENTS: Vocabulary = {
 };
 
 /** How any other coding agent is drawn: the sidecar lists them, so the module cannot. */
-export const FALLBACK_AGENT: VocabularyEntry = {
+const FALLBACK_AGENT: VocabularyEntry = {
   icon: "i-ph-robot",
   tone: "neutral",
 };

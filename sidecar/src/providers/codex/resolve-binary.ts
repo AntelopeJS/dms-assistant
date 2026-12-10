@@ -157,7 +157,7 @@ function parseVersion(version: string): [number, number, number] | undefined {
  * Whether a binary version stays within the range the shipped types cover:
  * the major of the pinned version, from the pinned version upward.
  */
-export function isVersionInSupportedRange(
+function isVersionInSupportedRange(
   installed: string | undefined,
   pinned: string,
 ): boolean {

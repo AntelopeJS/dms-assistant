@@ -111,7 +111,7 @@ export const CODEX_CLIENT_ABORTED_MESSAGE = "codex app-server is gone";
  * session's idle timer, which knows the difference between slow and stuck.
  */
 export const CODEX_HANDSHAKE_TIMEOUT_MS = 30_000;
-export const CODEX_REQUEST_TIMEOUT_MESSAGE = "codex app-server did not answer";
+const CODEX_REQUEST_TIMEOUT_MESSAGE = "codex app-server did not answer";
 
 /** What the JSON-RPC client says when the app-server goes quiet or away. */
 export const CODEX_JSON_RPC_MESSAGES = {

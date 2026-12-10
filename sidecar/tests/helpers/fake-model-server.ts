@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 import { z } from "zod";
 
 /** One request the agent sent to the fake model, as the model would have read it. */
-export interface ModelRequest {
+interface ModelRequest {
   url: string;
   body: string;
 }

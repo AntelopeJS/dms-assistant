@@ -1,13 +1,13 @@
 import type { BlockText } from "@antelopejs/interface-dms/base/types";
 
 /** One point of a chart series. */
-export interface SeriesPoint {
+interface SeriesPoint {
   x: string;
   y: number;
 }
 
 /** A named chart series. */
-export interface NamedSeries {
+interface NamedSeries {
   name: string;
   data: SeriesPoint[];
 }
@@ -24,7 +24,7 @@ export interface ChartPayload {
 }
 
 /** Tokens of one day. */
-export interface UsageDay {
+interface UsageDay {
   day: string;
   totalTokens: number;
 }

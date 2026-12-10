@@ -1,10 +1,5 @@
 /** Where a working login comes from. `env` always wins and cannot be changed from the UI. */
-export type LoginSource =
-  | "env"
-  | "saved"
-  | "claude-cli"
-  | "chatgpt"
-  | "agent-cli";
+type LoginSource = "env" | "saved" | "claude-cli" | "chatgpt" | "agent-cli";
 
 /**
  * One provider's login as the sidecar sees it. `unchecked` is an ACP agent

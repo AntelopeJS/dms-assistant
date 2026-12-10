@@ -15,7 +15,7 @@ import { join } from "node:path";
 export const AI = "/ai";
 
 /** The verification playground's trusted backend calls (`playground/src/fixture.ts`). */
-export const FIXTURE = "/verify-ai";
+const FIXTURE = "/verify-ai";
 
 /** The header the assistant's own UI sends on the routes that take a secret; the module refuses those without it. */
 export const OWNER_UI_HEADERS = { "x-dms-ui-assistant": "1" };
@@ -24,7 +24,7 @@ export const OWNER_UI_HEADERS = { "x-dms-ui-assistant": "1" };
  * @param {unknown} value Anything a JSON answer holds
  * @returns {value is Row} Whether it is an object
  */
-export function isRow(value) {
+function isRow(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -32,7 +32,7 @@ export function isRow(value) {
  * @param {unknown} value Anything a JSON answer holds
  * @returns {value is string} Whether it is a string
  */
-export function isText(value) {
+function isText(value) {
   return typeof value === "string";
 }
 
@@ -115,7 +115,7 @@ export function parseJson(body) {
  * @param {Uint8Array} bytes Some bytes
  * @returns {string} Their SHA-256, hex
  */
-export function sha256(bytes) {
+function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
@@ -154,7 +154,7 @@ export function fixture(ctx, label, method, path, body) {
  * @param {string} account The account
  * @returns {Promise<string | undefined>} The token
  */
-export async function tokenOf(ctx, account) {
+async function tokenOf(ctx, account) {
   if (!ctx.state.tokens?.[account]) await ctx.api(`sign ${account} in`, { method: "GET", path: `${AI}/status`, as: account });
   return ctx.state.tokens?.[account];
 }

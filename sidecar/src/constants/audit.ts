@@ -55,11 +55,7 @@ export type TypecheckOutcome = (typeof TYPECHECK_OUTCOMES)[number];
 export const CHANGE_FILE_STATUSES = ["added", "modified", "deleted"] as const;
 export type ChangeFileStatus = (typeof CHANGE_FILE_STATUSES)[number];
 
-export const ACTIVITY_RESULTS = [
-  ...TOOL_OUTCOMES,
-  "pending",
-  "expired",
-] as const;
+const ACTIVITY_RESULTS = [...TOOL_OUTCOMES, "pending", "expired"] as const;
 export type ActivityResult = (typeof ACTIVITY_RESULTS)[number];
 
 export const ACTIVITY_CATEGORIES = [
@@ -71,7 +67,7 @@ export const ACTIVITY_CATEGORIES = [
 ] as const;
 export type ActivityCategory = (typeof ACTIVITY_CATEGORIES)[number];
 
-export const TOOL_SOURCES = [
+const TOOL_SOURCES = [
   "builder",
   "project",
   "code",

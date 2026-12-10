@@ -114,7 +114,7 @@ const CHAT_TOOL_NAMES: readonly string[] = [
  * The chat's own MCP tools, by the fully qualified name the agent sees, which
  * run without a permission prompt.
  */
-export const FIRST_PARTY_AUTO_ALLOW_TOOL_NAMES: ReadonlySet<string> = new Set(
+const FIRST_PARTY_AUTO_ALLOW_TOOL_NAMES: ReadonlySet<string> = new Set(
   CHAT_TOOL_NAMES.map((name) => `${MCP_TOOL_NAME_PREFIX}${name}`),
 );
 
@@ -140,7 +140,7 @@ export function isAnalystToolName(toolName: string): boolean {
  * chat starts the DMS MCP with Safe access, so the DMS itself refuses what
  * Safe refuses, and it holds its own risky calls for a repeated confirmation.
  */
-export function isDmsMcpTool(toolName: string): boolean {
+function isDmsMcpTool(toolName: string): boolean {
   return toolName.startsWith(DMS_MCP_TOOL_NAME_PREFIX);
 }
 

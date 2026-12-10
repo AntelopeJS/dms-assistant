@@ -18,7 +18,7 @@ const listedSkillsEntrySchema = z.object({
   skills: z.array(listedSkillSchema),
 });
 
-export type ListedSkill = z.output<typeof listedSkillSchema>;
+type ListedSkill = z.output<typeof listedSkillSchema>;
 export type ListedSkillsEntry = z.output<typeof listedSkillsEntrySchema>;
 
 export const skillsListResponseSchema = z.object({

@@ -2,7 +2,7 @@ import { BLOCKS_REPORT_GRACE_MS } from "../constants/timing.js";
 import type { PageBlockType } from "../protocol/messages.js";
 
 /** What the host announced when the page landed. */
-export interface NavigationAnnouncement {
+interface NavigationAnnouncement {
   /** A block report for this path follows within this long. */
   blocksWithinMs?: number;
 }
@@ -106,7 +106,7 @@ const NORMALIZE_BASE = "http://navigation.invalid";
  * without a trailing slash, then the query string. The hash is dropped because
  * the host never reports it.
  */
-export function normalizeNavigationPath(path: string): string {
+function normalizeNavigationPath(path: string): string {
   const url = new URL(path, NORMALIZE_BASE);
   const pathname =
     url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;

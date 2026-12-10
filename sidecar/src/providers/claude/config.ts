@@ -51,7 +51,7 @@ export type ClaudeEffort = Exclude<EffortLevel, "max">;
  * The CLI's reasoning effort for a thinking level, the mirror of Codex's
  * mapping. `off` has no effort: thinking is disabled outright.
  */
-export const CLAUDE_EFFORT_BY_THINKING: Record<
+const CLAUDE_EFFORT_BY_THINKING: Record<
   ThinkingLevel,
   ClaudeEffort | undefined
 > = {

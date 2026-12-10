@@ -10,7 +10,7 @@ import { z } from "zod";
 export type PackageManager = "pnpm" | "yarn" | "bun" | "npm";
 
 /** The driver a check could not load, and the command that installs it into the project. */
-export interface DriverInstall {
+interface DriverInstall {
   package: string;
   command: string;
 }

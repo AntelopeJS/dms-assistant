@@ -36,7 +36,7 @@ function skipBlockComment(text: string, scan: Scan): void {
 }
 
 /** The text without the `//` and block comments that sit outside its strings. */
-export function stripJsonComments(text: string): string {
+function stripJsonComments(text: string): string {
   const scan: Scan = { out: "", index: 0 };
   while (scan.index < text.length) {
     const pair = text.slice(scan.index, scan.index + 2);

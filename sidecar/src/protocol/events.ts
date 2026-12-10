@@ -68,15 +68,15 @@ export const STATUS = {
   ERROR: "error",
 } as const;
 
-export const STATUS_VALUES = [STATUS.SUCCESS, STATUS.ERROR] as const;
+const STATUS_VALUES = [STATUS.SUCCESS, STATUS.ERROR] as const;
 
-export const AssistantMessageChunkEvent = z.object({
+const AssistantMessageChunkEvent = z.object({
   type: z.literal(EVENT_TYPES.ASSISTANT_MESSAGE_CHUNK),
   conversationId: z.string(),
   text: z.string(),
 });
 
-export const ToolCallStartEvent = z.object({
+const ToolCallStartEvent = z.object({
   type: z.literal(EVENT_TYPES.TOOL_CALL_START),
   conversationId: z.string(),
   callId: z.string(),
@@ -85,10 +85,10 @@ export const ToolCallStartEvent = z.object({
   item: ToolItemSchema,
 });
 
-export const ToolOutcomeSchema = z.enum(TOOL_OUTCOMES);
-export const AllowedBySchema = z.enum(ALLOWED_BY_VALUES);
+const ToolOutcomeSchema = z.enum(TOOL_OUTCOMES);
+const AllowedBySchema = z.enum(ALLOWED_BY_VALUES);
 
-export const ToolCallEndEvent = z.object({
+const ToolCallEndEvent = z.object({
   type: z.literal(EVENT_TYPES.TOOL_CALL_END),
   conversationId: z.string(),
   callId: z.string(),
@@ -99,12 +99,12 @@ export const ToolCallEndEvent = z.object({
   changeSetId: z.string().optional(),
 });
 
-export const RunDoneEvent = z.object({
+const RunDoneEvent = z.object({
   type: z.literal(EVENT_TYPES.RUN_DONE),
   conversationId: z.string(),
 });
 
-export const RunErrorEvent = z.object({
+const RunErrorEvent = z.object({
   type: z.literal(EVENT_TYPES.RUN_ERROR),
   conversationId: z.string(),
   error: z.string(),
@@ -117,13 +117,13 @@ export const RunErrorEvent = z.object({
  * Server -> chat: the conversation the chat opened is closed (deleted, or set
  * aside as unreadable) and takes no request; the chat starts a new one.
  */
-export const ConversationClosedEvent = z.object({
+const ConversationClosedEvent = z.object({
   type: z.literal(EVENT_TYPES.CONVERSATION_CLOSED),
   conversationId: z.string(),
   message: z.string(),
 });
 
-export const RunResumedEvent = z.object({
+const RunResumedEvent = z.object({
   type: z.literal(EVENT_TYPES.RUN_RESUMED),
   conversationId: z.string(),
 });
@@ -134,7 +134,7 @@ export const RunResumedEvent = z.object({
  * `idleMs` from the agent's last activity, so the chat can tell a working
  * turn from a quiet one, and a live connection from a dead one.
  */
-export const RunProgressEvent = z.object({
+const RunProgressEvent = z.object({
   type: z.literal(EVENT_TYPES.RUN_PROGRESS),
   conversationId: z.string(),
   activity: z.enum(ACTIVITY_KINDS),
@@ -146,13 +146,13 @@ export const RunProgressEvent = z.object({
   idleMs: z.number(),
 });
 
-export const SnapshotAttachmentMeta = z.object({
+const SnapshotAttachmentMeta = z.object({
   name: z.string(),
   mimeType: z.string(),
   size: z.number(),
 });
 
-export const QuestionAnswerRecordSchema = z.object({
+const QuestionAnswerRecordSchema = z.object({
   header: z.string(),
   question: z.string(),
   answer: z.string().nullable(),
@@ -167,7 +167,7 @@ export const QuestionAnswerRecordSchema = z.object({
  * `data_result` entry's content is the value the DMS addressed to the user
  * alone, which the model never received.
  */
-export const ConversationSnapshotMessage = z.object({
+const ConversationSnapshotMessage = z.object({
   role: z.string(),
   content: z.string(),
   toolName: z.string().optional(),
@@ -186,14 +186,14 @@ export const ConversationSnapshotMessage = z.object({
   isAutoFix: z.boolean().optional(),
 });
 
-export const ChangeSetFileSchema = z.object({
+const ChangeSetFileSchema = z.object({
   path: z.string(),
   status: z.enum(CHANGE_FILE_STATUSES),
   added: z.number(),
   removed: z.number(),
 });
 
-export const ChangeSetSummarySchema = z.object({
+const ChangeSetSummarySchema = z.object({
   id: z.string(),
   number: z.number(),
   conversationId: z.string(),
@@ -219,18 +219,18 @@ export const ChangeSetSummarySchema = z.object({
  * A conversation's modes; `generationMode` is the effective one: vibe when the
  * Builder is absent.
  */
-export const ConversationModeSchema = z.object({
+const ConversationModeSchema = z.object({
   conversationId: z.string(),
   mode: z.enum(CHAT_MODES),
   generationMode: z.enum(GENERATION_MODES),
   assistant: z.enum(ASSISTANT_MODES),
 });
 
-export const ConversationModeEvent = ConversationModeSchema.extend({
+const ConversationModeEvent = ConversationModeSchema.extend({
   type: z.literal(EVENT_TYPES.CONVERSATION_MODE),
 });
 
-export const ConversationSnapshotEvent = z.object({
+const ConversationSnapshotEvent = z.object({
   type: z.literal(EVENT_TYPES.CONVERSATION_SNAPSHOT),
   conversationId: z.string(),
   messages: z.array(ConversationSnapshotMessage),
@@ -241,7 +241,7 @@ export const ConversationSnapshotEvent = z.object({
   model: z.string().optional(),
 });
 
-export const ConversationSummarySchema = z.object({
+const ConversationSummarySchema = z.object({
   id: z.string(),
   title: z.string(),
   createdAtMs: z.number(),
@@ -259,12 +259,12 @@ export const ConversationSummarySchema = z.object({
   assistant: z.enum(ASSISTANT_MODES),
 });
 
-export const ConversationListEvent = z.object({
+const ConversationListEvent = z.object({
   type: z.literal(EVENT_TYPES.CONVERSATION_LIST),
   conversations: z.array(ConversationSummarySchema),
 });
 
-export const AppSettingsSchema = z.object({
+const AppSettingsSchema = z.object({
   provider: z.enum(PROVIDER_NAMES),
   defaultModes: z.object({
     claude: z.enum(CHAT_MODES),
@@ -297,27 +297,27 @@ export const AppSettingsSchema = z.object({
  * capability, not a persisted setting: whether the Builder interface is
  * present, gating the safe-mode toggle in both frontends.
  */
-export const SettingsUpdateEvent = z.object({
+const SettingsUpdateEvent = z.object({
   type: z.literal(EVENT_TYPES.SETTINGS_UPDATE),
   settings: AppSettingsSchema,
   builderAvailable: z.boolean().default(false),
   providers: ProviderStatusMapSchema.optional(),
 });
 
-export const DiffLineSchema = z.object({
+const DiffLineSchema = z.object({
   kind: z.enum(["context", "add", "remove"]),
   text: z.string(),
   oldLine: z.number().optional(),
   newLine: z.number().optional(),
 });
 
-export const DiffHunkSchema = z.object({
+const DiffHunkSchema = z.object({
   oldStart: z.number(),
   newStart: z.number(),
   lines: z.array(DiffLineSchema),
 });
 
-export const DiffPreviewSchema = z.object({
+const DiffPreviewSchema = z.object({
   type: z.literal("diff"),
   path: z.string(),
   relativePath: z.string(),
@@ -327,7 +327,7 @@ export const DiffPreviewSchema = z.object({
   hunks: z.array(DiffHunkSchema),
 });
 
-export const CommandPreviewSchema = z.object({
+const CommandPreviewSchema = z.object({
   type: z.literal("command"),
   command: z.string(),
   cwd: z.string(),
@@ -335,7 +335,7 @@ export const CommandPreviewSchema = z.object({
   touches: z.array(z.string()).optional(),
 });
 
-export const DestructivePreviewSchema = z.object({
+const DestructivePreviewSchema = z.object({
   type: z.literal("destructive"),
   operation: z.string(),
   target: z.string(),
@@ -343,13 +343,13 @@ export const DestructivePreviewSchema = z.object({
   confirmText: z.string().optional(),
 });
 
-export const WebPreviewSchema = z.object({
+const WebPreviewSchema = z.object({
   type: z.literal("web"),
   url: z.string(),
   host: z.string(),
 });
 
-export const GenericPreviewSchema = z.object({
+const GenericPreviewSchema = z.object({
   type: z.literal("generic"),
   args: z.record(z.string(), z.unknown()),
 });
@@ -359,7 +359,7 @@ export const GenericPreviewSchema = z.object({
  * DMS's preview from its refusal, such as a configuration diff or the pages a
  * mapping removes, else the call's own arguments.
  */
-export const HeldPreviewSchema = z.object({
+const HeldPreviewSchema = z.object({
   type: z.literal("held"),
   operation: z.string(),
   details: JsonValueSchema,
@@ -369,13 +369,13 @@ export const HeldPreviewSchema = z.object({
  * Another call to a Builder tool the DMS holds a call of. `args` are the
  * call's own, not a preview from the DMS.
  */
-export const HeldToolPreviewSchema = z.object({
+const HeldToolPreviewSchema = z.object({
   type: z.literal("held_tool"),
   operation: z.string(),
   args: z.record(z.string(), z.unknown()),
 });
 
-export const PermissionPreviewSchema = z.discriminatedUnion("type", [
+const PermissionPreviewSchema = z.discriminatedUnion("type", [
   DiffPreviewSchema,
   CommandPreviewSchema,
   DestructivePreviewSchema,
@@ -392,7 +392,7 @@ export const PermissionPreviewSchema = z.discriminatedUnion("type", [
  * auto-approved. `ruleOptions` are the scopes the card may offer, narrowest
  * first; an empty list means only this time.
  */
-export const PermissionRequestEvent = z.object({
+const PermissionRequestEvent = z.object({
   type: z.literal(EVENT_TYPES.PERMISSION_REQUEST),
   conversationId: z.string(),
   requestId: z.string(),
@@ -411,7 +411,7 @@ export const PermissionRequestEvent = z.object({
   expiresAtMs: z.number(),
 });
 
-export const PermissionExpiredEvent = z.object({
+const PermissionExpiredEvent = z.object({
   type: z.literal(EVENT_TYPES.PERMISSION_EXPIRED),
   conversationId: z.string(),
   requestId: z.string(),
@@ -422,14 +422,14 @@ export const PermissionExpiredEvent = z.object({
 });
 
 /** Another tab (or deny_all) answered the request: drop its card. */
-export const PermissionResolvedEvent = z.object({
+const PermissionResolvedEvent = z.object({
   type: z.literal(EVENT_TYPES.PERMISSION_RESOLVED),
   conversationId: z.string(),
   requestId: z.string(),
   decision: z.enum([...PERMISSION_DECISION_VALUES, "expired"]),
 });
 
-export const ActiveRuleSchema = z.object({
+const ActiveRuleSchema = z.object({
   id: z.string(),
   kind: z.enum(RULE_KINDS),
   value: z.string(),
@@ -437,7 +437,7 @@ export const ActiveRuleSchema = z.object({
   createdAtMs: z.number(),
 });
 
-export const RulesStateEvent = z.object({
+const RulesStateEvent = z.object({
   type: z.literal(EVENT_TYPES.RULES_STATE),
   conversationId: z.string(),
   rules: z.array(ActiveRuleSchema),
@@ -447,7 +447,7 @@ export const RulesStateEvent = z.object({
  * One selectable answer to a question. Mirrors the SDK's AskUserQuestion option
  * shape (label/description, plus an optional preview blob).
  */
-export const QuestionOptionSchema = z.object({
+const QuestionOptionSchema = z.object({
   label: z.string(),
   description: z.string(),
   preview: z.string().optional(),
@@ -468,7 +468,7 @@ export const QuestionSchema = z.object({
  * Server -> chat: ask the user to pick answers. Mirrors the permission request
  * round-trip; answered by a QUESTION_RESPONSE keyed by requestId.
  */
-export const AskQuestionEvent = z.object({
+const AskQuestionEvent = z.object({
   type: z.literal(EVENT_TYPES.ASK_QUESTION),
   conversationId: z.string(),
   requestId: z.string(),
@@ -477,20 +477,20 @@ export const AskQuestionEvent = z.object({
   expiresAtMs: z.number(),
 });
 
-export const QuestionExpiredEvent = z.object({
+const QuestionExpiredEvent = z.object({
   type: z.literal(EVENT_TYPES.QUESTION_EXPIRED),
   conversationId: z.string(),
   requestId: z.string(),
 });
 
-export const NoticeEvent = z.object({
+const NoticeEvent = z.object({
   type: z.literal(EVENT_TYPES.NOTICE),
   conversationId: z.string(),
   notice: NoticeSchema,
 });
 
 /** A turn's change set was recorded, or its state changed (undone / redone). */
-export const ChangeSetEvent = z.object({
+const ChangeSetEvent = z.object({
   type: z.literal(EVENT_TYPES.CHANGE_SET),
   conversationId: z.string(),
   changeSet: ChangeSetSummarySchema,
@@ -500,7 +500,7 @@ export const ChangeSetEvent = z.object({
  * After each turn: the running token total of the chat, and the part of it
  * read back from the prompt cache.
  */
-export const UsageEvent = z.object({
+const UsageEvent = z.object({
   type: z.literal(EVENT_TYPES.USAGE),
   conversationId: z.string(),
   totalTokens: z.number(),
@@ -509,7 +509,7 @@ export const UsageEvent = z.object({
   model: z.string().optional(),
 });
 
-export const HostCommandNavigateEvent = z.object({
+const HostCommandNavigateEvent = z.object({
   type: z.literal(EVENT_TYPES.HOST_COMMAND_NAVIGATE),
   path: z.string(),
 });
@@ -519,7 +519,7 @@ export const HostCommandNavigateEvent = z.object({
  * on every queue change and on re-attach. It is the single source of truth for
  * the client's pending-queue display.
  */
-export const QueueStateEvent = z.object({
+const QueueStateEvent = z.object({
   type: z.literal(EVENT_TYPES.QUEUE_STATE),
   conversationId: z.string(),
   items: z.array(QueuedItemSchema),
@@ -530,7 +530,7 @@ export const QueueStateEvent = z.object({
  * run. The client renders the user bubble at this point (it did not echo the
  * item locally, since the server owns the queue). Attachments are metadata only.
  */
-export const UserMessageEchoEvent = z.object({
+const UserMessageEchoEvent = z.object({
   type: z.literal(EVENT_TYPES.USER_MESSAGE_ECHO),
   conversationId: z.string(),
   content: z.string(),
@@ -543,13 +543,13 @@ export const UserMessageEchoEvent = z.object({
  * serves them its action tools. Sent when the sidecar first learns it, and
  * whenever it changes.
  */
-export const AnalystActionsEvent = z.object({
+const AnalystActionsEvent = z.object({
   type: z.literal(EVENT_TYPES.ANALYST_ACTIONS),
   canAct: z.boolean(),
 });
 
 /** A dashboard action the user confirmed ran: the page that shows its table, named by its data route, reads its data again. */
-export const DashboardDataChangedEvent = z.object({
+const DashboardDataChangedEvent = z.object({
   type: z.literal(EVENT_TYPES.DASHBOARD_DATA_CHANGED),
   conversationId: z.string(),
   page: z.string(),
@@ -557,7 +557,7 @@ export const DashboardDataChangedEvent = z.object({
 });
 
 /** A value the DMS addressed to the user alone, shown in the chat as a card; the model never receives it. */
-export const DataResultEvent = z.object({
+const DataResultEvent = z.object({
   type: z.literal(EVENT_TYPES.DATA_RESULT),
   conversationId: z.string(),
   callId: z.string().optional(),

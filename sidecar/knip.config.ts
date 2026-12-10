@@ -6,7 +6,7 @@ import { antelopeKnipConfig } from "@antelopejs/tooling-configs/knip";
  * node_modules at runtime as an executable and never imported.
  */
 export default antelopeKnipConfig({
-  entry: ["src/index.ts", "tests/**/*.test.ts"],
+  entry: ["tests/**/*.test.ts"],
   project: ["src/**/*.ts", "tests/**/*.ts"],
   ignore: ["src/providers/codex/protocol/**"],
   ignoreDependencies: ["@anthropic-ai/claude-code"],

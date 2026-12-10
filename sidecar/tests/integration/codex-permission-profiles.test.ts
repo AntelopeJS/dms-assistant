@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
+import { removeCodexFolder } from "../helpers/codex-home.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -31,8 +32,7 @@ describe.skipIf(installation === undefined)(
     afterEach(async () => {
       await running?.dispose();
       running = undefined;
-      if (stateDir !== undefined)
-        await rm(stateDir, { recursive: true, force: true });
+      if (stateDir !== undefined) await removeCodexFolder(stateDir);
       stateDir = undefined;
     });
 

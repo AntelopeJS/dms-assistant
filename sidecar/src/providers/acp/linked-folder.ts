@@ -177,21 +177,34 @@ async function writeSettings(input: LinkedFolderInput): Promise<void> {
   }
 }
 
-/**
- * Makes the linked folder an agent can start on in place of the owner's: each
- * entry of the owner's folder but `settings.json` is a link to it, so the
- * sign-in, the sessions and the trusted folders stay the owner's and nothing
- * is copied, and `settings.json` is the owner's with the settings merged over
- * it. Safe to run twice at once, and to run again: an entry already linked is
- * kept, anything else in its place is replaced, and what only the linked
- * folder holds stays.
- */
-export async function buildLinkedFolder(
-  input: LinkedFolderInput,
-): Promise<void> {
+async function build(input: LinkedFolderInput): Promise<void> {
   await mkdir(input.linkedFolder, { recursive: true });
   if (!sameLocation(input.ownerFolder, input.linkedFolder)) {
     await linkEntries(input);
   }
   await writeSettings(input);
+}
+
+const runningBuilds = new Map<string, Promise<void>>();
+
+/**
+ * Makes the linked folder an agent can start on in place of the owner's: each
+ * entry of the owner's folder but `settings.json` is a link to it, so the
+ * sign-in, the sessions and the trusted folders stay the owner's and nothing
+ * is copied, and `settings.json` is the owner's with the settings merged over
+ * it. Safe to run twice at once, and to run again: builds of one folder run
+ * one after the other, because Windows refuses to rename an entry over one
+ * another build is replacing; an entry already linked is kept, anything else
+ * in its place is replaced, and what only the linked folder holds stays.
+ */
+export function buildLinkedFolder(input: LinkedFolderInput): Promise<void> {
+  const key = path.resolve(input.linkedFolder);
+  const previous = runningBuilds.get(key) ?? Promise.resolve();
+  const current = previous.catch(() => undefined).then(() => build(input));
+  runningBuilds.set(key, current);
+  const forget = () => {
+    if (runningBuilds.get(key) === current) runningBuilds.delete(key);
+  };
+  current.then(forget, forget);
+  return current;
 }

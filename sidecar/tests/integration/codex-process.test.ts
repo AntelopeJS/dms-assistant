@@ -31,7 +31,10 @@ import {
   type CodexSigtermBehaviour,
   codexOnSigterm,
 } from "../helpers/provider-fixtures.js";
-import { readHomeInstructions } from "../helpers/codex-home.js";
+import {
+  readHomeInstructions,
+  removeCodexFolder,
+} from "../helpers/codex-home.js";
 import { readRecordedPids } from "../helpers/codex-pids.js";
 
 const installation = resolveCodexInstallation();
@@ -93,8 +96,7 @@ describe.skipIf(installation === undefined)("codex app-server process", () => {
   afterEach(async () => {
     await running?.dispose();
     running = undefined;
-    if (stateDir !== undefined)
-      await rm(stateDir, { recursive: true, force: true });
+    if (stateDir !== undefined) await removeCodexFolder(stateDir);
     stateDir = undefined;
   });
 
@@ -220,8 +222,7 @@ describe.skipIf(installation === undefined)(
     afterEach(async () => {
       await running?.dispose();
       running = undefined;
-      if (stateDir !== undefined)
-        await rm(stateDir, { recursive: true, force: true });
+      if (stateDir !== undefined) await removeCodexFolder(stateDir);
       stateDir = undefined;
     });
 

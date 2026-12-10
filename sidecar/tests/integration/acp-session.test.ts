@@ -75,12 +75,16 @@ async function open(agent: AcpAgentName, resumeDir?: string): Promise<Session> {
 }
 
 afterEach(async () => {
-  for (const session of sessions) {
-    session.client.close();
-    await session.harness.close();
-  }
+  const newestFirst = sessions.reverse();
   sessions = [];
-  resetMockAcp();
+  try {
+    for (const session of newestFirst) {
+      session.client.close();
+      await session.harness.close();
+    }
+  } finally {
+    resetMockAcp();
+  }
 });
 
 /** The ids the stub gives its own requests, which the sidecar answers. */

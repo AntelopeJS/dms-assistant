@@ -5,13 +5,13 @@ import { dirname, join } from "node:path";
 const requireFromHere = createRequire(import.meta.url);
 
 /**
- * The Markdown files of the DMS workflow skills the module installs: the
- * `skills` directory of the `@antelopejs/agent-skills` its root package
- * resolves, the directory the chat loads.
+ * The Markdown files of the DMS skills the module installs: the `skills`
+ * directory of the `@antelopejs/dms` its root package resolves, which the
+ * chat loads from the loaded dms module.
  */
 export function shippedSkillTexts(): string[] {
   const skillsDir = join(
-    dirname(requireFromHere.resolve("@antelopejs/agent-skills/package.json")),
+    dirname(requireFromHere.resolve("@antelopejs/dms/package.json")),
     "skills",
   );
   return readdirSync(skillsDir, { recursive: true, encoding: "utf8" })

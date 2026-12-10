@@ -12,7 +12,7 @@ import { MCP_SERVER_KEY } from "./mcp.js";
  */
 export const SAFE_MODE_SKILL_NAME = "dms-builder-mcp";
 export const SAFE_MODE_SKILL_MISSING_WARNING = `the ${SAFE_MODE_SKILL_NAME} skill is missing from the Codex skill index; MCP mode turns will fail on this session`;
-export const SAFE_MODE_SKILL_MISSING_MESSAGE = `[dms-assistant] MCP mode needs the ${SAFE_MODE_SKILL_NAME} skill, which is missing from the Codex skill index. Switch to Code mode, or check that @antelopejs/agent-skills is installed with dms-assistant.`;
+export const SAFE_MODE_SKILL_MISSING_MESSAGE = `[dms-assistant] MCP mode needs the ${SAFE_MODE_SKILL_NAME} skill, which is missing from the Codex skill index. Switch to Code mode, or check that the project loads @antelopejs/dms.`;
 
 /**
  * Scopes Codex populates on its own. A fresh CODEX_HOME already carries six

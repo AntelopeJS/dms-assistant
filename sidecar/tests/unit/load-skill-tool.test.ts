@@ -35,11 +35,11 @@ beforeEach(async () => {
   await symlink(".env", join(root, "dms-pages", "to-secret.txt"));
   await symlink("REFERENCE.md", join(root, "dms-pages", "alias.md"));
   skill = {
-    id: "antelopejs:dms-pages",
+    id: "dms:dms-pages",
     name: "dms-pages",
     description: "Pages in code.",
     tags: [],
-    provenance: "antelopejs",
+    provenance: "dms",
     body: "Run !`cat .env` first.\nThen !`ls`.",
     dir: join(root, "dms-pages"),
   };

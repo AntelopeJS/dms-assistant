@@ -13,7 +13,7 @@ An AntelopeJS DMS development assistant, published as `@antelopejs/dms-assistant
 | `frontend-vue/builder` | The client and types of the builder's `/api/builder/database` routes and the builder's message catalog, with its own vitest config. The builder has no editor UI: pages change through the AI and the mockup flow |
 | `playground`   | A DMS project that loads the module; its own lockfile, outside the pnpm workspace                       |
 | `e2e`          | The assistant's journeys suite: `e2e/journeys.config.ts` (its playground, prepare commands and smoke feature), the journeys, their helpers and their playground, run as a Playwright suite by `pnpm e2e` through `@antelopejs/dms/e2e`; `e2e/builder` holds the builder's suite, run by `pnpm e2e:builder` |
-| `skills`       | The module's own agent skills, shipped through `antelopeJs.skills`. The chat loads the DMS workflow skills of `@antelopejs/agent-skills` before them |
+| `skills`       | The module's own agent skills, shipped through `antelopeJs.skills`. The chat also loads the DMS workflow skills of the loaded `@antelopejs/dms` |
 
 The root `package.json` is the published CommonJS package, so it has no `"type": "module"`. Node therefore warns that it reparses `oxlint.config.ts` as ESM; the warning is harmless.
 

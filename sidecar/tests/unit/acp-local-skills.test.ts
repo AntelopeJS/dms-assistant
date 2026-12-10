@@ -144,7 +144,7 @@ describe("a GitHub Copilot CLI launch with Machine-local skills off", () => {
   it("reads the owner's settings with comments, keeps their strings and joins their ignored locations (fails a reader that chokes on comments, cuts a // inside a string, or replaces the owner's locations)", async () => {
     await ownerFile(
       "settings.json",
-      `// written by copilot\n{\n  /* block */ "url": "http://example.test//x",\n  "ignoredSkillsLocations": ["/opt/skills", "${path.parse(project).root}"]\n}\n`,
+      `// written by copilot\n{\n  /* block */ "url": "http://example.test//x",\n  "ignoredSkillsLocations": ["/opt/skills", ${JSON.stringify(path.parse(project).root)}]\n}\n`,
     );
     const linked = await linkedRootOf("copilot");
     expect(await settingsOf(linked)).toEqual({

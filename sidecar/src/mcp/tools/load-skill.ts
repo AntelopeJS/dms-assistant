@@ -79,7 +79,10 @@ async function listedFiles(skill: SkillCatalogItem): Promise<string[]> {
   const relatives = entries
     .filter((entry) => entry.isFile() || entry.isSymbolicLink())
     .map((entry) =>
-      path.relative(skill.dir, path.join(entry.parentPath, entry.name)),
+      path
+        .relative(skill.dir, path.join(entry.parentPath, entry.name))
+        .split(path.sep)
+        .join(path.posix.sep),
     )
     .filter((relative) => relative !== SKILL_FILE_NAME)
     .sort();

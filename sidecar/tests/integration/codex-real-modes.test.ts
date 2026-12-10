@@ -1,4 +1,5 @@
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { removeCodexFolder } from "../helpers/codex-home.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -25,6 +26,8 @@ const PLAN_ENDED_TEXT =
   "Any previous instructions for other modes (e.g. Plan mode) are no longer active.";
 
 const installation = resolveCodexInstallation();
+const failsOnWindowsWithoutCodexSandbox =
+  process.platform === "win32" ? it.fails : it;
 
 describe.skipIf(installation === undefined)(
   "real Codex app-server, driven through the provider",
@@ -74,13 +77,13 @@ describe.skipIf(installation === undefined)(
             await readdir(join(directory, ".state", CODEX_HOME_DIR_NAME)),
           ).toEqual([]);
         } finally {
-          await rm(directory, { recursive: true, force: true });
+          await removeCodexFolder(directory);
         }
       },
       TEST_TIMEOUT_MS,
     );
 
-    it.each(["acceptEdits", "auto"] as const)(
+    failsOnWindowsWithoutCodexSandbox.each(["acceptEdits", "auto"] as const)(
       "writes the file in %s with no permission prompt, after the checkpoint and before the file exists (fails a handler that still prompts, or one that answers before the checkpoint)",
       async (mode) => {
         const current = await open();
@@ -92,7 +95,7 @@ describe.skipIf(installation === undefined)(
       TEST_TIMEOUT_MS,
     );
 
-    it(
+    failsOnWindowsWithoutCodexSandbox(
       "prompts once in Ask first before it writes the same file (fails a handler that approves in every mode)",
       async () => {
         const current = await open();
@@ -104,7 +107,7 @@ describe.skipIf(installation === undefined)(
       TEST_TIMEOUT_MS,
     );
 
-    it(
+    failsOnWindowsWithoutCodexSandbox(
       "prompts once in Accept edits before it writes a file outside the project, and writes it only once the person approved (fails a handler that approves a file change wherever it lands)",
       async () => {
         const outside = await mkdtemp(join(tmpdir(), "dms-assistant-outside-"));
@@ -138,7 +141,7 @@ describe.skipIf(installation === undefined)(
       TEST_TIMEOUT_MS,
     );
 
-    it(
+    failsOnWindowsWithoutCodexSandbox(
       "leaves Codex's plan mode behind on the next turn: the default mode's instructions follow, and the edit is approved (fails a provider that sends the collaboration mode on Plan turns only, which leaves the thread planning)",
       async () => {
         const current = await open();

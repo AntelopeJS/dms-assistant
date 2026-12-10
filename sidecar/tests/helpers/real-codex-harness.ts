@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdtemp } from "node:fs/promises";
 import { removeCodexFolder } from "./codex-home.js";
 import { tmpdir } from "node:os";
@@ -45,15 +45,10 @@ export function writes(
   file: string,
 ): (request: CapturedModelRequest) => FakeModelTurn {
   const patch = patchAdding(file);
-  return (request) => {
-    if (request.endsWithToolOutput) {
-      console.warn(
-        `[wbb78fabd-68 probe] apply_patch output: ${request.body.slice(-2000)}`,
-      );
-      return { kind: "say", text: "done" };
-    }
-    return { kind: "apply_patch", patch };
-  };
+  return (request) =>
+    request.endsWithToolOutput
+      ? { kind: "say", text: "done" }
+      : { kind: "apply_patch", patch };
 }
 
 /** A fake model that writes the project's file on its first call and reports it done on its next. */
@@ -102,9 +97,7 @@ export async function openRealCodexRun(
 ): Promise<RealCodexRun> {
   const directory =
     options.directory ??
-    (await mkdtemp(
-      join(realpathSync.native(tmpdir()), "dms-assistant-real-codex-"),
-    ));
+    (await mkdtemp(join(tmpdir(), "dms-assistant-real-codex-")));
   let savedSessionId: string | undefined;
   const written = join(directory, WRITTEN_FILE);
   const fake: FakeResponses = await startFakeResponses(script);

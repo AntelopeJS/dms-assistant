@@ -10,8 +10,23 @@ export type ExecFn = (
   options: { cwd: string; timeout: number; maxBuffer: number },
 ) => Promise<{ stdout: string | Buffer; stderr: string | Buffer }>;
 
+const WINDOWS_PLATFORM: NodeJS.Platform = "win32";
+const WINDOWS_SHELL = "cmd.exe";
+const WINDOWS_SHELL_FLAGS = ["/d", "/s", "/c"] as const;
+
+/**
+ * Windows starts a package manager's `.cmd` shim only through `cmd.exe`, so
+ * the command line goes through it there, quoted as `cmd.exe /s` reads it.
+ * The commands and arguments are the sidecar's own constants.
+ */
 export const defaultExec: ExecFn = (command, args, options) =>
-  execFileAsync(command, args, options);
+  process.platform === WINDOWS_PLATFORM
+    ? execFileAsync(
+        process.env.ComSpec ?? WINDOWS_SHELL,
+        [...WINDOWS_SHELL_FLAGS, `"${[command, ...args].join(" ")}"`],
+        { ...options, windowsVerbatimArguments: true },
+      )
+    : execFileAsync(command, args, options);
 
 interface ExecFailure {
   stdout?: string | Buffer;

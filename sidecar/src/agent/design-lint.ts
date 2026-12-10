@@ -49,7 +49,10 @@ function parseFindings(output: string, root: string): string[] {
       const message = (rest ?? "").trim().replace(/\s{2,}/g, " ");
       findings.push(`${file}:${position} ${severity} ${message}`);
     } else if (line.length > 0 && !/^\s/.test(line)) {
-      file = path.relative(root, line.trim());
+      file = path
+        .relative(root, line.trim())
+        .split(path.sep)
+        .join(path.posix.sep);
     }
   }
   return findings;

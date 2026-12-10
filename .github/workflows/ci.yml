@@ -82,8 +82,12 @@ jobs:
         id: tier
         env:
           TIER: ${{ steps.pick.outputs.tier }}
+          NIGHTLY: ${{ inputs.nightly == true }}
         run: |
           tier="$TIER"
+          if [[ "$NIGHTLY" == true ]]; then
+            tier=nightly
+          fi
 
           tests=true
           if [[ "$tier" == none || "$tier" == draft ]]; then

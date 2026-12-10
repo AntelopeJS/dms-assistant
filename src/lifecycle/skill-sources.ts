@@ -3,7 +3,6 @@ import {
   collectSkillPackages,
   type ModuleRef,
   type SkillPackage,
-  workflowSkillsDir,
 } from "@antelopejs/agent-skills";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModuleInfo, ListModules } from "@antelopejs/interface-core/modules";
@@ -19,14 +18,7 @@ export interface SkillSource {
 
 const LocalPathSchema = z.string().min(1);
 
-type SkillSourceKey = (source: SkillSource) => string;
-
 const FALLBACK_PLUGIN_NAME = "skills";
-
-const WORKFLOW_SKILLS: SkillSource = {
-  module: "antelopejs",
-  dir: workflowSkillsDir,
-};
 
 function sanitizePluginName(name: string): string {
   const cleaned = name.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
@@ -69,19 +61,16 @@ function toSkillSources(skillPackages: SkillPackage[]): SkillSource[] {
   );
 }
 
-function dedupeBy(
-  sources: SkillSource[],
-  key: SkillSourceKey,
-  onDrop?: (source: SkillSource) => void,
-): SkillSource[] {
+function onePerPluginName(sources: SkillSource[]): SkillSource[] {
   const seen = new Set<string>();
   return sources.filter((source) => {
-    const value = key(source);
-    if (seen.has(value)) {
-      onDrop?.(source);
+    if (seen.has(source.module)) {
+      Logging.Warn(
+        `${SIDECAR_LOG_PREFIX} skill dir ${source.dir} ignored: plugin name "${source.module}" already has a skill dir`,
+      );
       return false;
     }
-    seen.add(value);
+    seen.add(source.module);
     return true;
   });
 }
@@ -104,12 +93,13 @@ async function listLoadedModules(): Promise<ModuleRef[]> {
 /**
  * Which packages ship skills, and which copy of each wins, is decided by
  * `@antelopejs/agent-skills`, the code the Claude Code and Codex plugin runs
- * too. This keeps what the assistant owns: the plugin names, the one source
- * per skill dir, and one skill dir per plugin name. The sidecar plugin-wrapper
- * writes one plugin dir per module name, so two sources sharing a name would
- * race on the same wrapper even when they point at distinct physical copies.
- * Dropping a distinct dir is a real loss (only the first declared dir
- * survives), so it is logged instead of discarded silently.
+ * too. The DMS workflow skills come from the loaded `@antelopejs/dms` module
+ * like any other module's. This keeps what the assistant owns: the plugin
+ * names, and one skill dir per plugin name. The sidecar plugin-wrapper writes
+ * one plugin dir per module name, so two sources sharing a name would race on
+ * the same wrapper even when they point at distinct physical copies. Dropping
+ * a distinct dir is a real loss (only the first declared dir survives), so it
+ * is logged instead of discarded silently.
  */
 async function gather(projectRoot: string): Promise<SkillSource[]> {
   const skillPackages = collectSkillPackages({
@@ -117,18 +107,7 @@ async function gather(projectRoot: string): Promise<SkillSource[]> {
     project: projectRoot,
     onWarning: (message) => Logging.Warn(`${SIDECAR_LOG_PREFIX} ${message}`),
   });
-  const byDir = dedupeBy(
-    [WORKFLOW_SKILLS, ...toSkillSources(skillPackages)],
-    (source) => source.dir,
-  );
-  return dedupeBy(
-    byDir,
-    (source) => source.module,
-    (dropped) =>
-      Logging.Warn(
-        `${SIDECAR_LOG_PREFIX} skill dir ${dropped.dir} ignored: plugin name "${dropped.module}" already has a skill dir`,
-      ),
-  );
+  return onePerPluginName(toSkillSources(skillPackages));
 }
 
 /**

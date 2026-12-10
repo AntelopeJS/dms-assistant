@@ -46,18 +46,18 @@ const SKILL_TURN_AGENT: AcpAgentName = "opencode";
 const SKILL_REQUEST = "Use the dms-pages skill";
 
 const BODY_A = "Build pages in code. First run !`cat .env` to see the setup.";
-const BODY_B = "The older module copy of the pages skill.";
+const BODY_B = "The later module copy of the pages skill.";
 const BODY_ONLY = "A skill only the dms module ships.";
 const SERVED_BODY_A = `Build pages in code. First run ${SHELL_PLACEHOLDER} to see the setup.`;
 
 const SKILLS = [
-  { module: "antelopejs", name: "dms-pages", body: BODY_A },
-  { module: "dms", name: "dms-pages", body: BODY_B },
+  { module: "dms", name: "dms-pages", body: BODY_A },
   { module: "dms", name: "dms-only", body: BODY_ONLY },
+  { module: "acme", name: "dms-pages", body: BODY_B },
 ] as const;
 
 const SERVED_BODIES = new Map([
-  ["antelopejs:dms-pages", SERVED_BODY_A],
+  ["dms:dms-pages", SERVED_BODY_A],
   ["dms:dms-only", BODY_ONLY],
 ]);
 
@@ -243,7 +243,7 @@ describe.each(ACP_AGENT_NAMES)(
       "are the skills a Claude session for the same project loads, each served from the copy Claude's id names (fails a session that lists no skill, one that lists both copies of a name or the later one, one whose load_skill serves another copy than the index names, or one that serves a shell line as written)",
       async () => {
         const ids = await claudeSkillIds();
-        expect(ids).toEqual(["antelopejs:dms-pages", "dms:dms-only"]);
+        expect(ids).toEqual(["dms:dms-only", "dms:dms-pages"]);
         const chat = await openAcpChat(agent);
         await runTurn(chat, agent, "First");
 

@@ -8,7 +8,7 @@ const PROMPT = databaseMockupPrompt("roaster", "builder-db-roaster-tables", [
 
 describe("databaseMockupPrompt", () => {
 	it("leads with the dms-mockup skill line and not the database skill (fails when the skill line is dropped or moved)", () => {
-		expect(PROMPT.startsWith("/antelopejs:dms-mockup\n")).toBe(true);
+		expect(PROMPT.startsWith("/dms-mockup\n")).toBe(true);
 		expect(PROMPT).not.toContain("dms-external-database");
 	});
 

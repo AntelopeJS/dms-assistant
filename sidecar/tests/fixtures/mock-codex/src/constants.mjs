@@ -103,7 +103,7 @@ const SAFE_MODE_SKILL_INDEX = {
         {
           name: "dms-builder-mcp",
           description: "Build through the Builder tools.",
-          path: "/srv/app/node_modules/@antelopejs/agent-skills/skills/dms-builder-mcp/SKILL.md",
+          path: "/srv/app/node_modules/@antelopejs/dms/skills/dms-builder-mcp/SKILL.md",
           scope: "user",
           enabled: true,
           pluginId: null,

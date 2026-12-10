@@ -98,7 +98,7 @@
   },
   "dependencies": {
     "@antelopejs/agent-skills": "~0.11.3",
-    "@antelopejs/dms": "~0.26.1",
+    "@antelopejs/dms": "0.26.3-next.1312.ge10fad7",
     "@antelopejs/interface-api": "~0.3.6",
     "@antelopejs/interface-core": "~0.5.2",
     "@antelopejs/interface-database-decorators": "~0.5.5",

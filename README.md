@@ -124,15 +124,15 @@ Start the backend with `ajs project dev -w`, then the frontend with `ajs dms dev
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                                     | Supported                   | Tested with                 |
-| ------------------------------------------- | --------------------------- | --------------------------- |
-| `@antelopejs/agent-skills`                  | `~0.11.3`                   | `0.11.3`                    |
-| `@antelopejs/dms`                           | `0.26.3-next.1312.ge10fad7` | `0.26.3-next.1312.ge10fad7` |
-| `@antelopejs/interface-api`                 | `~0.3.6`                    | `0.3.6`                     |
-| `@antelopejs/interface-core`                | `~0.5.2`                    | `0.5.4`                     |
-| `@antelopejs/interface-database-decorators` | `~0.5.5`                    | `0.5.5`                     |
-| `@antelopejs/interface-dms`                 | `~0.18.1`                   | `0.18.1`                    |
-| `@antelopejs/interface-dms-builder`         | `~0.6.7`                    | `0.6.8`                     |
+| Package                                     | Supported | Tested with |
+| ------------------------------------------- | --------- | ----------- |
+| `@antelopejs/agent-skills`                  | `~0.11.3` | `0.11.3`    |
+| `@antelopejs/dms`                           | `~0.27.0` | `0.27.0`    |
+| `@antelopejs/interface-api`                 | `~0.3.6`  | `0.3.6`     |
+| `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.4`     |
+| `@antelopejs/interface-database-decorators` | `~0.5.5`  | `0.5.5`     |
+| `@antelopejs/interface-dms`                 | `~0.18.1` | `0.18.1`    |
+| `@antelopejs/interface-dms-builder`         | `~0.6.7`  | `0.6.8`     |
 
 <!-- antelopejs-docs-compat:end -->
 

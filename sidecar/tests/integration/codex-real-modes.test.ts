@@ -1,4 +1,5 @@
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { removeCodexFolder } from "../helpers/codex-home.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -74,7 +75,7 @@ describe.skipIf(installation === undefined)(
             await readdir(join(directory, ".state", CODEX_HOME_DIR_NAME)),
           ).toEqual([]);
         } finally {
-          await rm(directory, { recursive: true, force: true });
+          await removeCodexFolder(directory);
         }
       },
       TEST_TIMEOUT_MS,

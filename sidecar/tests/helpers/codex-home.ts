@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import {
   CODEX_CONFIG_FILE_NAME,
   CODEX_HOME_INSTRUCTIONS_FILE_NAME,
+  CODEX_HOME_REMOVAL_RETRIES,
 } from "../../src/constants/codex.js";
 import { JsonValueSchema } from "../../src/protocol/json.js";
 import { codexHomeFor } from "../../src/providers/codex/home.js";
@@ -42,4 +43,17 @@ export async function readConfiguredCatalog(
   if (file === undefined) throw new Error("no model_catalog_json in config");
   const raw = await readFile(z.string().parse(JSON.parse(`"${file}"`)), "utf8");
   return CATALOG.parse(JSON.parse(raw)).models;
+}
+
+/**
+ * Removes a folder a stopped app-server worked in, retried the way the
+ * sidecar removes a Codex home: Windows keeps the killed process tree's
+ * files open for a moment after it exits.
+ */
+export function removeCodexFolder(folder: string): Promise<void> {
+  return rm(folder, {
+    recursive: true,
+    force: true,
+    ...CODEX_HOME_REMOVAL_RETRIES,
+  });
 }

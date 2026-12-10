@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
+import { removeCodexFolder } from "./codex-home.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { vi } from "vitest";
@@ -165,7 +166,7 @@ export async function openRealCodexRun(
       await registry.dispose();
       await fake.close();
       if (options.directory === undefined) {
-        await rm(directory, { recursive: true, force: true });
+        await removeCodexFolder(directory);
       }
     },
   };

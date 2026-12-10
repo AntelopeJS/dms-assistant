@@ -2,6 +2,38 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.7.0
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.6.1...v0.7.0)
+
+### 🩹 Fixes
+
+- **deps:** Pin the Claude SDK and Claude Code to exact versions ([#278](https://github.com/AntelopeJS/dms-assistant/pull/278))
+- **sidecar:** Pass the Windows sidecar suite again ([#273](https://github.com/AntelopeJS/dms-assistant/pull/273))
+- **deps:** Update claude code and agent sdk ([#277](https://github.com/AntelopeJS/dms-assistant/pull/277))
+- Promote work/2026-12-10-the-seven-dms-skills-ship-in-antelopejs-6b53b435 to main ([#276](https://github.com/AntelopeJS/dms-assistant/pull/276))
+
+### 💅 Refactors
+
+- **frontend:** Check frontend-vue with Knip and remove its dead code ([#269](https://github.com/AntelopeJS/dms-assistant/pull/269))
+- Run knip in full and remove the exports nothing uses ([#275](https://github.com/AntelopeJS/dms-assistant/pull/275))
+
+### 📖 Documentation
+
+- **agents:** Drop prose that restates a check or a script ([#270](https://github.com/AntelopeJS/dms-assistant/pull/270))
+
+### 📦 Build
+
+- **deps:** Depend on the stable tooling-configs 0.11.1 ([#271](https://github.com/AntelopeJS/dms-assistant/pull/271))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#272](https://github.com/AntelopeJS/dms-assistant/pull/272))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.6.1
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.6.0...v0.6.1)

@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { WINDOWS_PLATFORM } from "../constants/codex.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -10,7 +11,6 @@ export type ExecFn = (
   options: { cwd: string; timeout: number; maxBuffer: number },
 ) => Promise<{ stdout: string | Buffer; stderr: string | Buffer }>;
 
-const WINDOWS_PLATFORM: NodeJS.Platform = "win32";
 const WINDOWS_SHELL = "cmd.exe";
 const WINDOWS_SHELL_FLAGS = ["/d", "/s", "/c"] as const;
 

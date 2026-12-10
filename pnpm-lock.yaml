@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@antelopejs/interface-redis': 0.0.13-next.96.g40692d8
+  '@antelopejs/interface-redis': ~0.1.0
   '@antelopejs/interface-core': ~0.5.2
   '@antelopejs/dms>@antelopejs/interface-dms': ~0.18.1
   '@antelopejs/dms>@antelopejs/interface-dms-builder': ~0.6.7
@@ -258,8 +258,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
-  '@antelopejs/interface-redis@0.0.13-next.96.g40692d8':
-    resolution: {integrity: sha512-ra/9hq8veuKLdb8M+tpfHo4dLTuOASifOVi7tYTGuhKxpWXntPejA0z4rE7iUt6sbGDIYmMq2znEOesp9x37pQ==}
+  '@antelopejs/interface-redis@0.1.0':
+    resolution: {integrity: sha512-FOVf+XNSe3Xr+KlE6AnQJxckNM2JiGQSurp2/fNKNKCsMEXCCyjENzcyP2dhJItMF40k5ktCjzs/g1yyTThdAg==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
@@ -3832,7 +3832,7 @@ snapshots:
       '@antelopejs/core': 1.25.5(mocha@12.0.3)
       '@antelopejs/interface-database-catalog': 0.1.2(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-dms-automation': 0.7.5(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-redis': 0.0.13-next.96.g40692d8(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-redis': 0.1.0(@antelopejs/interface-core@0.5.4)
       '@playwright/test': 1.65.2
       playwright-core: 1.65.2
       typescript: 6.0.3
@@ -3912,7 +3912,7 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/interface-redis@0.0.13-next.96.g40692d8(@antelopejs/interface-core@0.5.4)':
+  '@antelopejs/interface-redis@0.1.0(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
       ioredis: 6.1.1

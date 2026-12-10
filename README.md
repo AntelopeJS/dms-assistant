@@ -127,7 +127,7 @@ Start the backend with `ajs project dev -w`, then the frontend with `ajs dms dev
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
 | `@antelopejs/agent-skills`                  | `~0.11.3` | `0.11.3`    |
-| `@antelopejs/dms`                           | `~0.26.1` | `0.26.1`    |
+| `@antelopejs/dms`                           | `~0.27.0` | `0.27.0`    |
 | `@antelopejs/interface-api`                 | `~0.3.6`  | `0.3.6`     |
 | `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.4`     |
 | `@antelopejs/interface-database-decorators` | `~0.5.5`  | `0.5.5`     |
@@ -156,7 +156,7 @@ The dashboard runs on `@antelopejs/dms-frontend` 0.11.16 or later, below 0.12.0.
 - [Database connection](https://dms.antelopejs.com/docs/modules/assistant/database-connection): the routes that connect an existing database
 - [Builder](https://dms.antelopejs.com/docs/interfaces/builder/introduction), in the DMS docs: the operations behind the builder tools
 
-The guide's sources live in [`docs/`](./docs). The package ships its agent skills in [`skills/`](./skills): `dms-assistant` and `dms-assistant-code-mode`. `antelopeJs.skills` declares them. The assistant loads them into its agent after the DMS workflow skills of `@antelopejs/agent-skills`.
+The guide's sources live in [`docs/`](./docs). The package ships its agent skills in [`skills/`](./skills): `dms-assistant` and `dms-assistant-code-mode`. `antelopeJs.skills` declares them. The assistant loads them into its agent beside the DMS workflow skills of `@antelopejs/dms`.
 
 ## Contributing
 

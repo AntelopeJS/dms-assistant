@@ -85,7 +85,7 @@ const SKILL_PLUGIN = join(
   ".cache",
   "dms-assistant",
   "skill-plugins",
-  "agent-skills",
+  "dms",
   "dms-mockup",
 );
 

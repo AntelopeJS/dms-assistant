@@ -90,16 +90,15 @@ describe("selectSkillsToDisable", () => {
   });
 
   it("keeps only the first source's copy of a name our roots share, whatever order Codex lists them in", () => {
-    const workflowRoot =
-      "/srv/app/node_modules/@antelopejs/agent-skills/skills";
     const dmsRoot = "/srv/app/node_modules/@antelopejs/dms/skills";
+    const acmeRoot = "/srv/app/node_modules/@acme/pages/skills";
+    const fromAcme = skill("dms-pages", acmeRoot, "user");
     const fromDms = skill("dms-pages", dmsRoot, "user");
-    const fromWorkflow = skill("dms-pages", workflowRoot, "user");
-    const disabled = selectSkillsToDisable(listing([fromDms, fromWorkflow]), {
-      extraRoots: [workflowRoot, dmsRoot],
+    const disabled = selectSkillsToDisable(listing([fromAcme, fromDms]), {
+      extraRoots: [dmsRoot, acmeRoot],
       allowLocalSkills: false,
     });
-    expect(disabled).toEqual([{ path: fromDms.path, enabled: false }]);
+    expect(disabled).toEqual([{ path: fromAcme.path, enabled: false }]);
   });
 
   it("keeps our copy over a local skill of the same name", () => {

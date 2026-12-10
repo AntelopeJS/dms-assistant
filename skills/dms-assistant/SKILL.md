@@ -23,7 +23,7 @@ The mockup editor of `@antelopejs/dms` hands the assistant a prompt through the 
 
 ## Skills
 
-The sidecar loads the DMS workflow skills of `@antelopejs/agent-skills` (`dms-pages`, `dms-builder-mcp`, `dms-mockup`, …), then every directory a loaded module declares in `package.json` `antelopeJs.skills` (and `~/.claude/skills` when Settings allow it). Ship a module's skill as `skills/<name>/SKILL.md` with `name`, `description`, `icon`, `category`, `tags: [a, b]` frontmatter, add `skills` to `files`. Two skills with one name: the agent uses the first source's.
+The sidecar loads every directory a loaded module declares in `package.json` `antelopeJs.skills` (and `~/.claude/skills` when Settings allow it); the loaded `@antelopejs/dms` ships the DMS workflow skills (`dms-pages`, `dms-builder-mcp`, `dms-mockup`, …) that way. Ship a module's skill as `skills/<name>/SKILL.md` with `name`, `description`, `icon`, `category`, `tags: [a, b]` frontmatter, add `skills` to `files`. Two skills with one name: the agent uses the first source's.
 
 ## Gotchas
 

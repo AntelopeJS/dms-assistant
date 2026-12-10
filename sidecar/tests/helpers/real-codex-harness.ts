@@ -28,7 +28,7 @@ import { TURN_SETTINGS } from "./turn-settings.js";
 
 const CONVERSATION = "conv-real-codex";
 
-export const WRITTEN_FILE = "hello.txt";
+const WRITTEN_FILE = "hello.txt";
 export const WRITTEN_TEXT = "hi from the fake model";
 export const CHOSEN_MODEL = "gpt-6.1-terra";
 export const CHOSEN_EFFORT = "high";

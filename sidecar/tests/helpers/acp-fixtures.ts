@@ -178,9 +178,3 @@ export function waitsForPermission(agent: AcpAgentName): boolean {
     turn.steps.some((step) => PermissionStep.safeParse(step).success),
   );
 }
-
-/** The initialize answer recorded for the agent, as the stub sends it. */
-export function recordedInitialize(agent: AcpAgentName): JsonValue {
-  const text = readTranscriptText(agent);
-  return TranscriptSchema.parse(JSON.parse(text)).initialize;
-}

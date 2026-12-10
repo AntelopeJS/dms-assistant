@@ -64,7 +64,7 @@ export interface StopGraces {
   killMs: number;
 }
 
-export const DEFAULT_STOP_GRACES: StopGraces = {
+const DEFAULT_STOP_GRACES: StopGraces = {
   terminateMs: CODEX_TERMINATE_GRACE_MS,
   killMs: CODEX_KILL_GRACE_MS,
 };

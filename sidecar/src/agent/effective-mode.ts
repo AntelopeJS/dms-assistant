@@ -16,7 +16,7 @@ export interface ConversationModeState {
 }
 
 /** Which of the default modes a provider starts its conversations in. */
-export function defaultModeKeyOf(provider: ProviderName): keyof DefaultModes {
+function defaultModeKeyOf(provider: ProviderName): keyof DefaultModes {
   return isAcpAgentName(provider) ? "acp" : provider;
 }
 

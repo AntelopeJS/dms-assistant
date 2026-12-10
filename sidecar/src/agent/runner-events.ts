@@ -5,7 +5,7 @@ import type { ToolItem } from "../protocol/tool-items.js";
 
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
-export interface RunnerAssistantText {
+interface RunnerAssistantText {
   type: "assistant_text";
   text: string;
 }

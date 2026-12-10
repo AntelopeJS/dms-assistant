@@ -46,10 +46,7 @@ interface Turn {
   sessionMode: string | undefined;
 }
 
-export type RunTurn = (
-  calls: ScriptedCall[],
-  options?: TurnOptions,
-) => Promise<Turn>;
+type RunTurn = (calls: ScriptedCall[], options?: TurnOptions) => Promise<Turn>;
 
 export interface TurnFixture {
   runTurn: RunTurn;

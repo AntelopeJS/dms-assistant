@@ -42,7 +42,7 @@ export const ACP_UNAVAILABLE_REASONS = {
     `Run \`${signInCommand}\` in a terminal to sign in to ${label}, then check again.`,
 };
 
-export const NATIVE_PROVIDER_LABELS = {
+const NATIVE_PROVIDER_LABELS = {
   claude: "Anthropic (Claude)",
   codex: "OpenAI (Codex)",
 } as const satisfies Record<NativeProviderName, string>;

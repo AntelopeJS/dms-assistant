@@ -7,7 +7,7 @@ import {
   type PermissionPolicy,
 } from "../../src/agent/permission-bus.js";
 
-export const FAST_TIMEOUT_MS = 50;
+const FAST_TIMEOUT_MS = 50;
 export const TEST_PROJECT_ROOT = "/tmp/dms-assistant-test-project";
 const POLL_MS = 5;
 const WAIT_LIMIT_MS = 2000;
@@ -28,7 +28,7 @@ export interface TestBusOptions {
   extra?: Partial<BusOptions>;
 }
 
-export function buildPolicy(overrides: Partial<PermissionPolicy> = {}) {
+function buildPolicy(overrides: Partial<PermissionPolicy> = {}) {
   return {
     hostProjectRoot: TEST_PROJECT_ROOT,
     timeoutMs: FAST_TIMEOUT_MS,

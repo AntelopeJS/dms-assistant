@@ -16,7 +16,7 @@ import {
   effectiveModes,
 } from "./effective-mode.js";
 
-export interface ConversationModesPatch {
+interface ConversationModesPatch {
   mode?: ChatMode;
   generationMode?: GenerationMode;
   assistant?: AssistantMode;

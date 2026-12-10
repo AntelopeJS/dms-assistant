@@ -38,7 +38,7 @@ const WINDOWS_PATH_ENV = "Path";
 const POSIX_PATH_ENV = "PATH";
 
 /** Whether the path is a file the current user may run; a Windows file needs no permission bit. */
-export function isRunnableFile(file: string): boolean {
+function isRunnableFile(file: string): boolean {
   try {
     if (!statSync(file).isFile()) return false;
     if (process.platform === WINDOWS_PLATFORM) return true;

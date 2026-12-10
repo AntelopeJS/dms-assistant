@@ -75,7 +75,7 @@ function mayBeBackendFrame(message: Buffer): boolean {
  * a member token, which would let it read data as someone else, or a member's
  * agent credential, which would let it run turns on someone else's subscription.
  */
-export function isBackendFrame(message: Buffer): boolean {
+function isBackendFrame(message: Buffer): boolean {
   if (!mayBeBackendFrame(message)) return false;
   try {
     const frame = TypedFrameSchema.safeParse(

@@ -9,13 +9,13 @@ import type { TurnSettings } from "../../src/state/settings-types.js";
 import { createTestBus } from "./permission-bus.js";
 import { TURN_SETTINGS } from "./turn-settings.js";
 
-export const ACP_CONVERSATION = "conv-acp-perm";
+const ACP_CONVERSATION = "conv-acp-perm";
 export const ACP_PROJECT_ROOT = "/srv/app";
 export const ACP_ALLOW_OPTION = "opt-allow";
 export const ACP_ALWAYS_OPTION = "opt-always";
 export const ACP_REJECT_OPTION = "opt-reject";
 
-export const APPROVED: PermissionOutcome = {
+const APPROVED: PermissionOutcome = {
   isAllowed: true,
   allowedBy: "approved",
 };
@@ -29,7 +29,7 @@ export function acpSettings(overrides: Partial<TurnSettings>): TurnSettings {
 }
 
 /** The options an agent offers for most requests. */
-export const STANDARD_OPTIONS = [
+const STANDARD_OPTIONS = [
   { optionId: ACP_ALLOW_OPTION, name: "Allow", kind: "allow_once" },
   { optionId: ACP_ALWAYS_OPTION, name: "Always", kind: "allow_always" },
   { optionId: ACP_REJECT_OPTION, name: "Reject", kind: "reject_once" },

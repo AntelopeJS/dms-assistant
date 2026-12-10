@@ -1,7 +1,7 @@
 import type { PageBlocksReport } from "../server/navigation-completer.js";
 
 /** A data block, named by its position in the page layout and its kind. */
-export interface BlockRef {
+interface BlockRef {
   path?: string;
   type: string;
 }

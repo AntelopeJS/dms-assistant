@@ -4,7 +4,7 @@ import { LOGGED_TOOLS } from "./tools";
 import type { Vocabulary, VocabularyOption } from "./types";
 
 /** The label key of one value of an enumeration. */
-export function vocabularyLabel(
+function vocabularyLabel(
   section: string,
   group: string,
   value: string,
@@ -33,7 +33,7 @@ export function vocabularyTones(vocabulary: Vocabulary): Record<string, Tone> {
 }
 
 /** The label key of a known tool, by its bare name. */
-export function toolLabel(section: string, name: string): string {
+function toolLabel(section: string, name: string): string {
   return i18nKey(section, "tools", name);
 }
 

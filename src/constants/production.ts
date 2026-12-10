@@ -3,7 +3,6 @@ export const DEFAULT_PROVIDER = "claude";
 
 /** The agents a production assistant runs on; the second tier is a development choice. */
 export const PRODUCTION_PROVIDERS = ["claude", "codex"] as const;
-export type ProductionProvider = (typeof PRODUCTION_PROVIDERS)[number];
 
 /** Why a production project that names another agent does not start. */
 export const UNSUPPORTED_PRODUCTION_PROVIDER_MESSAGE =

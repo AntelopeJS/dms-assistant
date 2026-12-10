@@ -13,7 +13,7 @@ const MEMBER_CLAUDE_DIR_NAME = "member-claude";
  * and the machine's own login lives in a directory the CLI is no longer told
  * about. Resuming the conversation's session finds its history here.
  */
-export function memberClaudeConfigDir(
+function memberClaudeConfigDir(
   stateDir: string,
   conversationId: string,
 ): string {

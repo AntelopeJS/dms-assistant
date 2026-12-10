@@ -24,7 +24,7 @@ export const ACP_CHAT_MODES = [
   "auto",
   "acceptEdits",
 ] as const satisfies readonly ChatMode[];
-export type AcpChatMode = (typeof ACP_CHAT_MODES)[number];
+type AcpChatMode = (typeof ACP_CHAT_MODES)[number];
 
 /**
  * The mode a new conversation starts in. Claude and Codex each have one, and

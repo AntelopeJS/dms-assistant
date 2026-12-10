@@ -93,7 +93,7 @@ export interface PermissionPrompt {
 }
 
 /** The user's answer to one request. */
-export interface PermissionAnswer {
+interface PermissionAnswer {
   requestId: string;
   decision: PermissionDecisionValue;
   rule?: PermissionRuleType;

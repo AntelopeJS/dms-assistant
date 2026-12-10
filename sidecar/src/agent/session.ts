@@ -39,7 +39,7 @@ export interface AgentSession {
 }
 
 /** What a backend gives back while no turn runs, and when. */
-export interface IdleRelease {
+interface IdleRelease {
   /** How long after a turn ends, with none begun since, the backend is released. */
   afterMs: number;
   /**

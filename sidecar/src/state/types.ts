@@ -64,7 +64,7 @@ interface StoredAttachmentMeta {
   size: number;
 }
 
-export interface AutoFixNotice {
+interface AutoFixNotice {
   kind: "autofix";
   attempt: number;
   maxAttempts: number;
@@ -72,21 +72,21 @@ export interface AutoFixNotice {
   timestampMs: number;
 }
 
-export interface PermissionExpiredNotice {
+interface PermissionExpiredNotice {
   kind: "permission_expired";
   toolName: string;
   summary: string;
   timestampMs: number;
 }
 
-export interface QuestionSkippedNotice {
+interface QuestionSkippedNotice {
   kind: "question_skipped";
   header: string;
   timestampMs: number;
 }
 
 /** The configured model was refused; the turn ran on `usedModel` instead. */
-export interface ModelFallbackNotice {
+interface ModelFallbackNotice {
   kind: "model_fallback";
   requestedModel: string;
   usedModel: string;
@@ -94,7 +94,7 @@ export interface ModelFallbackNotice {
 }
 
 /** Claude Code would not run Auto review on `model`; the chat asks first. */
-export interface AutoUnavailableNotice {
+interface AutoUnavailableNotice {
   kind: "auto_unavailable";
   model: string;
   timestampMs: number;
@@ -275,17 +275,6 @@ export interface StoredConversationSummary {
   totalTokens: number;
   cacheReadTokens: number;
   assistant?: AssistantMode;
-}
-
-/** A conversation as the history drawer lists it: stored plus live state. */
-export interface ConversationSummary extends StoredConversationSummary {
-  filesChanged: number;
-  /** Files only the conversation's undone change sets touched. */
-  filesUndone: number;
-  isRunning: boolean;
-  pendingApprovals: number;
-  pendingQuestions: number;
-  generationMode: GenerationMode;
 }
 
 export interface ChangeSetFile {

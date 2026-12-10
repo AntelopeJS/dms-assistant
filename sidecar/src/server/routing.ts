@@ -55,7 +55,7 @@ import {
   runUserTurn,
 } from "./conversation-runs.js";
 
-export type { ConnectionContext, RoutingConfig } from "./services.js";
+export type { ConnectionContext } from "./services.js";
 
 function replayLiveTurn(
   socket: WebSocket,

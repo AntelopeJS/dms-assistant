@@ -10,7 +10,7 @@ import type { ProviderName } from "../state/types.js";
  * Whose credential runs the assistant, as `/status` reports it: `machine` in
  * development, otherwise the production profile's subscription.
  */
-export type AccessSubscription = "member" | "server" | "machine";
+type AccessSubscription = "member" | "server" | "machine";
 
 /** What `/status` tells the backend of how the assistant is reached. */
 export interface AccessStatus {

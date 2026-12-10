@@ -74,7 +74,7 @@ export function escalationAnswer(
  * Whether an edit writes `.env` or a variant, a rename's destination
  * included: those stay closed to the agent, as Claude's hook keeps them.
  */
-export async function writesSecretFile(
+async function writesSecretFile(
   item: ToolItem,
   projectRoot: string,
 ): Promise<boolean> {
@@ -89,7 +89,7 @@ export async function writesSecretFile(
  * edits: a file that makes git run code, a project config file, and a
  * dependency file while that ask is on.
  */
-export function asksInEveryMode(
+function asksInEveryMode(
   item: ToolItem,
   settings: Pick<
     TurnSettings,
@@ -119,7 +119,7 @@ export interface EditRoots {
  * modules once links are followed. An edit anywhere else, or one the handler
  * cannot see, is the person's to allow in every mode.
  */
-export function staysInRoots(
+function staysInRoots(
   item: ToolItem,
   { hostProjectRoot, roots }: EditRoots,
 ): boolean {

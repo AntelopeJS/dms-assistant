@@ -10,7 +10,7 @@ import { i18nKey } from "../vocabulary";
 export const OWNER_UI_HEADER = "x-dms-ui-assistant";
 
 /** The value the assistant's client sends in `OWNER_UI_HEADER`. */
-export const OWNER_UI_VALUE = "1";
+const OWNER_UI_VALUE = "1";
 
 const HTTP_FORBIDDEN = 403;
 

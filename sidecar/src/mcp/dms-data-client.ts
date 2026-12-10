@@ -13,7 +13,7 @@ import { type JsonValue, JsonValueSchema } from "../protocol/json.js";
 import type { McpToolResult } from "./define-tool.js";
 
 /** A JSON object, as the DMS's MCP messages carry them. */
-export type JsonObject = { [key: string]: JsonValue | undefined };
+type JsonObject = { [key: string]: JsonValue | undefined };
 
 const JsonObjectSchema: z.ZodType<JsonObject> = z.record(
   z.string(),
@@ -56,7 +56,7 @@ export interface DmsCaller {
  * addressed only to the user, `user` the text of each block whose audience is
  * exactly the user.
  */
-export interface DmsToolAnswer {
+interface DmsToolAnswer {
   model: McpToolResult;
   user: string[];
 }

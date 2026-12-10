@@ -44,14 +44,14 @@ interface ChangeSetFileDetail extends ChangeSetFile {
   isBinary: boolean;
 }
 
-export interface UndoConflict {
+interface UndoConflict {
   changeSetId: string;
   number: number;
   title: string;
   files: string[];
 }
 
-export interface UndoPreview {
+interface UndoPreview {
   changeSetId: string;
   files: string[];
   conflicts: UndoConflict[];

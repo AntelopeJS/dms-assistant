@@ -18,7 +18,7 @@ import { rawDataToText } from "./raw-data";
 import { connectSidecarSocket } from "./sidecar-socket";
 
 /** The dev watcher's hold on module reloads, as the core offers it. */
-export interface ReloadCore {
+interface ReloadCore {
   /** Reloads queue while any hold exists; resolves with the hold's id. */
   hold: () => Promise<string>;
   /** The last release reloads the queued modules once and resolves after they finished. */

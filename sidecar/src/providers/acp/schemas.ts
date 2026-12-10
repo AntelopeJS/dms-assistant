@@ -89,7 +89,7 @@ export const TOOL_CALL_KINDS = [
 ] as const;
 export type ToolCallKind = (typeof TOOL_CALL_KINDS)[number];
 
-export const TOOL_CALL_STATUSES = [
+const TOOL_CALL_STATUSES = [
   "pending",
   "in_progress",
   "completed",
@@ -115,7 +115,7 @@ const diffItemSchema = z.looseObject({
 });
 
 /** The content a tool call reports that the sidecar reads: text, and file diffs. */
-export const toolContentSchema = z.union([contentItemSchema, diffItemSchema]);
+const toolContentSchema = z.union([contentItemSchema, diffItemSchema]);
 export type ToolContent = z.infer<typeof toolContentSchema>;
 
 /**
@@ -134,7 +134,7 @@ const toolCallFields = {
   rawOutput: JsonValueSchema.optional(),
 };
 
-export const toolCallSchema = z.looseObject(toolCallFields);
+const toolCallSchema = z.looseObject(toolCallFields);
 export type ToolCallFields = z.infer<typeof toolCallSchema>;
 
 const messageChunkSchema = z.looseObject({ content: textBlockSchema });
@@ -209,7 +209,7 @@ export function toolContentOf(
   });
 }
 
-export const PERMISSION_OPTION_KINDS = [
+const PERMISSION_OPTION_KINDS = [
   "allow_once",
   "allow_always",
   "reject_once",

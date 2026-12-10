@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ToolItemSchema } from "./tool-items.js";
 
-export const AutoFixNoticeSchema = z.object({
+const AutoFixNoticeSchema = z.object({
   kind: z.literal("autofix"),
   attempt: z.number(),
   maxAttempts: z.number(),
@@ -9,7 +9,7 @@ export const AutoFixNoticeSchema = z.object({
   timestampMs: z.number(),
 });
 
-export const PermissionExpiredNoticeSchema = z.object({
+const PermissionExpiredNoticeSchema = z.object({
   kind: z.literal("permission_expired"),
   toolName: z.string(),
   item: ToolItemSchema,
@@ -17,20 +17,20 @@ export const PermissionExpiredNoticeSchema = z.object({
   timestampMs: z.number(),
 });
 
-export const QuestionSkippedNoticeSchema = z.object({
+const QuestionSkippedNoticeSchema = z.object({
   kind: z.literal("question_skipped"),
   header: z.string(),
   timestampMs: z.number(),
 });
 
-export const ModelFallbackNoticeSchema = z.object({
+const ModelFallbackNoticeSchema = z.object({
   kind: z.literal("model_fallback"),
   requestedModel: z.string(),
   usedModel: z.string(),
   timestampMs: z.number(),
 });
 
-export const AutoUnavailableNoticeSchema = z.object({
+const AutoUnavailableNoticeSchema = z.object({
   kind: z.literal("auto_unavailable"),
   model: z.string(),
   timestampMs: z.number(),

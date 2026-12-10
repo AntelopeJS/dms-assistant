@@ -8,7 +8,7 @@ import { HANDSHAKE } from "./handshake.js";
 import type { v2 } from "./protocol/index.js";
 
 /** One reasoning effort a model accepts, as the settings page offers it. */
-export interface CodexEffortOption {
+interface CodexEffortOption {
   effort: string;
   description: string;
 }

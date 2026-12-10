@@ -10,7 +10,7 @@ export interface VocabularyEntry {
 export type Vocabulary = Readonly<Record<string, VocabularyEntry>>;
 
 /** Where a tool comes from, as the sidecar's top-tools metric reports it. */
-export type ToolSource = "builder" | "project" | "code" | "web" | "assistant";
+type ToolSource = "builder" | "project" | "code" | "web" | "assistant";
 
 /** A tool the assistant may call, with the group it belongs to. */
 export interface ToolEntry {

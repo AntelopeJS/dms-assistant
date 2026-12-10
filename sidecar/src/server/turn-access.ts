@@ -8,7 +8,7 @@ import { assertMemberCredential, turnProvider } from "./member-turn.js";
 import type { SidecarServices } from "./services.js";
 
 /** Whether the conversation's next turn runs as Analyst. */
-export function isAnalystTurn(
+function isAnalystTurn(
   services: SidecarServices,
   conversationId: string,
 ): boolean {

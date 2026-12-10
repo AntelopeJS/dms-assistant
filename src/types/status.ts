@@ -1,7 +1,7 @@
 import type { AccessSubscription } from "../constants/production";
 
 /** How the sidecar says it runs: where, on whose subscription, and whether an agent can answer. */
-export type AssistantAccessStatus = {
+type AssistantAccessStatus = {
   production: boolean;
   subscription: AccessSubscription;
   configured: boolean;

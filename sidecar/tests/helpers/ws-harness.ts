@@ -51,7 +51,7 @@ import { createStore } from "../../src/state/store.js";
 import type { ProviderName } from "../../src/state/types.js";
 import { buildInertStaticMcpDeps } from "./provider-runner.js";
 
-export const CLIENT_TOKEN = "ws-harness-test-credential";
+const CLIENT_TOKEN = "ws-harness-test-credential";
 
 const TMP_PREFIX = "dms-assistant-harness-";
 export const STATE_FILE = "state.json";
@@ -139,7 +139,7 @@ function buildSettingsStore(settings: AppSettings): SettingsStore {
  * The API key is not passed in any more: a provider reads its own environment,
  * exactly as it does in production. CODEX_FIXTURE.use() puts one there.
  */
-export function buildProviderRuntime(
+function buildProviderRuntime(
   stateDir: string,
   registry: McpHttpRegistry,
   port: number,
@@ -307,7 +307,7 @@ export async function startWsHarness(
   };
 }
 
-export function socketUrl(port: number): string {
+function socketUrl(port: number): string {
   return `ws://${WS_HOST}:${port}${WS_PATH}`;
 }
 
@@ -516,18 +516,6 @@ export function sendWire<Frame extends { type: string }>(
   msg: Frame & Serializable<Frame>,
 ): void {
   socket.send(JSON.stringify(msg));
-}
-
-/**
- * Deliberately without `provider`: that is how the chat changes a behaviour
- * setting, and sending the default would switch the backend as a side effect.
- */
-export function sendSettings(
-  socket: WebSocket,
-  settings: Partial<Omit<AppSettings, "provider">>,
-): void {
-  const { provider: _provider, ...rest } = DEFAULT_SETTINGS;
-  sendWire(socket, { type: "set_settings", ...rest, ...settings });
 }
 
 export function interruptTurn(socket: WebSocket, conversationId: string): void {

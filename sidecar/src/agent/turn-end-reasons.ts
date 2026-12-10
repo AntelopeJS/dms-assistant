@@ -17,7 +17,7 @@ function countOf(count: number, unit: string): string {
 }
 
 /** A window in words: whole minutes from one minute up, whole seconds below. */
-export function formatDuration(ms: number): string {
+function formatDuration(ms: number): string {
   const seconds = Math.max(MIN_WHOLE_SECONDS, Math.round(ms / MS_PER_SECOND));
   if (seconds < SECONDS_PER_MINUTE) {
     return countOf(seconds, DURATION_UNITS.SECOND);

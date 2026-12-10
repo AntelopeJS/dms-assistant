@@ -61,7 +61,7 @@ async function holdsAssistantPermission(
 }
 
 /** The modes a user may run: Builder and Analyst for an owner in development, Analyst otherwise. */
-export async function assistantModes(user: User): Promise<AssistantMode[]> {
+async function assistantModes(user: User): Promise<AssistantMode[]> {
   if (user.owner === true && (await isDevelopment())) {
     return [...ASSISTANT_MODES];
   }

@@ -21,7 +21,7 @@ export const DEFAULTS = {
 };
 
 /** The sidecar settings a request may write without the assistant UI's header: the ones the Settings form saves. Every other key is a guard rail. */
-export const FREE_SETTINGS = new Set(["provider", "thinking", "claudeModel", "codexModel", "codexEffort", "requestTimeoutMinutes", "notifyRequests", "checkpointRetentionDays"]);
+const FREE_SETTINGS = new Set(["provider", "thinking", "claudeModel", "codexModel", "codexEffort", "requestTimeoutMinutes", "notifyRequests", "checkpointRetentionDays"]);
 
 /**
  * Saves settings as the page that sends them does: the Settings form sends no header, the Guard rails card sends the assistant UI's header with a guard rail.

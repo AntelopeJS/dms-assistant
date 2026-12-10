@@ -90,7 +90,7 @@ const PLAIN_TOOL_NAME = /^[A-Za-z0-9_-]+$/;
  * is read as a tool only when it is a plain tool name: any other title is an
  * agent's free text, which a command or a path may start with.
  */
-export function firstPartyMcpCall(
+function firstPartyMcpCall(
   title: string,
 ): { server: string; tool: string } | undefined {
   for (const server of [MCP_SERVER_KEY, DMS_MCP_SERVER_KEY]) {

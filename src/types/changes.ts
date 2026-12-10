@@ -1,5 +1,5 @@
 /** A file a change set touched. */
-export interface ChangeSetFile {
+interface ChangeSetFile {
   path: string;
   status: string;
   added: number;

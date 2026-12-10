@@ -25,7 +25,7 @@ export interface ConversationEntry {
 }
 
 /** The per-conversation approval mode and scope, both optional on update. */
-export interface ConversationModesPatch {
+interface ConversationModesPatch {
   mode?: ChatMode;
   generationMode?: GenerationMode;
   assistant?: AssistantMode;

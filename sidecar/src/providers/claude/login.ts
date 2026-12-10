@@ -108,7 +108,7 @@ function readJson(file: string): CliFile {
  * live in that directory; without it, the credentials are in `~/.claude` and the
  * account file is `~/.claude.json`.
  */
-export function claudeCliPaths(env: ClaudeProcessEnv, home: string) {
+function claudeCliPaths(env: ClaudeProcessEnv, home: string) {
   const configDir = env[CLAUDE_CONFIG_DIR_ENV_VAR];
   if (configDir === undefined || configDir === "") {
     return {

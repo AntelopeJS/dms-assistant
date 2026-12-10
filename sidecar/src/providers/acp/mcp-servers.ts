@@ -19,7 +19,7 @@ import type { AgentCapabilities } from "./schemas.js";
 import type { AcpMcpServer } from "./session.js";
 
 /** The DMS MCP server, started by the agent over stdio, with the access the conversation's scope gives. */
-export function dmsMcpServer(
+function dmsMcpServer(
   hostProjectRoot: string,
   access: DmsMcpAccess,
 ): AcpMcpServer {
@@ -33,7 +33,7 @@ export function dmsMcpServer(
 }
 
 /** The chat's own tools, reached over HTTP at the conversation's bearer endpoint. */
-export function chatMcpServer(url: string, token: string): AcpMcpServer {
+function chatMcpServer(url: string, token: string): AcpMcpServer {
   return {
     type: "http",
     name: MCP_SERVER_KEY,

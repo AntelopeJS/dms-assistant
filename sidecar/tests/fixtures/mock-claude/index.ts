@@ -38,7 +38,7 @@ import { appendTrace, traceOptions } from "./trace.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-export interface MockQueryParams {
+interface MockQueryParams {
   prompt: string | AsyncIterable<SDKUserMessage>;
   options?: Options;
 }
@@ -298,5 +298,3 @@ export function query(params: MockQueryParamsWithScript): Query {
     mcpServers: opts?.mcpServers,
   });
 }
-
-export type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";

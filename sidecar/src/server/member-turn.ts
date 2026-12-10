@@ -20,9 +20,7 @@ export class TurnRefusedError extends Error {
 }
 
 /** Whether turns run on the signed-in member's own subscription. */
-export function isMemberMode(
-  services: Pick<SidecarServices, "profile">,
-): boolean {
+function isMemberMode(services: Pick<SidecarServices, "profile">): boolean {
   return services.profile?.subscription === "member";
 }
 

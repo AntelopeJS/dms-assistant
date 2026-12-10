@@ -178,7 +178,7 @@ export interface AnalystItemGuard {
  * with an error naming the item. Ending the session, not only the turn, drops
  * the thread that holds what the tool produced, so no later turn reads it.
  */
-export function createAnalystItemGuard(
+function createAnalystItemGuard(
   stop: (reason: RunnerError) => void,
 ): AnalystItemGuard {
   let hasViolated = false;

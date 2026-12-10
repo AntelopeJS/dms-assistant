@@ -11,8 +11,8 @@ import {
   type ProviderName,
 } from "./types.js";
 
-export const PRODUCTION_SUBSCRIPTIONS = ["member", "server"] as const;
-export type ProductionSubscription = (typeof PRODUCTION_SUBSCRIPTIONS)[number];
+const PRODUCTION_SUBSCRIPTIONS = ["member", "server"] as const;
+type ProductionSubscription = (typeof PRODUCTION_SUBSCRIPTIONS)[number];
 
 /**
  * What the backend derives from `antelope.config` in production and passes

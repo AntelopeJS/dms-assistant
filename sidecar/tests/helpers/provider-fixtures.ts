@@ -19,7 +19,7 @@ const SCRIPT_SEPARATOR = ",";
  * - `permission`: a tool call that stops on a permission prompt.
  * - `failing`: a turn that ends in failure rather than success.
  */
-export type TurnKind =
+type TurnKind =
   | "simple"
   | "plain"
   | "edit"

@@ -13,7 +13,7 @@ import { join } from "node:path";
 export const BUILDER = "/api/builder";
 
 /** The verification playground's trusted backend calls (`playground/src/fixture.ts`). */
-export const FIXTURE = "/verify-builder";
+const FIXTURE = "/verify-builder";
 
 /** The page the playground serves as its homepage, and its address. */
 export const BOARD = "/shop/board";
@@ -112,7 +112,7 @@ export function builder(ctx, label, method, path, options = {}) {
 }
 
 /** The header the assistant's own UI sends on the module's POST routes; the module refuses those without it. */
-export const OWNER_UI_HEADERS = { "x-dms-ui-assistant": "1" };
+const OWNER_UI_HEADERS = { "x-dms-ui-assistant": "1" };
 
 /**
  * A POST as the assistant's own UI sends it: the account's session token and `OWNER_UI_HEADERS`. The

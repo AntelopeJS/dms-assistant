@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
@@ -24,7 +23,7 @@ export interface SavedClaudeToken {
 }
 
 /** `%APPDATA%\dms-assistant` on Windows, `$XDG_CONFIG_HOME/dms-assistant` (or `~/.config/dms-assistant`) elsewhere. */
-export function assistantConfigDir(): string {
+function assistantConfigDir(): string {
   const appData = process.env[APPDATA_ENV];
   if (process.platform === WINDOWS_PLATFORM && appData !== undefined) {
     return path.join(appData, ASSISTANT_CONFIG_DIR_NAME);
@@ -77,8 +76,4 @@ export async function writeSavedClaudeToken(
     savedAt: new Date().toISOString(),
   };
   await writePrivateFile(claudeAuthFile(), JSON.stringify(record, null, 2));
-}
-
-export async function clearSavedClaudeToken(): Promise<void> {
-  await rm(claudeAuthFile(), { force: true });
 }

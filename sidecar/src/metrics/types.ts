@@ -83,7 +83,7 @@ export interface TopToolsPayload {
   items: TopToolItem[];
 }
 
-export interface UsageDay {
+interface UsageDay {
   day: string;
   totalTokens: number;
 }

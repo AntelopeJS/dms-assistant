@@ -4,7 +4,7 @@ import { JsonValueSchema } from "./json.js";
 const ArgsSchema = z.record(z.string(), JsonValueSchema);
 
 /** One `old → new` replacement of an edit. */
-export const ReplaceStepSchema = z.object({
+const ReplaceStepSchema = z.object({
   oldText: z.string(),
   newText: z.string(),
   replaceAll: z.boolean(),
@@ -16,7 +16,7 @@ export const PATCH_KINDS = ["add", "delete", "update"] as const;
  * What a change does to its file: writes it whole, replaces text in it,
  * applies a unified diff to it, or edits a notebook cell.
  */
-export const FileEditSchema = z.discriminatedUnion("type", [
+const FileEditSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("write"), content: z.string() }),
   z.object({ type: z.literal("replace"), steps: z.array(ReplaceStepSchema) }),
   z.object({
@@ -28,14 +28,14 @@ export const FileEditSchema = z.discriminatedUnion("type", [
 ]);
 
 /** One file a change writes, and where it moves the file to when it does. */
-export const FileChangeSchema = z.object({
+const FileChangeSchema = z.object({
   path: z.string(),
   movePath: z.string().optional(),
   edit: FileEditSchema,
 });
 
 /** A step of the agent's todo list, in Claude Code's three statuses or another a provider reported. */
-export const TodoStepSchema = z.object({
+const TodoStepSchema = z.object({
   content: z.string(),
   activeForm: z.string().optional(),
   status: z.string(),
@@ -78,11 +78,9 @@ export const ToolItemSchema = z.discriminatedUnion("type", [
 ]);
 
 export type ReplaceStep = z.infer<typeof ReplaceStepSchema>;
-export type PatchKind = (typeof PATCH_KINDS)[number];
 export type FileEdit = z.infer<typeof FileEditSchema>;
 export type FileChange = z.infer<typeof FileChangeSchema>;
 export type TodoStep = z.infer<typeof TodoStepSchema>;
-export type FileSearchScope = (typeof FILE_SEARCH_SCOPES)[number];
 export type ToolItem = z.infer<typeof ToolItemSchema>;
 export type ToolItemType = ToolItem["type"];
 export type ToolItemOf<T extends ToolItemType> = Extract<ToolItem, { type: T }>;

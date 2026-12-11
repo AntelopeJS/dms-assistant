@@ -9,6 +9,9 @@ const SESSION_PATH = "/api/_auth/session";
 const ADMIN_MENU = "Verify Admin";
 const AFTER_LOGOUT_MS = 5000;
 const STREAM_TIMEOUT_MS = 60_000;
+const SETTLE_MS = 5000;
+const MENU_ATTEMPTS = 4;
+const MENU_WAIT_MS = 3000;
 const TOAST = /An unexpected error occurred|Restoring your session/;
 
 /**
@@ -17,7 +20,10 @@ const TOAST = /An unexpected error occurred|Restoring your session/;
  * request the tab sends once the login page shows, every /ai/* request sent
  * after the session's DELETE answered that answers 401, and whether a toast
  * shows. A request sent while that DELETE is out races it on the server, so
- * its 401 says nothing about the tab.
+ * its 401 says nothing about the tab. The page reports its settled blocks over
+ * the channel about 500 ms after load, and its hydration can close a menu
+ * opened before that, so the journey waits for the report and opens the menu
+ * again until Logout shows.
  *
  * @param {Ctx} ctx The journey
  * @param {string} path The Assistant page
@@ -51,12 +57,23 @@ async function logoutFrom(ctx, path) {
     if (pathname !== null && sentAfterLogout.has(request) && response.status() === 401) refused.push(pathname);
   });
   await withoutPopup(tab);
+  await warmUp(ctx, tab, "/auth");
   await tab.signIn("admin");
   await warmUp(ctx, tab, path);
   await tab.goto(path);
   const streaming = await until(() => requests.includes(`in GET ${CHANNEL_PATH}`), { timeoutMs: STREAM_TIMEOUT_MS });
-  await tab.click({ role: "button", name: ADMIN_MENU });
+  await until(() => requests.some((entry) => /^in POST \/ai\/channel\/[^/]+\/messages$/.test(entry)), { timeoutMs: SETTLE_MS });
   phase = "clicked";
+  await tab.page.waitForLoadState("networkidle", { timeout: SETTLE_MS }).catch(() => undefined);
+  const menuitem = tab.page.getByRole("menuitem", { name: "Logout" });
+  for (let attempt = 1; attempt <= MENU_ATTEMPTS; attempt += 1) {
+    await tab.page.getByRole("button", { name: ADMIN_MENU }).click();
+    const opened = await menuitem.waitFor({ timeout: MENU_WAIT_MS }).then(
+      () => true,
+      () => false,
+    );
+    if (opened) break;
+  }
   await tab.click({ role: "menuitem", name: "Logout" });
   const login = await tab.at(/^\/auth/);
   phase = "out";

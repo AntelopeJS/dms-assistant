@@ -1,0 +1,6 @@
+{
+  "journeys.spec.ts › database › a-configuration-it-cannot-rewrite-is-refused-with-422": 5.4,
+  "journeys.spec.ts › database › the-reload-route-says-when-env-changed-since-the-project-loaded-it": 5.8,
+  "journeys.spec.ts › http-api › the-routes-follow-api-enabled-and-the-start-mode": 45.6,
+  "journeys.spec.ts › http-api › under-ajs-project-dev-the-routes-follow-the-development-flag": 27
+}

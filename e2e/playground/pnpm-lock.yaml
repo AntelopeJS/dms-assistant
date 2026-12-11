@@ -47,7 +47,7 @@ importers:
         version: 1.9.0
       '@antelopejs/mysql':
         specifier: ~0.2.7
-        version: 0.2.12(@types/node@22.20.7)
+        version: 0.2.13(@types/node@22.20.7)
       '@antelopejs/postgres':
         specifier: ~0.4.3
         version: 0.4.9
@@ -63,7 +63,7 @@ importers:
         version: 1.25.5(mocha@12.0.3)
       '@antelopejs/dms-frontend':
         specifier: ~0.11.19
-        version: 0.11.20(@antelopejs/core@1.25.5(mocha@12.0.3))
+        version: 0.11.21(@antelopejs/core@1.25.5(mocha@12.0.3))
       '@types/node':
         specifier: ^22.20.7
         version: 22.20.7
@@ -109,8 +109,8 @@ packages:
       eslint:
         optional: true
 
-  '@antelopejs/dms-frontend@0.11.20':
-    resolution: {integrity: sha512-RltpjUbXl2TxAR61HUxlTQZvbm6OnCcn/Bud8ipbIRCstIZSb7Fm93uTKL5v9Aot23sfePFWyXpsykM22nrsHw==}
+  '@antelopejs/dms-frontend@0.11.21':
+    resolution: {integrity: sha512-XdSP2DXglCgAgNunT2W9EUqe6ZS7bIuAd51GlVp8aTOGzLeBNFknn4omq51RahAjU6GCZHxvVdR35ad4ZaWK8w==}
     engines: {node: '>=20.19.0'}
     hasBin: true
     peerDependencies:
@@ -219,8 +219,8 @@ packages:
     resolution: {integrity: sha512-9YyuHfzq3VYBZUO7FIxCSAUF3eT945lBaoRWFRwI4OrwlLKoX7/85paf0Wzy0VvcVvq6wqJkxmRTS5z97z2KyQ==}
     engines: {node: '>=20.19.0'}
 
-  '@antelopejs/mysql@0.2.12':
-    resolution: {integrity: sha512-2lk/cBuPKHPMp+j7OByTd3ZeB84cmLJWdxXV3KuFUs0Z+bzNIRNx8XqJoaxuRrbSsZy2rGjhXB3BNuePifT+ew==}
+  '@antelopejs/mysql@0.2.13':
+    resolution: {integrity: sha512-KURTiRUd54CdTeuAVw6rRpzFCYHqgCTuazUnp6c7D4Zqrpf4njvjNJzGHI5kZIbhAUgu0+ymGmgKcmfHjHEyAA==}
     engines: {node: '>=22'}
 
   '@antelopejs/postgres@0.4.9':
@@ -787,8 +787,8 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
-  js-yaml@5.5.1:
-    resolution: {integrity: sha512-yGfcrUmqLe9gF2XWYmoS05HHltnn8w+OW/F7EYBUXXTnqTRjOcliEcSQ/K4joI5ioKhwkAemxHAnxMNuwT5JLg==}
+  js-yaml@5.6.0:
+    resolution: {integrity: sha512-fF1WnlbTX3gxmLf3gjj8qXnXFVMA1E7UcYQeUhI+FwyvAVE5kxaGqJWBIqBVyyxItIGfo3wU3xRzBJxR6iSG1g==}
     hasBin: true
 
   jsdom@29.1.1:
@@ -939,8 +939,8 @@ packages:
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
-  mysql2@3.26.1:
-    resolution: {integrity: sha512-oaKGziozCVXn3/UQyGIvtSqdWyjbPx04+7/p9QAWOmPkUVSirQpzYaiT6stQys2dOeakrHvM4q46YUXpmUkt8w==}
+  mysql2@3.26.4:
+    resolution: {integrity: sha512-BNb7IMf9YLc6sQ0atVCRmFPn0khChpsrsFq9OtmMGfOG8FDGHDP9yHrtniXcsrqGNHpI73Ar22VohguFXhC/0w==}
     engines: {node: '>= 8.0'}
     peerDependencies:
       '@types/node': '>= 8'
@@ -1424,7 +1424,7 @@ snapshots:
 
   '@antelopejs/dms-eslint-plugin@0.0.2': {}
 
-  '@antelopejs/dms-frontend@0.11.20(@antelopejs/core@1.25.5(mocha@12.0.3))':
+  '@antelopejs/dms-frontend@0.11.21(@antelopejs/core@1.25.5(mocha@12.0.3))':
     dependencies:
       '@antelopejs/core': 1.25.5(mocha@12.0.3)
       '@intlify/message-compiler': 11.4.27
@@ -1607,12 +1607,12 @@ snapshots:
       - snappy
       - socks
 
-  '@antelopejs/mysql@0.2.12(@types/node@22.20.7)':
+  '@antelopejs/mysql@0.2.13(@types/node@22.20.7)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-catalog': 0.1.2(@antelopejs/interface-core@0.5.4)
-      mysql2: 3.26.1(@types/node@22.20.7)
+      mysql2: 3.26.4(@types/node@22.20.7)
     transitivePeerDependencies:
       - '@types/node'
 
@@ -2154,7 +2154,7 @@ snapshots:
 
   jiti@2.7.0: {}
 
-  js-yaml@5.5.1:
+  js-yaml@5.6.0:
     dependencies:
       argparse: 3.0.4
     optional: true
@@ -2290,7 +2290,7 @@ snapshots:
       glob: 13.0.7
       is-path-inside: 4.0.0
       is-unicode-supported: 0.1.0
-      js-yaml: 5.5.1
+      js-yaml: 5.6.0
       minimatch: 10.2.6
       ms: 2.1.3
       picocolors: 1.1.1
@@ -2313,7 +2313,7 @@ snapshots:
 
   ms@2.1.3: {}
 
-  mysql2@3.26.1(@types/node@22.20.7):
+  mysql2@3.26.4(@types/node@22.20.7):
     dependencies:
       '@types/node': 22.20.7
       aws-ssl-profiles: 1.1.2

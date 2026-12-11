@@ -437,8 +437,8 @@ jobs:
   # The repo-level verdict: it fails when the `ci` call or a job declared here
   # failed or was cancelled, `integration` included, so a red run keeps the
   # pull request out of main. A job the tier or the docs gate skipped does not
-  # fail it. A draft
-  # pull request fails it, so merge-when-green cannot merge on the draft run.
+  # fail it. A draft pull request fails it, so merge-when-green cannot merge on
+  # the draft run.
   verdict:
     needs:
       - ci

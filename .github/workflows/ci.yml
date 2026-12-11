@@ -51,13 +51,15 @@ jobs:
   # request run none of them, and only the nightly adds the Windows legs. Every
   # run that tests runs every browser journey in shards and the integration
   # journeys, pull requests included, so a pull request fails on what the merge
-  # queue would.
+  # queue would. The one exception is a pull request on the fast tier that
+  # changes only docs and skills: it runs no journeys, and the queue runs them.
   select:
     runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE) }}
     timeout-minutes: 5
     outputs:
       tier: ${{ steps.tier.outputs.tier }}
       tests: ${{ steps.tier.outputs.tests }}
+      journeys: ${{ steps.tier.outputs.journeys }}
       windows: ${{ steps.tier.outputs.windows }}
       runner-linux: ${{ steps.runners.outputs.linux }}
       runner-windows: ${{ steps.runners.outputs.windows }}
@@ -74,6 +76,12 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Runners: Linux \`${LINUX}\`, Windows \`${WINDOWS}\`" >> "$GITHUB_STEP_SUMMARY"
 
+      # The checkout lets the shared rule and the docs gate below read the
+      # files a pull request changes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Pick the tier with the shared rule
         id: pick
         uses: AntelopeJS/.github/.github/actions/ci-tier@v2
@@ -82,6 +90,7 @@ jobs:
         id: tier
         env:
           TIER: ${{ steps.pick.outputs.tier }}
+          BASE: ${{ steps.pick.outputs.base }}
           NIGHTLY: ${{ inputs.nightly == true }}
         run: |
           tier="$TIER"
@@ -94,6 +103,14 @@ jobs:
             tests=false
           fi
 
+          journeys="$tests"
+          if [[ "$tier" == fast && -n "$BASE" ]]; then
+            changed=$(git -c core.quotepath=off diff --name-only --no-renames "$BASE" HEAD)
+            if [[ -n "$changed" ]] && ! grep -qvE '^(docs/|skills/|\.agents/skills/|[^/]+\.md$)' <<< "$changed"; then
+              journeys=false
+            fi
+          fi
+
           windows=false
           if [[ "$tier" == nightly ]]; then
             windows=true
@@ -102,9 +119,10 @@ jobs:
           {
             echo "tier=${tier}"
             echo "tests=${tests}"
+            echo "journeys=${journeys}"
             echo "windows=${windows}"
           } >> "$GITHUB_OUTPUT"
-          echo "Tier \`${tier}\`: tests ${tests}, Windows ${windows}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Tier \`${tier}\`: tests ${tests}, journeys ${journeys}, Windows ${windows}" >> "$GITHUB_STEP_SUMMARY"
 
   vitest:
     needs: select
@@ -188,22 +206,32 @@ jobs:
       - run: pnpm install --filter "{.}" --filter "./sidecar" --frozen-lockfile
       - run: pnpm run test:installed
 
-  # Both journeys suites as Playwright suites: e2e/ for the
-  # assistant, e2e/builder/ for the builder, and the assistant's
-  # development-dashboard journeys after them. `pnpm e2e:build` builds the
-  # module and both playgrounds once, then each suite's global setup starts
-  # its own run. Add a shard when one passes about 30 minutes.
+  # The journeys as Playwright suites, one suite per job, each the `pnpm
+  # e2e:<suite>` script (`pnpm e2e` for `e2e`). A suite's global setup starts
+  # its runs, a minute or two that each job pays. Its shards are runs of equal
+  # seconds by the `test-weights.json` beside its journeys config. Give a suite
+  # another shard when one of its jobs passes about 8 minutes.
   e2e:
+    name: e2e (${{ matrix.suite }} ${{ matrix.shard }}/${{ matrix.shards }})
     needs: select
-    if: needs.select.outputs.tests == 'true'
+    if: needs.select.outputs.journeys == 'true'
     runs-on: ${{ needs.select.outputs.runner-linux }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        include:
+          - { suite: e2e, shard: 1, shards: 3 }
+          - { suite: e2e, shard: 2, shards: 3 }
+          - { suite: e2e, shard: 3, shards: 3 }
+          - { suite: dev, shard: 1, shards: 4 }
+          - { suite: dev, shard: 2, shards: 4 }
+          - { suite: dev, shard: 3, shards: 4 }
+          - { suite: dev, shard: 4, shards: 4 }
+          - { suite: builder, shard: 1, shards: 1 }
     env:
-      SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+      SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+      LEG: ${{ matrix.suite }}-${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -243,23 +271,17 @@ jobs:
           pnpm exec playwright install --only-shell chromium
       - run: pnpm e2e:build
       - run: echo "DMS_E2E_PREBUILT=1" >> "$GITHUB_ENV"
-      - run: pnpm e2e --shard="$SHARD" --reporter=blob
+      # The `dev` suite's journeys that run a real Codex turn join it only
+      # with the ChatGPT sign-in in CODEX_ACCEPTANCE_AUTH, as the Codex
+      # acceptance suite does.
+      - run: pnpm "$SCRIPT" --shard="$SHARD" --add-reporter=blob
         env:
+          SCRIPT: ${{ matrix.suite == 'e2e' && 'e2e' || format('e2e:{0}', matrix.suite) }}
           PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report
-      - if: success() || failure()
-        run: pnpm e2e:builder --shard="$SHARD" --reporter=blob
-        env:
-          PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report-builder
-      # The journeys that only the development dashboard serves. Those that
-      # run a real Codex turn join the suite only with the ChatGPT sign-in in
-      # CODEX_ACCEPTANCE_AUTH, as the Codex acceptance suite does.
-      - if: success() || failure()
-        run: pnpm e2e:dev --shard="$SHARD" --reporter=blob
-        env:
-          PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report-dev
-          CODEX_ACCEPTANCE_AUTH: ${{ secrets.CODEX_ACCEPTANCE_AUTH }}
+          DMS_E2E_DURATIONS: ${{ runner.temp }}/e2e-durations.json
+          CODEX_ACCEPTANCE_AUTH: ${{ matrix.suite == 'dev' && secrets.CODEX_ACCEPTANCE_AUTH || '' }}
       - name: Report the Codex journeys left out without a ChatGPT sign-in
-        if: matrix.shard == 1
+        if: matrix.suite == 'dev' && matrix.shard == 1
         env:
           AUTH: ${{ secrets.CODEX_ACCEPTANCE_AUTH }}
         run: |
@@ -270,25 +292,20 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: blob-report-${{ matrix.shard }}
+          name: blob-report-${{ env.LEG }}
           path: e2e/blob-report
           retention-days: 3
-      - if: always()
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: blob-report-builder-${{ matrix.shard }}
-          path: e2e/blob-report-builder
-          retention-days: 3
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: blob-report-dev-${{ matrix.shard }}
-          path: e2e/blob-report-dev
-          retention-days: 3
+          name: e2e-durations-${{ env.LEG }}
+          path: ${{ runner.temp }}/e2e-durations.json
+          if-no-files-found: ignore
+          retention-days: 14
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-evidence-${{ matrix.shard }}
+          name: e2e-evidence-${{ env.LEG }}
           path: |
             e2e/**/playwright-report*
             e2e/**/test-results*
@@ -297,12 +314,18 @@ jobs:
           retention-days: 7
 
   # The journeys that open no tab, as node:test files on one run per journeys
-  # suite.
+  # suite, one suite per job. In the merge queue a failed suite runs once more,
+  # as the shared workflow's test steps do.
   integration:
+    name: integration (${{ matrix.suite }})
     needs: select
-    if: needs.select.outputs.tests == 'true'
+    if: needs.select.outputs.journeys == 'true'
     runs-on: ${{ needs.select.outputs.runner-linux }}
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [assistant, builder]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -333,13 +356,25 @@ jobs:
           key: dms-e2e-frontend-${{ github.sha }}
           restore-keys: dms-e2e-frontend-
       - run: pnpm e2e:build
-      - run: pnpm test:integration
+      - name: Run the integration journeys
         env:
           DMS_E2E_PREBUILT: "1"
+          FILE: tests/integration/${{ matrix.suite }}.journeys.test.mjs
+          TIER: ${{ needs.select.outputs.tier }}
+        run: |
+          if node --test "$FILE"; then
+            exit 0
+          fi
+          if [[ "$TIER" != queue ]]; then
+            exit 1
+          fi
+          echo "::warning::${FILE} failed in the merge queue. It runs once more: a pass marks a flaky test, a second failure fails the job."
+          node --test "$FILE"
+          echo "::warning title=Flaky test::${GITHUB_REPOSITORY}: ${FILE} passed only on its merge-queue retry."
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: integration-evidence
+          name: integration-evidence-${{ matrix.suite }}
           path: |
             ${{ runner.temp }}/dms-runs/*/evidence
             ${{ runner.temp }}/dms-runs/*/logs
@@ -348,7 +383,7 @@ jobs:
   # One HTML and JSON report of the shards of each suite.
   e2e-report:
     needs: [select, e2e]
-    if: ${{ !cancelled() && needs.select.outputs.tests == 'true' }}
+    if: ${{ !cancelled() && needs.select.outputs.journeys == 'true' }}
     runs-on: ${{ needs.select.outputs.runner-linux }}
     timeout-minutes: 10
     steps:
@@ -401,8 +436,9 @@ jobs:
 
   # The repo-level verdict: it fails when the `ci` call or a job declared here
   # failed or was cancelled, `integration` included, so a red run keeps the
-  # pull request out of main. A job the tier skipped does not fail it. A draft
-  # pull request fails it, so merge-when-green cannot merge on the draft run.
+  # pull request out of main. A job the tier or the docs gate skipped does not
+  # fail it. A draft pull request fails it, so merge-when-green cannot merge on
+  # the draft run.
   verdict:
     needs:
       - ci
@@ -419,7 +455,7 @@ jobs:
     uses: AntelopeJS/.github/.github/workflows/ci-verdict.yml@v2
     with:
       needs: ${{ toJSON(needs) }}
-      required: ${{ format('["ci"{0}{1}{2}{3}{4}]', (needs.select.outputs.tests == 'true') && ',"vitest"' || '', (needs.select.outputs.tests == 'true') && ',"frontend-verify"' || '', (needs.select.outputs.tests == 'true') && ',"installed-module"' || '', (needs.select.outputs.tests == 'true') && ',"e2e"' || '', (needs.select.outputs.tests == 'true') && ',"integration"' || '') }}
+      required: ${{ format('["ci"{0}{1}{2}{3}{4}]', (needs.select.outputs.tests == 'true') && ',"vitest"' || '', (needs.select.outputs.tests == 'true') && ',"frontend-verify"' || '', (needs.select.outputs.tests == 'true') && ',"installed-module"' || '', (needs.select.outputs.journeys == 'true') && ',"e2e"' || '', (needs.select.outputs.journeys == 'true') && ',"integration"' || '') }}
       draft: ${{ needs.select.outputs.tier == 'draft' }}
   renovate-sync:
     if: >-

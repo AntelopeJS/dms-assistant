@@ -38,6 +38,8 @@ Run the tests on the Node version in `.nvmrc`: under Node 26, 51 frontend-vue te
 
 The org rulesets require `ci / checks` and `verdict`. In `.github/workflows/ci.yml`, `ci` calls the shared `ci-node.yml`, whose `checks` job reports `ci / checks`. `ci / checks` cannot see the jobs `ci.yml` declares, so `verdict` needs all of them and fails when `ci`, the `vitest` matrix, `frontend-verify`, `installed-module`, `e2e` or `integration` failed or was cancelled. Keep both names.
 
+Each `e2e` job uploads the seconds its tests took as the artifact `e2e-durations-<suite>-<shard>`. To refresh a suite's shard weights, download them and run `node "$(realpath node_modules/@antelopejs/dms/e2e/weights.mjs)" <weights> <durations>...`, with `e2e/test-weights.json` for the `e2e` and `dev` suites and `e2e/builder/test-weights.json` for `builder`. The `realpath` is needed: without it the script exits 0 and writes nothing.
+
 ## Releases
 
 The release commit writes `CHANGELOG.md`. Upgrade notes for that version follow in a separate `docs(changelog)` pull request.

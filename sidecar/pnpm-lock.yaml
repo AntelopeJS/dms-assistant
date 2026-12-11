@@ -7,8 +7,8 @@ settings:
 overrides:
   '@antelopejs/interface-redis': ~0.1.0
   '@antelopejs/interface-core': ~0.5.2
-  '@antelopejs/dms>@antelopejs/interface-dms': ~0.18.1
-  '@antelopejs/dms>@antelopejs/interface-dms-builder': ~0.6.7
+  '@antelopejs/dms>@antelopejs/interface-dms': ~0.19.0
+  '@antelopejs/dms>@antelopejs/interface-dms-builder': ~0.7.0
 
 importers:
 
@@ -31,8 +31,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@antelopejs/interface-dms-builder':
-        specifier: ~0.6.7
-        version: 0.6.8(@antelopejs/interface-core@0.5.4)
+        specifier: ~0.7.0
+        version: 0.7.0(@antelopejs/interface-core@0.5.4)
       '@antelopejs/tooling-configs':
         specifier: ~0.11.4
         version: 0.11.4(knip@6.51.0)
@@ -66,8 +66,8 @@ packages:
   '@antelopejs/interface-core@0.5.4':
     resolution: {integrity: sha512-5IzF8eGvXugI5KNHj2q+ux3J5AE09Sagul4Sl1k2FFRlfm7WSRE1uzmjL8CT2cqJvWExqW6SGX17InOddI/t/g==}
 
-  '@antelopejs/interface-dms-builder@0.6.8':
-    resolution: {integrity: sha512-Ml6iE9+3osQu8ZSFG0ldfvXGvzscrPPgVM7HspgoAf8lCKO7l4cn/sayECMpfC1ltRRAJNlc5SMX2BEvYWFM5Q==}
+  '@antelopejs/interface-dms-builder@0.7.0':
+    resolution: {integrity: sha512-bL4drYmQhM/gve8IXQDUQJugNjOup+ATE7I3SRbA5kYaEdQNeKJJEZ4MPv33IGCVOrRC0dJYH3QsZj6HbSnWLg==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
@@ -1791,7 +1791,7 @@ snapshots:
     dependencies:
       reflect-metadata: 0.2.2
 
-  '@antelopejs/interface-dms-builder@0.6.8(@antelopejs/interface-core@0.5.4)':
+  '@antelopejs/interface-dms-builder@0.7.0(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 

@@ -91,3 +91,39 @@ describe("the composer's bottom row", () => {
 		expect(bar.get(".composer-send").classes()).toContain("cb-fixed");
 	});
 });
+
+describe("the composer's menus", () => {
+	it("bound each menu by the width of the panel they open from (fails when the menu keeps its own content width and spills past the panel)", async () => {
+		const panel = document.createElement("div");
+		panel.className = "dms-assistant-panel";
+		panel.getBoundingClientRect = () => new DOMRect(0, 0, 320, 600);
+		document.body.append(panel);
+		wrapper = mount(Composer, {
+			attachTo: panel,
+			props: {
+				isDisabled: false,
+				isRunning: false,
+				mode: BUILDER_MODE,
+				provider: "claude",
+				builderAvailable: true,
+				assistantModes: ["builder", "analyst"],
+				page: null,
+				usageLabel: "",
+				placeholder: "",
+			},
+			global: {
+				provide: { [CHAT_I18N_KEY]: createTestI18n() },
+				stubs: PANEL_STUBS,
+			},
+		});
+		const menus = wrapper.findAll(".u-dropdown");
+		expect(menus).toHaveLength(3);
+		for (const menu of menus) await menu.trigger("toggle");
+		expect(menus.map((menu) => menu.attributes("data-max-width"))).toEqual([
+			"320px",
+			"320px",
+			"320px",
+		]);
+		panel.remove();
+	});
+});

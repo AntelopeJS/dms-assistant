@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, ref } from "vue";
 import { clearOfStrip } from "../constants/strip";
 
 /**
@@ -16,15 +17,49 @@ interface Props {
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps<Props>();
+
+const PANEL_SELECTOR = ".dms-assistant-panel";
+
+/**
+ * The menu is teleported out of the panel, so the panel's width is read when
+ * the menu opens and bounds it: no wider than the panel, wrapped inside.
+ */
+const trigger = ref<{ $el: HTMLElement } | null>(null);
+const panelWidth = ref<number | null>(null);
+
+function measurePanel(open: boolean): void {
+	if (!open) return;
+	const panel = trigger.value?.$el.closest(PANEL_SELECTOR);
+	panelWidth.value = panel?.getBoundingClientRect().width ?? null;
+}
+
+const content = computed(() => ({
+	...clearOfStrip({ side: "top", align: "start" }),
+	style:
+		panelWidth.value === null
+			? undefined
+			: { maxWidth: `${panelWidth.value}px` },
+}));
+
+const WRAP = "whitespace-normal [overflow-wrap:anywhere] text-clip";
+const menuUi = {
+	content: "max-w-full",
+	itemLabel: WRAP,
+	itemDescription: WRAP,
+	label: "whitespace-normal [overflow-wrap:anywhere]",
+};
 </script>
 
 <template>
 	<UDropdownMenu
 		v-if="props.items"
 		:items="props.items"
-		:content="clearOfStrip({ side: 'top', align: 'start' })"
+		:content="content"
+		:ui="menuUi"
+		@update:open="measurePanel"
 	>
 		<UButton
+			ref="trigger"
 			v-bind="$attrs"
 			color="neutral"
 			variant="ghost"

@@ -2,6 +2,32 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.8.0
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.7.0...v0.8.0)
+
+### 🩹 Fixes
+
+- **deps:** Update @antelopejs/agent-skills to ~0.12.0 ([#282](https://github.com/AntelopeJS/dms-assistant/pull/282))
+- Promote work/2026-12-11-the-mockup-viewer-answers-the-partner-s-2dd5f0ae to main ([#288](https://github.com/AntelopeJS/dms-assistant/pull/288))
+- **deps:** Update @antelopejs/dms to ~0.28.0 and interface-dms to ~0.19.0 ([#289](https://github.com/AntelopeJS/dms-assistant/pull/289))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#281](https://github.com/AntelopeJS/dms-assistant/pull/281))
+
+### ✅ Tests
+
+- **e2e:** Settle the page before the logout journey acts ([#287](https://github.com/AntelopeJS/dms-assistant/pull/287))
+
+### 🤖 CI
+
+- Run each journeys suite in its own weighted shards and skip journeys on docs-only pull requests ([#284](https://github.com/AntelopeJS/dms-assistant/pull/284))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.7.0
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.6.1...v0.7.0)

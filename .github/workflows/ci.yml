@@ -274,7 +274,7 @@ jobs:
       # The `dev` suite's journeys that run a real Codex turn join it only
       # with the ChatGPT sign-in in CODEX_ACCEPTANCE_AUTH, as the Codex
       # acceptance suite does.
-      - run: pnpm "$SCRIPT" --shard="$SHARD" --reporter=blob
+      - run: pnpm "$SCRIPT" --shard="$SHARD" --add-reporter=blob
         env:
           SCRIPT: ${{ matrix.suite == 'e2e' && 'e2e' || format('e2e:{0}', matrix.suite) }}
           PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report

@@ -126,7 +126,7 @@ Start the backend with `ajs project dev -w`, then the frontend with `ajs dms dev
 
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
-| `@antelopejs/agent-skills`                  | `~0.11.3` | `0.11.3`    |
+| `@antelopejs/agent-skills`                  | `~0.12.0` | `0.12.0`    |
 | `@antelopejs/dms`                           | `~0.27.0` | `0.27.0`    |
 | `@antelopejs/interface-api`                 | `~0.3.6`  | `0.3.6`     |
 | `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.4`     |

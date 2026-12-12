@@ -46,36 +46,18 @@ jobs:
           {"skill": "formal-stored-state-load"}
         ]
 
-  # ci-node.yml exposes no outputs, so this takes the shared tier rule and
-  # derives the jobs declared here from it: a draft and the next to main pull
-  # request run none of them, and only the nightly adds the Windows legs. Every
-  # run that tests runs every browser journey in shards and the integration
-  # journeys, pull requests included, so a pull request fails on what the merge
-  # queue would. The one exception is a pull request on the fast tier that
-  # changes only docs and skills: it runs no journeys, and the queue runs them.
+  # ci-node.yml exposes no outputs, so this derives the jobs below from the
+  # shared tier rule. Every run that tests runs the browser and integration
+  # journeys, except a fast-tier pull request that changes only docs and skills.
   select:
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE) }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 5
     outputs:
       tier: ${{ steps.tier.outputs.tier }}
       tests: ${{ steps.tier.outputs.tests }}
       journeys: ${{ steps.tier.outputs.journeys }}
       windows: ${{ steps.tier.outputs.windows }}
-      runner-linux: ${{ steps.runners.outputs.linux }}
-      runner-windows: ${{ steps.runners.outputs.windows }}
     steps:
-      - name: Resolve the Linux and Windows runners once
-        id: runners
-        env:
-          LINUX: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE) }}
-          WINDOWS: ${{ vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || vars.RUNNER_CI_PRIVATE_WINDOWS || 'blacksmith-2vcpu-windows-2025') }}
-        run: |
-          {
-            echo "linux=${LINUX}"
-            echo "windows=${WINDOWS}"
-          } >> "$GITHUB_OUTPUT"
-          echo "Runners: Linux \`${LINUX}\`, Windows \`${WINDOWS}\`" >> "$GITHUB_STEP_SUMMARY"
-
       # The checkout lets the shared rule and the docs gate below read the
       # files a pull request changes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -127,7 +109,7 @@ jobs:
   vitest:
     needs: select
     if: needs.select.outputs.tests == 'true'
-    runs-on: ${{ matrix.os == 'windows' && needs.select.outputs.runner-windows || needs.select.outputs.runner-linux }}
+    runs-on: ${{ matrix.os == 'windows' && (vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || 'blacksmith-2vcpu-windows-2025')) || (vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404')) }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -167,7 +149,7 @@ jobs:
   frontend-verify:
     needs: select
     if: needs.select.outputs.tests == 'true'
-    runs-on: ${{ needs.select.outputs.runner-linux }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -189,7 +171,7 @@ jobs:
   installed-module:
     needs: select
     if: needs.select.outputs.tests == 'true'
-    runs-on: ${{ needs.select.outputs.runner-linux }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -215,20 +197,36 @@ jobs:
     name: e2e (${{ matrix.suite }} ${{ matrix.shard }}/${{ matrix.shards }})
     needs: select
     if: needs.select.outputs.journeys == 'true'
-    runs-on: ${{ needs.select.outputs.runner-linux }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { suite: e2e, shard: 1, shards: 3 }
-          - { suite: e2e, shard: 2, shards: 3 }
-          - { suite: e2e, shard: 3, shards: 3 }
-          - { suite: dev, shard: 1, shards: 4 }
-          - { suite: dev, shard: 2, shards: 4 }
-          - { suite: dev, shard: 3, shards: 4 }
-          - { suite: dev, shard: 4, shards: 4 }
-          - { suite: builder, shard: 1, shards: 1 }
+          - suite: e2e
+            shard: 1
+            shards: 3
+          - suite: e2e
+            shard: 2
+            shards: 3
+          - suite: e2e
+            shard: 3
+            shards: 3
+          - suite: dev
+            shard: 1
+            shards: 4
+          - suite: dev
+            shard: 2
+            shards: 4
+          - suite: dev
+            shard: 3
+            shards: 4
+          - suite: dev
+            shard: 4
+            shards: 4
+          - suite: builder
+            shard: 1
+            shards: 1
     env:
       SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
       LEG: ${{ matrix.suite }}-${{ matrix.shard }}
@@ -320,7 +318,7 @@ jobs:
     name: integration (${{ matrix.suite }})
     needs: select
     if: needs.select.outputs.journeys == 'true'
-    runs-on: ${{ needs.select.outputs.runner-linux }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -384,7 +382,7 @@ jobs:
   e2e-report:
     needs: [select, e2e]
     if: ${{ !cancelled() && needs.select.outputs.journeys == 'true' }}
-    runs-on: ${{ needs.select.outputs.runner-linux }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -46,13 +46,9 @@ jobs:
           {"skill": "formal-stored-state-load"}
         ]
 
-  # ci-node.yml exposes no outputs, so this takes the shared tier rule and
-  # derives the jobs declared here from it: a draft and the next to main pull
-  # request run none of them, and only the nightly adds the Windows legs. Every
-  # run that tests runs every browser journey in shards and the integration
-  # journeys, pull requests included, so a pull request fails on what the merge
-  # queue would. The one exception is a pull request on the fast tier that
-  # changes only docs and skills: it runs no journeys, and the queue runs them.
+  # ci-node.yml exposes no outputs, so this derives the jobs below from the
+  # shared tier rule. Every run that tests runs the browser and integration
+  # journeys, except a fast-tier pull request that changes only docs and skills.
   select:
     runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 5

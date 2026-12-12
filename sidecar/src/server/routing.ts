@@ -42,7 +42,8 @@ import {
   viewerOf,
 } from "./message-gate.js";
 import { interruptConversation } from "./permission-events.js";
-import type { ConnectionContext, SidecarServices } from "./services.js";
+import { forgetConversation } from "./forget-conversation.js";
+import type { ConnectionContext } from "./services.js";
 import {
   broadcastQueueState,
   buildQueueStateEvent,
@@ -397,31 +398,10 @@ const handleListConversations = on(
   },
 );
 
-function forgetConversation(ctx: SidecarServices, conversationId: string) {
-  const saved = ctx.conversationStore.get(conversationId)?.savedSession;
-  ctx.conversationStore.delete(conversationId);
-  ctx.turns.stopAutoFix(conversationId);
-  ctx.permissionBus.forgetConversation(conversationId);
-  ctx.questionBus.cancelConversation(conversationId);
-  ctx.editTracker.clear(conversationId);
-  ctx.conversationModes.forget(conversationId);
-  ctx.callAudit.forget(conversationId);
-  ctx.callLedger.forget(conversationId);
-  ctx.askers.delete(conversationId);
-  ctx.turnActors.delete(conversationId);
-  ctx.turnCredentials.delete(conversationId);
-  void ctx.runner
-    .disposeSession(conversationId)
-    .then(() => ctx.discardSessions(conversationId, saved));
-  ctx.forgetMcpServers(conversationId);
-  ctx.liveTurns.end(conversationId);
-  ctx.pendingQueue.clear(conversationId);
-}
-
 const handleDeleteConversation = onConversation(
   MESSAGE_TYPES.DELETE_CONVERSATION,
   (socket, msg, ctx) => {
-    forgetConversation(ctx, msg.conversationId);
+    void forgetConversation(ctx, msg.conversationId);
     send(socket, buildConversationListEvent(ctx, viewerOf(ctx)));
     broadcastConversationList(ctx);
   },

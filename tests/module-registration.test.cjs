@@ -3,6 +3,8 @@ const { afterEach, test } = require("node:test");
 const assert = require("node:assert/strict");
 const { loadModule: load } = require("./helpers/load-module.cjs");
 const { setDmsAiPort } = require("../dist/dms-ai.js");
+const { Hook } = require("@antelopejs/interface-dms/hooks");
+const { eraseUserConversations } = require("../dist/assistant/user-deleted.js");
 
 const BACKEND_URL = "http://127.0.0.1:41234";
 
@@ -12,12 +14,12 @@ const restores = [];
 /**
  * @param {unknown[]} registrations - Receives each frontend module registered.
  * @param {unknown[]} sidecars - Receives the options of each sidecar spawned.
- * @param {{ dev?: boolean, builders?: unknown[] }} [runtime] - Whether the project runs in development, and what receives the config each builder construct gets.
+ * @param {{ dev?: boolean, builders?: unknown[], hooks?: { name: string, handler: unknown }[] }} [runtime] - Whether the project runs in development, what receives the config each builder construct gets, and what receives each DMS hook handler registered.
  */
 function loadModule(
   registrations,
   sidecars,
-  { dev = true, builders = [] } = {},
+  { dev = true, builders = [], hooks = [] } = {},
 ) {
   setDmsAiPort({
     getConfig: async () => ({
@@ -38,6 +40,7 @@ function loadModule(
   records.registrations = registrations;
   records.sidecars = sidecars;
   records.builders = builders;
+  records.hooks = hooks;
   return loaded;
 }
 
@@ -73,6 +76,17 @@ void test("registers one Vue frontend with its /ai backend prefix and preserves 
       skillDirs: ["fixture-skills"],
       builderEnabled: true,
     },
+  ]);
+});
+
+void test("erases a deleted user's conversations: registers the handler for Hook.USER_DELETED on start (fails a module that registers none, keeping the conversations)", async () => {
+  /** @type {{ name: string, handler: unknown }[]} */
+  const hooks = [];
+  const loaded = loadModule([], [], { hooks });
+  await loaded.construct(undefined);
+  await loaded.start();
+  assert.deepEqual(hooks, [
+    { name: Hook.USER_DELETED, handler: eraseUserConversations },
   ]);
 });
 

@@ -11,6 +11,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { afterEach, beforeEach, test } = require("node:test");
 const { z } = require("zod");
+const { Hook } = require("@antelopejs/interface-dms/hooks");
 const { interceptRequire } = require("./helpers/intercept-require.cjs");
 
 const STEP_PATH = path.resolve(
@@ -284,6 +285,7 @@ function loadModule(dev) {
         },
       },
       "@antelopejs/interface-dms/page": { AddFrontendModule() {} },
+      "@antelopejs/interface-dms/hooks": { Hook, RegisterHook() {} },
       "./builder": { construct: async () => {} },
       "./lifecycle/module-roots": { collectModuleRoots: () => [] },
       "./lifecycle/skill-sources": { collectSkillSources: () => [] },

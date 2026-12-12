@@ -1,6 +1,7 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import { Events } from "@antelopejs/interface-core/modules";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
+import { Hook, RegisterHook } from "@antelopejs/interface-dms/hooks";
 import { AddFrontendModule } from "@antelopejs/interface-dms/page";
 import { construct as constructBuilder } from "./builder";
 import { closeAllBridges } from "./channels/registry";
@@ -21,6 +22,7 @@ import {
   registerAssistantPermission,
   unregisterAssistantPermission,
 } from "./assistant/permission";
+import { eraseUserConversations } from "./assistant/user-deleted";
 import { setPagesEnvironment } from "./pages/environment";
 import { isDevelopment } from "./runtime-mode";
 import { frontendModule } from "./frontend-module";
@@ -71,6 +73,7 @@ export async function start() {
   }
   registerAssistantPermission();
   hasPermission = true;
+  RegisterHook(Hook.USER_DELETED, eraseUserConversations);
   await AddFrontendModule(frontendModule(getConfig(), { dev }));
   const hostProjectRoot = process.cwd();
   const [moduleRoots, skillDirs] = await Promise.all([

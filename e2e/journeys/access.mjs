@@ -124,6 +124,7 @@ export const { journeys, integrationJourneys } = byRunner(
 export const covers = [
   "src/assistant/permission.ts",
   "src/assistant/member-token.ts",
+  "src/assistant/user-deleted.ts",
   "sidecar/src/server/backend-frames.ts",
   "sidecar/src/server/member-credential.ts",
   "sidecar/src/server/access.ts",

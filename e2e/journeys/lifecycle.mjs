@@ -307,6 +307,7 @@ export const covers = [
   "sidecar/src/server/idle-shutdown.ts",
   "sidecar/src/server/message-gate.ts",
   "sidecar/src/server/routing.ts",
+  "sidecar/src/server/forget-conversation.ts",
   "sidecar/src/server/services.ts",
   "sidecar/src/state/sidecar-version.ts",
   "sidecar/src/server/http.ts",

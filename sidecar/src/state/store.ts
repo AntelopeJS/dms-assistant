@@ -22,7 +22,13 @@ export interface Store {
   flush(): Promise<void>;
   /** The ids of the stored conversations the last `read` set aside: this version cannot read them, and writes them back as they were. */
   setAsideIds(): string[];
+  /** The ids of the set-aside conversations whose stored `ownerId` is `ownerId`. */
+  setAsideOwnedBy(ownerId: string): string[];
+  /** Stops writing back the set-aside conversation `id`: the next write leaves it out. */
+  dropSetAside(id: string): void;
 }
+
+const OwnedEntrySchema = z.object({ ownerId: z.string() });
 
 const StateFileSchema = z.object({
   conversations: z.record(z.string(), z.unknown()),
@@ -164,5 +170,15 @@ export function createStore(options: CreateStoreOptions): Store {
     write: (next) => enqueueWrite(state, next),
     flush: () => flushStore(state),
     setAsideIds: () => Object.keys(state.unreadable),
+    setAsideOwnedBy: (ownerId) =>
+      Object.entries(state.unreadable)
+        .filter(
+          ([, entry]) =>
+            OwnedEntrySchema.safeParse(entry).data?.ownerId === ownerId,
+        )
+        .map(([id]) => id),
+    dropSetAside: (id) => {
+      delete state.unreadable[id];
+    },
   };
 }

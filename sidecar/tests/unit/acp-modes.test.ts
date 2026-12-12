@@ -96,6 +96,8 @@ function build(provider: ProviderName) {
       write: () => {},
       flush: async () => {},
       setAsideIds: () => [],
+      setAsideOwnedBy: () => [],
+      dropSetAside: () => {},
     },
   });
   const modes = createConversationModes({

@@ -50,6 +50,7 @@ import {
   parseLimit,
   parseWindow,
 } from "./http-params.js";
+import { forgetOwnerConversations } from "./forget-conversation.js";
 import { conversationRefusal } from "./message-gate.js";
 import type { SidecarServices } from "./services.js";
 
@@ -57,6 +58,7 @@ const DEFAULT_TOP_LIMIT = 5;
 const DEFAULT_USAGE_DAYS = 14;
 const MS_PER_DAY = 86_400_000;
 const VIEWER_PARAM = "viewer";
+const OWNER_PARAM = "owner";
 
 export interface ApiDeps {
   conversationStore: ConversationStore;
@@ -392,6 +394,31 @@ async function skillsRoute(
   });
 }
 
+/**
+ * Deletes every conversation the person the `owner` query parameter names
+ * owns, and answers their ids once they are gone. A request that names no
+ * owner deletes nothing.
+ */
+async function deleteOwnerConversationsRoute(
+  res: ServerResponse,
+  deps: ApiDeps,
+  match: RouteMatch,
+) {
+  const owner = optionalParam(match.query, OWNER_PARAM);
+  if (owner === undefined) {
+    sendJson(res, HTTP_STATUS.BAD_REQUEST, { message: "Name the owner." });
+    return;
+  }
+  const services = deps.services();
+  if (services === undefined) {
+    sendJson(res, HTTP_STATUS.UNAVAILABLE, { message: "Not ready." });
+    return;
+  }
+  sendJson(res, HTTP_STATUS.OK, {
+    deleted: await forgetOwnerConversations(services, owner),
+  });
+}
+
 async function conflictsRoute(res: ServerResponse, match: RouteMatch) {
   const catalog = await buildSkillCatalog(match.getSkillSources?.() ?? []);
   sendJson(res, HTTP_STATUS.OK, { conflicts: skillConflicts(catalog) });
@@ -496,6 +523,11 @@ export const API_ROUTES: readonly ApiRoute[] = [
     method: "POST",
     pattern: /^\/changes\/([^/]+)\/redo$/,
     handle: changeActionRoute("redo", "redone"),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/conversations$/,
+    handle: (_q, res, deps, m) => deleteOwnerConversationsRoute(res, deps, m),
   },
   {
     method: "GET",

@@ -134,7 +134,7 @@ export class AIChangesController extends Controller(ROUTE_PREFIX) {
       method: "POST",
       body: {
         includeLater: body?.[INCLUDE_LATER_FIELD] === true,
-        actor: actorName(user),
+        actor: { userId: user._id, name: actorName(user) },
       },
     });
   }
@@ -146,7 +146,7 @@ export class AIChangesController extends Controller(ROUTE_PREFIX) {
   ): Promise<JsonBody | HTTPResult | undefined> {
     return relay(changeSetPath(id, "redo"), ANY_ANSWER, asIs, {
       method: "POST",
-      body: { actor: actorName(user) },
+      body: { actor: { userId: user._id, name: actorName(user) } },
     });
   }
 }

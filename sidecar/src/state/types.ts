@@ -307,11 +307,18 @@ export interface ChangeSetSummary {
   builderOps: number;
 }
 
+/** A person a change set records: the id lets an erasure find them by who they are. */
+export interface ChangeSetActor {
+  userId: string;
+  name: string;
+}
+
 /** One undo or redo of a change set, for the audit log. */
 interface ChangeSetStateChange {
   state: ChangeSetState;
   atMs: number;
   by?: string;
+  byId?: string;
 }
 
 /** A change set as stored: the summary plus the two checkpoint trees. */
@@ -319,5 +326,7 @@ export interface ChangeSetRecord extends ChangeSetSummary {
   beforeTree: string;
   afterTree: string;
   pagePath?: string;
+  askedById?: string;
+  stateChangedById?: string;
   stateLog?: ChangeSetStateChange[];
 }

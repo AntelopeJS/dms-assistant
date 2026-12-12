@@ -418,7 +418,6 @@ function buildServices(parts: ServiceParts): RoutingConfig {
         conversationId,
         saved,
       ),
-    askers: new Map(),
     viewers,
     turnActors: new Map(),
     turnCredentials: new Map(),

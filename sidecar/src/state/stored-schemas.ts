@@ -170,6 +170,8 @@ export const ChangeSetRecordSchema: z.ZodType<ChangeSetRecord> = z.looseObject({
   stateChangedAtMs: z.number().optional(),
   stateChangedBy: z.string().optional(),
   askedBy: z.string().optional(),
+  askedById: z.string().optional(),
+  stateChangedById: z.string().optional(),
   approvalsNeeded: z.number(),
   builderOps: z.number(),
   beforeTree: z.string(),
@@ -181,6 +183,7 @@ export const ChangeSetRecordSchema: z.ZodType<ChangeSetRecord> = z.looseObject({
         state: z.enum(CHANGE_SET_STATES),
         atMs: z.number(),
         by: z.string().optional(),
+        byId: z.string().optional(),
       }),
     )
     .optional(),

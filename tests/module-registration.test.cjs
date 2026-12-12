@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { loadModule: load } = require("./helpers/load-module.cjs");
 const { setDmsAiPort } = require("../dist/dms-ai.js");
 const { Hook } = require("@antelopejs/interface-dms/hooks");
-const { eraseUserConversations } = require("../dist/assistant/user-deleted.js");
+const { eraseDeletedUser } = require("../dist/assistant/user-deleted.js");
 
 const BACKEND_URL = "http://127.0.0.1:41234";
 
@@ -79,14 +79,14 @@ void test("registers one Vue frontend with its /ai backend prefix and preserves 
   ]);
 });
 
-void test("erases a deleted user's conversations: registers the handler for Hook.USER_DELETED on start (fails a module that registers none, keeping the conversations)", async () => {
+void test("erases a deleted user's data: registers the handler for Hook.USER_DELETED on start (fails a module that registers none, keeping the conversations)", async () => {
   /** @type {{ name: string, handler: unknown }[]} */
   const hooks = [];
   const loaded = loadModule([], [], { hooks });
   await loaded.construct(undefined);
   await loaded.start();
   assert.deepEqual(hooks, [
-    { name: Hook.USER_DELETED, handler: eraseUserConversations },
+    { name: Hook.USER_DELETED, handler: eraseDeletedUser },
   ]);
 });
 

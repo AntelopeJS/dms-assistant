@@ -7,9 +7,10 @@ import {
   MS_PER_DAY,
 } from "../constants/checkpoints.js";
 import type { DiffHunkType } from "../protocol/events.js";
-import type { ChangeSetStore } from "../state/change-sets.js";
+import type { ChangeSetStore, ErasedPerson } from "../state/change-sets.js";
 import type { GenerationMode } from "../state/settings-types.js";
 import type {
+  ChangeSetActor,
   ChangeSetFile,
   ChangeSetRecord,
   ChangeSetSummary,
@@ -24,7 +25,7 @@ export interface TurnChangeMeta {
   agent: ProviderName;
   scope: GenerationMode;
   isAutoFix: boolean;
-  askedBy?: string;
+  asker?: ChangeSetActor;
   approvalsNeeded: number;
   builderOps: number;
   typecheck: TypecheckOutcome;
@@ -98,10 +99,17 @@ export interface Checkpoints {
   undo(
     id: string,
     takesLater: (later: ChangeSetRecord) => boolean,
-    actor?: string,
+    actor?: ChangeSetActor,
   ): Promise<ChangeSetRecord[]>;
-  redo(id: string, actor?: string): Promise<ChangeSetRecord[]>;
+  redo(id: string, actor?: ChangeSetActor): Promise<ChangeSetRecord[]>;
   setTypecheck(id: string, outcome: TypecheckOutcome): ChangeSetRecord | null;
+  /**
+   * Removes the person's name and id from every change set, readable or set
+   * aside, and answers the ids of the readable ones it changed. Needs no git.
+   * Runs on the lock, after every undo and redo queued before it, so none of
+   * them writes the person back.
+   */
+  eraseActor(person: ErasedPerson): Promise<string[]>;
   /** Resolves once every change set is written to disk. */
   flush(): Promise<void>;
 }
@@ -142,6 +150,8 @@ export function toSummary(record: ChangeSetRecord): ChangeSetSummary {
     afterTree: _after,
     pagePath: _page,
     stateLog: _log,
+    askedById: _askedById,
+    stateChangedById: _stateChangedById,
     ...summary
   } = record;
   return summary;
@@ -158,10 +168,13 @@ function buildRecord(
   files: ChangeSetFile[],
   isOverlapped: boolean,
 ): ChangeSetRecord {
+  const { asker, ...recorded } = meta;
   return {
     id: randomUUID(),
     number: state.store.nextNumber(),
-    ...meta,
+    ...recorded,
+    askedBy: asker?.name,
+    askedById: asker?.userId,
     createdAtMs: Date.now(),
     overlapped: isOverlapped,
     files,
@@ -293,15 +306,16 @@ function markState(
   state: CheckpointsState,
   record: ChangeSetRecord,
   next: ChangeSetState,
-  actor: string | undefined,
+  actor: ChangeSetActor | undefined,
 ): ChangeSetRecord {
   const atMs = Date.now();
-  const change = { state: next, atMs, by: actor };
+  const change = { state: next, atMs, by: actor?.name, byId: actor?.userId };
   return (
     state.store.update(record.id, {
       state: next,
       stateChangedAtMs: atMs,
-      stateChangedBy: actor,
+      stateChangedBy: actor?.name,
+      stateChangedById: actor?.userId,
       stateLog: [...(record.stateLog ?? []), change],
     }) ?? record
   );
@@ -319,7 +333,7 @@ async function undo(
   state: CheckpointsState,
   id: string,
   takesLater: (later: ChangeSetRecord) => boolean,
-  actor: string | undefined,
+  actor: ChangeSetActor | undefined,
 ): Promise<ChangeSetRecord[]> {
   assertAvailable(state);
   return serialize(state, async () => {
@@ -341,7 +355,7 @@ async function undo(
 async function redo(
   state: CheckpointsState,
   id: string,
-  actor: string | undefined,
+  actor: ChangeSetActor | undefined,
 ): Promise<ChangeSetRecord[]> {
   assertAvailable(state);
   return serialize(state, async () => {
@@ -431,6 +445,8 @@ export function createCheckpoints(deps: CheckpointsDeps): Checkpoints {
     },
     setTypecheck: (id, outcome) =>
       state.store.update(id, { typecheck: outcome }),
+    eraseActor: (person) =>
+      serialize(state, () => Promise.resolve(state.store.eraseActor(person))),
   };
 }
 

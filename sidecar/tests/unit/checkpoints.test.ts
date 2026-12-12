@@ -14,6 +14,7 @@ import {
 } from "../../src/checkpoints/checkpoints.js";
 import { createShadowGit } from "../../src/checkpoints/shadow-git.js";
 import { createChangeSetStore } from "../../src/state/change-sets.js";
+import type { ChangeSetActor } from "../../src/state/types.js";
 
 const STATE_SEGMENTS = ["node_modules", ".cache", "dms-assistant"];
 const RETENTION_DAYS = 30;
@@ -22,14 +23,17 @@ const StoredChangeSets = z.looseObject({
   changeSets: z.array(z.looseObject({ createdAtMs: z.number() })),
 });
 
-function meta(title: string): TurnChangeMeta {
+const CAMILLE = { userId: "u-camille", name: "Camille" };
+const DANA = { userId: "u-dana", name: "Dana" };
+
+function meta(title: string, asker: ChangeSetActor = CAMILLE): TurnChangeMeta {
   return {
     conversationId: "conv-1",
     title,
     agent: "claude",
     scope: "vibe",
     isAutoFix: false,
-    askedBy: "Camille",
+    asker,
     approvalsNeeded: 1,
     builderOps: 0,
     typecheck: "skipped",
@@ -60,11 +64,12 @@ async function turn(
   project: Project,
   title: string,
   edit: () => Promise<void>,
+  asker?: ChangeSetActor,
 ) {
   const checkpoint = project.checkpoints.beginTurn("conv-1");
   await checkpoint.ready();
   await edit();
-  return checkpoint.finish(meta(title));
+  return checkpoint.finish(meta(title, asker));
 }
 
 const read = (root: string, file: string) => readFile(join(root, file), "utf8");
@@ -176,6 +181,101 @@ function registerConcurrentActionCases(getProject: () => Project): void {
   });
 }
 
+function registerErasureCases(getProject: () => Project): void {
+  it("erases a person from the record, its state log and the file, and keeps another's, in the record it already holds", async () => {
+    const project = getProject();
+    const { root } = project;
+    const mine = await turn(project, "Mine", async () => {
+      await writeFile(join(root, "a.ts"), "mine\n");
+    });
+    const hers = await turn(
+      project,
+      "Hers",
+      async () => {
+        await writeFile(join(root, "c.ts"), "hers\n");
+      },
+      DANA,
+    );
+    await project.checkpoints.undo(idOf(mine), () => false, CAMILLE);
+    await project.checkpoints.undo(idOf(hers), () => false, DANA);
+    await project.checkpoints.redo(idOf(hers), CAMILLE);
+    const held = project.checkpoints.get(idOf(mine));
+
+    const erased = await project.checkpoints.eraseActor({
+      userId: CAMILLE.userId,
+      email: "camille@acme.test",
+    });
+    await project.checkpoints.flush();
+
+    expect(erased.sort()).toEqual([idOf(mine), idOf(hers)].sort());
+    expect(project.checkpoints.get(idOf(mine))).toBe(held);
+    const stored = await readFile(
+      join(project.stateDir, "change-sets.json"),
+      "utf8",
+    );
+    expect(stored).not.toContain(CAMILLE.userId);
+    expect(stored).not.toContain(CAMILLE.name);
+    expect(project.checkpoints.get(idOf(hers))).toMatchObject({
+      askedBy: DANA.name,
+      askedById: DANA.userId,
+      state: "applied",
+    });
+    expect(project.checkpoints.get(idOf(hers))?.stateLog).toMatchObject([
+      { state: "undone", by: DANA.name, byId: DANA.userId },
+      { state: "applied" },
+    ]);
+    expect(
+      project.checkpoints.get(idOf(hers))?.stateLog?.[1],
+    ).not.toHaveProperty("by");
+  });
+
+  it("answers no ids and writes nothing when the person is in no change set", async () => {
+    const project = getProject();
+    const { root } = project;
+    await turn(project, "Mine", async () => {
+      await writeFile(join(root, "a.ts"), "mine\n");
+    });
+    await project.checkpoints.flush();
+    const file = join(project.stateDir, "change-sets.json");
+    const before = await readFile(file, "utf8");
+    await rm(file);
+
+    expect(
+      await project.checkpoints.eraseActor({
+        userId: DANA.userId,
+        email: "dana@acme.test",
+      }),
+    ).toEqual([]);
+    await project.checkpoints.flush();
+
+    expect(existsSync(file)).toBe(false);
+    expect(before).toContain(CAMILLE.userId);
+  });
+
+  it("erases the person from an undo that was already waiting on the lock (fails an erase that runs before the queued undo writes its actor)", async () => {
+    const project = getProject();
+    const { root } = project;
+    const mine = await turn(project, "Mine", async () => {
+      await writeFile(join(root, "a.ts"), "mine\n");
+    });
+
+    const undoing = project.checkpoints.undo(idOf(mine), () => false, CAMILLE);
+    const erasing = project.checkpoints.eraseActor({
+      userId: CAMILLE.userId,
+      email: "camille@acme.test",
+    });
+    await Promise.all([undoing, erasing]);
+
+    const record = project.checkpoints.get(idOf(mine));
+    expect(record?.state).toBe("undone");
+    expect(record).not.toHaveProperty("stateChangedBy");
+    expect(record).not.toHaveProperty("askedBy");
+    expect(record?.stateLog?.map((change) => change.state)).toEqual(["undone"]);
+    expect(record?.stateLog?.[0]).not.toHaveProperty("by");
+    expect(record?.stateLog?.[0]).not.toHaveProperty("byId");
+  });
+}
+
 describe("checkpoints", () => {
   let root: string;
   let project: Project;
@@ -214,8 +314,12 @@ describe("checkpoints", () => {
       added: 2,
       removed: 1,
       askedBy: "Camille",
+      askedById: CAMILLE.userId,
       state: "applied",
     });
+    expect(project.checkpoints.forConversation("conv-1")[0]).not.toHaveProperty(
+      "askedById",
+    );
     const details = await project.checkpoints.fileDetails(idOf(record));
     expect(details[0]?.hunks[0]?.lines).toContainEqual({
       kind: "add",
@@ -234,23 +338,27 @@ describe("checkpoints", () => {
       await writeFile(join(root, "b.ts"), "new\n");
     });
     const id = idOf(record);
-    const [undone] = await project.checkpoints.undo(id, () => false, "Camille");
+    const [undone] = await project.checkpoints.undo(id, () => false, DANA);
     expect(undone).toMatchObject({
       state: "undone",
-      stateChangedBy: "Camille",
+      stateChangedBy: "Dana",
+      stateChangedById: DANA.userId,
     });
     expect(await read(root, "a.ts")).toBe("one\ntwo\nthree\n");
     expect(existsSync(join(root, "b.ts"))).toBe(false);
     await expect(
       project.checkpoints.undo(id, () => false),
     ).rejects.toBeInstanceOf(ChangeSetActionError);
-    await project.checkpoints.redo(id, "Camille");
+    await project.checkpoints.redo(id, CAMILLE);
     expect(await read(root, "a.ts")).toBe("changed\n");
     expect(await read(root, "b.ts")).toBe("new\n");
-    expect(project.checkpoints.get(id)?.stateLog?.map((c) => c.state)).toEqual([
-      "undone",
-      "applied",
+    expect(project.checkpoints.get(id)?.stateLog).toMatchObject([
+      { state: "undone", by: "Dana", byId: DANA.userId },
+      { state: "applied", by: "Camille", byId: CAMILLE.userId },
     ]);
+    expect(project.checkpoints.forConversation("conv-1")[0]).not.toHaveProperty(
+      "stateChangedById",
+    );
   });
 
   it("lists later sets touching the same files as conflicts, and undoes them together", async () => {
@@ -275,4 +383,5 @@ describe("checkpoints", () => {
 
   registerIsolationCases(() => project);
   registerConcurrentActionCases(() => project);
+  registerErasureCases(() => project);
 });

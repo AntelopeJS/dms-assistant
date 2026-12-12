@@ -1,7 +1,11 @@
 import type { TurnCheckpoint } from "../checkpoints/checkpoints.js";
 import type { JsonValue } from "../protocol/json.js";
 import type { ToolItem } from "../protocol/tool-items.js";
-import { EMPTY_TOKEN_USAGE, type TokenUsage } from "../state/types.js";
+import {
+  type ChangeSetActor,
+  EMPTY_TOKEN_USAGE,
+  type TokenUsage,
+} from "../state/types.js";
 
 /** A tool call of the running turn that has not ended yet. */
 interface OpenCall {
@@ -17,7 +21,7 @@ export interface ActiveTurn {
   /** The user's request, shortened into the change set title. */
   request: string;
   isAutoFix: boolean;
-  askedBy?: string;
+  asker?: ChangeSetActor;
   pagePath?: string;
   checkpoint: TurnCheckpoint;
   openCalls: Map<string, OpenCall>;
@@ -34,7 +38,7 @@ interface BeginTurnOptions {
   conversationId: string;
   request: string;
   isAutoFix: boolean;
-  askedBy?: string;
+  asker?: ChangeSetActor;
   pagePath?: string;
   checkpoint: TurnCheckpoint;
 }

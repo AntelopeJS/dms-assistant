@@ -1,5 +1,5 @@
 import type { ChangeSetActionMsgType } from "../protocol/messages.js";
-import type { ChangeSetRecord } from "../state/types.js";
+import type { ChangeSetActor, ChangeSetRecord } from "../state/types.js";
 import { broadcastConversationList } from "./chat-events.js";
 import type { SidecarServices } from "./services.js";
 import { sendChangeSet } from "./turns.js";
@@ -13,11 +13,11 @@ export interface ChangeSetActionRequest {
 }
 
 /**
- * Who asks for the action: the name the change sets record, and the
+ * Who asks for the action: the person the change sets record, and the
  * conversations whose later change sets an undo may take along.
  */
 export interface ChangeSetSender {
-  name: string | undefined;
+  actor: ChangeSetActor | undefined;
   mayUse(conversationId: string): boolean;
 }
 
@@ -33,10 +33,10 @@ const ACTION_RUNNERS: Record<ChangeSetAction, ActionRunner> = {
       request.changeSetId,
       (later) =>
         request.includeLater === true && sender.mayUse(later.conversationId),
-      sender.name,
+      sender.actor,
     ),
   redo: (services, request, sender) =>
-    services.checkpoints.redo(request.changeSetId, sender.name),
+    services.checkpoints.redo(request.changeSetId, sender.actor),
 };
 
 /**

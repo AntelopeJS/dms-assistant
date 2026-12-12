@@ -148,6 +148,7 @@ function loadControllers() {
       if (file.startsWith(DIST_DIR)) delete require.cache[file];
     }
     return {
+      ...require("../../dist/assistant/user-deleted.js"),
       ...require("../../dist/routes/access.js"),
       ...require("../../dist/routes/activity.js"),
       ...require("../../dist/routes/changes.js"),

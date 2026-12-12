@@ -1,4 +1,5 @@
 const path = require("node:path");
+const { Hook } = require("@antelopejs/interface-dms/hooks");
 const { interceptRequire } = require("./intercept-require.cjs");
 
 /**
@@ -8,6 +9,7 @@ const { interceptRequire } = require("./intercept-require.cjs");
  * @property {unknown[]} builders - The config each builder construct got.
  * @property {string[]} imported - Each decorated module the module imported (`pages`, `routes`), in order.
  * @property {string[]} permissions - Each permission call, `register` or `unregister`, in order.
+ * @property {{ name: string, handler: unknown }[]} hooks - Each DMS hook handler registered.
  */
 
 /**
@@ -27,9 +29,19 @@ function loadModule({ dev = true } = {}) {
     builders: [],
     imported: [],
     permissions: [],
+    hooks: [],
   };
   /** @type {Record<string, unknown>} */
   const mocks = {
+    "@antelopejs/interface-dms/hooks": {
+      Hook,
+      /**
+       * @param {string} name - The hook the handler is registered for.
+       * @param {unknown} handler - The handler.
+       */
+      RegisterHook: (name, handler) => records.hooks.push({ name, handler }),
+    },
+    "./assistant/user-deleted": require("../../dist/assistant/user-deleted.js"),
     "@antelopejs/interface-dms/page": {
       /** @param {unknown} registration - The frontend module being registered. */
       AddFrontendModule: (registration) =>

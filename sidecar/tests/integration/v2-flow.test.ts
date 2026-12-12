@@ -126,6 +126,7 @@ function registerChangeSetUndoCase(): void {
         scope: "vibe",
         state: "applied",
       });
+      expect(changeSet).not.toHaveProperty("askedById");
       const usage = await collector.next((e) => e.type === "usage");
       expect(usage).toMatchObject({ totalTokens: 90, cacheReadTokens: 0 });
 
@@ -165,7 +166,7 @@ function registerChangeSetUndoCase(): void {
       const undone = await json(
         await callApi(harness.port, `/changes/${changeSetId}/undo`, {
           method: "POST",
-          body: JSON.stringify({ actor: "Camille" }),
+          body: JSON.stringify({ actor: { userId: "u1", name: "Camille" } }),
         }),
         NODE,
       );
@@ -187,6 +188,7 @@ function registerChangeSetUndoCase(): void {
         state: "undone",
         stateChangedBy: "Camille",
       });
+      expect(changes.results[0]).not.toHaveProperty("stateChangedById");
       const approved = await json(
         await callApi(harness.port, "/metrics/kpi/approved"),
         NODE,

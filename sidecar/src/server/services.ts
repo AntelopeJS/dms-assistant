@@ -76,8 +76,6 @@ export interface SidecarServices {
     conversationId: string,
     saved: SavedSession | undefined,
   ) => Promise<void>;
-  /** Who asked for each conversation's latest request (from the actor frame). */
-  askers: Map<string, string>;
   /**
    * The `userId` each socket's actor frame named, which a broadcast reads to
    * send each socket the conversations it may see.

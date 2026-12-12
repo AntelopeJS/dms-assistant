@@ -108,6 +108,20 @@ const changeSet = fc
       beforeTree: fc.string(),
       afterTree: fc.string(),
       askedBy: fc.string(),
+      askedById: fc.string(),
+      stateChangedById: fc.string(),
+      stateLog: fc.array(
+        fc.record(
+          {
+            state: fc.constantFrom(...CHANGE_SET_STATES),
+            atMs: number,
+            by: fc.string(),
+            byId: fc.string(),
+          },
+          { requiredKeys: ["state", "atMs"] },
+        ),
+        { maxLength: 2 },
+      ),
     },
     {
       requiredKeys: [

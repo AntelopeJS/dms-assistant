@@ -22,7 +22,7 @@ import {
   registerAssistantPermission,
   unregisterAssistantPermission,
 } from "./assistant/permission";
-import { eraseUserConversations } from "./assistant/user-deleted";
+import { eraseDeletedUser } from "./assistant/user-deleted";
 import { setPagesEnvironment } from "./pages/environment";
 import { isDevelopment } from "./runtime-mode";
 import { frontendModule } from "./frontend-module";
@@ -73,7 +73,7 @@ export async function start() {
   }
   registerAssistantPermission();
   hasPermission = true;
-  RegisterHook(Hook.USER_DELETED, eraseUserConversations);
+  RegisterHook(Hook.USER_DELETED, eraseDeletedUser);
   await AddFrontendModule(frontendModule(getConfig(), { dev }));
   const hostProjectRoot = process.cwd();
   const [moduleRoots, skillDirs] = await Promise.all([

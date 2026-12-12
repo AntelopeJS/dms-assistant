@@ -199,7 +199,6 @@ function startInAnalystUnlessBuilder(
  */
 function noteAsker(ctx: ConnectionContext, conversationId: string): void {
   if (ctx.actor === null) return;
-  ctx.askers.set(conversationId, ctx.actor.name);
   ctx.turnActors.set(conversationId, ctx.actor);
   ctx.turnCredentials.set(conversationId, ctx.credential);
   startInAnalystUnlessBuilder(ctx, conversationId);
@@ -486,7 +485,7 @@ const handleChangeSet = on(
       return;
     }
     await handleChangeSetAction(ctx, msg, {
-      name: ctx.actor?.name,
+      actor: ctx.actor ?? undefined,
       mayUse: (conversationId) => refusalOf(ctx, conversationId) === null,
     }).catch((err: unknown) => {
       logFailure(

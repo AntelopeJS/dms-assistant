@@ -17,7 +17,6 @@ export function forgetConversation(
   ctx.conversationModes.forget(conversationId);
   ctx.callAudit.forget(conversationId);
   ctx.callLedger.forget(conversationId);
-  ctx.askers.delete(conversationId);
   ctx.turnActors.delete(conversationId);
   ctx.turnCredentials.delete(conversationId);
   const disposed = ctx.runner

@@ -293,9 +293,11 @@ void test("stamps Undo and Redo with the signed-in user", async () => {
   assert.deepEqual(undone, { undone: ["set-1", "set-2"] });
   assert.deepEqual(sidecar.requests[0].body, {
     includeLater: true,
-    actor: "Camille Laurent",
+    actor: { userId: OWNER._id, name: "Camille Laurent" },
   });
-  assert.deepEqual(sidecar.requests[1].body, { actor: "c@acme.test" });
+  assert.deepEqual(sidecar.requests[1].body, {
+    actor: { userId: OWNER._id, name: "c@acme.test" },
+  });
 });
 
 void test("asks the chat's Undo preview for the signed-in user (fails a preview that names no viewer)", async () => {

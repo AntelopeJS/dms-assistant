@@ -50,7 +50,10 @@ import {
   parseLimit,
   parseWindow,
 } from "./http-params.js";
-import { forgetOwnerConversations } from "./forget-conversation.js";
+import {
+  deleteOwnerConversationsRoute,
+  eraseChangeSetActorRoute,
+} from "./user-data-routes.js";
 import { conversationRefusal } from "./message-gate.js";
 import type { SidecarServices } from "./services.js";
 
@@ -340,7 +343,10 @@ function undoPreviewRoute(
 const ActionBodySchema = z
   .object({
     includeLater: z.boolean().optional().catch(undefined),
-    actor: z.string().optional().catch(undefined),
+    actor: z
+      .object({ userId: z.string(), name: z.string() })
+      .optional()
+      .catch(undefined),
   })
   .catch({});
 
@@ -366,7 +372,7 @@ function changeActionRoute(
           action,
           includeLater: body.includeLater === true,
         },
-        { name: body.actor, mayUse: () => true },
+        { actor: body.actor, mayUse: () => true },
       );
       sendJson(res, HTTP_STATUS.OK, { [resultKey]: ids });
     } catch (err) {
@@ -391,31 +397,6 @@ async function skillsRoute(
   sendJson(res, HTTP_STATUS.OK, {
     ...catalog,
     items: enrichSkills(catalog, entries, Date.now()),
-  });
-}
-
-/**
- * Deletes every conversation the person the `owner` query parameter names
- * owns, and answers their ids once they are gone. A request that names no
- * owner deletes nothing.
- */
-async function deleteOwnerConversationsRoute(
-  res: ServerResponse,
-  deps: ApiDeps,
-  match: RouteMatch,
-) {
-  const owner = optionalParam(match.query, OWNER_PARAM);
-  if (owner === undefined) {
-    sendJson(res, HTTP_STATUS.BAD_REQUEST, { message: "Name the owner." });
-    return;
-  }
-  const services = deps.services();
-  if (services === undefined) {
-    sendJson(res, HTTP_STATUS.UNAVAILABLE, { message: "Not ready." });
-    return;
-  }
-  sendJson(res, HTTP_STATUS.OK, {
-    deleted: await forgetOwnerConversations(services, owner),
   });
 }
 
@@ -527,7 +508,18 @@ export const API_ROUTES: readonly ApiRoute[] = [
   {
     method: "DELETE",
     pattern: /^\/conversations$/,
-    handle: (_q, res, deps, m) => deleteOwnerConversationsRoute(res, deps, m),
+    handle: (_q, res, deps, m) =>
+      deleteOwnerConversationsRoute(
+        res,
+        deps.services(),
+        optionalParam(m.query, OWNER_PARAM),
+      ),
+  },
+  {
+    method: "POST",
+    pattern: /^\/changes\/erase-actor$/,
+    handle: (req, res, deps) =>
+      eraseChangeSetActorRoute(req, res, deps.services()),
   },
   {
     method: "GET",

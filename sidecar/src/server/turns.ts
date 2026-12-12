@@ -281,7 +281,7 @@ function beginTurn(services: SidecarServices, request: TurnRequest): void {
     conversationId,
     request: request.request,
     isAutoFix: request.isAutoFix,
-    askedBy: services.askers.get(conversationId),
+    asker: services.turnActors.get(conversationId),
     pagePath: pageOf(services, conversationId).path,
     checkpoint: services.checkpoints.beginTurn(conversationId),
   });
@@ -354,7 +354,7 @@ async function recordChangeSet(
     agent: turnProvider(services, conversationId),
     scope: effectiveGenerationMode(mode.generationMode),
     isAutoFix: turn.isAutoFix,
-    askedBy: turn.askedBy,
+    asker: turn.asker,
     approvalsNeeded: turn.approvalsNeeded,
     builderOps: turn.builderOps,
     typecheck: turnTypecheck(turn),

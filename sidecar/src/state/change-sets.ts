@@ -13,6 +13,36 @@ interface ChangeSetFileContents {
   changeSets: ChangeSetRecord[];
 }
 
+/** Who a deleted account was: the id change sets record, and the email they fall back to for a nameless account. */
+export interface ErasedPerson {
+  userId: string;
+  email: string;
+}
+
+/** The fields of a stored change set that name people. */
+interface ActorFields {
+  askedBy?: string;
+  askedById?: string;
+  stateChangedBy?: string;
+  stateChangedById?: string;
+  stateLog?: { by?: string; byId?: string }[];
+}
+
+const ActorFieldsSchema: z.ZodType<ActorFields> = z.looseObject({
+  askedBy: z.string().optional(),
+  askedById: z.string().optional(),
+  stateChangedBy: z.string().optional(),
+  stateChangedById: z.string().optional(),
+  stateLog: z
+    .array(
+      z.looseObject({
+        by: z.string().optional(),
+        byId: z.string().optional(),
+      }),
+    )
+    .optional(),
+});
+
 /** Every recorded change set, oldest first, persisted next to the transcripts. */
 export interface ChangeSetStore {
   load(): Promise<void>;
@@ -22,6 +52,12 @@ export interface ChangeSetStore {
   add(record: ChangeSetRecord): void;
   update(id: string, patch: Partial<ChangeSetRecord>): ChangeSetRecord | null;
   remove(ids: readonly string[]): void;
+  /**
+   * Removes the person's name and id from every readable record and every one
+   * set aside whose actor fields parse, in place. Answers the ids of the
+   * readable records it changed.
+   */
+  eraseActor(person: ErasedPerson): string[];
   flush(): Promise<void>;
 }
 
@@ -102,6 +138,47 @@ function persist(state: StoreState): void {
     });
 }
 
+function namesPerson(
+  name: string | undefined,
+  id: string | undefined,
+  person: ErasedPerson,
+): boolean {
+  return id === person.userId || name === person.email;
+}
+
+/** Blanks each name and id pair that names the person, keeping the rest of the record. */
+function eraseFrom(holder: ActorFields, person: ErasedPerson): boolean {
+  let isChanged = false;
+  if (namesPerson(holder.askedBy, holder.askedById, person)) {
+    delete holder.askedBy;
+    delete holder.askedById;
+    isChanged = true;
+  }
+  if (namesPerson(holder.stateChangedBy, holder.stateChangedById, person)) {
+    delete holder.stateChangedBy;
+    delete holder.stateChangedById;
+    isChanged = true;
+  }
+  for (const change of holder.stateLog ?? []) {
+    if (!namesPerson(change.by, change.byId, person)) continue;
+    delete change.by;
+    delete change.byId;
+    isChanged = true;
+  }
+  return isChanged;
+}
+
+function eraseSetAside(state: StoreState, person: ErasedPerson): boolean {
+  let isChanged = false;
+  state.unreadable = state.unreadable.map((entry) => {
+    const parsed = ActorFieldsSchema.safeParse(entry);
+    if (!parsed.success || !eraseFrom(parsed.data, person)) return entry;
+    isChanged = true;
+    return parsed.data;
+  });
+  return isChanged;
+}
+
 export function createChangeSetStore(filePath: string): ChangeSetStore {
   const state: StoreState = {
     filePath,
@@ -134,6 +211,14 @@ export function createChangeSetStore(filePath: string): ChangeSetStore {
         (c) => !ids.includes(c.id),
       );
       persist(state);
+    },
+    eraseActor(person) {
+      const erased = state.contents.changeSets
+        .filter((record) => eraseFrom(record, person))
+        .map((record) => record.id);
+      const isSetAsideChanged = eraseSetAside(state, person);
+      if (erased.length > 0 || isSetAsideChanged) persist(state);
+      return erased;
     },
     flush: () => state.inflight,
   };

@@ -19,7 +19,6 @@ export interface ErasedPerson {
   email: string;
 }
 
-/** The fields of a stored change set that name people. */
 interface ActorFields {
   askedBy?: string;
   askedById?: string;
@@ -146,7 +145,6 @@ function namesPerson(
   return id === person.userId || name === person.email;
 }
 
-/** Blanks each name and id pair that names the person, keeping the rest of the record. */
 function eraseFrom(holder: ActorFields, person: ErasedPerson): boolean {
   let isChanged = false;
   if (namesPerson(holder.askedBy, holder.askedById, person)) {

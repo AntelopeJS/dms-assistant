@@ -39,7 +39,7 @@ const CAMILLE = {
 };
 const DANA = { userId: "u-dana", name: "Dana" };
 
-const LEGACY_SET = "set-legacy";
+const NAMELESS_SET_BEFORE_IDS = "set-legacy";
 const DANA_SET = "set-dana";
 const SET_ASIDE = "set-aside";
 
@@ -60,7 +60,6 @@ interface StoredChange {
   byId?: string;
 }
 
-/** The fields a stored change set names people in. */
 interface StoredActors {
   askedBy?: string;
   askedById?: string;
@@ -74,7 +73,6 @@ interface EraseRequest {
   email?: string;
 }
 
-/** A change set as a turn of an earlier session left it, with the people `actors` names. */
 function storedSet(id: string, number: number, actors: StoredActors) {
   const atMs = Date.now();
   return {
@@ -103,16 +101,12 @@ function storedSet(id: string, number: number, actors: StoredActors) {
   };
 }
 
-/**
- * Camille's email on a set written before change sets kept ids (her account
- * had no name), Dana's set, and a set of a later version this one sets aside.
- */
 function storedChangeSets(): string {
   const atMs = Date.now();
   return JSON.stringify({
     nextNumber: 4,
     changeSets: [
-      storedSet(LEGACY_SET, 1, {
+      storedSet(NAMELESS_SET_BEFORE_IDS, 1, {
         askedBy: CAMILLE.email,
         stateChangedBy: CAMILLE.email,
         stateLog: [{ state: "undone", atMs, by: CAMILLE.email }],
@@ -140,8 +134,7 @@ function storedChangeSets(): string {
 
 let harness: WsHarness | undefined;
 
-/** A project whose change sets file holds `contents` when the sidecar starts. */
-async function startOver(contents: string): Promise<WsHarness> {
+async function startWithChangeSets(contents: string): Promise<WsHarness> {
   const dir = await mkdtemp(join(tmpdir(), "dms-assistant-erase-"));
   const file = join(dir, CHANGE_SETS_FILE);
   await mkdir(dirname(file), { recursive: true });
@@ -162,8 +155,9 @@ async function readStored(running: WsHarness) {
   return { raw, stored: StoredFileSchema.parse(JSON.parse(raw)) };
 }
 
-/** Camille asks for an edit, undoes it on the Changes page, then redoes it in the chat. */
-async function camilleChangesAndUndoes(running: WsHarness): Promise<string> {
+async function camilleEditsUndoesAndRedoes(
+  running: WsHarness,
+): Promise<string> {
   const client = await openChat(running.port);
   const collector = createCollector(client, WAIT_TIMEOUT_MS);
   sendWire(client, {
@@ -218,8 +212,8 @@ describe("erasing a deleted user from the change sets", () => {
   it(
     "leaves no name, email or id of the user in change-sets.json, set-aside sets included, and keeps the others' (fails a sidecar that records only names, or erases only the sets it can read)",
     async () => {
-      const running = await startOver(storedChangeSets());
-      const turnSet = await camilleChangesAndUndoes(running);
+      const running = await startWithChangeSets(storedChangeSets());
+      const turnSet = await camilleEditsUndoesAndRedoes(running);
       const before = await vi.waitFor(async () => {
         const read = await readStored(running);
         const recorded = read.stored.changeSets.find((s) => s.id === turnSet);
@@ -236,7 +230,9 @@ describe("erasing a deleted user from the change sets", () => {
 
       expect(response.status).toBe(200);
       const { erased } = ErasedSchema.parse(await response.json());
-      expect([...erased].sort()).toEqual([turnSet, LEGACY_SET].sort());
+      expect([...erased].sort()).toEqual(
+        [turnSet, NAMELESS_SET_BEFORE_IDS].sort(),
+      );
       const after = await readStored(running);
       expect(after.raw).not.toContain(CAMILLE.name);
       expect(after.raw).not.toContain(CAMILLE.userId);
@@ -263,7 +259,7 @@ describe("erasing a deleted user from the change sets", () => {
   it(
     "refuses a request that names no user and erases nothing (fails a route that matches every set recorded without an id)",
     async () => {
-      const running = await startOver(storedChangeSets());
+      const running = await startWithChangeSets(storedChangeSets());
       const before = await readStored(running);
 
       const response = await eraseActor(running, { email: CAMILLE.email });

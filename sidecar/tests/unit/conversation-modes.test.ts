@@ -33,6 +33,8 @@ function build(defaults: Partial<AppSettings> = {}) {
       write: () => {},
       flush: async () => {},
       setAsideIds: () => [],
+      setAsideOwnedBy: () => [],
+      dropSetAside: () => {},
     },
   });
   const settings = settingsStore({ ...DEFAULT_SETTINGS, ...defaults });

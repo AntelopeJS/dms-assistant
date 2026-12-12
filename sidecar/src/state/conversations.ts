@@ -88,7 +88,10 @@ export interface ConversationStore {
   claim(conversationId: string, ownerId: string): void;
   /** The conversations `viewerId` may see, newest first; see `isVisibleTo`. */
   list(viewerId: string | null): StoredConversationSummary[];
+  /** The ids of every stored conversation `ownerId` owns, set-aside ones included. */
+  ownedBy(ownerId: string): string[];
   entries(): ConversationEntry[];
+  /** Deletes the conversation, set aside or not, and closes its id. */
   delete(conversationId: string): void;
   loadFromDisk(): Promise<void>;
   flush(): Promise<void>;
@@ -100,7 +103,7 @@ const TITLE_FALLBACK = "New conversation";
 interface CacheState {
   store: Store;
   cache: Map<string, StoredConversation>;
-  setAside: ReadonlySet<string>;
+  setAside: Set<string>;
   /** When each deleted conversation was deleted; see `DELETED_ID_RETENTION_MS`. */
   deleted: Map<string, number>;
 }
@@ -362,8 +365,17 @@ function listEntries(state: CacheState): ConversationEntry[] {
   }));
 }
 
+function ownedBy(state: CacheState, ownerId: string): string[] {
+  const readable = [...state.cache]
+    .filter(([, conversation]) => conversation.ownerId === ownerId)
+    .map(([id]) => id);
+  return [...readable, ...state.store.setAsideOwnedBy(ownerId)];
+}
+
 function deleteConversation(state: CacheState, conversationId: string): void {
-  if (!state.cache.delete(conversationId)) return;
+  const wasSetAside = state.setAside.delete(conversationId);
+  if (wasSetAside) state.store.dropSetAside(conversationId);
+  if (!state.cache.delete(conversationId) && !wasSetAside) return;
   const nowMs = Date.now();
   state.deleted.set(conversationId, nowMs);
   pruneDeleted(state, nowMs);
@@ -405,6 +417,7 @@ export function createConversationStore(
     saveSession: (id, session) => saveSession(state, id, session),
     claim: (id, ownerId) => claimConversation(state, id, ownerId),
     list: (viewerId) => listConversations(state, viewerId),
+    ownedBy: (ownerId) => ownedBy(state, ownerId),
     entries: () => listEntries(state),
     delete: (id) => deleteConversation(state, id),
     loadFromDisk: () => loadCacheFromDisk(state),

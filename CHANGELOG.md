@@ -2,6 +2,34 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.8.1
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.8.0...v0.8.1)
+
+### 🩹 Fixes
+
+- **deps:** Update claude code and agent sdk ([#290](https://github.com/AntelopeJS/dms-assistant/pull/290))
+- Erase a deleted user's conversations on Hook.USER_DELETED ([#292](https://github.com/AntelopeJS/dms-assistant/pull/292))
+- Erase a deleted user from the change sets on Hook.USER_DELETED ([#293](https://github.com/AntelopeJS/dms-assistant/pull/293))
+- **deps:** Update claude code and agent sdk ([#294](https://github.com/AntelopeJS/dms-assistant/pull/294))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.7 ([#280](https://github.com/AntelopeJS/dms-assistant/pull/280))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.8 ([#296](https://github.com/AntelopeJS/dms-assistant/pull/296))
+
+### ✅ Tests
+
+- Run the shared user-data contract over the module's tables ([#291](https://github.com/AntelopeJS/dms-assistant/pull/291))
+
+### 🤖 CI
+
+- Use resolvable runner expressions in ci.yml ([#295](https://github.com/AntelopeJS/dms-assistant/pull/295))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.8.0
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.7.0...v0.8.0)

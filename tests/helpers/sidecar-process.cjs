@@ -1,4 +1,10 @@
+const { readFile } = require("node:fs/promises");
 const { request } = require("node:http");
+const path = require("node:path");
+const { z } = require("zod");
+
+const LockSchema = z.object({ pid: z.number() });
+const POLL_MS = 25;
 
 /**
  * The port a sidecar prints once it listens; rejects when the process exits
@@ -59,4 +65,67 @@ async function stopChild(child) {
   await exited;
 }
 
-module.exports = { requestHealth, stopChild, waitForPort };
+/**
+ * @param {number} pid
+ * @returns {boolean}
+ */
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Stops the sidecar the module launched with its state in `stateDir`, by the
+ * pid its lock publishes, and resolves once it has exited; at once when no
+ * lock is there.
+ *
+ * @param {string} stateDir
+ * @returns {Promise<void>}
+ */
+async function stopLaunchedSidecar(stateDir) {
+  const lock = await readFile(
+    path.join(stateDir, "sidecar.lock"),
+    "utf8",
+  ).catch(() => null);
+  if (lock === null) return;
+  const { pid } = LockSchema.parse(JSON.parse(lock));
+  try {
+    process.kill(pid, "SIGTERM");
+  } catch {
+    return;
+  }
+  while (isRunning(pid)) {
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+}
+
+/**
+ * Resolves once `file` holds `text`: the sidecar writes its state on a
+ * debounce, a moment after the change. Rejects after `timeoutMs`.
+ *
+ * @param {string} file
+ * @param {string} text
+ * @param {number} timeoutMs
+ * @returns {Promise<void>}
+ */
+async function untilFileHolds(file, text, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const contents = await readFile(file, "utf8").catch(() => "");
+    if (contents.includes(text)) return;
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+  throw new Error(`${file} did not hold ${text} within ${timeoutMs} ms`);
+}
+
+module.exports = {
+  requestHealth,
+  stopChild,
+  stopLaunchedSidecar,
+  untilFileHolds,
+  waitForPort,
+};

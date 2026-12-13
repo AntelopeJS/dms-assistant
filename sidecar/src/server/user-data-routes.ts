@@ -45,7 +45,8 @@ export async function eraseChangeSetActorRoute(
 
 /**
  * Deletes every conversation the person `owner` names owns, and answers their
- * ids once they are gone. A request that names no owner deletes nothing.
+ * ids once they are gone from the disk. A request that names no owner deletes
+ * nothing.
  */
 export async function deleteOwnerConversationsRoute(
   res: ServerResponse,
@@ -60,7 +61,7 @@ export async function deleteOwnerConversationsRoute(
     sendJson(res, HTTP_STATUS.UNAVAILABLE, { message: "Not ready." });
     return;
   }
-  sendJson(res, HTTP_STATUS.OK, {
-    deleted: await forgetOwnerConversations(services, owner),
-  });
+  const deleted = await forgetOwnerConversations(services, owner);
+  await services.conversationStore.flush();
+  sendJson(res, HTTP_STATUS.OK, { deleted });
 }

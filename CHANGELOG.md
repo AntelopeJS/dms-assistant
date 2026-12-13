@@ -2,6 +2,18 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.9.0
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.8.1...v0.9.0)
+
+### 🩹 Fixes
+
+- Dms, dms-frontend and api ready to release together on… ([#299](https://github.com/AntelopeJS/dms-assistant/pull/299))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.8.1
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.8.0...v0.8.1)

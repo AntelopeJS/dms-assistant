@@ -18,7 +18,7 @@
 		"lint": "dms-no-suppressions && eslint . && prettier --check . && node --input-type=module -e \"import { assertDmsComponents } from '@antelopejs/dms/checks/dms-components'; await assertDmsComponents({ layer: '.', sources: ['../src'] });\"",
 		"lint:design": "eslint .",
 		"lint:fix": "eslint . --fix && prettier --write .",
-		"test": "vitest run --passWithNoTests && vitest run --config builder/vitest.config.ts"
+		"test": "vitest run --passWithNoTests"
 	},
 	"dependencies": {
 		"@antelopejs/interface-dms": "~0.20.0",

@@ -1,5 +1,5 @@
 import { computed, ref, watch, type ComputedRef } from "vue";
-import { OWNER_UI_HEADERS } from "../../../builder/app/runtime/owner-ui";
+import { OWNER_UI_HEADERS } from "../../runtime/owner-ui";
 import { JSON_CONTENT_TYPE } from "../../runtime/constants";
 import { AI_ROUTES } from "../constants";
 import type { GuardRailField, GuardRailValues } from "../guard-rails";

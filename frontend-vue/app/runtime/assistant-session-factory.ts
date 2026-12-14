@@ -1,5 +1,5 @@
 import { readonly, type Ref } from "vue";
-import { OWNER_UI_HEADERS } from "../../builder/app/runtime/owner-ui";
+import { OWNER_UI_HEADERS } from "./owner-ui";
 import type { ChatApi } from "../chat/composables/useChangeSetActions";
 import type { AssistantAccess } from "../chat/utils/access";
 import type { CurrentPage } from "../chat/types/conversation";

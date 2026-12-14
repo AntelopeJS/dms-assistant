@@ -89,6 +89,7 @@ export class PageShopBoard extends PageController("board", {
     icon: "i-ph-currency-eur",
     valueFormat: "currency",
     currencyCode: "EUR",
+    unit: "major",
     showDelta: true,
     chart: ChartArea({ xaxisType: "category", smooth: true }),
   });

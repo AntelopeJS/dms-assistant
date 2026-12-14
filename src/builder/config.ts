@@ -1,6 +1,5 @@
 import path from "node:path";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
-import { builderEnabled } from "./frontend-module";
 
 /** The external-database routes the onboarding calls. */
 export interface BuilderApiConfig {
@@ -27,12 +26,11 @@ export function setModuleConfig(config?: DmsBuilderConfig): void {
 
 async function resolveEnabled(): Promise<boolean> {
   const { dev } = await GetRuntimeInfo();
-  return builderEnabled(moduleConfig, dev);
+  return moduleConfig.api?.enabled ?? dev;
 }
 
 /**
- * Whether the builder — its HTTP API and its frontend module alike — is
- * available in this process.
+ * Whether the builder's HTTP API is available in this process.
  *
  * The routes rewrite the app's TypeScript sources through `@antelopejs/dms`,
  * and those exist only in a development checkout, so the core's own

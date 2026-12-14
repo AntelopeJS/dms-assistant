@@ -1,6 +1,9 @@
 import type { Tone } from "#dms-core/app/types/tone";
-import type { JsonValue } from "../../builder/app/runtime/types";
 import type { ToolItem } from "../chat/types/tool-item";
+
+/** A JSON value: what the module's routes send and answer, and what a project's configuration holds. */
+export type JsonValue =
+	string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 /** Claude, Codex, or an ACP agent the sidecar lists: the dashboard never names the latter. */
 type AgentId = string;

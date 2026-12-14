@@ -74,7 +74,7 @@ export async function start() {
   registerAssistantPermission();
   hasPermission = true;
   RegisterHook(Hook.USER_DELETED, eraseDeletedUser);
-  await AddFrontendModule(frontendModule(getConfig(), { dev }));
+  await AddFrontendModule(frontendModule());
   const hostProjectRoot = process.cwd();
   const [moduleRoots, skillDirs] = await Promise.all([
     collectModuleRoots(),

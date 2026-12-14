@@ -2,8 +2,8 @@ import type {
 	ActivityDetailPayload,
 	ActivityResult,
 	ActivityRow,
+	JsonValue,
 } from "../types";
-import type { JsonValue } from "../../../builder/app/runtime/types";
 
 /** A named argument as DmsKeyValueList draws it. */
 export interface ArgumentItem {

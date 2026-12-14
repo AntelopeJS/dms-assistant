@@ -19,7 +19,7 @@ import {
 	watch,
 	type MaybeRefOrGetter,
 } from "vue";
-import type { JsonValue } from "../../builder/app/runtime/types";
+import type { JsonValue } from "../../app/views/types";
 import ActivityDetail from "../../app/components/ActivityDetail.vue";
 import ChangesView from "../../app/components/ChangesView.vue";
 import ChangeSetPanel from "../../app/views/ChangeSetPanel.vue";

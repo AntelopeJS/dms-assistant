@@ -9,8 +9,7 @@ An AntelopeJS DMS development assistant, published as `@antelopejs/dms-assistant
 | `src`          | The DMS module (CommonJS, built to `dist`); `construct`, `start` and `destroy` in `src/index.ts` run both parts |
 | `src/builder`  | The external database connect routes under `/api/builder/database`, which call the operations of `@antelopejs/interface-dms-builder` |
 | `sidecar`      | The local agent process, an ESM workspace package with its own lockfile and tsconfig; ships as `sidecar/dist`. Its `dms-assistant` MCP server holds only the chat's tools. Every session also gets the `dms` MCP server of `@antelopejs/dms` |
-| `frontend-vue` | The dashboard layer, one frontend registration. ESLint and Prettier own it, not oxlint and oxfmt; Prettier skips `frontend-vue/builder` |
-| `frontend-vue/builder` | The client and types of the builder's `/api/builder/database` routes and the builder's message catalog, with its own vitest config. The builder has no editor UI: pages change through the AI and the mockup flow |
+| `frontend-vue` | The dashboard layer, one frontend registration. ESLint and Prettier own it, not oxlint and oxfmt |
 | `playground`   | A DMS project that loads the module; its own lockfile, outside the pnpm workspace                       |
 | `e2e`          | The assistant's journeys suite: `e2e/journeys.config.ts` (its playground, prepare commands and smoke feature), the journeys, their helpers and their playground, run as a Playwright suite by `pnpm e2e` through `@antelopejs/dms/e2e`; `e2e/builder` holds the builder's suite, run by `pnpm e2e:builder` |
 | `skills`       | The module's own agent skills, shipped through `antelopeJs.skills`. The chat also loads the DMS workflow skills of the loaded `@antelopejs/dms` |

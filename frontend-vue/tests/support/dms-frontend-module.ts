@@ -25,8 +25,6 @@ function freshStates() {
 
 type DmsStates = ReturnType<typeof freshStates>;
 
-type MessageParams = Record<string, number | string | boolean>;
-
 let states = freshStates();
 const requested = new Set<keyof DmsStates>();
 
@@ -54,20 +52,6 @@ export function resetDmsState(): void {
 /** Hands the plugin back, as the renderer does before it runs it. */
 export function defineDmsPlugin<Plugin>(definition: Plugin): Plugin {
 	return definition;
-}
-
-/** The app's i18n composer, which answers a builder message's key, with its parameters when it has any. */
-export function useDmsApp() {
-	return {
-		$i18n: {
-			t: (path: string, params: MessageParams = {}): string => {
-				const key = path.replace(/^dms_builder\./, "");
-				return Object.keys(params).length === 0
-					? key
-					: `${key} ${JSON.stringify(params)}`;
-			},
-		},
-	};
 }
 
 /** The dashboard's current route, whose path and query a suite sets before it mounts what reads it. */

@@ -5,7 +5,6 @@
  *
  * @packageDocumentation
  */
-import type { useBuilderApi } from './api'
 import { questionText } from './database-server-text'
 import { t } from './i18n'
 import type { AnalysisState, DatabaseConnection, MappingProposal, OpenItem } from './database-types'
@@ -35,7 +34,7 @@ interface BuildStep {
  * Why the connection is not loaded yet: the project does not answer (`down`), or it answers
  * without having loaded the connection its configuration declares (`stale`).
  */
-export type Reload = 'down' | 'stale'
+type Reload = 'down' | 'stale'
 
 /** What could not be read because the project was down: it counts as reloading. */
 const UNREACHABLE = 'unreachable'
@@ -87,91 +86,6 @@ export interface BuildView {
 	/** The analysis job the fork and *Review it myself* stand on. */
 	job?: string
 	fork?: ForkSummary
-}
-
-interface FetchFailure {
-	data?: { code?: string }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null
-}
-
-function isFetchFailure(error: unknown): error is FetchFailure {
-	if (!isRecord(error)) {
-		return false
-	}
-	const { data } = error
-	return data === undefined || (isRecord(data) && (data.code === undefined || typeof data.code === 'string'))
-}
-
-function isNotFound(error: unknown): boolean {
-	return isFetchFailure(error) && error.data?.code === 'not_found'
-}
-
-async function readDeclared(
-	api: ReturnType<typeof useBuilderApi>,
-	connection: string,
-): Promise<Pick<BuildAnswers, 'declared' | 'variable'>> {
-	try {
-		const info = await api.databaseConnection(connection)
-		return { declared: true, variable: info.wiring.variable }
-	} catch (error) {
-		return { declared: isNotFound(error) ? false : UNREACHABLE }
-	}
-}
-
-async function readListed(
-	api: ReturnType<typeof useBuilderApi>,
-	connection: string,
-): Promise<DatabaseConnection | null | Unreachable> {
-	try {
-		const entries = await api.databaseConnections()
-		return entries.find((entry) => entry.id === connection) ?? null
-	} catch {
-		return UNREACHABLE
-	}
-}
-
-async function readAnalysis(
-	api: ReturnType<typeof useBuilderApi>,
-	connection: string,
-): Promise<AnalysisState | null | Unreachable> {
-	try {
-		const latest = await api.latestAnalysis(connection)
-		return latest.ok ? latest.data : null
-	} catch (error) {
-		return isNotFound(error) ? null : UNREACHABLE
-	}
-}
-
-async function readReloadDue(api: ReturnType<typeof useBuilderApi>): Promise<boolean | Unreachable> {
-	try {
-		return (await api.reloadDue()).due
-	} catch {
-		return UNREACHABLE
-	}
-}
-
-/**
- * Reads the three answers the screen derives from. A request that failed counts as reloading. While
- * the project's `.env` changed since the running project loaded it, the connection it serves is the
- * old `.env`'s: it counts as not loaded yet, and its analysis as none.
- */
-export async function readBuild(api: ReturnType<typeof useBuilderApi>, connection: string): Promise<BuildAnswers> {
-	const due = await readReloadDue(api)
-	if (due === UNREACHABLE) {
-		return { declared: UNREACHABLE, listed: UNREACHABLE, analysis: UNREACHABLE }
-	}
-	if (due) {
-		return { ...(await readDeclared(api, connection)), listed: null, analysis: null }
-	}
-	const [wiring, listed, analysis] = await Promise.all([
-		readDeclared(api, connection),
-		readListed(api, connection),
-		readAnalysis(api, connection),
-	])
-	return { ...wiring, listed, analysis }
 }
 
 /** The questions a purpose item carries count beside it, as the workspace asks them. */

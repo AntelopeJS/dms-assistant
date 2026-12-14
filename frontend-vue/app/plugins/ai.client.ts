@@ -4,14 +4,22 @@ import {
 	defineDmsPlugin,
 	useDmsRouter,
 } from "#dms/frontend-module";
-import { type App, computed, ref, shallowRef, type ShallowRef } from "vue";
+import {
+	type App,
+	computed,
+	markRaw,
+	ref,
+	shallowRef,
+	type ShallowRef,
+} from "vue";
 import { CHAT_I18N_KEY, type ChatI18n } from "../chat/composables/useChatI18n";
 import type { ChatApi } from "../chat/composables/useChangeSetActions";
 import type { CurrentPage } from "../chat/types/conversation";
 import type { AssistantMode } from "../chat/types/protocol";
-import type { OnboardingController } from "../onboarding/controller";
+import type { ConnectController } from "../onboarding/controller";
 import { startOnboarding } from "../onboarding/install";
-import { ONBOARDING_KEY } from "../onboarding/public";
+import ConnectAssistantSlot from "../views/onboarding/ConnectAssistantSlot.vue";
+import { ONBOARDING_KEY, SIGN_IN_BLOCK_KEY } from "../onboarding/public";
 import {
 	ONBOARDING_CONTROLLER_KEY,
 	publicOnboarding,
@@ -252,14 +260,8 @@ function registerOnceMounted(
 /** What the plugin provides the app before the assistant runs. */
 interface ProvidedAssistant {
 	session: ShallowRef<AssistantSession | null>;
-	onboarding: ShallowRef<OnboardingController | null>;
+	onboarding: ShallowRef<ConnectController | null>;
 	i18n: ChatI18n;
-}
-
-/** The parts of the module the backend turned on. */
-export interface AssistantFeatures {
-	/** The builder runs, so the onboarding offers to connect a database. */
-	builderEnabled: boolean;
 }
 
 /**
@@ -386,7 +388,6 @@ interface WireOptions {
 	provided: ProvidedAssistant;
 	toaster: Toaster;
 	router: DashboardDeps["router"];
-	features: AssistantFeatures;
 }
 
 function wireAssistant(
@@ -395,7 +396,6 @@ function wireAssistant(
 ): () => void {
 	const { context, appMounted, provided } = options;
 	const { session } = runtime;
-	const { user } = useDmsUserSession<{ _id: string }>();
 	provided.session.value = session;
 	const stops = [
 		installMockupRunAnswers(session.runs),
@@ -407,10 +407,7 @@ function wireAssistant(
 						session,
 						router: options.router,
 						provided: provided.onboarding,
-						canConnectDatabase: options.features.builderEnabled,
-						userId: () => user.value?._id ?? null,
 						appMounted,
-						runWithContext: (callback) => context.runWithContext(callback),
 					}),
 				]
 			: []),
@@ -432,7 +429,6 @@ async function startAssistant(
 	context: DmsAppContext,
 	appMounted: Promise<void>,
 	provided: ProvidedAssistant,
-	features: AssistantFeatures,
 	signal: AbortSignal,
 ): Promise<void> {
 	const deps: DashboardDeps = {
@@ -465,7 +461,6 @@ async function startAssistant(
 				provided,
 				toaster: deps.toaster,
 				router: deps.router,
-				features,
 			},
 			createRuntime(deps, controller),
 		),
@@ -486,24 +481,27 @@ async function startAssistant(
  * `/dms-preview` frame runs nothing at all: no probe, and no panel to withdraw,
  * as `side-panel.ts` registers none there.
  */
-export function assistantPlugin(features: AssistantFeatures) {
+export function assistantPlugin() {
 	return defineDmsPlugin((context) => {
 		if (isPreviewFrame()) return;
 		const provided: ProvidedAssistant = {
 			session: shallowRef<AssistantSession | null>(null),
-			onboarding: shallowRef<OnboardingController | null>(null),
+			onboarding: shallowRef<ConnectController | null>(null),
 			i18n: createChatI18n(context.$i18n),
 		};
 		context.vueApp.provide(ASSISTANT_SESSION_KEY, provided.session);
 		context.vueApp.provide(
 			ASSISTANT_ACTIONS_KEY,
-			publicAssistantActions(provided.session),
+			publicAssistantActions(provided.session, provided.onboarding),
 		);
 		context.vueApp.provide(ONBOARDING_CONTROLLER_KEY, provided.onboarding);
 		context.vueApp.provide(
 			ONBOARDING_KEY,
-			publicOnboarding(provided.onboarding),
+			publicOnboarding(provided.onboarding, (path) =>
+				provided.session.value?.navigate(path),
+			),
 		);
+		context.vueApp.provide(SIGN_IN_BLOCK_KEY, markRaw(ConnectAssistantSlot));
 		context.vueApp.provide(CHAT_I18N_KEY, provided.i18n);
 		if (isEmbedded(globalThis)) {
 			context.runWithContext(() => unregisterSidePanel(SIDE_PANEL_ID));
@@ -518,7 +516,7 @@ export function assistantPlugin(features: AssistantFeatures) {
 			() => {
 				const run = new AbortController();
 				void context.runWithContext(() =>
-					startAssistant(context, appMounted, provided, features, run.signal),
+					startAssistant(context, appMounted, provided, run.signal),
 				);
 				return () => run.abort();
 			},

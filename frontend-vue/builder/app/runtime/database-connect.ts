@@ -14,9 +14,6 @@ import type {
 	ProjectModules,
 	ProjectVariable,
 } from './database-types'
-import type { BuilderError } from './types'
-
-export { type DatabaseEngine, ENGINES } from './database-engines'
 
 const CATALOG_INTERFACE = '@antelopejs/interface-database-catalog'
 const DATABASE_INTERFACE = '@antelopejs/interface-database'
@@ -61,7 +58,7 @@ interface ManagedNames {
 }
 
 /** What dms-database may do with a connection: read it, or write to it as well. */
-export type ConnectionAccess = 'read' | 'read-write'
+type ConnectionAccess = 'read' | 'read-write'
 
 const DEFAULT_ACCESS: ConnectionAccess = 'read'
 
@@ -96,20 +93,8 @@ function defaultNames(name: string): ManagedNames {
 	}
 }
 
-/** The tables module the builder names after a connection id when no name is overridden. */
-export function tablesModuleOf(connection: string): string {
-	return defaultNames(connection).tablesModule
-}
-
 export function managedNames(form: ConnectForm): ManagedNames {
 	return { ...defaultNames(form.name), ...form.overrides }
-}
-
-export function unavailableReason(engine: DatabaseEngine, interfaceDatabase: string | undefined): string {
-	const label = ENGINES[engine].label
-	return interfaceDatabase === undefined
-		? t('database.engines.unresolved', { engine: label })
-		: t('database.engines.unavailable', { engine: label, version: interfaceDatabase })
 }
 
 function sslFromMode(mode: string | undefined): Pick<ConnectionFields, 'ssl' | 'options'> {
@@ -314,29 +299,4 @@ export function connectSteps(form: ConnectForm, project: ProjectModules, driver:
 		})
 	}
 	return steps
-}
-
-function fileName(file: string): string {
-	return file.split(/[\\/]/).slice(-3).join('/')
-}
-
-/** What a refused change says, in the module's own words. */
-export function refusalText(error: BuilderError): string {
-	if ('issues' in error) {
-		return error.issues.map((issue) => issue.message).join('; ')
-	}
-	if ('diagnostics' in error) {
-		const found = error.diagnostics.map((item) => `${fileName(item.file)}:${item.line} ${item.message}`)
-		return t('database.connect.refusal_typecheck', { found: found.join('; ') })
-	}
-	if ('detail' in error && error.detail) {
-		return error.detail
-	}
-	if (error.code === 'not_found' && error.ref) {
-		return t('database.connect.refusal_not_found', { ref: error.ref })
-	}
-	if ('blockedBy' in error) {
-		return t('database.connect.refusal_blocked', { modules: error.blockedBy.join(', ') })
-	}
-	return JSON.stringify(error)
 }

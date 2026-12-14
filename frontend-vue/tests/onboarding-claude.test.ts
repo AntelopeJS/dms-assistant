@@ -29,7 +29,7 @@ let wrapper: VueWrapper;
 
 async function openOnTheTokenStep(): Promise<void> {
 	await harness.controller.load();
-	harness.controller.send({ type: "get-started" });
+	harness.controller.send({ type: "choose-another" });
 	harness.controller.send({ type: "sign-in", provider: "claude" });
 	wrapper = mount(OnboardingClaude, {
 		global: { provide: harness.provide, stubs: ONBOARDING_STUBS },

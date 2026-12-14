@@ -6,7 +6,7 @@ import { ai, check, freshSidecar, list, pageHas, pick, same, text, until, withEn
 import { projectRoot } from "../seed.mjs";
 import { ALLOW_EDIT, TURN_TIMEOUT_MS, openChat, send } from "./chat/panel.mjs";
 import { putSettings } from "./settings/helpers.mjs";
-import { AGENTS, ASK_NOTE, CLAUDE_FROM_THE_ENVIRONMENT, MOCK, NO_CREDENTIAL, NOTE, NOTES_FOLDER, NOTE_TEXT, agentCard, agentRadio, noteFile, openNewChat } from "./acp/agents.mjs";
+import { AGENTS, ASK_NOTE, CLAUDE_FROM_THE_ENVIRONMENT, MOCK, NO_CREDENTIAL, NOTE, NOTES_FOLDER, NOTE_TEXT, agentCard, agentRadio, blockButton, formRadio, noteFile, openNewChat } from "./acp/agents.mjs";
 
 /** @typedef {import("../ai.mjs").Ctx} Ctx */
 /** @typedef {import("../ai.mjs").Tab} Tab */
@@ -75,11 +75,14 @@ const TURN_JOURNEYS = AGENTS.map((agent) => ({
  *
  * @param {Tab} tab The tab, with the panel open
  * @param {RegExp} button The button's name
+ * @param {RegExp} [ready] Text the open menu shows once the panel's stream has sent the settings, which it reads on
+ *   opening: before that, the composer draws the menus of its default settings
  * @returns {Promise<string[]>} The names of the checkbox items
  */
-async function menuItems(tab, button) {
+async function menuItems(tab, button, ready) {
   await tab.click({ role: "button", name: button });
   await tab.page.getByRole("menuitemcheckbox").first().waitFor({ timeout: 15_000 }).catch(() => undefined);
+  if (ready) await tab.page.getByRole("menu").getByText(ready).first().waitFor({ timeout: 30_000 }).catch(() => undefined);
   const names = await tab.page.getByRole("menuitemcheckbox").evaluateAll((items) => items.map((item) => (item.textContent ?? "").replace(/\s+/g, " ").trim()));
   await tab.page.keyboard.press("Escape");
   return names;
@@ -95,7 +98,7 @@ async function menusOnAgents(/** @type {Ctx} */ ctx) {
     await freshSidecar(ctx);
     await putSettings(ctx, `new chats run ${agent.label}`, { provider: agent.name });
     const acp = await openChat(ctx);
-    const scopes = await menuItems(acp, /^Code mode/);
+    const scopes = await menuItems(acp, /^Code mode/, /writes files itself/);
     const modes = await menuItems(acp, /^Ask first/);
     await acp.click({ role: "button", name: /^Code mode/ });
     await ctx.verify(`the menus on ${agent.label}`, [
@@ -121,8 +124,8 @@ async function menusOnAgents(/** @type {Ctx} */ ctx) {
 }
 
 /**
- * The popup's AI step with Claude Code and Codex signed out, which the connect link opens on, with the checks
- * the stub's sign-in states give: Gemini signed out, Copilot not installed.
+ * The connect block's AI step on the Settings page, with Claude Code and Codex signed out, which the connect link
+ * opens on, with the checks the stub's sign-in states give: Gemini signed out, Copilot not installed.
  *
  * @param {Ctx} ctx The journey
  * @returns {Promise<void>}
@@ -140,22 +143,22 @@ async function onboardingStates(ctx) {
       pageHas(tab, "Copilot's card reads not installed", /GitHub Copilot CLI\s*Not installed/),
     ], { critical: true });
     await tab.click(agentCard("GitHub Copilot CLI"));
-    await tab.click({ role: "button", name: "Continue" });
+    await tab.click(blockButton("Continue"));
     await ctx.verify("Copilot's sign-in view is an install notice", [
       tab.visible({ role: "heading", name: "Sign in to GitHub Copilot CLI" }, { timeoutMs: 30_000 }),
       pageHas(tab, "it names the package", /GitHub Copilot CLI is not installed on this machine\. Install the npm package @github\/copilot, then check again\./),
       pageHas(tab, "it says what second tier means", /second-tier agent: it has no MCP mode and no Plan mode/),
     ]);
-    await tab.click({ role: "button", name: "Check again" });
+    await tab.click(blockButton("Check again"));
     await ctx.verify("Check again finds it still missing", [pageHas(tab, "the notice", /GitHub Copilot CLI is still not installed on this machine\./)]);
-    await tab.click({ role: "button", name: "Back" });
+    await tab.click(blockButton("Back"));
     await tab.click(agentCard("Gemini CLI"));
-    await tab.click({ role: "button", name: "Continue" });
+    await tab.click(blockButton("Continue"));
     await ctx.verify("Gemini's sign-in view says what to run", [
       tab.visible({ role: "heading", name: "Sign in to Gemini CLI" }, { timeoutMs: 30_000 }),
       pageHas(tab, "the command", /Run `gemini` in a terminal and sign in\./),
     ]);
-    await tab.click({ role: "button", name: "Check again" });
+    await tab.click(blockButton("Check again"));
     await ctx.verify("Check again finds it signed out", [pageHas(tab, "the notice", /Gemini CLI is not signed in yet\. Finish signing in in the terminal, then check again\./)]);
   });
 }
@@ -200,14 +203,13 @@ async function settingsChoices(/** @type {Ctx} */ ctx) {
       tab.visible(agentRadio("Claude Code")),
       tab.visible(agentRadio("Gemini CLI")),
       tab.visible(agentRadio("OpenCode")),
-      tab.enabled(agentRadio("Gemini CLI")),
-      tab.enabled(agentRadio("OpenCode")),
+      check("Gemini CLI's radio is enabled", await formRadio(tab, "Gemini CLI").isEnabled(), "disabled"),
+      check("OpenCode's radio is enabled", await formRadio(tab, "OpenCode").isEnabled(), "disabled"),
       pageHas(tab, "the agents follow Claude Code and Codex, with the second-tier line", /Claude Code[\s\S]*Codex[\s\S]*Gemini CLI\s*Second tier: no MCP mode and no Plan mode[\s\S]*GitHub Copilot CLI[\s\S]*OpenCode\s*Second tier/),
       pageHas(tab, "Copilot says what to install", /GitHub Copilot CLI\s*Install @github\/copilot to enable GitHub Copilot CLI\./),
       pageHas(tab, "the default mode of the second tier", /Default mode on Gemini CLI, GitHub Copilot CLI, OpenCode/),
     ]);
-    const copilot = tab.page.getByRole("radio", { name: /^GitHub Copilot CLI/ });
-    await ctx.verify("Copilot cannot be chosen", [check("its radio is disabled", await copilot.isDisabled(), "enabled")]);
+    await ctx.verify("Copilot cannot be chosen", [check("its radio is disabled", await formRadio(tab, "GitHub Copilot CLI").isDisabled(), "enabled")]);
   });
 }
 
@@ -265,8 +267,8 @@ export const { journeys, integrationJourneys } = byRunner(
   },
   {
     id: "the-onboarding-reads-an-acp-agents-install-and-sign-in-state",
-    title: "in the onboarding's AI step, Copilot's card reads Not installed and its view is an install notice naming the package, Gemini's view says to run gemini in a terminal, and Check again keeps each of them where it is",
-    entryPoint: "the onboarding popup's AI step and sign-in view, POST /ai/onboarding/acp-check",
+    title: "in the connect block's AI step, Copilot's card reads Not installed and its view is an install notice naming the package, Gemini's view says to run gemini in a terminal, and Check again keeps each of them where it is",
+    entryPoint: "?assistant=connect, the Settings page's connect block (AI step and sign-in view), POST /ai/onboarding/acp-check",
     frontend: "dev",
     run: onboardingStates,
   },

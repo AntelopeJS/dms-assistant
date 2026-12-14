@@ -5,10 +5,7 @@ import type {
 } from "../app/onboarding/contract";
 import {
 	firstFlow,
-	type FirstViewInput,
-	isDone,
-	opensOnItsOwn,
-	type OpeningInput,
+	loginWorks,
 	transition,
 	workingLogin,
 } from "../app/onboarding/flow";
@@ -32,84 +29,33 @@ function state(
 	provider: OnboardingState["provider"] = "claude",
 ): OnboardingState {
 	return {
-		bootId: "boot-1",
 		provider,
 		providers: NATIVE_STATUSES,
 		logins: { claude: SIGNED_OUT, codex: SIGNED_OUT, ...logins },
 	};
 }
 
-function input(overrides: Partial<FirstViewInput> = {}): FirstViewInput {
-	return {
-		state: state(),
-		hasContent: false,
-		canConnectDatabase: true,
-		step: null,
-		...overrides,
-	};
-}
-
-describe("the view the popup opens on", () => {
-	it("is the welcome when no AI login works", () => {
-		expect(firstFlow(input()).view).toEqual({ kind: "welcome" });
+describe("the view the connect block opens on", () => {
+	it("is Connected on the assistant's provider while its login works", () => {
+		const flow = firstFlow(state({ claude: CLAUDE_CLI }));
+		expect(flow.view).toEqual({ kind: "connected", provider: "claude" });
+		expect(flow.history).toEqual([]);
 	});
 
-	it("skips the welcome for a login found on the machine", () => {
-		const flow = firstFlow(input({ state: state({ claude: CLAUDE_CLI }) }));
-		expect(flow.view).toEqual({ kind: "ready", provider: "claude" });
+	it("is the AI step with the assistant's provider chosen when no login works (fails a flow that opens on a welcome or a Continue)", () => {
+		expect(firstFlow(state()).view).toEqual({ kind: "ai", choice: "claude" });
 	});
 
-	it("offers the other provider's login when the assistant's own is signed out", () => {
-		const flow = firstFlow(input({ state: state({ codex: CLAUDE_CLI }) }));
-		expect(flow.view).toEqual({ kind: "ready", provider: "codex" });
+	it("offers the other provider's login on the AI step when the assistant's own is signed out", () => {
+		const flow = firstFlow(state({ codex: CLAUDE_CLI }));
+		expect(flow.view).toEqual({ kind: "ai", choice: "codex" });
 	});
 
 	it("is the AI step for an expired login, the assistant's provider chosen", () => {
 		const expired: ProviderLogin = { status: "expired", source: "saved" };
-		const flow = firstFlow(input({ state: state({ claude: expired }) }));
+		const flow = firstFlow(state({ claude: expired }));
 		expect(flow.view).toEqual({ kind: "ai", choice: "claude" });
-	});
-
-	it("is Continue once a login works and the project has content", () => {
-		const flow = firstFlow(
-			input({ state: state({ claude: CLAUDE_CLI }), hasContent: true }),
-		);
-		expect(flow.view).toEqual({ kind: "continue" });
-		expect(flow.start).toBe("continue");
-	});
-
-	it("is the connect form for ?assistant=connect when a login works", () => {
-		const flow = firstFlow(
-			input({
-				state: state({ claude: CLAUDE_CLI }),
-				hasContent: true,
-				step: "connect-database",
-			}),
-		);
-		expect(flow.view).toEqual({ kind: "connect-database" });
-	});
-
-	it("goes through the AI step for ?assistant=connect without a login, then on to the connect form", () => {
-		const flow = firstFlow(input({ step: "connect-database" }));
-		expect(flow.view).toEqual({ kind: "ai", choice: "claude" });
-		const token = transition(flow, { type: "sign-in", provider: "claude" });
-		expect(token.view).toEqual({ kind: "claude" });
-		const connected = transition(token, {
-			type: "signed-in",
-			provider: "claude",
-		});
-		expect(connected.view).toEqual({ kind: "connect-database" });
-	});
-
-	it("ignores ?assistant=connect without the builder, as there is no form to open", () => {
-		const flow = firstFlow(
-			input({
-				state: state({ claude: CLAUDE_CLI }),
-				canConnectDatabase: false,
-				step: "connect-database",
-			}),
-		);
-		expect(flow.view).toEqual({ kind: "ready", provider: "claude" });
+		expect(loginWorks(state({ claude: expired }))).toBe(false);
 	});
 });
 
@@ -128,136 +74,81 @@ function acpState(
 }
 
 describe("an ACP agent nobody has checked since the sidecar started", () => {
-	it("counts as working for the provider the assistant runs on, whose login only the agent can tell (fails a flow that reads unchecked as signed out, which reopens the popup on every dashboard load)", () => {
-		const state = acpState({}, "zeta");
-		expect(workingLogin(state)).toBe("zeta");
-		expect(firstFlow(input({ state })).view).toEqual({
-			kind: "ready",
+	it("counts as working for the provider the assistant runs on, whose login only the agent can tell (fails a flow that reads unchecked as signed out, which shows the block on every dashboard load)", () => {
+		const unchecked = acpState({}, "zeta");
+		expect(loginWorks(unchecked)).toBe(true);
+		expect(workingLogin(unchecked)).toBe("zeta");
+		expect(firstFlow(unchecked).view).toEqual({
+			kind: "connected",
 			provider: "zeta",
 		});
-		expect(firstFlow(input({ state, hasContent: true })).view).toEqual({
-			kind: "continue",
-		});
-		expect(isDone(state, true)).toBe(true);
-		expect(isDone(state, false)).toBe(false);
 	});
 
 	it("never counts as another working login than the assistant's own (fails a flow that offers an agent nobody has checked as the login found)", () => {
-		const state = acpState({}, "claude");
-		expect(workingLogin(state)).toBeNull();
-		expect(firstFlow(input({ state })).view).toEqual({ kind: "welcome" });
-		expect(isDone(state, true)).toBe(false);
+		const unchecked = acpState({}, "claude");
+		expect(loginWorks(unchecked)).toBe(false);
+		expect(workingLogin(unchecked)).toBeNull();
+		expect(firstFlow(unchecked).view).toEqual({ kind: "ai", choice: "claude" });
 	});
 
 	it("does not hide that the assistant's own agent is signed out, once the agent said so (fails a flow that counts every agent the assistant runs on as working)", () => {
-		const state = acpState({ zeta: SIGNED_OUT }, "zeta");
-		expect(workingLogin(state)).toBeNull();
-		expect(firstFlow(input({ state })).view).toEqual({ kind: "welcome" });
-		expect(isDone(state, true)).toBe(false);
+		const signedOut = acpState({ zeta: SIGNED_OUT }, "zeta");
+		expect(loginWorks(signedOut)).toBe(false);
+		expect(workingLogin(signedOut)).toBeNull();
+		expect(firstFlow(signedOut).view).toEqual({ kind: "ai", choice: "zeta" });
 	});
 
 	it("leaves a signed-in agent the way to be offered as the login found when the assistant's own provider is signed out", () => {
-		const state = acpState(
+		const other = acpState(
 			{ omega: { status: "signed-in", source: "agent-cli" } },
 			"claude",
 		);
-		expect(workingLogin(state)).toBe("omega");
-		expect(firstFlow(input({ state })).view).toEqual({
-			kind: "ready",
-			provider: "omega",
-		});
+		expect(workingLogin(other)).toBe("omega");
+		expect(firstFlow(other).view).toEqual({ kind: "ai", choice: "omega" });
 	});
 });
 
-describe("moving through the popup", () => {
-	it("confirms a new login, then leads to the starting point", () => {
-		const welcome = firstFlow(input());
-		const ai = transition(welcome, { type: "get-started" });
+describe("moving through the connect block", () => {
+	it("lands on Connected once a sign-in works, and clears the history (fails a flow that leaves Back leading to the sign-in)", () => {
+		const ai = firstFlow(state());
 		const codex = transition(
 			transition(ai, { type: "choose", provider: "codex" }),
 			{ type: "sign-in", provider: "codex" },
 		);
 		expect(codex.view).toEqual({ kind: "codex", mode: "idle" });
+		expect(codex.history).toEqual([{ kind: "ai", choice: "codex" }]);
 		const connected = transition(codex, {
 			type: "signed-in",
 			provider: "codex",
 		});
 		expect(connected.view).toEqual({ kind: "connected", provider: "codex" });
-		expect(transition(connected, { type: "next" }).view).toEqual({
-			kind: "start",
-		});
+		expect(connected.history).toEqual([]);
 	});
 
-	it("goes back to the view it came from, and to the starting point once a login worked", () => {
-		const ready = firstFlow(
-			input({ state: state({ claude: CLAUDE_CLI }), hasContent: true }),
-		);
-		expect(transition(ready, { type: "back" }).view).toEqual({
-			kind: "continue",
-		});
-		const ai = transition(firstFlow(input()), { type: "get-started" });
-		expect(transition(ai, { type: "back" }).view).toEqual({ kind: "welcome" });
-		const signedIn = transition(
-			transition(ai, { type: "sign-in", provider: "claude" }),
-			{ type: "signed-in", provider: "claude" },
-		);
-		expect(signedIn.history).toEqual([]);
-	});
-
-	it("keeps an analysis off the Back path, so the written connection is not submitted again", () => {
-		const form = firstFlow(
-			input({ state: state({ claude: CLAUDE_CLI }), step: "connect-database" }),
-		);
-		const analysis = transition(form, {
-			type: "analysed",
-			connection: "shop",
-			module: "builder-db-shop-tables",
-		});
-		expect(transition(analysis, { type: "back" }).view).toEqual({
-			kind: "start",
-		});
-	});
-});
-
-describe("whether the popup opens on its own", () => {
-	function opening(overrides: Partial<OpeningInput> = {}): OpeningInput {
-		return {
-			done: true,
-			dontShow: false,
-			bootId: "boot-2",
-			seenBootId: "boot-1",
-			step: null,
-			...overrides,
-		};
-	}
-
-	it("reopens once per server start after onboarding", () => {
-		expect(opensOnItsOwn(opening())).toBe(true);
-		expect(opensOnItsOwn(opening({ seenBootId: "boot-2" }))).toBe(false);
-	});
-
-	it("stays closed once Don't show on startup is ticked, on this start as on a new one", () => {
+	it("lands on Connected from the AI step for a provider already signed in", () => {
+		const ai = firstFlow(state({ codex: CLAUDE_CLI }));
 		expect(
-			opensOnItsOwn(opening({ dontShow: true, seenBootId: "boot-2" })),
-		).toBe(false);
-		expect(opensOnItsOwn(opening({ dontShow: true }))).toBe(false);
+			transition(ai, { type: "signed-in", provider: "codex" }).view,
+		).toEqual({ kind: "connected", provider: "codex" });
 	});
 
-	it("opens on every load until onboarding is done", () => {
-		expect(opensOnItsOwn(opening({ done: false, seenBootId: "boot-2" }))).toBe(
-			true,
-		);
+	it("offers the AI step again from Connected, and Back returns to Connected", () => {
+		const connected = firstFlow(state({ claude: CLAUDE_CLI }));
+		const another = transition(connected, { type: "choose-another" });
+		expect(another.view).toEqual({ kind: "ai", choice: null });
+		expect(transition(another, { type: "back" }).view).toEqual(connected.view);
 	});
 
-	it("opens for a step a link asked for, whatever the preference", () => {
-		expect(
-			opensOnItsOwn(
-				opening({
-					dontShow: true,
-					seenBootId: "boot-2",
-					step: "connect-database",
-				}),
-			),
-		).toBe(true);
+	it("goes back to the view it came from, and stays when there is none (fails a flow that leaves the block on a view that no longer exists)", () => {
+		const ai = firstFlow(state());
+		const token = transition(ai, { type: "sign-in", provider: "claude" });
+		expect(token.view).toEqual({ kind: "claude" });
+		expect(transition(token, { type: "back" }).view).toEqual(ai.view);
+		expect(transition(ai, { type: "back" })).toEqual(ai);
+	});
+
+	it("takes the Codex mode only while on the Codex view", () => {
+		const ai = firstFlow(state());
+		expect(transition(ai, { type: "codex", mode: "waiting" })).toEqual(ai);
 	});
 });

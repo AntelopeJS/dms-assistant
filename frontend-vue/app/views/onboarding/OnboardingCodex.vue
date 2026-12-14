@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useChatI18n } from "../../chat/composables/useChatI18n";
-import type { OnboardingView } from "../../onboarding/flow";
+import type { ConnectView } from "../../onboarding/flow";
 import { useOnboarding } from "../../onboarding/runtime";
 import OnboardingFrame from "./OnboardingFrame.vue";
 import ProviderMark from "./ProviderMark.vue";
 
 /**
  * The ChatGPT sign-in for Codex. OpenAI sends the browser back to the sidecar's loopback address,
- * which completes the sign-in by itself on the machine running the DMS, while the popup polls for
+ * which completes the sign-in by itself on the machine running the DMS, while the block polls for
  * it; a browser elsewhere lands on a page that fails to load, whose address is pasted instead.
  */
 const props = defineProps<{
-	view: Extract<OnboardingView, { kind: "codex" }>;
+	view: Extract<ConnectView, { kind: "codex" }>;
 }>();
 
 /** Where OpenAI sends the browser back: the sidecar's loopback callback. */

@@ -132,10 +132,10 @@ describe("a user who may run the Analyst only", () => {
 				content: "How many orders this week?",
 			},
 		]);
-		publicAssistantActions(shallowRef(harness.session)).startConversation(
-			"Plan it",
-			{ mode: "plan" },
-		);
+		publicAssistantActions(
+			shallowRef(harness.session),
+			shallowRef(null),
+		).startConversation("Plan it", { mode: "plan" });
 		await flushPromises();
 		expect(sentOfType(harness, "set_conversation_mode")).toEqual([]);
 	});

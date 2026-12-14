@@ -19,8 +19,6 @@ export type ProviderLogin =
 
 /** `GET /ai/onboarding`. */
 export interface OnboardingState {
-	/** Random per sidecar or server start, so the popup opens once per start. */
-	bootId: string;
 	/** The provider the assistant runs on. */
 	provider: ProviderName;
 	/** Every provider the sidecar lists, in the order the AI step lists them. */

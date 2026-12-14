@@ -38,8 +38,6 @@
   "journeys.spec.ts › lifecycle › a-sidecar-that-keeps-dying-gives-up-and-the-banner-offers-a-restart": 31.5,
   "journeys.spec.ts › lifecycle › dms-assistant-0-starts-the-backend-without-a-sidecar": 36.2,
   "journeys.spec.ts › lifecycle › logout-stops-the-assistant": 61.6,
-  "journeys.spec.ts › onboarding › under-watch-the-connect-popup-follows-the-connection-across-a-reload-and-a-reopen-to-the-analysis": 71.6,
-  "journeys.spec.ts › onboarding › without-watch-the-connect-popup-asks-for-a-restart-and-keeps-asking-after-a-reload-and-a-reopen": 116.6,
   "journeys.spec.ts › settings › every-label-of-the-page-is-the-documented-one": 25.2,
   "journeys.spec.ts › settings › the-menus-and-choices-offer-exactly-the-documented-options": 28.8,
   "journeys.spec.ts › settings › the-page-disables-what-this-machine-cannot-do": 25.4,

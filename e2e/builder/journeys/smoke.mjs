@@ -4,7 +4,7 @@ import { builder, check, pick, text } from "../builder.mjs";
 
 /** @typedef {import("../builder.mjs").Ctx} Ctx */
 
-/** The first call of the onboarding's "Start from an existing database" path: what the project has, and who may ask. */
+/** The first call of the DMS new-mockup page's database connect flow: what the project has, and who may ask. */
 export const { journeys, integrationJourneys } = byRunner(
   guarded([
   {

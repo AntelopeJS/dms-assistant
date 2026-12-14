@@ -86,24 +86,6 @@ async function signInHydrated(ctx, tab, account) {
   ctx.record(ctx.step(`${tab.label} signed in as ${account}`), [{ name: `${account} signs in and leaves /auth`, pass: left.pass === true, detail: String(left.detail) }], { critical: true });
 }
 
-/** The browser keys of the onboarding popup: its preferences, and the marker that the harness seeded them once. */
-const ONBOARDING = { preferences: "dms-assistant:onboarding", seeded: "dms-assistant-builder-e2e:onboarding-seeded" };
-
-/**
- * Ticks "Don't show on startup" for the onboarding popup once per browser, before any page script runs: in a
- * development dashboard the popup covers every page until onboarding is done, so a journey could not reach the builder.
- *
- * @param {Tab} tab A new tab
- * @returns {Promise<void>}
- */
-function silenceOnboardingOnce(tab) {
-  return tab.page.addInitScript((keys) => {
-    if (localStorage.getItem(keys.seeded) !== null) return;
-    localStorage.setItem(keys.preferences, JSON.stringify({ dontShow: true }));
-    localStorage.setItem(keys.seeded, "1");
-  }, ONBOARDING);
-}
-
 /**
  * Makes a check that fails because the environment went away NOT VERIFIED: before a step with a failing check is
  * recorded, the backend and the dashboard are probed, and when one is gone the journey ends with an error and no
@@ -123,7 +105,6 @@ export function guarded(journeys) {
       ctx.tab = async (account, label) => {
         const tab = await openTab(account, label);
         tabs.push(tab);
-        await silenceOnboardingOnce(tab);
         tab.signIn = (/** @type {string} */ who) => signInHydrated(ctx, tab, who);
         return tab;
       };

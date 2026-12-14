@@ -17,6 +17,14 @@ const CODEX_NTH = 1;
 const radioName = (label) => new RegExp(`^${label}(?: |$)`);
 
 /**
+ * The radio groups of the Settings form: the connect block above it draws a group of its own, one card per agent.
+ *
+ * @param {import("../../ai.mjs").Tab} tab A tab on the Settings page
+ * @returns {import("playwright-core").Locator} The groups of the form
+ */
+const formGroups = (tab) => tab.page.getByRole("radiogroup").filter({ hasNot: tab.page.locator("[data-provider]") });
+
+/**
  * The radio button labelled `label`, the `nth` one when several share the label.
  *
  * @param {string} label The radio button's label
@@ -91,8 +99,8 @@ export const pageJourneys = [
       await tab.signIn("admin");
       await tab.goto("/modules/ai/settings");
       await ctx.verify("what is disabled and what is not", [
-        tab.enabled(radio("Codex"), { disabled: true }),
-        tab.enabled(radio("Claude Code")),
+        check("Codex's radio is disabled", await formGroups(tab).getByRole("radio", { name: radioName("Codex") }).first().isDisabled(), "enabled"),
+        check("Claude Code's radio is enabled", await formGroups(tab).getByRole("radio", { name: radioName("Claude Code") }).first().isEnabled(), "disabled"),
         tab.enabled({ role: "switch", name: "MCP mode" }),
         pageHas(tab, "Codex says why", /Sign in with ChatGPT below to run Codex on your ChatGPT plan\./),
         pageHas(tab, "MCP mode has no missing-Builder reason", /Needs the Builder, which isn't running\./, false),
@@ -132,14 +140,14 @@ export const pageJourneys = [
         same("Undo history: 7, 30 and 90 days", await options("Undo history"), ["Keep 7 days", "Keep 30 days", "Keep 90 days"]),
       ]);
       const radiosOf = async (/** @type {number} */ group, /** @type {string[]} */ expected) => {
-        const scope = tab.page.getByRole("radiogroup").nth(group);
+        const scope = formGroups(tab).nth(group);
         const found = await Promise.all(expected.map(async (name) => ((await scope.getByRole("radio", { name: radioName(name) }).count()) === 1 ? name : "")));
         const total = await scope.getByRole("radio").count();
         return total === expected.length ? found : [...found, `${total} radios`];
       };
       await ctx.verify("the choices", [
-        same("five groups of radio buttons", await tab.page.getByRole("radiogroup").count(), 5),
-        check("20 radio buttons in all", (await tab.page.getByRole("radio").count()) === 20, await tab.page.getByRole("radio").count()),
+        same("five groups of radio buttons", await formGroups(tab).count(), 5),
+        check("20 radio buttons in all", (await formGroups(tab).getByRole("radio").count()) === 20, await formGroups(tab).getByRole("radio").count()),
         same("the agent", await radiosOf(0, ["Claude Code", "Codex", "Gemini CLI", "GitHub Copilot CLI", "OpenCode"]), ["Claude Code", "Codex", "Gemini CLI", "GitHub Copilot CLI", "OpenCode"]),
         same("Thinking", await radiosOf(1, ["Off", "Low", "Medium", "High"]), ["Off", "Low", "Medium", "High"]),
         same("the default mode on Claude Code", await radiosOf(2, ["Ask first", "Auto review", "Accept edits", "Plan only"]), ["Ask first", "Auto review", "Accept edits", "Plan only"]),

@@ -225,7 +225,15 @@ void test("translates every $dms_assistant key the AI pages serve, in English an
 const SETTINGS_BLOCKS = [
   [
     DEVELOPMENT,
-    ["attention", "settings", "connection", "guardRails", "builder", "usage"],
+    [
+      "attention",
+      "connect",
+      "settings",
+      "connection",
+      "guardRails",
+      "builder",
+      "usage",
+    ],
   ],
   [
     { development: false, subscription: "server" },
@@ -237,7 +245,7 @@ const SETTINGS_BLOCKS = [
   ],
 ];
 
-void test("lays the Settings page out as State, AI agent, Connection, Guard rails, Builder and Usage, the Connection only on a server's or the machine's subscription and the guard rails and Builder in development only (fails a page that shows a member a Connection, or production the guard rails)", () => {
+void test("lays the Settings page out as State, Connect, AI agent, Connection, Guard rails, Builder and Usage, the Connection only on a server's or the machine's subscription and the connect block, guard rails and Builder in development only (fails a page that shows a member a Connection, or production the connect block or the guard rails)", () => {
   for (const [environment, blocks] of SETTINGS_BLOCKS) {
     const settings = findPage(loadPages(environment).pages, "settings");
     assert.deepEqual(
@@ -254,10 +262,11 @@ const COMPONENTS_DIR = path.resolve(
   __dirname,
   "../frontend-vue/app/components",
 );
-/** What no DMS block draws: the Changes view, the Activity row drawer and the Guard rails card. */
+/** What no DMS block draws: the Changes view, the Activity row drawer, the connect block and the Guard rails card. */
 const PAGE_CUSTOM_COMPONENTS = [
   "DmsAssistantActivityDetail",
   "DmsAssistantChangesView",
+  "DmsAssistantConnectAssistant",
   "DmsAssistantGuardRails",
 ];
 

@@ -89,6 +89,19 @@ function menuOf(pill: ReturnType<typeof pills>["scope"]) {
 const ACP_NOTE =
 	"Zeta Agent writes files itself, so the chat can neither keep it to the builder nor stop its writes. Each turn's edits land as one change set you can undo.";
 
+describe("the composer before the settings arrive", () => {
+	it("shows no scope or mode menu until the stream sends the settings, then the ones of the agent (fails a composer drawn from default settings that offers MCP mode as unavailable on an ACP agent)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		const assistantOnly = panel.findAll(".cb-mode-btn").length;
+		expect(assistantOnly).toBe(1);
+		expect(panel.text()).not.toContain("Needs the Builder");
+		await useProvider(harness, "zeta");
+		expect(panel.findAll(".cb-mode-btn")).toHaveLength(assistantOnly + 2);
+		expect(menuOf(pills(panel).scope).items).toEqual(["Code mode"]);
+	});
+});
+
 describe("the composer on an ACP agent", () => {
 	it("offers neither Safe nor Plan, and says in each menu which agent and why (fails a composer that keeps both on a second tier)", async () => {
 		const harness = createHarness();

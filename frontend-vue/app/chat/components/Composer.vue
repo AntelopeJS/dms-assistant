@@ -37,6 +37,8 @@ interface Props {
 	/** The sidecar's providers: what tier the chat's one is, and what to call it. */
 	providers?: readonly ProviderStatus[];
 	builderAvailable: boolean;
+	/** False until the sidecar's settings arrive: the scope and mode menus then hold nothing, as the defaults would misstate them. */
+	isSettingsLoaded: boolean;
 	/** The assistant modes the user may pick: more than one shows a switch. */
 	assistantModes: readonly AssistantMode[];
 	page: CurrentPage | null;
@@ -416,7 +418,7 @@ defineExpose({
 					:title="t(assistantLook.descriptionKey)"
 				/>
 				<ComposerSelector
-					v-if="isBuilder"
+					v-if="isBuilder && isSettingsLoaded"
 					:class="{ 'is-safe': mode.generationMode === 'safe' }"
 					:items="scopeItems"
 					:icon="SCOPE_ICONS[mode.generationMode]"
@@ -426,7 +428,7 @@ defineExpose({
 					"
 				/>
 				<ComposerSelector
-					v-if="isBuilder"
+					v-if="isBuilder && isSettingsLoaded"
 					:items="modeItems"
 					:icon="modeLook.icon"
 					:label="t(modeLook.labelKey)"

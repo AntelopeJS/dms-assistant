@@ -2,6 +2,29 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.10.0
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.9.0...v0.10.0)
+
+### 🚀 Enhancements
+
+- Mockup UX rework in dms: side panels with a rail that stays, no… ([#307](https://github.com/AntelopeJS/dms-assistant/pull/307))
+
+### 🩹 Fixes
+
+- **deps:** Update claude code and agent sdk ([#300](https://github.com/AntelopeJS/dms-assistant/pull/300))
+- **deps:** Update claude code and agent sdk ([#309](https://github.com/AntelopeJS/dms-assistant/pull/309))
+- **deps:** Accept interface-dms 0.21.0 and dms 0.31.0 ([#310](https://github.com/AntelopeJS/dms-assistant/pull/310))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#301](https://github.com/AntelopeJS/dms-assistant/pull/301))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.9 ([#302](https://github.com/AntelopeJS/dms-assistant/pull/302))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.9.0
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.8.1...v0.9.0)

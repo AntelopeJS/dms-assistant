@@ -154,5 +154,4 @@ export const covers = [
   "src/builder/routes/index.ts",
   "frontend-vue/builder/app/runtime/api.ts",
   "frontend-vue/builder/app/runtime/constants.ts",
-  "frontend-vue/builder/app/runtime/enabled.ts",
 ];

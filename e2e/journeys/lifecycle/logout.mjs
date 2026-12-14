@@ -1,5 +1,5 @@
 import { bodyText, check, freshSidecar, statusIs, text, until } from "../../ai.mjs";
-import { warmUp, withoutPopup } from "../../dev-dashboard.mjs";
+import { warmUp } from "../../dev-dashboard.mjs";
 
 /** @typedef {import("../../ai.mjs").Ctx} Ctx */
 
@@ -56,7 +56,6 @@ async function logoutFrom(ctx, path) {
     const pathname = aiPath(response.url());
     if (pathname !== null && sentAfterLogout.has(request) && response.status() === 401) refused.push(pathname);
   });
-  await withoutPopup(tab);
   await warmUp(ctx, tab, "/auth");
   await tab.signIn("admin");
   await warmUp(ctx, tab, path);

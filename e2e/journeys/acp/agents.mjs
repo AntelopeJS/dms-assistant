@@ -31,8 +31,19 @@ export const AGENTS = /** @type {const} */ ([
 export const agentRadio = (label) => ({ role: "radio", name: new RegExp(`^${label}`) });
 
 /**
+ * @param {Tab} tab A tab on the Settings page, whose connect block draws a card for every agent too
  * @param {string} label The agent's label
- * @returns {{ role: string, name: RegExp }} Its card in the onboarding, whose name may end with a badge such as Not installed
+ * @returns {import("playwright-core").Locator} Its radio button in the Settings form, never its card in the connect block
+ */
+export const formRadio = (tab, label) =>
+  tab.page
+    .getByRole("radiogroup")
+    .filter({ hasNot: tab.page.locator("[data-provider]") })
+    .getByRole("radio", { name: new RegExp(`^${label}`) });
+
+/**
+ * @param {string} label The agent's label
+ * @returns {{ role: string, name: RegExp }} Its card in the connect block, whose name may end with a badge such as Not installed
  */
 export const agentCard = (label) => ({ role: "radio", name: new RegExp(label) });
 

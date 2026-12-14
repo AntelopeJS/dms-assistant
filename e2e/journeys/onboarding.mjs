@@ -1,6 +1,5 @@
 import { guarded } from "../guard.mjs";
 import { byRunner } from "../runner.mjs";
-import { connectJourneys } from "./onboarding/connect.mjs";
 import { AI, OWNER_UI_HEADERS, ai, check, freshSidecar, pick, raw, same, sidecarLock, statusIs, text, withEnv } from "../ai.mjs";
 
 /** @typedef {import("../ai.mjs").Ctx} Ctx */
@@ -18,7 +17,7 @@ export const { journeys, integrationJourneys } = byRunner(
   {
     id: "the-state-says-where-each-login-stands-and-offers-one-codex-sign-in",
     integration: true,
-    title: "the first-run popup's state names the provider, says Claude Code and Codex are signed out and offers one ChatGPT sign-in address for the sidecar, the same for every poll, and a Claude credential in the environment reads as signed in from the environment without the key in the answer",
+    title: "the connect block's state names the provider, says Claude Code and Codex are signed out and offers one ChatGPT sign-in address for the sidecar, the same for every poll, and a Claude credential in the environment reads as signed in from the environment without the key in the answer",
     entryPoint: "GET /ai/onboarding",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
@@ -49,7 +48,7 @@ export const { journeys, integrationJourneys } = byRunner(
   {
     id: "a-provider-choice-is-saved-and-an-unknown-one-is-refused",
     integration: true,
-    title: "choosing Codex in the popup is saved as the settings' coding agent whether or not it is signed in, choosing Claude Code goes back, and a provider that does not exist answers 400 and changes nothing",
+    title: "choosing Codex in the connect block is saved as the settings' coding agent whether or not it is signed in, choosing Claude Code goes back, and a provider that does not exist answers 400 and changes nothing",
     entryPoint: "POST /ai/onboarding/provider, GET /ai/settings",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
@@ -91,7 +90,6 @@ export const { journeys, integrationJourneys } = byRunner(
       });
     },
   },
-  ...connectJourneys,
   ]),
 );
 

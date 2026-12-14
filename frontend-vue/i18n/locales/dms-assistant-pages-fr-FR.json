@@ -95,6 +95,10 @@
 					"name": "Alerte de l'assistant",
 					"description": "Signale l'assistant hors ligne, l'échec de son dernier tour ou des demandes qui vous attendent"
 				},
+				"connect": {
+					"name": "Connecter l’assistant",
+					"description": "Connectez Claude, ChatGPT ou un agent de second niveau, ou choisissez une autre IA"
+				},
 				"builder_form": {
 					"name": "Réglages du Builder",
 					"description": "Conservation des points de contrôle, qui s'applique au Builder en développement"

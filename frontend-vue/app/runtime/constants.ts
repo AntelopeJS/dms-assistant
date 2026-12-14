@@ -58,10 +58,8 @@ export const HOST_COMMAND_TYPES: ReadonlySet<string> = new Set([
 export const TOGGLE_SHORTCUT_KEY = "k";
 export const MODAL_OPEN_SELECTOR = '[role="dialog"][aria-modal="true"]';
 
-/** The dashboard route of the mockups. */
-export const MOCKUP_PATH = "/mockup";
-/** The mockups route opened on dms's single "New mockup" form. */
-export const NEW_MOCKUP_PATH = "/mockups?new=1";
+/** The DMS "New mockup" page, where the sign-in block and the database connect flow live. */
+export const NEW_MOCKUP_PATH = "/mockups/new";
 export const CHAT_PANEL_COMPONENT_NAME = "DmsAssistantChatPanel";
 /** The panel's id among the dashboard's docked side panels. */
 export const SIDE_PANEL_ID = "dms-assistant:assistant";
@@ -98,6 +96,8 @@ export const STATUS_PATH = "/ai/status";
 export const ACCESS_PATH = "/ai/access";
 export const RESTART_PATH = "/ai/sidecar/restart";
 export const CHANGES_PATH = "/modules/ai/changes";
+/** The module's Settings page, whose connect block draws the sign-in at any time. */
+export const SETTINGS_PATH = "/modules/ai/settings";
 /**
  * How often a closed panel re-reads the pending approvals, so a request that
  * arrives while no stream is open still gets its toast.

@@ -61,7 +61,6 @@ const LoginsSchema = z
 	.catchall(z.unknown());
 
 const OnboardingStateSchema = z.object({
-	bootId: z.string(),
 	provider: z.string().min(1),
 	providers: z.unknown().optional(),
 	logins: LoginsSchema,
@@ -91,14 +90,13 @@ function parseOnboardingState(value: WireValue): OnboardingState {
 	if (!state.success) {
 		throw new Error("The onboarding state has another shape");
 	}
-	const { bootId, provider, logins, codexLoginUrl } = state.data;
+	const { provider, logins, codexLoginUrl } = state.data;
 	const claude = LoginSchema.safeParse(logins.claude);
 	const codex = LoginSchema.safeParse(logins.codex);
 	if (!claude.success || !codex.success) {
 		throw new Error("The onboarding state has a login of another shape");
 	}
 	return {
-		bootId,
 		provider,
 		providers: parseProviderStatuses(state.data.providers),
 		logins: { ...otherLogins(logins), claude: claude.data, codex: codex.data },

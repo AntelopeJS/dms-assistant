@@ -128,51 +128,8 @@
 				"view_change_set_number": "Voir le lot #{number}"
 			},
 			"onboarding": {
-				"close": "Fermer",
-				"dont_show": "Ne plus afficher au démarrage",
 				"back": "Retour",
 				"proceed": "Continuer",
-				"continue": {
-					"title": "Bon retour",
-					"pick_up": "Reprendre",
-					"chat": "Conversation · {when}",
-					"resume": "Reprendre",
-					"mockups": "Maquettes",
-					"pages": "{count} page | {count} pages",
-					"from": "par {source}",
-					"sources": {
-						"chat": "le chat",
-						"claude_code": "Claude Code",
-						"codex": "Codex"
-					},
-					"comments": "{count} commentaire ouvert | {count} commentaires ouverts",
-					"built": "Construite",
-					"draft": "Brouillon",
-					"databases": "Bases de données",
-					"project": "Projet",
-					"external": "{name} · Externe",
-					"new_mockup": "Nouvelle maquette"
-				},
-				"progress": "Étape {step} sur 3",
-				"widget": {
-					"label": "Assistant",
-					"ai": "IA",
-					"not_connected": "Non connecté",
-					"mockups": "Maquettes"
-				},
-				"welcome": {
-					"title": "Construisons votre back-office",
-					"lede_before": "Connectez un modèle d’IA une fois, puis décrivez ce dont vous avez besoin ou partez d’une base de données existante. Vous pouvez rouvrir cette fenêtre à tout moment avec le bouton",
-					"lede_after": ".",
-					"ai_title": "Connecter Claude ou Codex",
-					"ai_text": "Utilisez votre abonnement actuel. Environ une minute.",
-					"start_title": "Commencer une maquette",
-					"start_text": "Commencez par une maquette, de zéro ou depuis une base de données.",
-					"shape_title": "Le façonner",
-					"shape_text": "Itérez sur une maquette vivante, puis construisez-la pour de vrai.",
-					"skip": "Plus tard",
-					"get_started": "Commencer"
-				},
 				"login": {
 					"with_plan": "{name} · {plan}",
 					"detail": "{email} · {source}",
@@ -181,13 +138,6 @@
 					"source_claude_cli": "trouvé dans ~/.claude",
 					"source_chatgpt": "connecté avec ChatGPT",
 					"source_agent_cli": "connecté avec la ligne de commande de l’agent"
-				},
-				"ready": {
-					"title": "Votre assistant est prêt",
-					"lede": "Nous avons trouvé une connexion à une IA sur cette machine. Utilisez-la, ou choisissez-en une autre.",
-					"works": "Fonctionne",
-					"other": "Utiliser Codex ou un autre compte",
-					"use": "Utiliser cette connexion"
 				},
 				"ai": {
 					"title": "Quelle IA utilisez-vous ?",
@@ -223,7 +173,7 @@
 				},
 				"codex": {
 					"title": "Se connecter avec ChatGPT",
-					"lede": "Nous ouvrons ChatGPT dans un nouvel onglet. Approuvez la demande et revenez, cette fenêtre se met à jour toute seule.",
+					"lede": "Nous ouvrons ChatGPT dans un nouvel onglet. Approuvez la demande et revenez, ce bloc se met à jour tout seul.",
 					"start": "Continuer avec ChatGPT",
 					"remote": "Le DMS tourne sur une autre machine ?",
 					"waiting": "En attente d’approbation dans ChatGPT…",
@@ -231,68 +181,14 @@
 					"remote_lede": "Après l’approbation, votre navigateur arrive sur une page qui ne se charge pas. Copiez son adresse complète et collez-la ici.",
 					"remote_hint": "L’adresse commence par",
 					"connect": "Connecter",
-					"unavailable": "La connexion ChatGPT n’est pas encore disponible. Rouvrez cette fenêtre dans un instant."
+					"unavailable": "La connexion ChatGPT n’est pas encore disponible. Réessayez dans un instant."
 				},
 				"connected": {
 					"title_claude": "Claude est connecté",
 					"title_codex": "Codex est connecté",
-					"lede": "L’assistant est prêt. Dites-nous maintenant d’où vous partez.",
-					"next": "Commencer une maquette",
-					"title_acp": "{agent} est connecté"
-				},
-				"start": {
-					"title": "Commencer par une maquette",
-					"lede": "Donnez un titre, décrivez votre besoin, joignez des fichiers et choisissez une base si vous en avez une. L’assistant esquisse une maquette vivante que vous affinez avant que quoi que ce soit ne soit construit.",
-					"card_title": "Nouvelle maquette",
-					"card_text": "Décrivez votre produit, joignez vos références, partez au besoin d’une base de données.",
-					"explore": "Je vais d’abord explorer"
-				},
-				"database": {
-					"title": "Connectez votre base de données",
-					"lede": "L’assistant voit votre schéma et des comptages, jamais les valeurs de vos lignes.",
-					"url": "URL de connexion",
-					"stored": "Enregistrée dans le .env de votre projet, jamais envoyée ailleurs.",
-					"connect": "Connecter et analyser",
-					"unreadable": "Ce n’est pas une URL de connexion {engine}.",
-					"no_database": "L’URL ne nomme aucune base de données.",
-					"no_name": "Le nom de la base doit contenir au moins une lettre ou un chiffre, pour nommer la connexion.",
-					"reachable_running": "Connexion au serveur…",
-					"reachable": "Serveur joignable",
-					"reachable_latency": "Serveur joignable · {ms} ms",
-					"unreachable": "Serveur injoignable : {error}",
-					"install_copy": "Copier la commande d'installation",
-					"install_retry": "Lancez-la dans le dossier du projet, puis cliquez de nouveau sur Connecter et analyser.",
-					"signed_in": "Connecté en tant que {user}",
-					"signed_in_pending": "Connexion",
-					"signed_in_no_user": "Connecté, sans compte requis",
-					"signed_in_failed": "Non connecté : {error}",
-					"read": "Accès en lecture",
-					"read_write": "Accès en lecture et en écriture",
-					"read_failed": "Pas d’accès en lecture : {error}",
-					"access_title": "Que peut faire le DMS avec cette base ?",
-					"access_read": "Lecture seule",
-					"access_read_hint": "Parcourir le schéma et les lignes. Le DMS n’écrit rien.",
-					"access_write": "Lecture et écriture",
-					"access_write_hint": "Modifier des lignes depuis la page Base de données. Ce compte peut écrire.",
-					"schema_running": "Lecture du schéma…",
-					"schema_done": "Schéma lu",
-					"schema_failed": "Le schéma n’a pas pu être lu : {error}",
-					"empty": "Aucune table lisible par cet utilisateur.",
-					"mapped": "Toutes les tables sont déjà mappées. Ouvrez les pages existantes ou démarrez une nouvelle maquette.",
-					"gave_up": "Le projet n’a pas redémarré. Relancez-le, puis rouvrez cette fenêtre.",
-					"restart": "Redémarrez le projet pour charger la connexion : sans -w, ajs project dev ne le recharge pas. Arrêtez le projet, puis lancez ajs project dev -w."
-				},
-				"analysis": {
-					"title": "Voici le contenu de",
-					"lede": "{engine} · {tables} · en lecture seule pour l’instant. Décochez ce dont vous n’avez pas besoin.",
-					"tables_count": "{count} table | {count} tables",
-					"tables": "Tables",
-					"screens": "Écrans proposés",
-					"kind_table": "table",
-					"kind_status": "table + statut",
-					"kind_tabs": "table + onglets",
-					"loading": "Lecture de l’analyse…",
-					"mockup": "Générer une première maquette"
+					"lede": "L’assistant est prêt. Choisissez une autre IA quand vous voulez en changer.",
+					"title_acp": "{agent} est connecté",
+					"another": "Utiliser une autre IA"
 				},
 				"acp": {
 					"title": "Se connecter à {agent}",

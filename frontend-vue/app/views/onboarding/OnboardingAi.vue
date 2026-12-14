@@ -6,7 +6,7 @@ import {
 	type ProviderName,
 	type ProviderStatus,
 } from "../../onboarding/contract";
-import type { OnboardingView } from "../../onboarding/flow";
+import type { ConnectView } from "../../onboarding/flow";
 import { useOnboarding } from "../../onboarding/runtime";
 import OnboardingFrame from "./OnboardingFrame.vue";
 import { providerName } from "./login-text";
@@ -14,7 +14,7 @@ import ProviderMark from "./ProviderMark.vue";
 
 /** Which AI the assistant runs on: a login that works is used as it is, any other is set up next. */
 const props = defineProps<{
-	view: Extract<OnboardingView, { kind: "ai" }>;
+	view: Extract<ConnectView, { kind: "ai" }>;
 }>();
 
 const onboarding = useOnboarding();
@@ -99,7 +99,7 @@ async function proceed(): Promise<void> {
 		return;
 	}
 	busy.value = true;
-	await onboarding.useLogin(provider, "signed-in");
+	await onboarding.useLogin(provider);
 	busy.value = false;
 }
 </script>

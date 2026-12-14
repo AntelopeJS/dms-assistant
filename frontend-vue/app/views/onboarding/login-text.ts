@@ -2,25 +2,9 @@ import type { Translate } from "../../chat/composables/useChatI18n";
 import { findProvider } from "../../chat/utils/providers";
 import type {
 	LoginSource,
-	ProviderLogin,
 	ProviderName,
 	ProviderStatus,
 } from "../../onboarding/contract";
-
-/** A login the sidecar found, working or not. */
-export type FoundLogin = Extract<
-	ProviderLogin,
-	{ status: "signed-in" | "expired" }
->;
-
-/** The login the sidecar found, if any: signed out and unchecked ones found none. */
-export function foundLogin(
-	login: ProviderLogin | undefined,
-): FoundLogin | undefined {
-	return login?.status === "signed-in" || login?.status === "expired"
-		? login
-		: undefined;
-}
 
 /** The provider as the onboarding names it: `codex` is Codex, an ACP agent its sidecar label. */
 export function providerName(
@@ -65,31 +49,6 @@ function planName(plan: string | undefined): string | undefined {
 	const words = plan?.replace(/[_-]+/g, " ").trim();
 	if (!words) return undefined;
 	return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
-}
-
-/** "Claude · Max": the provider, with its plan when the login names one. */
-export function loginTitle(
-	t: Translate,
-	provider: ProviderName,
-	providers: readonly ProviderStatus[],
-	login: FoundLogin,
-): string {
-	const plan = login.status === "signed-in" ? planName(login.plan) : undefined;
-	const name = providerName(provider, providers);
-	return plan === undefined
-		? name
-		: t("dms_assistant.views.onboarding.login.with_plan", { name, plan });
-}
-
-/** "owner@example.com · found in ~/.claude": who, and where the login comes from. */
-export function loginDetail(t: Translate, login: FoundLogin): string {
-	const source = t(sourceKey(login.source));
-	return login.email === undefined
-		? source
-		: t("dms_assistant.views.onboarding.login.detail", {
-				email: login.email,
-				source,
-			});
 }
 
 /** Where the login comes from, as a sentence ends with it. */

@@ -7,19 +7,19 @@
  */
 import { reactive, ref } from "vue";
 
-/** A widget the onboarding adds to the DMS's dock, by the fields the suites read. */
+/** A widget a module adds to the DMS's dock, by the fields the suites read. */
 export interface RegisteredWidget {
 	id: string;
-	onSelectEvent?: string;
-	badge?: string;
 }
 
-/** What the dashboard keeps under each `useDmsState` key the onboarding uses, as it starts a page load. */
+/**
+ * What the dashboard keeps under each `useDmsState` key the dock and the overlay layer read, as it
+ * starts a page load. A suite checks that this module leaves them empty.
+ */
 function freshStates() {
 	return {
 		"dms-app-overlays": ref<string[]>([]),
 		"dms-app-widgets": ref<RegisteredWidget[]>([]),
-		"dms-assistant:onboarding-selected": ref(0),
 	};
 }
 

@@ -101,7 +101,7 @@ async function start(
 		"registerCommandPaletteAssistant",
 		registerCommandPaletteAssistant,
 	);
-	await assistantPlugin({ builderEnabled: false })({
+	await assistantPlugin()({
 		provide: vi.fn(),
 		vueApp: createApp({}),
 		$i18n: Object.assign(

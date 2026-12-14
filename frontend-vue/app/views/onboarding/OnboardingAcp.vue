@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { useChatI18n } from "../../chat/composables/useChatI18n";
 import { findProvider } from "../../chat/utils/providers";
-import type { OnboardingView } from "../../onboarding/flow";
+import type { ConnectView } from "../../onboarding/flow";
 import { useOnboarding } from "../../onboarding/runtime";
 import OnboardingFrame from "./OnboardingFrame.vue";
 import ProviderMark from "./ProviderMark.vue";
@@ -13,7 +13,7 @@ import ProviderMark from "./ProviderMark.vue";
  * missing reads as an install notice, and a login that works leads on to the connected view.
  */
 const props = defineProps<{
-	view: Extract<OnboardingView, { kind: "acp" }>;
+	view: Extract<ConnectView, { kind: "acp" }>;
 }>();
 
 const onboarding = useOnboarding();

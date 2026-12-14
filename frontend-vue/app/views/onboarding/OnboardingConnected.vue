@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useChatI18n } from "../../chat/composables/useChatI18n";
-import type { OnboardingView } from "../../onboarding/flow";
+import type { ConnectView } from "../../onboarding/flow";
 import { useOnboarding } from "../../onboarding/runtime";
 import { loginOf } from "../../onboarding/contract";
 import { accountSummary, providerName, sourceText } from "./login-text";
 import OnboardingFrame from "./OnboardingFrame.vue";
 
-/** A new login works: the account it runs on, then on to the starting point. */
+/** A login works: the account the assistant runs on, with a way to pick another AI. */
 const props = defineProps<{
-	view: Extract<OnboardingView, { kind: "connected" }>;
+	view: Extract<ConnectView, { kind: "connected" }>;
 }>();
 
 const onboarding = useOnboarding();
@@ -69,9 +69,12 @@ const source = computed(() => {
 		<template #footer>
 			<span class="flex-1" />
 			<UButton
-				:label="t('dms_assistant.views.onboarding.connected.next')"
-				trailing-icon="i-ph-arrow-right"
-				@click="onboarding.send({ type: 'next' })"
+				:label="t('dms_assistant.views.onboarding.connected.another')"
+				icon="i-ph-arrows-left-right"
+				color="neutral"
+				variant="outline"
+				data-use-another
+				@click="onboarding.send({ type: 'choose-another' })"
 			/>
 		</template>
 	</OnboardingFrame>

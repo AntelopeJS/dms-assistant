@@ -66,7 +66,6 @@ function loadModule({ dev = true } = {}) {
         records.builders.push(config);
       },
     },
-    "./builder/frontend-module": require("../../dist/builder/frontend-module.js"),
     "./lifecycle/module-roots": {
       collectModuleRoots: () => ["fixture-module"],
     },

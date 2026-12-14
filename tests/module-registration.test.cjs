@@ -14,12 +14,12 @@ const restores = [];
 /**
  * @param {unknown[]} registrations - Receives each frontend module registered.
  * @param {unknown[]} sidecars - Receives the options of each sidecar spawned.
- * @param {{ dev?: boolean, builders?: unknown[], hooks?: { name: string, handler: unknown }[] }} [runtime] - Whether the project runs in development, what receives the config each builder construct gets, and what receives each DMS hook handler registered.
+ * @param {{ builders?: unknown[], hooks?: { name: string, handler: unknown }[] }} [runtime] - What receives the config each builder construct gets, and what receives each DMS hook handler registered.
  */
 function loadModule(
   registrations,
   sidecars,
-  { dev = true, builders = [], hooks = [] } = {},
+  { builders = [], hooks = [] } = {},
 ) {
   setDmsAiPort({
     getConfig: async () => ({
@@ -35,7 +35,7 @@ function loadModule(
     }),
     myAgentsPath: "/me/agents",
   });
-  const { loaded, records, restore } = load({ dev });
+  const { loaded, records, restore } = load();
   restores.push(restore);
   records.registrations = registrations;
   records.sidecars = sidecars;
@@ -64,8 +64,6 @@ void test("registers one Vue frontend with its /ai backend prefix and preserves 
       renderer: { name: "vue", version: "3" },
       priority: 100,
       backendProxies: [{ path: "/ai/**", auth: "session" }],
-      configKey: "dmsBuilder",
-      options: { enabled: true },
     },
   ]);
   assert.deepEqual(sidecars, [
@@ -120,30 +118,6 @@ void test("ignores config entries that are not usable origins", async () => {
       builderEnabled: true,
     },
   ]);
-});
-
-void test("turns the builder off in the frontend registration outside development", async () => {
-  /** @type {{ options?: unknown }[]} */
-  const registrations = [];
-  const loaded = loadModule(registrations, [], { dev: false });
-  await loaded.construct(undefined);
-  await loaded.start();
-  assert.deepEqual(
-    registrations.map((registration) => registration.options),
-    [{ enabled: false }],
-  );
-});
-
-void test("an explicit builder.api.enabled overrides the development default", async () => {
-  /** @type {{ options?: unknown }[]} */
-  const registrations = [];
-  const loaded = loadModule(registrations, [], { dev: false });
-  await loaded.construct({ builder: { api: { enabled: true } } });
-  await loaded.start();
-  assert.deepEqual(
-    registrations.map((registration) => registration.options),
-    [{ enabled: true }],
-  );
 });
 
 void test("constructs the builder with its own config, never the assistant keys or projectRoot", async () => {

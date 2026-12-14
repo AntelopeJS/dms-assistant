@@ -1,5 +1,6 @@
 import { bodyText, check, freshSidecar, statusIs, text, until } from "../../ai.mjs";
 import { warmUp } from "../../dev-dashboard.mjs";
+import { LAUNCHER } from "../chat/panel.mjs";
 
 /** @typedef {import("../../ai.mjs").Ctx} Ctx */
 
@@ -15,7 +16,8 @@ const MENU_WAIT_MS = 3000;
 const TOAST = /An unexpected error occurred|Restoring your session/;
 
 /**
- * Signs the owner in on `path`, waits for the assistant's stream, logs out
+ * Signs the owner in on `path`, opens the chat panel, which opens the
+ * assistant's stream, waits for that stream, logs out
  * through the user menu and watches the login page: it records every /ai/*
  * request the tab sends once the login page shows, every /ai/* request sent
  * after the session's DELETE answered that answers 401, and whether a toast
@@ -60,6 +62,7 @@ async function logoutFrom(ctx, path) {
   await tab.signIn("admin");
   await warmUp(ctx, tab, path);
   await tab.goto(path);
+  await tab.click({ role: "button", name: LAUNCHER, exact: true });
   const streaming = await until(() => requests.includes(`in GET ${CHANNEL_PATH}`), { timeoutMs: STREAM_TIMEOUT_MS });
   await until(() => requests.some((entry) => /^in POST \/ai\/channel\/[^/]+\/messages$/.test(entry)), { timeoutMs: SETTLE_MS });
   phase = "clicked";
@@ -93,7 +96,7 @@ export const logoutJourneys = [
     id: "logout-stops-the-assistant",
     frontend: "dev",
     title: "logging out from each Assistant page lands on the login page with no toast, and the tab sends no further /ai/* request",
-    entryPoint: "the user menu's Logout on /modules/ai/settings, /modules/ai/changes and /modules/ai/activity",
+    entryPoint: "the chat panel opened, then the user menu's Logout on /modules/ai/settings, /modules/ai/changes and /modules/ai/activity",
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
       await statusIs(ctx, (status) => text(status, "status") === "ready", 90_000);

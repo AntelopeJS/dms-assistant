@@ -101,8 +101,8 @@
     "@antelopejs/interface-database-decorators": "~0.6.0",
     "@antelopejs/interface-dms": "~0.21.0",
     "@antelopejs/interface-dms-builder": "~0.8.0",
-    "@anthropic-ai/claude-agent-sdk": "0.3.345",
-    "@anthropic-ai/claude-code": "2.1.345",
+    "@anthropic-ai/claude-agent-sdk": "0.3.346",
+    "@anthropic-ai/claude-code": "2.1.346",
     "@modelcontextprotocol/sdk": "1.32.2",
     "ws": "^8.18.0",
     "zod": "^4.2.0"

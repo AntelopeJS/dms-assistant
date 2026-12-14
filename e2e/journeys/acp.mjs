@@ -75,11 +75,14 @@ const TURN_JOURNEYS = AGENTS.map((agent) => ({
  *
  * @param {Tab} tab The tab, with the panel open
  * @param {RegExp} button The button's name
+ * @param {RegExp} [ready] Text the open menu shows once the panel's stream has sent the settings, which it reads on
+ *   opening: before that, the composer draws the menus of its default settings
  * @returns {Promise<string[]>} The names of the checkbox items
  */
-async function menuItems(tab, button) {
+async function menuItems(tab, button, ready) {
   await tab.click({ role: "button", name: button });
   await tab.page.getByRole("menuitemcheckbox").first().waitFor({ timeout: 15_000 }).catch(() => undefined);
+  if (ready) await tab.page.getByRole("menu").getByText(ready).first().waitFor({ timeout: 30_000 }).catch(() => undefined);
   const names = await tab.page.getByRole("menuitemcheckbox").evaluateAll((items) => items.map((item) => (item.textContent ?? "").replace(/\s+/g, " ").trim()));
   await tab.page.keyboard.press("Escape");
   return names;
@@ -95,7 +98,7 @@ async function menusOnAgents(/** @type {Ctx} */ ctx) {
     await freshSidecar(ctx);
     await putSettings(ctx, `new chats run ${agent.label}`, { provider: agent.name });
     const acp = await openChat(ctx);
-    const scopes = await menuItems(acp, /^Code mode/);
+    const scopes = await menuItems(acp, /^Code mode/, /writes files itself/);
     const modes = await menuItems(acp, /^Ask first/);
     await acp.click({ role: "button", name: /^Code mode/ });
     await ctx.verify(`the menus on ${agent.label}`, [

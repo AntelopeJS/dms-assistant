@@ -42,7 +42,7 @@ export const formRadio = (tab, label) =>
     .getByRole("radio", { name: new RegExp(`^${label}`) });
 
 /** The connect block, which the Settings page draws above a form whose radios carry the same agent names. */
-const CONNECT_BLOCK ={ role: "region", name: "Connect the assistant" };
+const CONNECT_BLOCK = { role: "region", name: "Connect the assistant" };
 
 /**
  * @param {string} label The agent's label

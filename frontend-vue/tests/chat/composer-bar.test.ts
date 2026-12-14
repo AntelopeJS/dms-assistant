@@ -26,18 +26,19 @@ const BUILDER_MODE: ConversationModeState = {
 function mountBar(
 	mode: ConversationModeState = BUILDER_MODE,
 	assistantModes: Array<"builder" | "analyst"> = ["builder", "analyst"],
+	extra: { isRunning?: boolean; usageLabel?: string } = {},
 ): VueWrapper {
 	wrapper = mount(Composer, {
 		props: {
 			isDisabled: false,
-			isRunning: false,
+			isRunning: extra.isRunning ?? false,
 			mode,
 			provider: "claude",
 			builderAvailable: true,
 			isSettingsLoaded: true,
 			assistantModes,
 			page: null,
-			usageLabel: "",
+			usageLabel: extra.usageLabel ?? "",
 			placeholder: "",
 		},
 		global: {
@@ -93,11 +94,39 @@ describe("the composer's bottom row", () => {
 	});
 });
 
+describe("under the composer", () => {
+	it.each([false, true])(
+		"shows no keyboard hint while running is %s and the usage label alone when it has text (fails when a hint span stays)",
+		(isRunning) => {
+			const bar = mountBar(BUILDER_MODE, ["builder"], {
+				isRunning,
+				usageLabel: "12 tokens",
+			});
+			expect(bar.find(".cb-composer__hint").exists()).toBe(false);
+			expect(bar.find(".cb-composer__usage").text()).toBe("12 tokens");
+		},
+	);
+
+	it("takes no row when the usage label is empty (fails when an empty row keeps its margin)", () => {
+		expect(mountBar().find(".cb-composer__usage").exists()).toBe(false);
+	});
+
+	it.each([
+		[false, "Send · ↵"],
+		[true, "Queue after the current turn · ↵"],
+	])(
+		"puts the Enter key in the send button title while running is %s (fails when the title is the bare word)",
+		(isRunning, title) => {
+			const bar = mountBar(BUILDER_MODE, ["builder"], { isRunning });
+			expect(bar.get(".composer-send").attributes("title")).toBe(title);
+		},
+	);
+});
+
 describe("the composer's menus", () => {
-	it("bound each menu by the width of the panel they open from (fails when the menu keeps its own content width and spills past the panel)", async () => {
+	it("bound each menu by the panel they open from and 420 px on the real menu element (fails when the bound sits in a content style the menu never receives)", async () => {
 		const panel = document.createElement("div");
 		panel.className = "dms-assistant-panel";
-		panel.getBoundingClientRect = () => new DOMRect(0, 0, 320, 600);
 		document.body.append(panel);
 		wrapper = mount(Composer, {
 			attachTo: panel,
@@ -121,11 +150,17 @@ describe("the composer's menus", () => {
 		const menus = wrapper.findAll(".u-dropdown");
 		expect(menus).toHaveLength(3);
 		for (const menu of menus) await menu.trigger("toggle");
-		expect(menus.map((menu) => menu.attributes("data-max-width"))).toEqual([
-			"320px",
-			"320px",
-			"320px",
-		]);
+		expect(
+			menus.map((menu) => [
+				menu.attributes("data-boundary"),
+				menu.attributes("data-content-class"),
+			]),
+		).toEqual(
+			Array.from({ length: 3 }, () => [
+				"dms-assistant-panel",
+				"max-w-[min(420px,var(--reka-popper-available-width))]",
+			]),
+		);
 		panel.remove();
 	});
 });

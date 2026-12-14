@@ -21,29 +21,26 @@ const props = defineProps<Props>();
 const PANEL_SELECTOR = ".dms-assistant-panel";
 
 /**
- * The menu is teleported out of the panel, so the panel's width is read when
- * the menu opens and bounds it: no wider than the panel, wrapped inside.
+ * The menu is teleported out of the panel, so the panel bounds it: it is the
+ * menu's collision boundary, and the menu's real element is no wider than the
+ * room the boundary leaves it, nor than 420 px (spelled out in the class so Tailwind sees it).
  */
 const trigger = ref<{ $el: HTMLElement } | null>(null);
-const panelWidth = ref<number | null>(null);
+const panel = ref<Element | null>(null);
 
-function measurePanel(open: boolean): void {
+function findPanel(open: boolean): void {
 	if (!open) return;
-	const panel = trigger.value?.$el.closest(PANEL_SELECTOR);
-	panelWidth.value = panel?.getBoundingClientRect().width ?? null;
+	panel.value = trigger.value?.$el.closest(PANEL_SELECTOR) ?? null;
 }
 
 const content = computed(() => ({
 	...clearOfStrip({ side: "top", align: "start" }),
-	style:
-		panelWidth.value === null
-			? undefined
-			: { maxWidth: `${panelWidth.value}px` },
+	collisionBoundary: panel.value ?? undefined,
 }));
 
 const WRAP = "whitespace-normal [overflow-wrap:anywhere] text-clip";
 const menuUi = {
-	content: "max-w-full",
+	content: "max-w-[min(420px,var(--reka-popper-available-width))]",
 	itemLabel: WRAP,
 	itemDescription: WRAP,
 	label: "whitespace-normal [overflow-wrap:anywhere]",
@@ -56,7 +53,7 @@ const menuUi = {
 		:items="props.items"
 		:content="content"
 		:ui="menuUi"
-		@update:open="measurePanel"
+		@update:open="findPanel"
 	>
 		<UButton
 			ref="trigger"

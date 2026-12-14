@@ -307,27 +307,28 @@ onBeforeUnmount(() => emit("handle", null));
 					:label="t('dms_assistant.panel.approvals.suggest')"
 					@click="isSuggesting = true"
 				/>
-				<span class="perm__spacer" />
-				<UButton
-					size="sm"
-					color="neutral"
-					variant="outline"
-					class="perm__deny"
-					@click="deny"
-				>
-					{{ t("dms_assistant.panel.approvals.deny") }}
-					<UKbd value="N" size="sm" />
-				</UButton>
-				<UButton
-					size="sm"
-					:color="isDestructive ? 'error' : 'secondary'"
-					class="perm__allow"
-					:disabled="!canAllow"
-					@click="allow"
-				>
-					{{ text.allowLabel }}
-					<UKbd v-if="!isDestructive" value="↵" size="sm" />
-				</UButton>
+				<div class="perm__actions">
+					<UButton
+						size="sm"
+						color="neutral"
+						variant="outline"
+						class="perm__deny"
+						@click="deny"
+					>
+						{{ t("dms_assistant.panel.approvals.deny") }}
+						<UKbd value="N" size="sm" />
+					</UButton>
+					<UButton
+						size="sm"
+						:color="isDestructive ? 'error' : 'secondary'"
+						class="perm__allow"
+						:disabled="!canAllow"
+						@click="allow"
+					>
+						{{ text.allowLabel }}
+						<UKbd v-if="!isDestructive" value="↵" size="sm" />
+					</UButton>
+				</div>
 			</div>
 		</template>
 	</div>
@@ -525,19 +526,35 @@ onBeforeUnmount(() => emit("handle", null));
 
 .perm__suggest-row {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: flex-end;
 	gap: calc(var(--spacing) * 1.5);
 }
 
+/*
+ * wrap-reverse stacks the lines upwards: when the two answers do not fit
+ * beside the suggestion, they keep the top line and the suggestion drops
+ * below them.
+ */
 .perm__foot {
 	display: flex;
+	flex-wrap: wrap-reverse;
 	align-items: center;
 	gap: calc(var(--spacing) * 1.5);
 	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3)
 		calc(var(--spacing) * 3);
 }
 
-.perm__spacer {
-	flex: 1;
+.perm__actions {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: calc(var(--spacing) * 1.5);
+	margin-left: auto;
+}
+
+.perm__actions :deep(button) {
+	flex: none;
+	white-space: nowrap;
 }
 </style>

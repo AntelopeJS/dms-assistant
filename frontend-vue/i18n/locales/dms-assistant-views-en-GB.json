@@ -128,6 +128,7 @@
 				"view_change_set_number": "View change set #{number}"
 			},
 			"onboarding": {
+				"label": "Connect the assistant",
 				"back": "Back",
 				"proceed": "Continue",
 				"login": {

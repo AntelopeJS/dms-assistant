@@ -128,6 +128,7 @@
 				"view_change_set_number": "Voir le lot #{number}"
 			},
 			"onboarding": {
+				"label": "Connecter l’assistant",
 				"back": "Retour",
 				"proceed": "Continuer",
 				"login": {

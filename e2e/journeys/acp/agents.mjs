@@ -41,11 +41,20 @@ export const formRadio = (tab, label) =>
     .filter({ hasNot: tab.page.locator("[data-provider]") })
     .getByRole("radio", { name: new RegExp(`^${label}`) });
 
+/** The connect block, which the Settings page draws above a form whose radios carry the same agent names. */
+const CONNECT_BLOCK ={ role: "region", name: "Connect the assistant" };
+
 /**
  * @param {string} label The agent's label
- * @returns {{ role: string, name: RegExp }} Its card in the connect block, whose name may end with a badge such as Not installed
+ * @returns {{ role: string, name: RegExp, within: typeof CONNECT_BLOCK }} Its card in the connect block, whose name may end with a badge such as Not installed
  */
-export const agentCard = (label) => ({ role: "radio", name: new RegExp(label) });
+export const agentCard = (label) => ({ role: "radio", name: new RegExp(label), within: CONNECT_BLOCK });
+
+/**
+ * @param {string} name The button's name
+ * @returns {{ role: string, name: string, within: typeof CONNECT_BLOCK }} The button of that name in the connect block
+ */
+export const blockButton = (name) => ({ role: "button", name, within: CONNECT_BLOCK });
 
 /**
  * Opens the chat of an account that has not opened it yet in this run, so the panel starts on a new conversation of

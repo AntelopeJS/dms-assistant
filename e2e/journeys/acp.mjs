@@ -6,7 +6,7 @@ import { ai, check, freshSidecar, list, pageHas, pick, same, text, until, withEn
 import { projectRoot } from "../seed.mjs";
 import { ALLOW_EDIT, TURN_TIMEOUT_MS, openChat, send } from "./chat/panel.mjs";
 import { putSettings } from "./settings/helpers.mjs";
-import { AGENTS, ASK_NOTE, CLAUDE_FROM_THE_ENVIRONMENT, MOCK, NO_CREDENTIAL, NOTE, NOTES_FOLDER, NOTE_TEXT, agentCard, agentRadio, formRadio, noteFile, openNewChat } from "./acp/agents.mjs";
+import { AGENTS, ASK_NOTE, CLAUDE_FROM_THE_ENVIRONMENT, MOCK, NO_CREDENTIAL, NOTE, NOTES_FOLDER, NOTE_TEXT, agentCard, agentRadio, blockButton, formRadio, noteFile, openNewChat } from "./acp/agents.mjs";
 
 /** @typedef {import("../ai.mjs").Ctx} Ctx */
 /** @typedef {import("../ai.mjs").Tab} Tab */
@@ -140,22 +140,22 @@ async function onboardingStates(ctx) {
       pageHas(tab, "Copilot's card reads not installed", /GitHub Copilot CLI\s*Not installed/),
     ], { critical: true });
     await tab.click(agentCard("GitHub Copilot CLI"));
-    await tab.click({ role: "button", name: "Continue" });
+    await tab.click(blockButton("Continue"));
     await ctx.verify("Copilot's sign-in view is an install notice", [
       tab.visible({ role: "heading", name: "Sign in to GitHub Copilot CLI" }, { timeoutMs: 30_000 }),
       pageHas(tab, "it names the package", /GitHub Copilot CLI is not installed on this machine\. Install the npm package @github\/copilot, then check again\./),
       pageHas(tab, "it says what second tier means", /second-tier agent: it has no MCP mode and no Plan mode/),
     ]);
-    await tab.click({ role: "button", name: "Check again" });
+    await tab.click(blockButton("Check again"));
     await ctx.verify("Check again finds it still missing", [pageHas(tab, "the notice", /GitHub Copilot CLI is still not installed on this machine\./)]);
-    await tab.click({ role: "button", name: "Back" });
+    await tab.click(blockButton("Back"));
     await tab.click(agentCard("Gemini CLI"));
-    await tab.click({ role: "button", name: "Continue" });
+    await tab.click(blockButton("Continue"));
     await ctx.verify("Gemini's sign-in view says what to run", [
       tab.visible({ role: "heading", name: "Sign in to Gemini CLI" }, { timeoutMs: 30_000 }),
       pageHas(tab, "the command", /Run `gemini` in a terminal and sign in\./),
     ]);
-    await tab.click({ role: "button", name: "Check again" });
+    await tab.click(blockButton("Check again"));
     await ctx.verify("Check again finds it signed out", [pageHas(tab, "the notice", /Gemini CLI is not signed in yet\. Finish signing in in the terminal, then check again\./)]);
   });
 }

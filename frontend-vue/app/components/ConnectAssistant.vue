@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, onMounted } from "vue";
+import { useChatI18n } from "../chat/composables/useChatI18n";
 import { ONBOARDING_CONTROLLER_KEY } from "../onboarding/runtime";
 import OnboardingAcp from "../views/onboarding/OnboardingAcp.vue";
 import OnboardingAi from "../views/onboarding/OnboardingAi.vue";
@@ -14,6 +15,7 @@ import OnboardingConnected from "../views/onboarding/OnboardingConnected.vue";
  * when it mounts, so the Settings page shows the logins as they stand.
  */
 const onboarding = inject(ONBOARDING_CONTROLLER_KEY, null);
+const { t } = useChatI18n();
 
 const controller = computed(() => onboarding?.value ?? null);
 const view = computed(() =>
@@ -28,6 +30,7 @@ onMounted(() => {
 <template>
 	<section
 		v-if="view"
+		:aria-label="t('dms_assistant.views.onboarding.label')"
 		class="bg-default ring-default flex flex-col overflow-hidden rounded-2xl ring-1"
 		data-connect-assistant
 	>

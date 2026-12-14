@@ -1,6 +1,6 @@
 import type { ApiErrorPresenter } from '#dms-core/app/composables/useApiErrorPresenter'
 import { API_PREFIX } from './constants'
-import type { DatabaseEngine } from './database-connect'
+import type { DatabaseEngine } from './database-engines'
 import type {
 	AnalysisState,
 	ConnectionInfo,

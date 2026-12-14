@@ -124,12 +124,12 @@ Start the backend with `ajs project dev -w`, then the frontend with `ajs dms dev
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
 | `@antelopejs/agent-skills`                  | `~0.13.0` | `0.13.0`    |
-| `@antelopejs/dms`                           | `~0.30.0` | `0.30.0`    |
+| `@antelopejs/dms`                           | `~0.31.0` | `0.31.0`    |
 | `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.0`     |
 | `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.5`     |
 | `@antelopejs/interface-database-decorators` | `~0.6.0`  | `0.6.0`     |
-| `@antelopejs/interface-dms`                 | `~0.20.0` | `0.20.0`    |
-| `@antelopejs/interface-dms-builder`         | `~0.7.0`  | `0.7.0`     |
+| `@antelopejs/interface-dms`                 | `~0.21.0` | `0.21.0`    |
+| `@antelopejs/interface-dms-builder`         | `~0.8.0`  | `0.8.0`     |
 
 <!-- antelopejs-docs-compat:end -->
 

@@ -22,7 +22,7 @@ Building the back office is for development. In production, the assistant runs i
 
 An owner connects the assistant to an AI login once. The connect block finds a Claude or Codex login on the machine, or signs you in, or sends you to the sign-in of another agent. It shows above the form of the DMS **New mockup** page while no login works, and on the Settings page at any time. A link to any dashboard page with `?assistant=connect` takes you to the Settings page. Logins you saved with an earlier version keep working.
 
-Starting a project and connecting a database happen on the DMS **New mockup** page: give a title, describe the product, attach files and optionally pick or connect a database. The assistant sees your schema and counts, never the values in your rows.
+Starting a project and connecting a database happen on the DMS **New mockup** page: describe the product, check the title it proposes, attach files and optionally pick or connect a database. The assistant sees your schema and counts, never the values in your rows.
 
 ### Mockups
 

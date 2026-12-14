@@ -30,8 +30,8 @@ export const ONBOARDING_KEY = Symbol.for("dms-assistant:onboarding");
  * `null` default and draws it with no props above its form. The component renders its block only
  * while no working sign-in is detected, and nothing otherwise, so the page draws it unconditionally.
  * While no sign-in works, the public assistant actions' `isAvailable` stays false; once one works it
- * turns true with no reload. A project without dms-assistant, or outside development, provides
- * nothing: the page draws nothing.
+ * turns true with no reload. The component draws nothing for a user who is not the owner, or
+ * outside development; a project without dms-assistant provides nothing.
  */
 export const SIGN_IN_BLOCK_KEY = Symbol.for("dms-assistant:sign-in-block");
 

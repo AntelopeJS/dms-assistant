@@ -1,4 +1,4 @@
-import { warmUp, withoutPopup } from "../../dev-dashboard.mjs";
+import { warmUp } from "../../dev-dashboard.mjs";
 
 /**
  * @typedef {import("../../ai.mjs").Ctx} Ctx
@@ -19,7 +19,6 @@ export const ALLOW_EDIT = { role: "button", name: "Allow edit" };
  */
 export async function openChat(ctx, account = "admin") {
   const tab = await ctx.tab(account);
-  await withoutPopup(tab);
   await tab.signIn(account);
   await warmUp(ctx, tab, "/home");
   await tab.goto("/home");

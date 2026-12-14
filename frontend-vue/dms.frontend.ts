@@ -2,7 +2,6 @@ import { defineAsyncComponent, type Component } from "vue";
 import type { DmsFrontendModule } from "#dms/frontend-module";
 import { assistantPlugin } from "./app/plugins/ai.client";
 import sidePanelPlugin from "./app/plugins/side-panel";
-import { isBuilderEnabled } from "./builder/app/runtime/enabled";
 
 interface VueModule {
 	default: Component;
@@ -36,12 +35,7 @@ const frontendModule: DmsFrontendModule = {
 				);
 			});
 		sdk.registerPlugin(sidePanelPlugin);
-		sdk.registerPlugin(
-			assistantPlugin({
-				builderEnabled: isBuilderEnabled(sdk.options.public),
-			}),
-			{ clientOnly: true },
-		);
+		sdk.registerPlugin(assistantPlugin(), { clientOnly: true });
 	},
 };
 

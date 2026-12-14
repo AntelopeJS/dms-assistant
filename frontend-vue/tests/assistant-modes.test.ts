@@ -43,9 +43,25 @@ function assistantSwitch(panel: VueWrapper) {
 	return panel.find(".composer-assistant");
 }
 
+/** The settings the sidecar pushes once connected: the composer's menus wait for them. */
+const SETTINGS_UPDATE = {
+	type: "settings_update",
+	settings: {
+		provider: "claude",
+		defaultModes: { claude: "auto", codex: "normal" },
+		thinking: "medium",
+		generationMode: "safe",
+		allowLocalSkills: false,
+	},
+	builderAvailable: true,
+} as const;
+
 describe("an owner in development picks Builder or Analyst per conversation", () => {
 	it("starts a new conversation in Builder, with its scope and approval mode", async () => {
-		const panel = await openPanel(createHarness());
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, SETTINGS_UPDATE);
+		await nextTick();
 		expect(assistantSwitch(panel).text()).toContain("Builder");
 		expect(panel.find(".composer-assistant-label").exists()).toBe(false);
 		expect(composerBar(panel)).toContain(SCOPE_LABEL);
@@ -132,10 +148,10 @@ describe("a user who may run the Analyst only", () => {
 				content: "How many orders this week?",
 			},
 		]);
-		publicAssistantActions(shallowRef(harness.session)).startConversation(
-			"Plan it",
-			{ mode: "plan" },
-		);
+		publicAssistantActions(
+			shallowRef(harness.session),
+			shallowRef(null),
+		).startConversation("Plan it", { mode: "plan" });
 		await flushPromises();
 		expect(sentOfType(harness, "set_conversation_mode")).toEqual([]);
 	});

@@ -130,16 +130,16 @@ describe("the approval mode pill", () => {
 		expect(onClaude).not.toContain("works as Ask first");
 	});
 
-	it("describes Auto on Codex as applying file edits like Accept edits, not as a safety check approving them (fails a menu that promises Codex's Auto a safety check)", async () => {
+	it("describes Auto on Codex as applying file edits like Accept edits, not as a reviewer approving them on its own (fails a menu that promises Codex's Auto the Claude description)", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);
 		await useProvider(harness, "codex");
 		const description = descriptionOf(panel, "Auto review");
 		expect(description).toContain("like Accept edits");
-		expect(description).not.toContain("A safety check approves");
+		expect(description).not.toContain("Approves routine actions");
 		await useProvider(harness, "claude");
 		expect(descriptionOf(panel, "Auto review")).toContain(
-			"A safety check approves",
+			"Approves routine actions",
 		);
 	});
 

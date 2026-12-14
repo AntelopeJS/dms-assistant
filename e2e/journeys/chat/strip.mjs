@@ -1,5 +1,5 @@
 import { check } from "../../ai.mjs";
-import { warmUp, withoutPopup } from "../../dev-dashboard.mjs";
+import { warmUp } from "../../dev-dashboard.mjs";
 import { writeProjectFile } from "../../seed.mjs";
 
 /** @typedef {import("../../ai.mjs").Ctx} Ctx */
@@ -61,7 +61,6 @@ export const stripJourneys = [
     async run(/** @type {Ctx} */ ctx) {
       writeProjectFile(ctx, `mockups/${MOCKUP}/spec.json`, JSON.stringify(MOCKUP_SPEC));
       const tab = await ctx.tab();
-      await withoutPopup(tab);
       await tab.signIn("admin");
       await tab.page.setViewportSize({ width: 1440, height: 900 });
       for (const path of ["/mockup?name=" + MOCKUP, "/home"]) {
@@ -84,7 +83,6 @@ export const stripJourneys = [
     async run(/** @type {Ctx} */ ctx) {
       writeProjectFile(ctx, `mockups/${MOCKUP}/spec.json`, JSON.stringify(MOCKUP_SPEC));
       const tab = await ctx.tab();
-      await withoutPopup(tab);
       await tab.signIn("admin");
       await tab.page.setViewportSize({ width: 1440, height: 900 });
       for (const path of ["/mockup?name=" + MOCKUP, "/home"]) {
@@ -107,7 +105,6 @@ export const stripJourneys = [
     frontend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await ctx.tab();
-      await withoutPopup(tab);
       await tab.signIn("admin");
       await warmUp(ctx, tab, "/home");
       await tab.goto("/home");

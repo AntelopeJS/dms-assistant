@@ -21,7 +21,6 @@ import {
 	isInlineImage,
 	type PendingAttachment,
 } from "../utils/attachments";
-import { shortcutLabel } from "../utils/platform";
 import { isAcpProvider, providerDisplayName } from "../utils/providers";
 import { pageChipLabel } from "../utils/suggestions";
 import type { MockupBlock } from "../../runtime/assistant-prompt";
@@ -37,6 +36,8 @@ interface Props {
 	/** The sidecar's providers: what tier the chat's one is, and what to call it. */
 	providers?: readonly ProviderStatus[];
 	builderAvailable: boolean;
+	/** False until the sidecar's settings arrive: the scope and mode menus then hold nothing, as the defaults would misstate them. */
+	isSettingsLoaded: boolean;
 	/** The assistant modes the user may pick: more than one shows a switch. */
 	assistantModes: readonly AssistantMode[];
 	page: CurrentPage | null;
@@ -119,8 +120,6 @@ const SCOPE_ICONS: Record<Scope, string> = {
 	safe: "i-ph-shield-check",
 	vibe: "i-ph-code",
 };
-const HISTORY_KEY = "j";
-const historyKbd = shortcutLabel(HISTORY_KEY);
 
 const draft = ref("");
 const isPageIncluded = ref(true);
@@ -416,7 +415,7 @@ defineExpose({
 					:title="t(assistantLook.descriptionKey)"
 				/>
 				<ComposerSelector
-					v-if="isBuilder"
+					v-if="isBuilder && isSettingsLoaded"
 					:class="{ 'is-safe': mode.generationMode === 'safe' }"
 					:items="scopeItems"
 					:icon="SCOPE_ICONS[mode.generationMode]"
@@ -426,7 +425,7 @@ defineExpose({
 					"
 				/>
 				<ComposerSelector
-					v-if="isBuilder"
+					v-if="isBuilder && isSettingsLoaded"
 					:items="modeItems"
 					:icon="modeLook.icon"
 					:label="t(modeLook.labelKey)"
@@ -458,7 +457,7 @@ defineExpose({
 						t(
 							isRunning
 								? 'dms_assistant.panel.composer.queue_hint'
-								: 'dms_assistant.panel.composer.send',
+								: 'dms_assistant.panel.composer.send_hint',
 						)
 					"
 				/>
@@ -473,30 +472,8 @@ defineExpose({
 			tabindex="-1"
 			@change="onFileChange"
 		/>
-		<div class="cb-composer__hint">
-			<span>
-				<UKbd value="↵" size="sm" />
-				{{
-					t(
-						isRunning
-							? "dms_assistant.panel.composer.hint_queue"
-							: "dms_assistant.panel.composer.hint_send",
-					)
-				}}
-			</span>
-			<span>
-				<UKbd value="⇧↵" size="sm" />
-				{{ t("dms_assistant.panel.composer.hint_newline") }}
-			</span>
-			<span v-if="isRunning">
-				<UKbd value="esc" size="sm" />
-				{{ t("dms_assistant.panel.composer.hint_stop") }}
-			</span>
-			<span v-else>
-				<UKbd :value="historyKbd" size="sm" />
-				{{ t("dms_assistant.panel.composer.hint_history") }}
-			</span>
-			<span class="cb-composer__usage">{{ usageLabel }}</span>
+		<div v-if="usageLabel !== ''" class="cb-composer__usage">
+			{{ usageLabel }}
 		</div>
 	</form>
 </template>
@@ -667,24 +644,11 @@ defineExpose({
 	display: none;
 }
 
-.cb-composer__hint {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: calc(var(--spacing) * 1) calc(var(--spacing) * 2.5);
+.cb-composer__usage {
 	margin-top: calc(var(--spacing) * 1.75);
 	padding: 0 calc(var(--spacing) * 0.5);
+	text-align: right;
 	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
-}
-
-.cb-composer__hint > span {
-	display: inline-flex;
-	align-items: center;
-	gap: calc(var(--spacing) * 0.75);
-}
-
-.cb-composer__usage {
-	margin-left: auto;
 }
 </style>

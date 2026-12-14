@@ -62,6 +62,15 @@ export class AISettingsPage extends PageController(
     blockMeta("settings.status_banner", "i-ph-bell-ringing"),
   );
 
+  static connect = development
+    ? CustomComponent("DmsAssistantConnectAssistant").meta(
+        customBlockMeta("settings.connect", "i-ph-plugs", {
+          level: "organism",
+          madeOf: ["card", "button", "input"],
+        }),
+      )
+    : undefined;
+
   static settings = settingsForm(
     [agentSection(subscription)],
     "settings.form",

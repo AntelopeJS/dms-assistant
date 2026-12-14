@@ -138,53 +138,29 @@ describe("the onboarding state an ACP-aware sidecar sends", () => {
 });
 
 describe("the flow around an ACP agent", () => {
-	it("treats a signed-out agent as not signed in: the popup opens on the welcome (fails a flow that reads signed-out as working)", () => {
+	it("treats a signed-out agent as not signed in: the block opens on the AI step with it chosen (fails a flow that reads signed-out as working)", () => {
 		const state = withAgents(
 			{ zeta: { status: "signed-out" } },
 			{ provider: "zeta" },
 		);
 		expect(workingLogin(state)).toBeNull();
-		const flow = firstFlow({
-			state,
-			hasContent: false,
-			canConnectDatabase: true,
-			step: null,
-		});
-		expect(flow.view).toEqual({ kind: "welcome" });
+		expect(firstFlow(state).view).toEqual({ kind: "ai", choice: "zeta" });
 	});
 
-	it("treats an unchecked agent as not signed in unless it is the assistant's own: the popup opens on the welcome (fails a flow that offers an unchecked agent as the login found)", () => {
+	it("treats an unchecked agent as not signed in unless it is the assistant's own: the block opens on the AI step (fails a flow that offers an unchecked agent as the login found)", () => {
 		const state = withAgents({}, { provider: "claude" });
 		expect(workingLogin(state)).toBeNull();
-		const flow = firstFlow({
-			state,
-			hasContent: false,
-			canConnectDatabase: true,
-			step: null,
-		});
-		expect(flow.view).toEqual({ kind: "welcome" });
+		expect(firstFlow(state).view).toEqual({ kind: "ai", choice: "claude" });
 	});
 
 	it("finds a signed-in agent as the working login when the assistant's own provider is not signed in", () => {
 		const state = withAgents({ zeta: ZETA_SIGNED_IN });
 		expect(workingLogin(state)).toBe("zeta");
-		const flow = firstFlow({
-			state,
-			hasContent: false,
-			canConnectDatabase: true,
-			step: null,
-		});
-		expect(flow.view).toEqual({ kind: "ready", provider: "zeta" });
+		expect(firstFlow(state).view).toEqual({ kind: "ai", choice: "zeta" });
 	});
 
 	it("opens the one generic ACP view to sign in to any agent, and Back returns to the AI step", () => {
-		const start = firstFlow({
-			state: withAgents(),
-			hasContent: false,
-			canConnectDatabase: true,
-			step: null,
-		});
-		const ai = transition(start, { type: "get-started" });
+		const ai = firstFlow(withAgents());
 		const chosen = transition(ai, { type: "choose", provider: "zeta" });
 		const signIn = transition(chosen, { type: "sign-in", provider: "zeta" });
 		expect(signIn.view).toEqual({ kind: "acp", provider: "zeta" });
@@ -197,12 +173,7 @@ describe("the flow around an ACP agent", () => {
 	});
 
 	it("keeps Claude and Codex on their own views", () => {
-		const start = firstFlow({
-			state: withAgents(),
-			hasContent: false,
-			canConnectDatabase: true,
-			step: null,
-		});
+		const start = firstFlow(withAgents());
 		expect(
 			transition(start, { type: "sign-in", provider: "claude" }).view,
 		).toEqual({
@@ -228,7 +199,7 @@ describe("checking an ACP agent from the controller", () => {
 	): Promise<void> {
 		harness = createOnboardingHarness({ state });
 		await harness.controller.load();
-		harness.controller.send({ type: "get-started" });
+		harness.controller.send({ type: "choose-another" });
 		harness.controller.send({ type: "sign-in", provider: name });
 	}
 
@@ -280,7 +251,7 @@ function unmountView(): void {
 async function openedOn(state: OnboardingState, name: string): Promise<void> {
 	harness = createOnboardingHarness({ state });
 	await harness.controller.load();
-	harness.controller.send({ type: "get-started" });
+	harness.controller.send({ type: "choose-another" });
 	harness.controller.send({ type: "choose", provider: name });
 }
 

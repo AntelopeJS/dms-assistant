@@ -7,25 +7,23 @@
  */
 import { reactive, ref } from "vue";
 
-/** A widget the onboarding adds to the DMS's dock, by the fields the suites read. */
+/** A widget a module adds to the DMS's dock, by the fields the suites read. */
 export interface RegisteredWidget {
 	id: string;
-	onSelectEvent?: string;
-	badge?: string;
 }
 
-/** What the dashboard keeps under each `useDmsState` key the onboarding uses, as it starts a page load. */
+/**
+ * What the dashboard keeps under each `useDmsState` key the dock and the overlay layer read, as it
+ * starts a page load. A suite checks that this module leaves them empty.
+ */
 function freshStates() {
 	return {
 		"dms-app-overlays": ref<string[]>([]),
 		"dms-app-widgets": ref<RegisteredWidget[]>([]),
-		"dms-assistant:onboarding-selected": ref(0),
 	};
 }
 
 type DmsStates = ReturnType<typeof freshStates>;
-
-type MessageParams = Record<string, number | string | boolean>;
 
 let states = freshStates();
 const requested = new Set<keyof DmsStates>();
@@ -54,20 +52,6 @@ export function resetDmsState(): void {
 /** Hands the plugin back, as the renderer does before it runs it. */
 export function defineDmsPlugin<Plugin>(definition: Plugin): Plugin {
 	return definition;
-}
-
-/** The app's i18n composer, which answers a builder message's key, with its parameters when it has any. */
-export function useDmsApp() {
-	return {
-		$i18n: {
-			t: (path: string, params: MessageParams = {}): string => {
-				const key = path.replace(/^dms_builder\./, "");
-				return Object.keys(params).length === 0
-					? key
-					: `${key} ${JSON.stringify(params)}`;
-			},
-		},
-	};
 }
 
 /** The dashboard's current route, whose path and query a suite sets before it mounts what reads it. */

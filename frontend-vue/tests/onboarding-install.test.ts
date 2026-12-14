@@ -2,59 +2,68 @@
  * @vitest-environment jsdom
  * @packageDocumentation
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+	dashboardRegistrations,
 	resetBrowser,
-	silenceStartup,
+	SIGNED_IN,
+	SIGNED_OUT_STATE,
 	startWithBackend,
-	UNFINISHED,
-	widget,
 } from "./support/onboarding-host";
 
-beforeEach(silenceStartup);
 afterEach(resetBrowser);
 
-describe("a backend that does not answer the first read", () => {
-	it("still registers the chip, and a click of it opens the popup once the backend answers", async () => {
+describe("starting the connect controller", () => {
+	it("provides it, reads the state once, and registers nothing on the dashboard's overlays or dock", async () => {
+		const { provided, stop } = startWithBackend({
+			stateAnswers: [SIGNED_IN],
+		});
+		expect(provided.value).not.toBeNull();
+		await vi.waitFor(() => expect(provided.value?.isRead.value).toBe(true));
+		expect(provided.value?.works.value).toBe(true);
+		expect(dashboardRegistrations()).toEqual({ overlays: [], widgets: [] });
+		stop();
+		expect(provided.value).toBeNull();
+	});
+
+	it("leaves the controller unread when the backend does not answer, and reads again on the next load", async () => {
 		const { provided, stop } = startWithBackend({
 			stateAnswers: [
 				async () => {
 					throw new Error("503");
 				},
-				UNFINISHED,
+				SIGNED_OUT_STATE,
 			],
-			conversations: [],
 		});
-		await vi.waitFor(() => expect(widget()).toBeDefined());
-		expect(provided.value?.isAvailable.value).toBe(false);
-		expect(widget()).not.toHaveProperty("badge");
+		await flushPromises();
+		expect(provided.value?.isRead.value).toBe(false);
 
-		provided.value?.open();
-		await vi.waitFor(() => expect(provided.value?.isOpen.value).toBe(true));
-		expect(provided.value?.isAvailable.value).toBe(true);
+		await provided.value?.load();
+		expect(provided.value?.isRead.value).toBe(true);
+		expect(provided.value?.works.value).toBe(false);
+		stop();
+	});
+});
+
+describe("?assistant=connect", () => {
+	it("takes the tab to the Settings page, where the block shows, once the app is mounted", async () => {
+		window.history.pushState({}, "", "/home?assistant=connect&tab=open");
+		const { replace, stop } = startWithBackend(
+			{ stateAnswers: [SIGNED_OUT_STATE] },
+			{ assistant: "connect", tab: "open" },
+		);
+		await vi.waitFor(() => expect(replace).toHaveBeenCalled());
+		expect(replace).toHaveBeenCalledExactlyOnceWith("/modules/ai/settings");
 		stop();
 	});
 
-	it("keeps the step a deep link asked for until the popup can open", async () => {
-		window.history.pushState({}, "", "/?assistant=connect");
-		const { provided, stop } = startWithBackend(
-			{
-				stateAnswers: [
-					async () => {
-						throw new Error("503");
-					},
-					UNFINISHED,
-				],
-				conversations: [],
-			},
-			{ assistant: "connect" },
-		);
-		await vi.waitFor(() => expect(widget()).toBeDefined());
-		provided.value?.open();
-		await vi.waitFor(() => expect(provided.value?.isOpen.value).toBe(true));
-		expect(provided.value?.flow.value.view).toEqual({
-			kind: "connect-database",
+	it("leaves a page with no link where it is", async () => {
+		const { replace, stop } = startWithBackend({
+			stateAnswers: [SIGNED_OUT_STATE],
 		});
+		await flushPromises();
+		expect(replace).not.toHaveBeenCalled();
 		stop();
 	});
 });

@@ -9,7 +9,7 @@ import { join } from "node:path";
  * @typedef {{ name: string, pass: boolean, detail: string }} Check
  */
 
-/** The prefix of the module's HTTP API, which the onboarding's "Start from an existing database" path calls. */
+/** The prefix of the module's HTTP API, which the DMS new-mockup page's database connect flow calls. */
 export const BUILDER = "/api/builder";
 
 /** The verification playground's trusted backend calls (`playground/src/fixture.ts`). */

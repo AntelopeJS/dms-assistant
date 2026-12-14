@@ -143,7 +143,9 @@ const list = useConversationList({
 	send: channel.send,
 	onMessage: channel.onMessage,
 });
-const { settings } = useSettings({ onMessage: channel.onMessage });
+const { settings, isLoaded: isSettingsLoaded } = useSettings({
+	onMessage: channel.onMessage,
+});
 const mode = useConversationMode({
 	activeId,
 	mode: conversation.mode,
@@ -605,6 +607,7 @@ onBeforeUnmount(() => {
 				:provider="settings.provider"
 				:providers="settings.providers"
 				:builder-available="settings.builderAvailable"
+				:is-settings-loaded="isSettingsLoaded"
 				:assistant-modes="modes"
 				:page="page"
 				:block="mode.isBuilder.value ? mockup.focusBlock.value : null"

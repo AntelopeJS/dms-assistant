@@ -128,51 +128,9 @@
 				"view_change_set_number": "View change set #{number}"
 			},
 			"onboarding": {
-				"close": "Close",
-				"dont_show": "Don't show on startup",
+				"label": "Connect the assistant",
 				"back": "Back",
 				"proceed": "Continue",
-				"continue": {
-					"title": "Welcome back",
-					"pick_up": "Pick up",
-					"chat": "Chat · {when}",
-					"resume": "Resume",
-					"mockups": "Mockups",
-					"pages": "{count} page | {count} pages",
-					"from": "from {source}",
-					"sources": {
-						"chat": "the chat",
-						"claude_code": "Claude Code",
-						"codex": "Codex"
-					},
-					"comments": "{count} open comment | {count} open comments",
-					"built": "Built",
-					"draft": "Draft",
-					"databases": "Databases",
-					"project": "Project",
-					"external": "{name} · External",
-					"new_mockup": "New mockup"
-				},
-				"progress": "Step {step} of 3",
-				"widget": {
-					"label": "Assistant",
-					"ai": "AI",
-					"not_connected": "Not connected",
-					"mockups": "Mockups"
-				},
-				"welcome": {
-					"title": "Let’s build your back office",
-					"lede_before": "Connect an AI model once, then describe what you need or start from a database you already have. You can reopen this anytime from the",
-					"lede_after": "button.",
-					"ai_title": "Connect Claude or Codex",
-					"ai_text": "Use your existing subscription. About a minute.",
-					"start_title": "Start a mockup",
-					"start_text": "Start with a mockup, from scratch or from a database.",
-					"shape_title": "Shape it",
-					"shape_text": "Iterate on a live mockup, then build it for real.",
-					"skip": "Skip for now",
-					"get_started": "Get started"
-				},
 				"login": {
 					"with_plan": "{name} · {plan}",
 					"detail": "{email} · {source}",
@@ -181,13 +139,6 @@
 					"source_claude_cli": "found in ~/.claude",
 					"source_chatgpt": "signed in with ChatGPT",
 					"source_agent_cli": "signed in with the agent’s own CLI"
-				},
-				"ready": {
-					"title": "Your assistant is ready",
-					"lede": "We found an AI login on this machine. Use it, or pick another.",
-					"works": "Works",
-					"other": "Use Codex or another account instead",
-					"use": "Use this login"
 				},
 				"ai": {
 					"title": "Which AI do you use?",
@@ -223,7 +174,7 @@
 				},
 				"codex": {
 					"title": "Sign in with ChatGPT",
-					"lede": "We open ChatGPT in a new tab. Approve the request and come back, this window updates by itself.",
+					"lede": "We open ChatGPT in a new tab. Approve the request and come back, this block updates by itself.",
 					"start": "Continue with ChatGPT",
 					"remote": "DMS running on another machine?",
 					"waiting": "Waiting for approval in ChatGPT…",
@@ -231,68 +182,14 @@
 					"remote_lede": "After approving, your browser lands on a page that fails to load. Copy its full address and paste it here.",
 					"remote_hint": "The address starts with",
 					"connect": "Connect",
-					"unavailable": "ChatGPT sign-in is not available yet. Reopen this window in a moment."
+					"unavailable": "ChatGPT sign-in is not available yet. Try again in a moment."
 				},
 				"connected": {
 					"title_claude": "Claude is connected",
 					"title_codex": "Codex is connected",
-					"lede": "The assistant is ready. Next, tell us where you start from.",
-					"next": "Start a mockup",
-					"title_acp": "{agent} is connected"
-				},
-				"start": {
-					"title": "Start with a mockup",
-					"lede": "Give a title, describe what you need, attach files and pick a database if you have one. The assistant drafts a live mockup you refine before anything is built.",
-					"card_title": "New mockup",
-					"card_text": "Describe your product, attach references, optionally start from a database.",
-					"explore": "I’ll explore first"
-				},
-				"database": {
-					"title": "Connect your database",
-					"lede": "The assistant sees your schema and counts, never the values in your rows.",
-					"url": "Connection URL",
-					"stored": "Saved in your project’s .env, never sent anywhere else.",
-					"connect": "Connect and analyse",
-					"unreadable": "This is not a {engine} connection URL.",
-					"no_database": "The URL names no database.",
-					"no_name": "The database name needs at least one letter or digit, to name the connection after it.",
-					"reachable_running": "Reaching the server…",
-					"reachable": "Server reachable",
-					"reachable_latency": "Server reachable · {ms} ms",
-					"unreachable": "Server not reachable: {error}",
-					"install_copy": "Copy the install command",
-					"install_retry": "Run it in the project folder, then select Connect and analyse again.",
-					"signed_in": "Signed in as {user}",
-					"signed_in_pending": "Signing in",
-					"signed_in_no_user": "Signed in, no account needed",
-					"signed_in_failed": "Not signed in: {error}",
-					"read": "Read access",
-					"read_write": "Read and write access",
-					"read_failed": "No read access: {error}",
-					"access_title": "What may the DMS do with this database?",
-					"access_read": "Read only",
-					"access_read_hint": "Browse the schema and the rows. The DMS writes nothing.",
-					"access_write": "Read and write",
-					"access_write_hint": "Edit rows from the Database page. This account can write.",
-					"schema_running": "Reading the schema…",
-					"schema_done": "Schema read",
-					"schema_failed": "The schema could not be read: {error}",
-					"empty": "No table this user can read.",
-					"mapped": "Every table is mapped already. Open the existing pages or start a new mockup.",
-					"gave_up": "The project did not come back. Restart it, then reopen this window.",
-					"restart": "Restart the project to load the connection: without -w, ajs project dev does not reload it. Stop the project, then run ajs project dev -w."
-				},
-				"analysis": {
-					"title": "Here’s what’s in",
-					"lede": "{engine} · {tables} · read only for now. Untick what you don’t need.",
-					"tables_count": "{count} table | {count} tables",
-					"tables": "Tables",
-					"screens": "Screens we propose",
-					"kind_table": "table",
-					"kind_status": "table + status",
-					"kind_tabs": "table + tabs",
-					"loading": "Reading the analysis…",
-					"mockup": "Generate a first mockup"
+					"lede": "The assistant is ready. Pick another AI whenever you want to switch.",
+					"title_acp": "{agent} is connected",
+					"another": "Use another AI"
 				},
 				"acp": {
 					"title": "Sign in to {agent}",

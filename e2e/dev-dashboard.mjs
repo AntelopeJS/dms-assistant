@@ -3,19 +3,7 @@ import { pause } from "./ai.mjs";
 /** @typedef {import("./ai.mjs").Ctx} Ctx */
 /** @typedef {import("./ai.mjs").Tab} Tab */
 
-const POPUP_PREFERENCES = "dms-assistant:onboarding";
 const WARM_UP_ATTEMPTS = 5;
-
-/**
- * Ticks the onboarding popup's "Don't show on startup" before any page script of the tab runs, so the popup a
- * development dashboard opens on every page leaves the header to the journey.
- *
- * @param {Tab} tab A new tab
- * @returns {Promise<void>}
- */
-export function withoutPopup(tab) {
-  return tab.page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ dontShow: true })), POPUP_PREFERENCES);
-}
 
 /**
  * Loads a page of the development dashboard until it answers, without recording a step: the first load of a page

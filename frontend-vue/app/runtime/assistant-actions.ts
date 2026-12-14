@@ -1,3 +1,4 @@
+import type { OnboardingRef } from "../onboarding/runtime";
 import type {
 	AssistantSessionRef,
 	ConversationStartMode,
@@ -32,13 +33,24 @@ export const ASSISTANT_ACTIONS_KEY = Symbol.for(
 	"dms-assistant:assistant-actions",
 );
 
-/** The public actions over the tab's assistant session, which may not run yet, or ever. */
+/**
+ * The public actions over the tab's assistant session and connect controller, which may not run
+ * yet, or ever. A tab that runs the Builder (an owner in development) is available only while a
+ * sign-in works, since a conversation it starts needs one; an Analyst tab has no controller and is
+ * available as soon as its session runs.
+ */
 export function publicAssistantActions(
 	session: AssistantSessionRef,
+	connect: OnboardingRef,
 ): PublicAssistantActions {
 	return {
 		get isAvailable() {
-			return session.value !== null;
+			const current = session.value;
+			if (current === null) return false;
+			return (
+				!current.modes.includes("builder") ||
+				connect.value?.works.value === true
+			);
 		},
 		startConversation: (prompt, options) =>
 			session.value?.startConversation(prompt, options?.mode, options?.send),

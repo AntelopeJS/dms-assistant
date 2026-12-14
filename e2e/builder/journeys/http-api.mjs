@@ -150,9 +150,5 @@ export const { journeys, integrationJourneys } = byRunner(
 export const covers = [
   "src/builder/index.ts",
   "src/builder/config.ts",
-  "src/builder/frontend-module.ts",
   "src/builder/routes/index.ts",
-  "frontend-vue/builder/app/runtime/api.ts",
-  "frontend-vue/builder/app/runtime/constants.ts",
-  "frontend-vue/builder/app/runtime/enabled.ts",
 ];

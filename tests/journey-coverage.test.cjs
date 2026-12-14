@@ -34,23 +34,13 @@ const SUITES = {
       "frontend-vue/tsconfig.json",
       "frontend-vue/.*",
       "src/builder/**",
-      "frontend-vue/builder/**",
-      "frontend-vue/i18n/locales/builder-*.json",
     ],
   },
   builder: {
     journeys: "e2e/builder/journeys",
     smoke: "smoke",
-    userFacing: [
-      "src/builder/**",
-      "frontend-vue/builder/**",
-      "frontend-vue/i18n/locales/builder-*.json",
-    ],
-    notUserFacing: [
-      "src/builder/test/**",
-      "frontend-vue/builder/tests/**",
-      "frontend-vue/builder/vitest.config.ts",
-    ],
+    userFacing: ["src/builder/**"],
+    notUserFacing: ["src/builder/test/**"],
   },
 };
 

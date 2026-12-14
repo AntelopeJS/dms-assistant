@@ -17,6 +17,8 @@ export interface UseSettingsOptions {
 
 export interface UseSettingsResult {
 	settings: Ref<AppSettings>;
+	/** False until the sidecar's first settings arrive: `settings` holds defaults until then. */
+	isLoaded: Ref<boolean>;
 }
 
 const SETTINGS_UPDATE_SCHEMA = z.object({
@@ -65,12 +67,15 @@ function readSettings(event: SettingsUpdateEvent): AppSettings {
 /** The sidecar's settings, as it pushes them; the Settings page edits them. */
 export function useSettings(options: UseSettingsOptions): UseSettingsResult {
 	const settings = ref<AppSettings>({ ...DEFAULT_SETTINGS });
+	const isLoaded = ref(false);
 
 	options.onMessage((envelope) => {
 		if (envelope.type !== SERVER_EVENT_TYPES.SETTINGS_UPDATE) return;
 		const event = parseEvent(SETTINGS_UPDATE_SCHEMA, envelope);
-		if (event !== null) settings.value = readSettings(event);
+		if (event === null) return;
+		settings.value = readSettings(event);
+		isLoaded.value = true;
 	});
 
-	return { settings };
+	return { settings, isLoaded };
 }

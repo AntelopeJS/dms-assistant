@@ -5,7 +5,7 @@ import type { SidecarInfoRead } from "../app/runtime/sidecar-status";
 import { hostRoute } from "./support/dms-frontend-module";
 import { pluginContext } from "./support/plugin-context";
 
-const plugin = assistantPlugin({ builderEnabled: false });
+const plugin = assistantPlugin();
 
 interface PluginHarness {
 	useAuthFetch: ReturnType<typeof vi.fn>;

@@ -2,8 +2,7 @@
 import { useOnboarding } from "../../onboarding/runtime";
 
 /**
- * One view of the onboarding popup: its heading, its content, then its footer under a rule. The
- * content scrolls inside the popup's height and the footer stays in view under it.
+ * One view of the connect block: its heading, its content, then its footer under a rule.
  */
 interface Props {
 	title?: string;
@@ -16,10 +15,7 @@ const onboarding = useOnboarding();
 </script>
 
 <template>
-	<div
-		class="flex min-h-[min(19.5rem,calc(100dvh-12rem))] shrink flex-col overflow-y-auto px-6 pb-6"
-		data-onboarding-body
-	>
+	<div class="flex flex-col px-6 py-6" data-onboarding-body>
 		<slot name="lead" />
 		<h2
 			v-if="title || $slots.title"

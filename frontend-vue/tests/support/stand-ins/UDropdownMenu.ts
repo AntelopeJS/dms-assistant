@@ -9,8 +9,9 @@ interface MenuItem {
 
 const menuContent: PropType<{
 	collisionPadding?: { right?: number };
-	style?: { maxWidth?: string };
+	collisionBoundary?: Element;
 }> = Object;
+const menuUi: PropType<{ content?: string }> = Object;
 const menuItems: PropType<Array<MenuItem | MenuItem[]>> = Array;
 
 /** A menu drawn open, each item a button, so tests can pick one. */
@@ -19,6 +20,7 @@ export const UDropdownMenu = defineComponent({
 	props: {
 		items: { type: menuItems, default: () => [] },
 		content: { type: menuContent, default: () => ({}) },
+		ui: { type: menuUi, default: () => ({}) },
 	},
 	emits: ["update:open"],
 	setup(props, { slots, emit }) {
@@ -28,7 +30,8 @@ export const UDropdownMenu = defineComponent({
 				"div",
 				{
 					class: "u-dropdown",
-					"data-max-width": props.content.style?.maxWidth,
+					"data-boundary": props.content.collisionBoundary?.className,
+					"data-content-class": props.ui.content,
 					onToggle: () => emit("update:open", true),
 					"data-collision-padding-right": props.content.collisionPadding?.right,
 				},

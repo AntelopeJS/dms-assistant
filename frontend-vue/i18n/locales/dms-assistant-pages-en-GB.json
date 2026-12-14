@@ -95,6 +95,10 @@
 					"name": "Assistant notice",
 					"description": "Says when the assistant is offline, its last turn failed or requests wait for you"
 				},
+				"connect": {
+					"name": "Connect the assistant",
+					"description": "Sign in to Claude, ChatGPT or a second-tier agent, or pick another AI"
+				},
 				"builder_form": {
 					"name": "Builder settings",
 					"description": "Checkpoint retention, which applies to the Builder in development"

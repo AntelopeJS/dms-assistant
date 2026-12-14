@@ -1,7 +1,7 @@
 {
   "name": "@antelopejs/dms-assistant",
   "version": "0.9.0",
-  "description": "Development assistant for the AntelopeJS DMS: a chat panel and coding agent that edit the project in reviewable, undoable change sets, and an onboarding that starts a project from scratch or from a database you already run.",
+  "description": "Development assistant for the AntelopeJS DMS: a chat panel and coding agent that edit the project in reviewable, undoable change sets, and the block that connects it to your AI login from the DMS New mockup page or its Settings page.",
   "keywords": [
     "ai",
     "antelopejs",
@@ -26,9 +26,7 @@
     "dist",
     "frontend-vue",
     "!frontend-vue/tests",
-    "!frontend-vue/builder/tests",
     "!frontend-vue/vitest.config.ts",
-    "!frontend-vue/builder/vitest.config.ts",
     "skills",
     "sidecar/dist",
     "sidecar/package.json"
@@ -57,7 +55,7 @@
     "lint:design": "pnpm --dir frontend-vue lint:design",
     "lint:oxlint": "oxlint",
     "lint:frontend": "pnpm --dir frontend-vue lint",
-    "lint:rules": "node node_modules/@antelopejs/dms/frontend-vue/scripts/check-api-error-presentation.mjs frontend-vue/app frontend-vue/builder/app && node scripts/check-playground-install.mjs && node scripts/check-i18n.mjs && node scripts/frontend-source-check.cjs && node scripts/check-provider-tool-names.mjs && node scripts/check-acp-agent-names.mjs",
+    "lint:rules": "node node_modules/@antelopejs/dms/frontend-vue/scripts/check-api-error-presentation.mjs frontend-vue/app && node scripts/check-playground-install.mjs && node scripts/check-i18n.mjs && node scripts/check-provider-tool-names.mjs && node scripts/check-acp-agent-names.mjs",
     "lint:fix": "oxlint --fix && oxfmt . && pnpm --dir frontend-vue lint:fix",
     "typecheck": "pnpm run --reporter=append-only \"/^typecheck:(module|chat|tests|sidecar|sidecar-tests|sidecar-scripts|sidecar-test-files|mock-codex|mock-acp|e2e)$/\"",
     "typecheck:module": "tsc --noEmit",
@@ -121,7 +119,6 @@
     "@types/ws": "^8.5.12",
     "knip": "^6.34.0",
     "lefthook": "^2.2.2",
-    "mongodb": "^7.5.0",
     "mongodb-memory-server": "^11.3.0",
     "oxfmt": "^0.81.0",
     "oxlint": "1.96.0",

@@ -210,5 +210,4 @@ export const covers = [
   "src/builder/dms-answer.ts",
   "src/builder/refusal.ts",
   "src/builder/reload.ts",
-  "frontend-vue/builder/app/runtime/**",
 ];

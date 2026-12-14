@@ -16,6 +16,7 @@ const DESIGN_ATOMS = [
 const EXPECTED = [
   "DmsAssistantActivityDetail",
   "DmsAssistantChangesView",
+  "DmsAssistantConnectAssistant",
   "DmsAssistantGuardRails",
 ];
 

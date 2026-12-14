@@ -5,10 +5,11 @@ import { ai, check, fixture, freshSidecar, pageHas, pause, pick, same, statusIs,
 import { projectRoot, writeProjectFile } from "../seed.mjs";
 import { scriptedTurn, withMockClaude } from "./chat/mock-claude.mjs";
 import { putSettings } from "./settings/helpers.mjs";
-import { warmUp, withoutPopup } from "../dev-dashboard.mjs";
+import { warmUp } from "../dev-dashboard.mjs";
 import { stripJourneys } from "./chat/strip.mjs";
 import { drawerJourneys } from "./chat/drawer.mjs";
 import { dataResultJourneys } from "./chat/data-result.mjs";
+import { narrowPanelJourneys } from "./chat/narrow-panel.mjs";
 import { ALLOW_EDIT, COMPOSER, LAUNCHER, openChat, send, TURN_TIMEOUT_MS } from "./chat/panel.mjs";
 
 /** @typedef {import("../ai.mjs").Ctx} Ctx */
@@ -120,7 +121,6 @@ export const journeys = guarded([
       await freshSidecar(ctx);
       await statusIs(ctx, (status) => text(status, "status") === "ready", 90_000);
       const tab = await ctx.tab();
-      await withoutPopup(tab);
       await tab.signIn("admin");
       await warmUp(ctx, tab, "/settings");
       await tab.goto("/settings");
@@ -134,7 +134,6 @@ export const journeys = guarded([
       await ctx.verify("the owner chose French", [tab.visible({ role: "heading", name: "Langue et région", exact: true }, { timeoutMs: 30_000 })]);
       ctx.addAccount("admin-fr", { ...ctx.state.accounts.admin });
       const french = await ctx.tab("admin-fr");
-      await withoutPopup(french);
       await french.signIn("admin-fr");
       await french.goto("/settings");
       await ctx.verify("French, in another browser: the strip is named", [
@@ -146,6 +145,7 @@ export const journeys = guarded([
   ...stripJourneys,
   ...drawerJourneys,
   ...dataResultJourneys,
+  ...narrowPanelJourneys,
   {
     id: "a-message-sent-from-the-panel-gets-the-reply-claude-streams-and-its-token-count",
     title: "on the development dashboard the owner opens the chat panel from the assistant strip and sends a message; the panel shows the message, then the reply Claude (the fake provider) streams for the turn, once and whole, and the tokens the turn reported",

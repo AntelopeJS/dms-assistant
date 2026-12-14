@@ -18,14 +18,11 @@
 
 Building the back office is for development. In production, the assistant runs in Analyst mode only.
 
-### Onboarding
+### Connect the assistant
 
-The first time an owner opens the dashboard, the assistant's window opens on its own. It finds a Claude or Codex login on the machine, or signs you in or sends you to the sign-in of another agent, then asks where you start from:
+An owner connects the assistant to an AI login once. The connect block finds a Claude or Codex login on the machine, or signs you in, or sends you to the sign-in of another agent. It shows above the form of the DMS **New mockup** page while no login works, and on the Settings page at any time. A link to any dashboard page with `?assistant=connect` takes you to the Settings page. Logins you saved with an earlier version keep working.
 
-- **New mockup.** Give a title, describe the product, attach files and optionally pick a database. The assistant drafts a mockup.
-- **Connect a new database.** Paste a Postgres, MySQL/MariaDB or MongoDB connection string and press **Connect and analyse**. The assistant lists the tables and the screens it proposes. Press **Generate a first mockup** to draft them. It sees your schema and counts, never the values in your rows.
-
-<img data-illustration alt="The assistant finds the Claude login on the machine. Connect a new database is chosen, a PostgreSQL connection string is typed, and Connect and analyse lists 12 tables and the screens it proposes, with Generate a first mockup." src="./docs/images/onboarding.gif">
+Starting a project and connecting a database happen on the DMS **New mockup** page: describe the product, check the title it proposes, attach files and optionally pick or connect a database. The assistant sees your schema and counts, never the values in your rows.
 
 ### Mockups
 
@@ -67,7 +64,7 @@ codex plugin add antelopejs@antelopejs
 
 ### Database connect flow
 
-- Serves the routes behind **Connect a new database** under `/api/builder/database`. By default they run only in development (`ajs project dev`), and every route requires a tenant owner.
+- Serves the routes behind the DMS **New mockup** page's database connect flow under `/api/builder/database`. By default they run only in development (`ajs project dev`), and every route requires a tenant owner.
 
 The builder itself, its interface [`@antelopejs/interface-dms-builder`](https://www.npmjs.com/package/@antelopejs/interface-dms-builder) and its MCP server ship in `@antelopejs/dms`.
 
@@ -146,7 +143,7 @@ The dashboard runs on `@antelopejs/dms-frontend` 0.11.16 or later, below 0.12.0.
 
 - [Introduction](https://dms.antelopejs.com/docs/modules/assistant/introduction)
 - [Installation](https://dms.antelopejs.com/docs/modules/assistant/installation)
-- [Onboarding](https://dms.antelopejs.com/docs/modules/assistant/onboarding): connect Claude, Codex or another agent, then start with a New mockup, from scratch or from a database
+- [Connect the assistant](https://dms.antelopejs.com/docs/modules/assistant/onboarding): connect Claude, Codex or another agent from the New mockup page or the Settings page
 - [Mockups](https://dms.antelopejs.com/docs/modules/assistant/mockups): draft the pages, comment on them, and build them
 - [Configuration](https://dms.antelopejs.com/docs/modules/assistant/configuration), with the agent providers, Codex, the ACP agents, MCP mode, the chat's MCP servers and remote access
 - [Usage](https://dms.antelopejs.com/docs/modules/assistant/usage/chat)
@@ -180,7 +177,7 @@ pnpm --dir sidecar test # the sidecar suites
 <summary>Repository notes</summary>
 
 - The backend lives in `src/`, the database connect routes in `src/builder/`. They call the operations of `@antelopejs/dms` through `@antelopejs/interface-dms-builder`. `construct()` parses the config and constructs the builder part, which mounts `/api/builder/database` when it is on.
-- The module registers one frontend, `frontend-vue`, through `AddFrontendModule` with the Vue renderer. The registration also carries the builder's `dmsBuilder.enabled` option, `true` only when the builder is on. The chat panel, `DmsAssistantChatPanel`, is a docked side panel (`registerSidePanel`). Its code is under `frontend-vue/app/chat`. `frontend-vue/builder` holds no components, only the client and types of the builder's database routes, which the database connect flow uses. The renderer bundles the icons it finds in `.vue` files, so an icon name belongs in the component that shows it.
+- The module registers one frontend, `frontend-vue`, through `AddFrontendModule` with the Vue renderer. The chat panel, `DmsAssistantChatPanel`, is a docked side panel (`registerSidePanel`). Its code is under `frontend-vue/app/chat`. The renderer bundles the icons it finds in `.vue` files, so an icon name belongs in the component that shows it.
 - To build and typecheck the Vue source, run `pnpm --dir frontend-vue verify-source`, or set `DMS_FRONTEND_WORKSPACE` to a generated Inertia workspace that includes this module and run `pnpm --dir frontend-vue build` and `pnpm --dir frontend-vue typecheck`.
 - `pnpm test:node` builds once, then runs every suite in `tests/` and `tests/builder/` except the sidecar build smoke test (`pnpm test:sidecar-smoke`). `DMS_PREBUILT=1` skips the build when `dist/` is fresh, as in CI. The opt-in Codex acceptance suite runs with `CODEX_ACCEPTANCE=1 pnpm --dir sidecar test:acceptance`.
 

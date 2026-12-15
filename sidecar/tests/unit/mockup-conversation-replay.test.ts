@@ -76,12 +76,11 @@ describe("the mockup conversation that stopped on approvals", () => {
   const { runTurn, projectDir } = useClaudeTurnRunner();
 
   it(
-    "asks only for the commands that name the system temp folder or SVG markup, and for nothing once the scripts work in the scratch folder (fails when the scratch folder counts as outside the project, or when a temp-folder script is left unasked)",
+    "asks only for the commands that name the system temp folder, never for an inline script that writes SVG markup into the project, and for nothing once the scripts work in the scratch folder (fails when the scratch folder or an SVG closing tag counts as outside the project, or when a temp-folder script is left unasked)",
     async () => {
       const before = await runTurn(BEFORE);
       expect(before.tools).toHaveLength(BEFORE.length);
       expect(before.prompts.map((p) => p.callId)).toEqual([
-        "svg-inline",
         "run-translate",
         "run-dict",
       ]);

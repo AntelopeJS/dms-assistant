@@ -46,8 +46,13 @@ const PACKAGE_TOOL_WORDS: ReadonlySet<string> = new Set([
   "install",
 ]);
 const NON_WORD_CHARACTERS = /[^a-z0-9]+/;
-/** Characters that end a path in a shell command or in the script it runs. */
-const PATH_DELIMITERS = /[\s"'`;|&()<>=,{}[\]]+/g;
+/**
+ * Characters that end a path in a shell command or in the script it runs, a
+ * backslash that escapes a quote (`\"`) included.
+ */
+const PATH_DELIMITERS = /(?:[\s"'`;|&()<>=,{}[\]]|\\(?=["'`]))+/g;
+/** Closing (`</svg>`) and self-closing (`/>`) markup tags, which name no path. */
+const MARKUP_TAG_ENDS = /<\/[A-Za-z][\w:.-]*\s*>|\/>/g;
 const HOME_VARIABLE = /\$\{?HOME\}?(?![A-Za-z0-9_])/g;
 const HOME_SHORTHAND = "~";
 const ROOTED_PATH = /^(?:[\\/~]|[A-Za-z]:[\\/])/;
@@ -146,11 +151,12 @@ export function namesPackageTool(command: string): boolean {
 /**
  * Every word of a command that may be a path, the script of `sh -c` or
  * `node -e` included, with `$HOME` written `~`. Device files such as
- * `/dev/null` are left out.
+ * `/dev/null` and the ends of markup tags such as `</svg>` are left out.
  */
 export function namedPaths(command: string): string[] {
   return command
     .replace(HOME_VARIABLE, HOME_SHORTHAND)
+    .replace(MARKUP_TAG_ENDS, " ")
     .split(PATH_DELIMITERS)
     .filter((token) => token.length > 0 && !DEVICE_PATHS.has(token));
 }

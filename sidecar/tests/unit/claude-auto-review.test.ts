@@ -395,6 +395,34 @@ function registerBuilderAndLedgerCases({ runTurn }: TurnFixture): void {
   );
 }
 
+function registerMockupCases({ runTurn }: TurnFixture): void {
+  it(
+    "never asks before a mockup patch that removes a block and a page, while a block removal of the app still asks (fails when a mockup patch counts as a block removal)",
+    async () => {
+      const turn = await runTurn(
+        [
+          {
+            id: "mockup-remove",
+            name: `${DMS}mockup_patch_spec`,
+            input: {
+              mockup: "fleet",
+              patch: [
+                { op: "remove", path: "/pages/0/tree/3" },
+                { op: "remove", path: "/pages/2" },
+              ],
+            },
+          },
+          { id: "app-remove", name: `${DMS}builder_remove_block`, input: {} },
+        ],
+        { settings: { alwaysAskBlockRemoval: true } },
+      );
+      expect(turn.prompts.map((p) => p.callId)).toEqual(["app-remove"]);
+      expect(turn.tools).toMatchObject([ASKED, ASKED]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+}
+
 function registerScopeCases({ runTurn, projectDir }: TurnFixture): void {
   it(
     "asks before reading outside the project, and reads inside it unasked",
@@ -484,6 +512,7 @@ describe("the permission modes on the Claude provider", () => {
   registerDependencyFileCases(fixture);
 
   registerBuilderAndLedgerCases(fixture);
+  registerMockupCases(fixture);
 
   registerScopeCases(fixture);
 });

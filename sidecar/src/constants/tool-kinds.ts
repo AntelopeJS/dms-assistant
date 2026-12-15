@@ -11,7 +11,13 @@ import { TYPECHECK_TOOL_NAME } from "./typecheck.js";
 
 type BuilderToolKind = "read" | "change" | "deletion" | "blockRemoval";
 
-const BUILDER_TOOL_KINDS = {
+/**
+ * A mockup tool is only ever a read or a change: a mockup keeps its own undo
+ * and history, so removing its blocks or pages never always-asks.
+ */
+type MockupToolKind = Extract<BuilderToolKind, "read" | "change">;
+
+const PROJECT_BUILDER_TOOL_KINDS = {
   builder_catalog: "read",
   builder_list_pages: "read",
   builder_page_structure: "read",
@@ -49,6 +55,12 @@ const BUILDER_TOOL_KINDS = {
   builder_create_frontend_layer: "change",
   builder_configure_column_groups: "change",
   builder_set_connection_access: "change",
+} as const satisfies Record<
+  (typeof BUILDER_TOOL_NAMES)[number],
+  BuilderToolKind
+>;
+
+const MOCKUP_TOOL_KINDS = {
   mockup_annotations: "read",
   mockup_apply_to_page: "change",
   mockup_convert_to_component: "change",
@@ -61,13 +73,12 @@ const BUILDER_TOOL_KINDS = {
   mockup_read_spec: "read",
   mockup_resolve_annotation: "change",
   mockup_write_spec: "change",
-} as const satisfies Record<
-  (typeof BUILDER_TOOL_NAMES)[number] | (typeof MOCKUP_TOOL_NAMES)[number],
-  BuilderToolKind
->;
+} as const satisfies Record<(typeof MOCKUP_TOOL_NAMES)[number], MockupToolKind>;
 
-const BUILDER_KIND_ENTRIES: readonly (readonly [string, BuilderToolKind])[] =
-  Object.entries(BUILDER_TOOL_KINDS);
+const BUILDER_KIND_ENTRIES: readonly (readonly [string, BuilderToolKind])[] = [
+  ...Object.entries(PROJECT_BUILDER_TOOL_KINDS),
+  ...Object.entries(MOCKUP_TOOL_KINDS),
+];
 
 function builderToolsOf(
   matches: (kind: BuilderToolKind) => boolean,

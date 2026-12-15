@@ -53,5 +53,9 @@ const STRIP_WIDTH = `${STRIP_WIDTH_PX}px`;
 	.dms-assistant-fold[data-open] {
 		display: none;
 	}
+
+	:global(body:has(.dms-assistant-fold[data-open])) {
+		--dms-side-rail-width: 0px;
+	}
 }
 </style>

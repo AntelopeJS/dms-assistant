@@ -116,10 +116,11 @@ const ASSISTANT_LOOKS: Record<AssistantMode, ModeLook> = {
 		descriptionKey: "dms_assistant.panel.composer.assistant.analyst_desc",
 	},
 };
-const SCOPE_ICONS: Record<Scope, string> = {
-	safe: "i-ph-shield-check",
-	vibe: "i-ph-code",
-};
+const SCOPE_LOOKS: Record<Scope, { icon: string; color: "success" | "warning" }> =
+	{
+		safe: { icon: "i-ph-shield-check", color: "success" },
+		vibe: { icon: "i-ph-code", color: "warning" },
+	};
 
 const draft = ref("");
 const isPageIncluded = ref(true);
@@ -190,7 +191,8 @@ const scopeItems = computed(() => {
 				? "dms_assistant.panel.composer.scope_desc.safe_unavailable"
 				: `dms_assistant.panel.composer.scope_desc.${scope}`,
 		),
-		icon: SCOPE_ICONS[scope],
+		icon: SCOPE_LOOKS[scope].icon,
+		color: SCOPE_LOOKS[scope].color,
 		type: "checkbox" as const,
 		checked: props.mode.generationMode === scope,
 		disabled: scope === "safe" && !props.builderAvailable,
@@ -416,9 +418,9 @@ defineExpose({
 				/>
 				<ComposerSelector
 					v-if="isBuilder && isSettingsLoaded"
-					:class="{ 'is-safe': mode.generationMode === 'safe' }"
+					:class="`is-${SCOPE_LOOKS[mode.generationMode].color}`"
 					:items="scopeItems"
-					:icon="SCOPE_ICONS[mode.generationMode]"
+					:icon="SCOPE_LOOKS[mode.generationMode].icon"
 					:label="t(`dms_assistant.common.scope.${mode.generationMode}`)"
 					:title="
 						t(`dms_assistant.panel.composer.scope_desc.${mode.generationMode}`)

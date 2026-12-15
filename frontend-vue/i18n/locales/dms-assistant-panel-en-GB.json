@@ -346,8 +346,8 @@
 				"stop": "Stop",
 				"stop_hint": "Stop · Esc",
 				"scope_desc": {
-					"safe": "Changes pages and data only through the DMS tools. Never touches the code.",
-					"vibe": "Edits any project file, runs commands, and uses the DMS tools.",
+					"safe": "Builder tools only: blocks, pages, tables",
+					"vibe": "Reads and edits the project's code",
 					"safe_unavailable": "Needs the Builder, which isn't running."
 				},
 				"mode_menu": "Approval mode · this chat",

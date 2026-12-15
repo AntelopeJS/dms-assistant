@@ -346,8 +346,8 @@
 				"stop": "Arrêter",
 				"stop_hint": "Arrêter · Échap",
 				"scope_desc": {
-					"safe": "Modifie les pages et les données uniquement via les outils DMS. Ne touche jamais au code.",
-					"vibe": "Modifie n'importe quel fichier du projet, lance des commandes et utilise les outils DMS.",
+					"safe": "Outils du Builder uniquement : blocs, pages, tables",
+					"vibe": "Lit et modifie le code du projet",
 					"safe_unavailable": "Nécessite le Builder, qui n'est pas lancé."
 				},
 				"mode_menu": "Mode d'approbation · cette conversation",

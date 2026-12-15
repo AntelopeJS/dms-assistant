@@ -1,5 +1,5 @@
 import { check } from "../../ai.mjs";
-import { COMPOSER, LAUNCHER, openChat } from "./panel.mjs";
+import { COMPOSER, LAUNCHER, openChat, openDashboard } from "./panel.mjs";
 
 /**
  * @typedef {import("../../ai.mjs").Ctx} Ctx
@@ -13,6 +13,7 @@ const FIXED_RAIL = "[data-dms-side-rail]";
 const DRAG_PX = 100;
 const SETTLE_MS = 15_000;
 const TOLERANCE_PX = 1;
+const FRAMES = 30;
 
 /**
  * Where the fixed rail, the drawer and the drawer's own rail column are, measured in one frame.
@@ -92,12 +93,43 @@ function composerRow(tab) {
   });
 }
 
+/**
+ * Starts recording where the drawer's right edge sits against the window's, in every DOM mutation from the moment
+ * the drawer exists and in each of the next frames.
+ *
+ * @param {Tab} tab A tab with the chat panel closed
+ * @returns {Promise<void>}
+ */
+async function recordDrawerEdge(tab) {
+  await tab.page.evaluate(`(() => {
+    const edge = { samples: [], frames: 0 };
+    window.dmsDrawerEdge = edge;
+    const sample = (source) => {
+      const drawer = document.querySelector(${JSON.stringify(DRAWER)});
+      if (!drawer) return false;
+      edge.samples.push({ source, right: drawer.getBoundingClientRect().right, innerWidth: window.innerWidth });
+      return true;
+    };
+    const onFrame = () => {
+      sample("frame");
+      edge.frames += 1;
+      if (edge.frames < ${FRAMES}) requestAnimationFrame(onFrame);
+    };
+    let started = false;
+    new MutationObserver(() => {
+      if (!sample("mutation") || started) return;
+      started = true;
+      requestAnimationFrame(onFrame);
+    }).observe(document.body, { childList: true, subtree: true, attributes: true });
+  })()`);
+}
+
 /** Journeys of the chat drawer: the rail on its left edge and the composer's row inside it. */
 export const drawerJourneys = [
   {
     id: "the-open-drawer-carries-the-assistant-rail-on-its-left-edge-and-the-rail-closes-it",
-    title: "on the development dashboard at 1440 pixels the open chat drawer replaces the window's rail with one on its own left edge, flush with the window's right edge; resizing the drawer moves the rail with it, a click on the rail closes the drawer and brings the window's rail back, and the drawer header's close button closes it too",
-    entryPoint: "the assistant rail of `ajs dms dev`, the chat drawer's rail column, its resize handle and its close button",
+    title: "on the development dashboard at 1440 pixels the open chat drawer replaces the window's rail with one on its own left edge, flush with the window's right edge; resizing the drawer moves the rail with it, and a click on the rail closes the drawer and brings the window's rail back",
+    entryPoint: "the assistant rail of `ajs dms dev`, the chat drawer's rail column, and its resize handle",
     frontend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await openChat(ctx);
@@ -130,11 +162,28 @@ export const drawerJourneys = [
       await ctx.verify("a click on the drawer's rail closes the drawer", [
         check("the window's rail is back at the right edge", closed.shown && Math.abs(closed.right - closed.innerWidth) <= TOLERANCE_PX, closed),
       ]);
+    },
+  },
+  {
+    id: "the-drawer-opens-flush-with-the-window-edge-from-its-first-frame",
+    title: "on the development dashboard at 1440 pixels the chat drawer's right edge is the window's right edge in every DOM mutation and every one of the first 30 frames after the launcher opens it, with no gap where the window's rail was",
+    entryPoint: "the assistant launcher of `ajs dms dev` and the drawer's first frames",
+    frontend: "dev",
+    async run(/** @type {Ctx} */ ctx) {
+      const tab = await openDashboard(ctx);
+      await tab.page.setViewportSize({ width: 1440, height: 900 });
+      await recordDrawerEdge(tab);
       await tab.click({ role: "button", name: LAUNCHER, exact: true });
       await tab.visible(COMPOSER, { timeoutMs: 30_000 });
-      await tab.page.locator(DRAWER).getByRole("button", { name: "Close", exact: true }).click();
-      await drawerGone(tab);
-      await ctx.verify("the header's close button closes the drawer", [check("no drawer is left", (await tab.page.locator(DRAWER).count()) === 0, "drawer in the page")]);
+      await tab.page.waitForFunction(`window.dmsDrawerEdge.frames >= ${FRAMES}`, undefined, { timeout: SETTLE_MS });
+      /** @type {{ samples: { source: string, right: number, innerWidth: number }[] }} */
+      const edge = await tab.page.evaluate("window.dmsDrawerEdge");
+      const { samples } = edge;
+      const gapped = samples.filter((sample) => Math.abs(sample.right - sample.innerWidth) > TOLERANCE_PX);
+      await ctx.verify("the drawer never leaves a gap at the window's edge", [
+        check("a frame was sampled", samples.some((sample) => sample.source === "frame"), samples.length),
+        check("every sample has the drawer's right edge at the window's", gapped.length === 0, gapped.slice(0, 5)),
+      ]);
     },
   },
   {

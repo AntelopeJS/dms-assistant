@@ -95,7 +95,6 @@ onMounted(() => {
 					:is-reviving="status === SIDECAR_STATUS_REVIVING"
 					:api="session.api"
 					:modes="session.modes"
-					@close="close"
 					@navigate="navigate"
 				/>
 				<div
@@ -103,17 +102,6 @@ onMounted(() => {
 					class="dms-assistant-panel-status"
 					role="status"
 				>
-					<UButton
-						v-if="session"
-						size="sm"
-						color="neutral"
-						variant="ghost"
-						square
-						icon="i-ph-x"
-						class="dms-assistant-panel-close"
-						:aria-label="t('dms_assistant.panel.header.close')"
-						@click="close"
-					/>
 					<template v-if="isUnavailable">
 						<DmsIconWell icon="i-ph-plugs" tone="error" size="lg" />
 						<b class="dms-assistant-panel-status-title">
@@ -222,14 +210,6 @@ onMounted(() => {
 
 .dms-assistant-panel-status-text {
 	color: var(--ui-text-muted);
-}
-
-/* Sits where the panel header's close button does: centred in a header
-   as tall as the DMS navbar (28px is the small square button height). */
-.dms-assistant-panel-close {
-	position: absolute;
-	top: calc((var(--ui-header-height) - 28px) / 2);
-	right: 8px;
 }
 
 .dms-assistant-panel-error {

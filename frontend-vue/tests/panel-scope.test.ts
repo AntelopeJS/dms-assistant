@@ -36,7 +36,7 @@ describe("the generation mode of a fresh chat", () => {
 		const picker = panel.get(".cb-mode-btn:not(.composer-assistant)");
 		expect(picker.text()).toBe("Code mode");
 		expect(picker.attributes("title")).toBe(
-			"Edits any project file, runs commands, and uses the DMS tools.",
+			"Reads and edits the project's code",
 		);
 		const items = panel
 			.findAll(".u-dropdown-item")
@@ -44,15 +44,37 @@ describe("the generation mode of a fresh chat", () => {
 		expect(
 			items.map((item) => [item.text(), item.attributes("data-description")]),
 		).toEqual([
-			[
-				"MCP mode",
-				"Changes pages and data only through the DMS tools. Never touches the code.",
-			],
-			[
-				"Code mode",
-				"Edits any project file, runs commands, and uses the DMS tools.",
-			],
+			["MCP mode", "Builder tools only: blocks, pages, tables"],
+			["Code mode", "Reads and edits the project's code"],
 		]);
+	});
+
+	it("colours MCP mode green and Code mode orange, on the toggle and on each menu item (fails a toggle that colours only MCP mode, or a menu whose items carry no colour)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, { type: "settings_update", builderAvailable: true });
+		await nextTick();
+		const picker = () => panel.get(".cb-mode-btn:not(.composer-assistant)");
+		expect(picker().text()).toBe("Code mode");
+		expect(picker().classes()).toContain("is-warning");
+		expect(picker().classes()).not.toContain("is-success");
+		const colours = panel
+			.findAll(".u-dropdown-item")
+			.filter((item) => item.text().endsWith("mode"))
+			.map((item) => [item.text(), item.attributes("data-color")]);
+		expect(colours).toEqual([
+			["MCP mode", "success"],
+			["Code mode", "warning"],
+		]);
+		deliver(harness, {
+			type: "conversation_mode",
+			mode: "auto",
+			generationMode: "safe",
+		});
+		await nextTick();
+		expect(picker().text()).toBe("MCP mode");
+		expect(picker().classes()).toContain("is-success");
+		expect(picker().classes()).not.toContain("is-warning");
 	});
 });
 

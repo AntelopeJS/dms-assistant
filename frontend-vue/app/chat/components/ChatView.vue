@@ -96,7 +96,6 @@ interface Props {
 }
 
 interface Emits {
-	close: [];
 	navigate: [path: string];
 }
 
@@ -499,7 +498,6 @@ onBeforeUnmount(() => {
 			:has-builder="modes.includes('builder')"
 			@history="openDrawer"
 			@new-chat="newConversation"
-			@close="emit('close')"
 			@navigate="(target) => navigate(NAVIGATION_TARGETS[target])"
 			@revoke-rule="permissions.revokeRule"
 		/>

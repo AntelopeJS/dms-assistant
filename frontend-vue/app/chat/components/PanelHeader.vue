@@ -23,7 +23,6 @@ interface Props {
 interface Emits {
 	history: [];
 	newChat: [];
-	close: [];
 	navigate: [target: "changes" | "activity" | "settings"];
 	revokeRule: [ruleId: string];
 }
@@ -33,15 +32,10 @@ const emit = defineEmits<Emits>();
 const { t } = useChatI18n();
 
 const HISTORY_KEY = "j";
-const TOGGLE_KEY = "k";
 
 const historyTitle = computed(
 	() =>
 		`${t("dms_assistant.panel.header.history")} · ${shortcutLabel(HISTORY_KEY)}`,
-);
-const closeTitle = computed(
-	() =>
-		`${t("dms_assistant.panel.header.close")} · ${shortcutLabel(TOGGLE_KEY, true)}`,
 );
 
 const moreItems = computed(() => [
@@ -91,9 +85,6 @@ const moreItems = computed(() => [
 
 <template>
 	<header class="cb__head chat-view-header">
-		<span class="ai-tile" aria-hidden="true">
-			<UIcon name="i-ph-sparkle" />
-		</span>
 		<div class="cb__title">
 			<b>{{ title }}</b>
 			<span class="cb__status" :data-status="status" aria-live="polite">
@@ -137,16 +128,6 @@ const moreItems = computed(() => [
 					:title="t('dms_assistant.panel.header.more')"
 				/>
 			</UDropdownMenu>
-			<UButton
-				size="sm"
-				color="neutral"
-				variant="ghost"
-				square
-				icon="i-ph-x"
-				:aria-label="t('dms_assistant.panel.header.close')"
-				:title="closeTitle"
-				@click="emit('close')"
-			/>
 		</div>
 	</header>
 </template>
@@ -162,20 +143,6 @@ const moreItems = computed(() => [
 	height: var(--ui-header-height);
 	padding: 0 calc(var(--spacing) * 2) 0 calc(var(--spacing) * 3.5);
 	border-bottom: 1px solid var(--ui-border);
-}
-
-.ai-tile {
-	display: grid;
-	place-items: center;
-	width: calc(var(--spacing) * 7);
-	height: calc(var(--spacing) * 7);
-	flex: none;
-	border-radius: var(--radius-md);
-	background: var(--dms-assistant-tint);
-	outline: 1px solid var(--dms-assistant-line);
-	outline-offset: -1px;
-	color: var(--ui-assistant);
-	font-size: var(--text-sm);
 }
 
 .cb__title {

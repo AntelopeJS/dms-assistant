@@ -4,6 +4,7 @@ interface MenuItem {
 	type?: string;
 	label?: string;
 	description?: string;
+	color?: string;
 	onSelect?: () => void;
 }
 
@@ -48,6 +49,7 @@ export const UDropdownMenu = defineComponent({
 											class: "u-dropdown-item",
 											type: "button",
 											"data-description": item.description,
+											"data-color": item.color,
 											onClick: item.onSelect,
 										},
 										item.label,

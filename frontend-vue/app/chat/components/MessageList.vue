@@ -381,6 +381,7 @@ function canRetry(error: ErrorMessage): boolean {
 
 .message-item {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: calc(var(--spacing) * 1.5);
 	min-width: 0;
 }

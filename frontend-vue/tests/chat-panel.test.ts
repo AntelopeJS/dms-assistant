@@ -95,15 +95,25 @@ describe("the chat as a component of the dashboard", () => {
 		expect(sentOfType(harness, "list_conversations")).toHaveLength(1);
 	});
 
-	it("closes from its own button, and stays open on a click elsewhere: docked, it is part of the page", async () => {
+	it("closes from its rail, and stays open on a click elsewhere: docked, it is part of the page", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);
 		document.body.dispatchEvent(
 			new PointerEvent("pointerdown", { bubbles: true, composed: true }),
 		);
 		expect(harness.session.panel.isOpen.value).toBe(true);
-		await panel.find('button[aria-label="Close"]').trigger("click");
+		await panel.find(".dms-assistant-drawer-rail button").trigger("click");
 		expect(harness.session.panel.isOpen.value).toBe(false);
+	});
+
+	it("draws no close button and no assistant tile in the header: the rail is the only way to close it", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		const header = panel.find(".chat-view-header");
+		expect(header.exists()).toBe(true);
+		expect(header.find(".ai-tile").exists()).toBe(false);
+		expect(header.find('button[aria-label="Close"]').exists()).toBe(false);
+		expect(panel.findAll('button[aria-label="Close"]')).toHaveLength(0);
 	});
 
 	it("shows the first connection while the session is not there yet", async () => {
@@ -136,7 +146,8 @@ describe("the chat as a component of the dashboard", () => {
 			.find((button) => button.text() === "Restart assistant");
 		await restart?.trigger("click");
 		expect(harness.restart).toHaveBeenCalledOnce();
-		await screen.find('button[aria-label="Close"]').trigger("click");
+		expect(screen.find('button[aria-label="Close"]').exists()).toBe(false);
+		await panel.find(".dms-assistant-drawer-rail button").trigger("click");
 		expect(harness.session.panel.isOpen.value).toBe(false);
 		harness.sidecarStatus.value = "connected";
 		await nextTick();

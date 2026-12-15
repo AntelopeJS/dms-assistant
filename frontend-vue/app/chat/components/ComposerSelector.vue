@@ -103,8 +103,12 @@ const menuUi = {
 	color: var(--ui-text-highlighted);
 }
 
-.cb-mode-btn.is-safe {
+.cb-mode-btn.is-success {
 	color: var(--ui-success);
+}
+
+.cb-mode-btn.is-warning {
+	color: var(--ui-warning);
 }
 
 .cb-mode-btn__label {

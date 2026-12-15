@@ -410,6 +410,9 @@
 				"later": "Later",
 				"applied": "Assistant applied checkpoint {number}"
 			},
+			"title": {
+				"approval_needed": "Approval needed"
+			},
 			"palette": {
 				"group": "Assistant",
 				"ask": "Open the assistant",

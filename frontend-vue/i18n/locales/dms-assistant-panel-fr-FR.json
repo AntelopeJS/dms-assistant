@@ -410,6 +410,9 @@
 				"later": "Plus tard",
 				"applied": "L'assistant a appliqué le point de contrôle {number}"
 			},
+			"title": {
+				"approval_needed": "Approbation requise"
+			},
 			"palette": {
 				"group": "Assistant",
 				"ask": "Ouvrir l'assistant",

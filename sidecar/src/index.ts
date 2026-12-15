@@ -24,6 +24,7 @@ import { RANDOM_PORT } from "./constants/ports.js";
 import { SETTINGS_FILE_NAME } from "./constants/settings.js";
 import { SKILL_NAME_COLLISION_WARNING } from "./constants/skills.js";
 import { STATE_FILE_NAME } from "./constants/state.js";
+import { ensureScratchDir } from "./host/scratch-dir.js";
 import { createLogsClient } from "./logs/logs-client.js";
 import type { McpHttpRegistry } from "./mcp/http-binding.js";
 import { createMcpHttpRegistry } from "./mcp/http-binding.js";
@@ -472,6 +473,7 @@ async function main(): Promise<void> {
     args.root,
     settingsStore.get().checkpointRetentionDays,
   );
+  await ensureScratchDir(args.root);
   const bridge: SidecarBridge = {};
   const { server, port } = await createHttpServer({
     bridge,

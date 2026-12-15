@@ -1,4 +1,4 @@
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { PreToolUseHookInput } from "@anthropic-ai/claude-agent-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -118,6 +118,17 @@ const OUTSIDE_COMMANDS: Call[] = [
   bash("ls ../other"),
   bash(`cd ${join(ROOT, "src")} && cat ../../secrets.txt`),
 ];
+
+const SCRATCH = join(ROOT, ".dms", "scratch");
+
+const SCRATCH_CALLS: Call[] = [
+  bash("node .dms/scratch/translate.js"),
+  bash(`node ${join(SCRATCH, "translate.js")}`),
+  bash("cd .dms/scratch && node dict.js"),
+  write(join(SCRATCH, "translate.js")),
+];
+
+const SYSTEM_TEMP_SCRIPT = bash(`node ${join(tmpdir(), "translate.js")}`);
 
 const GIT_HOOK_FILES: Call[] = [
   write(join(ROOT, ".git", "hooks", "pre-commit")),
@@ -310,6 +321,16 @@ describe("the PreToolUse guard under Auto review in Code scope", () => {
     expect(await decideAll(OUTSIDE_COMMANDS, "auto", "vibe")).toEqual(
       each(OUTSIDE_COMMANDS, ASK),
     );
+  });
+
+  it("leaves a command or a write that works in the project's scratch folder to the classifier (fails when the scratch folder counts as outside the project)", async () => {
+    expect(await decideAll(SCRATCH_CALLS, "auto", "vibe")).toEqual(
+      each(SCRATCH_CALLS, NONE),
+    );
+  });
+
+  it("hands a command that runs a script in the system temp folder to the person (fails when the temp folder counts as inside the project)", async () => {
+    expect(await decide(SYSTEM_TEMP_SCRIPT, "auto", "vibe")).toBe(ASK);
   });
 
   it("hands an edit of a git hook file to the person", async () => {

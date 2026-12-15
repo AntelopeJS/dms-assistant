@@ -22,6 +22,9 @@ const ASK_NOTE = "Add a welcome note";
 const NOTE_FOLDER = "notes";
 const NOTE = `${NOTE_FOLDER}/welcome.md`;
 const NOTE_TEXT = "Welcome to the project.\n";
+const APPROVAL_TITLE = /^\(1\) Approval needed · \S/;
+const NO_APPROVAL_TITLE = /^(?!\(\d+\) Approval needed)./;
+const TITLE_TIMEOUT_MS = 15_000;
 /** Where a watch backend loads the fixture module `app` from: the checkout's playground, not the run's copy. */
 const WATCHED_APP_SOURCES = "e2e/playground/src";
 const RELOAD_PROBES = "reload-probes";
@@ -63,6 +66,19 @@ async function approvedNote(ctx, after) {
 }
 
 /**
+ * Waits for the tab's title to match `pattern`, as the owner sees it in the browser's tab strip.
+ *
+ * @param {Tab} tab The tab
+ * @param {string} name What the title should show
+ * @param {RegExp} pattern The title wanted
+ * @returns {Promise<import("../ai.mjs").Check>} The check, with the last title read
+ */
+async function titleShows(tab, name, pattern) {
+  const matched = await until(async () => pattern.test(await tab.page.title()), { timeoutMs: TITLE_TIMEOUT_MS });
+  return check(name, matched, await tab.page.title());
+}
+
+/**
  * The turn of `approvedNote`, on the note at `file`.
  *
  * @param {Ctx} ctx The journey
@@ -81,6 +97,7 @@ async function approvedNoteTurn(ctx, file, after) {
       [tab.visible(ALLOW_EDIT, { timeoutMs: TURN_TIMEOUT_MS }), pageHas(tab, "the request names the new file and its path in the project", /Create welcome\.md\s*notes\/welcome\.md/)],
       { critical: true },
     );
+    await ctx.verify("the tab's title counts the waiting approval", [titleShows(tab, "the title starts with the count", APPROVAL_TITLE)]);
     writeProjectFile(ctx, NOTE, NOTE_TEXT);
     await tab.click(ALLOW_EDIT);
     await ctx.verify("the turn's change set in the chat", [
@@ -88,6 +105,7 @@ async function approvedNoteTurn(ctx, file, after) {
       pageHas(tab, "the card counts the file the turn changed", /1 file changed/),
       pageHas(tab, "the card lists the new file", /notes\/welcome\.md\s*new \+1/i),
       pageHas(tab, "the reply follows the approved call", /I added the welcome note\./),
+      titleShows(tab, "the tab's title drops the count once the approval is answered", NO_APPROVAL_TITLE),
     ]);
     await after(tab, file);
   });

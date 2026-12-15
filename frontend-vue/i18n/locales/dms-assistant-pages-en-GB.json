@@ -392,7 +392,7 @@
 			},
 			"always_ask_block_removal": {
 				"label": "Removing or moving Builder blocks",
-				"description": "Even when other Builder operations run automatically."
+				"description": "Even when other Builder operations run automatically (not in mockups)."
 			},
 			"unanswered": {
 				"label": "Unanswered requests",

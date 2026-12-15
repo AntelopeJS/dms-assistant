@@ -188,7 +188,7 @@ export const pageJourneys = [
         pageHas(tab, "the approvals hint", /Applies to new conversations/),
         pageHas(tab, "the Always ask for hint", /These ask in every mode\./),
         pageHas(tab, "the dependencies hint", /Package installs and removals run by a command\./),
-        pageHas(tab, "the Builder blocks hint", /Even when other Builder operations run automatically\./),
+        pageHas(tab, "the Builder blocks hint", /Even when other Builder operations run automatically \(not in mockups\)\./),
         pageHas(tab, "the unanswered hint", /What happens to a request nobody answers\./),
         pageHas(tab, "the notify hint", /Shows a toast when a request arrives while the assistant panel is closed\./),
         pageHas(tab, "the local skills hint", /Adds skills from ~\/\.claude\/skills on this machine\. Not shared with teammates or other environments\./),

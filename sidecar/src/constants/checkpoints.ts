@@ -1,3 +1,5 @@
+import { SCRATCH_DIR_POSIX } from "./paths.js";
+
 export const CHECKPOINTS_GIT_DIR = "checkpoints.git";
 export const CHANGE_SETS_FILE_NAME = "change-sets.json";
 export const CHECKPOINTS_LOG_PREFIX = "[dms-assistant checkpoints]";
@@ -16,13 +18,15 @@ export const GIT_PATHS_PER_CALL = 200;
 
 /**
  * Always left out of a snapshot, on top of the project's own .gitignore: the
- * sidecar state (it lives under node_modules), builds and the host's own data.
+ * sidecar state (it lives under node_modules), builds, the host's own data
+ * and the assistant's scratch folder.
  */
 export const CHECKPOINT_EXCLUDES: readonly string[] = [
   "node_modules/",
   "dist/",
   ".antelope/",
   ".git/",
+  `${SCRATCH_DIR_POSIX}/`,
 ];
 
 export const CHECKPOINT_REF_PREFIX = "refs/dms-assistant/";

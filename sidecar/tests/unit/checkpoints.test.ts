@@ -298,6 +298,14 @@ describe("checkpoints", () => {
     expect(project.checkpoints.isAvailable()).toBe(true);
   });
 
+  it("records no file of a turn that only writes in the scratch folder, even without a .gitignore there (fails when the scratch folder is not among the shadow repository's excludes)", async () => {
+    const record = await turn(project, "Scratch", async () => {
+      await mkdir(join(root, ".dms", "scratch"), { recursive: true });
+      await writeFile(join(root, ".dms", "scratch", "translate.js"), "1\n");
+    });
+    expect(record?.files ?? []).toEqual([]);
+  });
+
   it("records what a turn changed, with line counts, and nothing else", async () => {
     const record = await turn(project, "Rename two", async () => {
       await writeFile(join(root, "a.ts"), "one\nTWO\nthree\n");

@@ -11,6 +11,17 @@ export const STATE_DIR_SEGMENTS = [
 ] as const;
 
 /**
+ * The project's folder for the assistant's temporary scripts and files: kept
+ * inside the project so a command that works there counts as inside it, and
+ * git-ignored and left out of every change set.
+ */
+export const SCRATCH_DIR_SEGMENTS = [".dms", "scratch"] as const;
+export const SCRATCH_DIR_POSIX = SCRATCH_DIR_SEGMENTS.join("/");
+export const SCRATCH_GITIGNORE_FILE_NAME = ".gitignore";
+export const SCRATCH_GITIGNORE_CONTENT = "*\n";
+export const SCRATCH_LOG_PREFIX = "[dms-assistant scratch]";
+
+/**
  * A client-chosen identifier becomes a directory name through safeDirSegment:
  * everything outside this class is replaced, the label is capped so the whole
  * path stays under the Windows MAX_PATH budget, and a short digest of the raw

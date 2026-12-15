@@ -10,6 +10,7 @@ import { stripJourneys } from "./chat/strip.mjs";
 import { drawerJourneys } from "./chat/drawer.mjs";
 import { dataResultJourneys } from "./chat/data-result.mjs";
 import { narrowPanelJourneys } from "./chat/narrow-panel.mjs";
+import { overflowJourneys } from "./chat/overflow.mjs";
 import { ALLOW_EDIT, COMPOSER, LAUNCHER, openChat, send, TURN_TIMEOUT_MS } from "./chat/panel.mjs";
 
 /** @typedef {import("../ai.mjs").Ctx} Ctx */
@@ -146,6 +147,7 @@ export const journeys = guarded([
   ...drawerJourneys,
   ...dataResultJourneys,
   ...narrowPanelJourneys,
+  ...overflowJourneys,
   {
     id: "a-message-sent-from-the-panel-gets-the-reply-claude-streams-and-its-token-count",
     title: "on the development dashboard the owner opens the chat panel from the assistant strip and sends a message; the panel shows the message, then the reply Claude (the fake provider) streams for the turn, once and whole, and the tokens the turn reported",

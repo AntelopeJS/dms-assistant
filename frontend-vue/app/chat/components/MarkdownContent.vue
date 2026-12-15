@@ -70,6 +70,10 @@ onBeforeUnmount(cancelStreamed);
 </template>
 
 <style scoped>
+.chat-markdown {
+	overflow-wrap: anywhere;
+}
+
 .chat-markdown-block {
 	display: contents;
 }
@@ -171,6 +175,7 @@ onBeforeUnmount(cancelStreamed);
 
 .chat-markdown :deep(table) {
 	display: block;
+	overflow-wrap: normal;
 	overflow-x: auto;
 	border-collapse: collapse;
 	margin: 0 0 calc(var(--spacing) * 2);

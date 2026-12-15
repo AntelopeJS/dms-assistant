@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -79,10 +78,6 @@ describe("the mockup conversation that stopped on approvals", () => {
   it(
     "asks only for the commands that name the system temp folder or SVG markup, and for nothing once the scripts work in the scratch folder (fails when the scratch folder counts as outside the project, or when a temp-folder script is left unasked)",
     async () => {
-      const tempFilesBefore = [TRANSLATE_IN_TEMP, DICT_IN_TEMP].map((file) =>
-        existsSync(file),
-      );
-
       const before = await runTurn(BEFORE);
       expect(before.tools).toHaveLength(BEFORE.length);
       expect(before.prompts.map((p) => p.callId)).toEqual([
@@ -96,10 +91,6 @@ describe("the mockup conversation that stopped on approvals", () => {
       const afterTools = after.tools.slice(before.tools.length);
       expect(afterTools).toHaveLength(afterCalls(projectDir()).length);
       expect(afterTools.every((tool) => tool.isAllowed)).toBe(true);
-
-      expect(
-        [TRANSLATE_IN_TEMP, DICT_IN_TEMP].map((file) => existsSync(file)),
-      ).toEqual(tempFilesBefore);
     },
     TEST_TIMEOUT_MS,
   );

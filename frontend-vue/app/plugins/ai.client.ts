@@ -44,6 +44,7 @@ import {
 	followSidecarStatus,
 	installHostState,
 } from "../runtime/assistant-channel";
+import { installApprovalTitle } from "../runtime/approval-title";
 import { installAssistantNotifications } from "../runtime/assistant-notifications";
 import {
 	ASSISTANT_SESSION_KEY,
@@ -403,6 +404,10 @@ function wireAssistant(
 		...(hasBuilder(session)
 			? [
 					installToasts(session, provided.i18n, options.toaster),
+					installApprovalTitle({
+						pendingApprovals: session.pendingApprovals,
+						t: provided.i18n.t,
+					}),
 					startOnboarding({
 						session,
 						router: options.router,

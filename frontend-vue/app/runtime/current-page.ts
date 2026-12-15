@@ -1,4 +1,5 @@
 import { router } from "@inertiajs/vue3";
+import { pageTitle } from "./approval-title";
 import { HOST_STATE_UPDATE_TYPE } from "./constants";
 import type { TypedMessage } from "./typed-message";
 
@@ -35,7 +36,7 @@ function readMockupTitle(): string | undefined {
 }
 
 function readTitle(): string | undefined {
-	const title = readMockupTitle() || document.title.trim();
+	const title = readMockupTitle() || pageTitle().trim();
 	return title === "" ? undefined : title;
 }
 

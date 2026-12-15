@@ -3,6 +3,8 @@
  * @packageDocumentation
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
+import { installApprovalTitle } from "../app/runtime/approval-title";
 import { installCurrentPageTracker } from "../app/runtime/current-page";
 import { BLOCK_SETTLE_BUDGET_MS } from "../app/runtime/block-health";
 import { installNavigationCompleteEmitter } from "../app/runtime/navigation-complete";
@@ -188,6 +190,34 @@ describe("the page tracker while a mockup is renamed", () => {
 		});
 		stop();
 		heading.remove();
+		document.title = "";
+	});
+});
+
+describe("current page title with approvals waiting", () => {
+	it("reports the page title without the approval prefix while approvals wait", async () => {
+		window.history.replaceState({}, "", "/orders");
+		document.title = "Orders";
+		const send = vi.fn();
+		const stopTracker = installCurrentPageTracker({ send });
+		const stopTitle = installApprovalTitle({
+			pendingApprovals: ref(2),
+			t: () => "Approval needed",
+		});
+		await flushMutations();
+		expect(document.title).toBe("(2) Approval needed · Orders");
+		for (const [message] of send.mock.calls)
+			expect(message.currentPage.title).toBe("Orders");
+		const sentCount = send.mock.calls.length;
+		document.title = "Customers";
+		await flushMutations();
+		expect(send.mock.calls.length).toBeGreaterThan(sentCount);
+		expect(send).toHaveBeenLastCalledWith({
+			type: "host_state_update",
+			currentPage: { path: "/orders", title: "Customers" },
+		});
+		stopTitle();
+		stopTracker();
 		document.title = "";
 	});
 });

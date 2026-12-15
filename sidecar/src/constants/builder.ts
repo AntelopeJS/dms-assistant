@@ -54,6 +54,7 @@ export const MOCKUP_TOOL_NAMES = [
   "mockup_patch_spec",
   "mockup_read_spec",
   "mockup_resolve_annotation",
+  "mockup_verify",
   "mockup_write_spec",
 ] as const;
 

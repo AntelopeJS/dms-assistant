@@ -72,6 +72,7 @@ const MOCKUP_TOOL_KINDS = {
   mockup_patch_spec: "change",
   mockup_read_spec: "read",
   mockup_resolve_annotation: "change",
+  mockup_verify: "read",
   mockup_write_spec: "change",
 } as const satisfies Record<(typeof MOCKUP_TOOL_NAMES)[number], MockupToolKind>;
 
@@ -113,10 +114,11 @@ export const PROJECT_READ_TOOL_NAMES: readonly string[] = [
 /**
  * The tools that read the running app, so they need every write so far
  * reloaded first: `builder_map_resources` waits for its own reload, and the
- * other two look at the page the dev watcher serves.
+ * others look at the page the dev watcher serves.
  */
 export const LIVE_READ_TOOL_NAMES: readonly string[] = [
   PAGE_VERIFY_TOOL_NAME,
+  "mockup_verify",
   "builder_map_resources",
   NAVIGATE_TOOL_NAME,
 ];

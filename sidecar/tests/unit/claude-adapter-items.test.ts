@@ -1,4 +1,6 @@
+import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import type {
   RunnerActivity,
   RunnerEvent,
@@ -296,5 +298,32 @@ describe("the progress items of the recorded Claude stream", () => {
       name: "SomeFutureTool",
       args: {},
     });
+  });
+});
+
+describe("a tool result that carries an image", () => {
+  it("keeps the image block in the result, so the model receives the screenshot of mockup_verify (fails an adapter that flattens the result to its text)", () => {
+    const content = [
+      { type: "text", text: '{"consoleErrors":[]}' },
+      {
+        type: "image",
+        source: { type: "base64", media_type: "image/png", data: "iVBORw0" },
+      },
+    ];
+    const message = z.custom<SDKMessage>().parse({
+      type: "user",
+      message: {
+        role: "user",
+        content: [{ type: "tool_result", tool_use_id: "toolu_v", content }],
+      },
+    });
+    expect([...messageToEvents(message)]).toEqual([
+      {
+        type: "tool_result",
+        callId: "toolu_v",
+        result: content,
+        isError: false,
+      },
+    ]);
   });
 });

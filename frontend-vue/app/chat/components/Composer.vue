@@ -116,11 +116,13 @@ const ASSISTANT_LOOKS: Record<AssistantMode, ModeLook> = {
 		descriptionKey: "dms_assistant.panel.composer.assistant.analyst_desc",
 	},
 };
-const SCOPE_LOOKS: Record<Scope, { icon: string; color: "success" | "warning" }> =
-	{
-		safe: { icon: "i-ph-shield-check", color: "success" },
-		vibe: { icon: "i-ph-code", color: "warning" },
-	};
+const SCOPE_LOOKS: Record<
+	Scope,
+	{ icon: string; color: "success" | "warning" }
+> = {
+	safe: { icon: "i-ph-shield-check", color: "success" },
+	vibe: { icon: "i-ph-code", color: "warning" },
+};
 
 const draft = ref("");
 const isPageIncluded = ref(true);

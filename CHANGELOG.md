@@ -2,6 +2,23 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.10.1
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.10.0...v0.10.1)
+
+### 🚀 Enhancements
+
+- **assistant:** Give the agent a .dms/scratch folder and count waiting approvals in the tab title ([#312](https://github.com/AntelopeJS/dms-assistant/pull/312))
+
+### 🩹 Fixes
+
+- **panel:** Drop the header close, colour the modes, contain long replies, open flush ([#311](https://github.com/AntelopeJS/dms-assistant/pull/311))
+- **sidecar:** Stop reading markup tag ends and escaped quotes as paths outside the project ([#313](https://github.com/AntelopeJS/dms-assistant/pull/313))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.10.0
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.9.0...v0.10.0)

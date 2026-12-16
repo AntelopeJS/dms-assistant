@@ -33,6 +33,7 @@ describe("the kind of a DMS MCP tool", () => {
     "database_project",
     "design_get",
     "mockup_module_catalog",
+    "mockup_verify",
   ])("counts %s as a read", (name) => {
     expect(isMutatingBuilderItem(callOf(dms(name)))).toBe(false);
   });
@@ -54,6 +55,7 @@ describe("the kind of a DMS MCP tool", () => {
 describe("the tools that read the running app", () => {
   it.each([
     dms("page_verify"),
+    dms("mockup_verify"),
     dms("builder_map_resources"),
     `${MCP_TOOL_NAME_PREFIX}navigate_to_page`,
     dms("navigate_to_page"),

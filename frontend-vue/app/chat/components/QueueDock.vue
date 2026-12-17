@@ -193,7 +193,7 @@ function onDrop(index: number): void {
 	display: grid;
 	gap: calc(var(--spacing) * 1.5);
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3.5);
-	border-bottom: 1px solid var(--ui-border-muted);
+	border-bottom: var(--border-width-thin) solid var(--ui-border-muted);
 }
 
 .cb-queue__head {
@@ -227,7 +227,7 @@ function onDrop(index: number): void {
 	min-height: calc(var(--spacing) * 8);
 	padding: calc(var(--spacing) * 1) calc(var(--spacing) * 1)
 		calc(var(--spacing) * 1) calc(var(--spacing) * 1.5);
-	border: 1px dashed var(--ui-border-accented);
+	border: var(--border-width-thin) dashed var(--ui-border-accented);
 	border-radius: var(--radius-md);
 	background: var(--dms-surface-card);
 	font-size: var(--text-xs);
@@ -299,7 +299,7 @@ function onDrop(index: number): void {
 	gap: calc(var(--spacing) * 1);
 	padding: 0 calc(var(--spacing) * 1.5);
 	height: calc(var(--spacing) * 5);
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: var(--radius-sm);
 	font-size: var(--text-2xs);
 	color: var(--ui-text-muted);
@@ -314,7 +314,7 @@ function onDrop(index: number): void {
 .cb-queued__editor :deep(textarea) {
 	width: 100%;
 	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
-	border: 1px solid var(--ui-border-accented);
+	border: var(--border-width-thin) solid var(--ui-border-accented);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 	color: var(--ui-text-highlighted);

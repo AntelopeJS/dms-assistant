@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
 				class="dms-assistant-palette-answer__progress"
 				role="status"
 			>
-				<span class="spin-ai rounded-full" />
+				<span class="spin-ai rounded-pill" />
 				{{
 					turn.channel.isConnected.value
 						? t("dms_assistant.panel.palette.answer.thinking")

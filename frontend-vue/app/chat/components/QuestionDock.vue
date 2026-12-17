@@ -274,7 +274,7 @@ function onKeydown(event: KeyboardEvent): void {
 	display: grid;
 	gap: calc(var(--spacing) * 2.5);
 	padding: calc(var(--spacing) * 3) calc(var(--spacing) * 3.5);
-	border-bottom: 1px solid var(--ui-border-muted);
+	border-bottom: var(--border-width-thin) solid var(--ui-border-muted);
 	background: linear-gradient(
 		180deg,
 		var(--dms-assistant-tint),
@@ -360,7 +360,7 @@ function onKeydown(event: KeyboardEvent): void {
 	width: calc(var(--spacing) * 4.5);
 	height: calc(var(--spacing) * 4.5);
 	margin-top: 1px;
-	border: 1px solid var(--ui-border-accented);
+	border: var(--border-width-thin) solid var(--ui-border-accented);
 	border-radius: var(--radius-sm);
 	font: var(--font-weight-semibold) var(--text-3xs) var(--font-mono);
 	color: var(--ui-text-muted);
@@ -385,7 +385,7 @@ function onKeydown(event: KeyboardEvent): void {
 .cb-ask__custom :deep(textarea) {
 	width: 100%;
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
-	border: 1px solid var(--dms-assistant-line);
+	border: var(--border-width-thin) solid var(--dms-assistant-line);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 	color: var(--ui-text-highlighted);

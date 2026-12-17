@@ -171,7 +171,7 @@ const suggestions = computed(() =>
 	gap: calc(var(--spacing) * 2.5);
 	min-height: calc(var(--spacing) * 9);
 	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: var(--radius-md);
 	background: var(--dms-surface-card);
 	color: var(--ui-text-toned);

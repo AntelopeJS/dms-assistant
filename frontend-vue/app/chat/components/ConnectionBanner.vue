@@ -63,7 +63,7 @@ const labelKey = computed<string>(() =>
 	gap: calc(var(--spacing) * 2);
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5)
 		calc(var(--spacing) * 2) calc(var(--spacing) * 3.5);
-	border-bottom: 1px solid var(--dms-warning-line);
+	border-bottom: var(--border-width-thin) solid var(--dms-warning-line);
 	background: var(--dms-warning-tint);
 	font-size: var(--text-xs);
 	color: var(--ui-text-toned);

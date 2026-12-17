@@ -95,7 +95,7 @@ function openConversation(): void {
 			<DmsIconWell :icon="toolIcon(row.item)" tone="neutral" size="lg" />
 			<div class="min-w-0 flex-1">
 				<p
-					class="text-dimmed text-2xs font-mono font-semibold tracking-widest uppercase"
+					class="text-dimmed text-2xs font-label font-semibold tracking-widest uppercase"
 				>
 					{{ eyebrow }}
 				</p>
@@ -140,7 +140,9 @@ function openConversation(): void {
 		<template v-else>
 			<section v-if="args.length > 0" class="flex flex-col gap-2">
 				<DmsEyebrowLabel :label="t('dms_assistant.views.activity.arguments')" />
-				<div class="border-default rounded-md border bg-(--dms-bg-field) px-3">
+				<div
+					class="border-default border-thin rounded-md bg-(--dms-bg-field) px-3"
+				>
 					<DmsKeyValueList :items="args" dense />
 				</div>
 			</section>
@@ -153,9 +155,9 @@ function openConversation(): void {
 					<li
 						v-for="(step, index) in trail"
 						:key="index"
-						class="border-muted text-md flex items-baseline gap-3 border-s-2 py-1 ps-3"
+						class="border-muted text-md border-s-thick flex items-baseline gap-3 py-1 ps-3"
 					>
-						<span class="text-dimmed font-mono text-xs tabular-nums">
+						<span class="text-dimmed font-label text-xs tabular-nums">
 							{{ clock(step.atMs) }}
 						</span>
 						<span class="text-toned">{{ step.label }}</span>
@@ -206,7 +208,7 @@ function openConversation(): void {
 
 		<footer
 			v-if="assistant.isAvailable || row.changeSetId"
-			class="border-default bg-default sticky bottom-0 mt-auto flex flex-wrap justify-end gap-2 border-t pt-4"
+			class="border-default bg-default border-t-thin sticky bottom-0 mt-auto flex flex-wrap justify-end gap-2 pt-4"
 		>
 			<UButton
 				v-if="assistant.isAvailable"

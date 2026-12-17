@@ -70,7 +70,7 @@ const stepCount = computed(
 
 <style scoped>
 .cb-plan {
-	border: 1px solid var(--ui-border-accented);
+	border: var(--border-width-thin) solid var(--ui-border-accented);
 	border-radius: var(--radius-lg);
 	background: var(--dms-surface-card);
 	overflow: hidden;
@@ -98,7 +98,7 @@ const stepCount = computed(
 .cb-plan__body {
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3)
 		calc(var(--spacing) * 2.5);
-	border-top: 1px solid var(--ui-border-muted);
+	border-top: var(--border-width-thin) solid var(--ui-border-muted);
 	font-size: var(--text-xs);
 }
 
@@ -108,7 +108,7 @@ const stepCount = computed(
 	gap: calc(var(--spacing) * 1.5);
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5)
 		calc(var(--spacing) * 2) calc(var(--spacing) * 3);
-	border-top: 1px solid var(--ui-border-muted);
+	border-top: var(--border-width-thin) solid var(--ui-border-muted);
 	background: var(--dms-bg-muted);
 }
 </style>

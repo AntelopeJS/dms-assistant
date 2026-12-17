@@ -682,7 +682,7 @@ onBeforeUnmount(() => {
 
 .cb__dock {
 	flex: none;
-	border-top: 1px solid var(--ui-border);
+	border-top: var(--border-width-thin) solid var(--ui-border);
 	background: var(--dms-bg-sidebar);
 }
 </style>

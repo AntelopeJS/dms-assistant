@@ -46,7 +46,7 @@ const path = computed(() => accessLinkPath(props.access));
 	flex: none;
 	min-width: 0;
 	padding: calc(var(--spacing) * 1.25) calc(var(--spacing) * 3.5);
-	border-bottom: 1px solid var(--ui-border);
+	border-bottom: var(--border-width-thin) solid var(--ui-border);
 	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-muted);
 }

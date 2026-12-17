@@ -490,7 +490,7 @@ defineExpose({
 
 .cb-input {
 	container: cb-composer / inline-size;
-	border: 1px solid var(--ui-border-accented);
+	border: var(--border-width-thin) solid var(--ui-border-accented);
 	border-radius: var(--radius-lg);
 	background: var(--dms-bg-field);
 	transition:
@@ -528,7 +528,7 @@ defineExpose({
 	max-width: 100%;
 	height: calc(var(--spacing) * 6.5);
 	padding: 0 calc(var(--spacing) * 1) 0 calc(var(--spacing) * 1.5);
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: var(--radius-md);
 	background: var(--dms-surface-card);
 	font-size: var(--text-xs);

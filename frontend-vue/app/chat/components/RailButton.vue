@@ -36,7 +36,7 @@ const label = computed(() => launcherLabel(t, props.state));
 			<UIcon name="i-ph-sparkle" />
 		</span>
 		<span
-			class="dms-assistant-rail-button__dot rounded-full"
+			class="dms-assistant-rail-button__dot rounded-pill"
 			aria-hidden="true"
 		/>
 		<span class="dms-assistant-rail-button__name">

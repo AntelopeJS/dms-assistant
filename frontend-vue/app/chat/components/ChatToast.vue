@@ -20,16 +20,16 @@ defineProps<Props>();
 <style scoped>
 .cb-toast {
 	position: absolute;
-	right: 12px;
-	bottom: 12px;
-	left: 12px;
+	right: calc(var(--spacing) * 3);
+	bottom: calc(var(--spacing) * 3);
+	left: calc(var(--spacing) * 3);
 	z-index: 7;
 	display: flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 2.5);
 	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 2.5)
 		calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
-	border: 1px solid var(--ui-border-accented);
+	border: var(--border-width-thin) solid var(--ui-border-accented);
 	border-radius: var(--radius-lg);
 	background: var(--ui-bg-elevated);
 	box-shadow: var(--dms-shadow-pop);

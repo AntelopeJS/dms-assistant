@@ -78,7 +78,7 @@ function onRowClick(): void {
 			<span class="cb-tool__state">
 				<span
 					v-if="state === 'running'"
-					class="spin-ai rounded-full"
+					class="spin-ai rounded-pill"
 					aria-hidden="true"
 				/>
 				<UIcon v-else :name="STATE_ICONS[state]" class="cb-tool__state-icon" />
@@ -244,7 +244,7 @@ function onRowClick(): void {
 	gap: calc(var(--spacing) * 0.75) calc(var(--spacing) * 2.5);
 	margin: 0;
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 	font: var(--font-weight-medium) var(--text-xs) / var(--leading-normal)
@@ -266,7 +266,7 @@ function onRowClick(): void {
 	max-height: calc(var(--spacing) * 65);
 	overflow: auto;
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 	font: var(--font-weight-medium) var(--text-2xs) / var(--leading-normal)

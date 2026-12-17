@@ -37,7 +37,7 @@
 	width: calc(var(--spacing) * 3);
 	height: calc(var(--spacing) * 3);
 	flex: none;
-	border: 1.5px solid var(--ui-assistant);
+	border: calc(var(--border-width-thin) * 1.5) solid var(--ui-assistant);
 	border-right-color: transparent;
 	animation: dms-assistant-spin 0.8s linear infinite;
 }

@@ -71,7 +71,7 @@ const isRemote = computed(() => props.view.mode === "remote");
 				class="w-full"
 				:color="problem ? 'error' : 'primary'"
 				:highlight="problem !== null"
-				:ui="{ base: 'font-mono text-md' }"
+				:ui="{ base: 'font-label text-md' }"
 				@keydown.enter="pasted.trim() && connect()"
 			/>
 			<p v-if="problem" class="text-error mt-2 text-xs" role="alert">
@@ -91,9 +91,9 @@ const isRemote = computed(() => props.view.mode === "remote");
 				>
 					<span class="relative flex size-2">
 						<span
-							class="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:animate-none"
+							class="bg-primary rounded-pill absolute inline-flex size-full animate-ping opacity-60 motion-reduce:animate-none"
 						/>
-						<span class="bg-primary relative inline-flex size-2 rounded-full" />
+						<span class="bg-primary rounded-pill relative inline-flex size-2" />
 					</span>
 					{{ t("dms_assistant.views.onboarding.codex.waiting") }}
 				</p>

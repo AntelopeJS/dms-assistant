@@ -83,7 +83,7 @@ const card = computed(() => classifyDataResult(props.content));
 	gap: calc(var(--spacing) * 2);
 	min-width: 0;
 	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
-	border: 1px solid var(--dms-assistant-line);
+	border: var(--border-width-thin) solid var(--dms-assistant-line);
 	border-radius: var(--radius-md);
 	background: var(--dms-assistant-tint);
 	font-size: var(--text-xs);
@@ -120,7 +120,7 @@ const card = computed(() => classifyDataResult(props.content));
 .cb-data__scroll {
 	max-height: calc(var(--spacing) * 65);
 	overflow: auto;
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: var(--radius-sm);
 	background: var(--dms-surface-card);
 }
@@ -139,7 +139,7 @@ const card = computed(() => classifyDataResult(props.content));
 .cb-data__table th,
 .cb-data__table td {
 	padding: calc(var(--spacing) * 1.25) calc(var(--spacing) * 2.5);
-	border-bottom: 1px solid var(--ui-border);
+	border-bottom: var(--border-width-thin) solid var(--ui-border);
 	text-align: left;
 	white-space: nowrap;
 }
@@ -180,7 +180,7 @@ const card = computed(() => classifyDataResult(props.content));
 	margin: 0;
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
 	overflow: auto;
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: var(--radius-sm);
 	background: var(--dms-surface-card);
 	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);

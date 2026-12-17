@@ -82,7 +82,7 @@ function copyDetails(): Promise<void> {
 	display: flex;
 	gap: calc(var(--spacing) * 2.5);
 	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
-	border: 1px solid var(--dms-error-line);
+	border: var(--border-width-thin) solid var(--dms-error-line);
 	border-radius: var(--radius-lg);
 	background: var(--dms-error-tint);
 	font-size: var(--text-xs);

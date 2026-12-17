@@ -127,7 +127,7 @@ onBeforeUnmount(() => {
 		<ol class="mt-5 flex flex-col gap-4">
 			<li class="flex gap-3.5">
 				<span
-					class="text-2xs mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border font-semibold"
+					class="text-2xs rounded-pill border-thin mt-0.5 grid size-6 shrink-0 place-items-center font-semibold"
 					:class="
 						copied
 							? 'border-success/40 bg-success/10 text-success'
@@ -143,7 +143,7 @@ onBeforeUnmount(() => {
 						{{ t("dms_assistant.views.onboarding.claude.run") }}
 					</p>
 					<div
-						class="border-default bg-elevated/60 text-highlighted text-md flex h-10 items-center gap-2 rounded-lg border ps-3 pe-1.5 font-mono"
+						class="border-default bg-elevated/60 text-highlighted text-md border-thin font-label flex h-10 items-center gap-2 rounded-lg ps-3 pe-1.5"
 					>
 						<span class="text-dimmed" aria-hidden="true">$</span>
 						<code class="flex-1">{{ COMMAND }}</code>
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
 			</li>
 			<li class="flex gap-3.5">
 				<span
-					class="text-2xs mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border font-semibold"
+					class="text-2xs rounded-pill border-thin mt-0.5 grid size-6 shrink-0 place-items-center font-semibold"
 					:class="
 						phase.kind === 'ok'
 							? 'border-success/40 bg-success/10 text-success'
@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
 									: 'primary'
 						"
 						:highlight="phase.kind === 'ok' || phase.kind === 'failed'"
-						:ui="{ base: 'font-mono text-md' }"
+						:ui="{ base: 'font-label text-md' }"
 						data-token
 						@update:model-value="edit(String($event))"
 					>

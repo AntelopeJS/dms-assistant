@@ -12,7 +12,7 @@ const { t } = useI18n();
 
 <template>
 	<div class="text-muted flex items-center justify-between gap-3 text-xs">
-		<span class="font-mono tabular-nums">
+		<span class="font-label tabular-nums">
 			{{
 				t("dms_assistant.views.common.position", {
 					index: props.navigation.index + 1,

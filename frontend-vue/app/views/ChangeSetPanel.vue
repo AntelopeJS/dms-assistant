@@ -138,7 +138,7 @@ function openPage(): void {
 		<header class="flex min-h-16 flex-wrap items-start gap-3 px-5 py-3.5">
 			<div class="min-w-0 flex-1">
 				<p
-					class="text-secondary text-2xs font-mono font-semibold tracking-widest uppercase"
+					class="text-secondary text-2xs font-label font-semibold tracking-widest uppercase"
 				>
 					✦
 					{{
@@ -214,12 +214,12 @@ function openPage(): void {
 				:title="t('dms_assistant.views.changes.overlapped')"
 			/>
 		</div>
-		<div class="border-default border-t px-5">
+		<div class="border-default border-t-thin px-5">
 			<DmsKeyValueList :items="facts" :columns="FACT_COLUMNS" dense />
 		</div>
 		<DiffView :files="detail.data.value?.files ?? []" variant="flush" />
 		<footer
-			class="border-default text-muted flex items-center gap-2 border-t bg-(--dms-bg-muted) px-5 py-3 text-xs"
+			class="border-default text-muted border-t-thin flex items-center gap-2 bg-(--dms-bg-muted) px-5 py-3 text-xs"
 		>
 			<UIcon name="i-ph-info" class="size-4 shrink-0" :aria-hidden="true" />
 			{{ footNote }}

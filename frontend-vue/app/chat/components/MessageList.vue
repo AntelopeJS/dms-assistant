@@ -356,9 +356,9 @@ function canRetry(error: ErrorMessage): boolean {
 		<li v-else-if="showActivity" class="message-item" data-role="status">
 			<div class="cb-thinking thinking" aria-live="polite">
 				<span class="cb-thinking__dots" aria-hidden="true">
-					<i class="rounded-full" />
-					<i class="rounded-full" />
-					<i class="rounded-full" />
+					<i class="rounded-pill" />
+					<i class="rounded-pill" />
+					<i class="rounded-pill" />
 				</span>
 				<span class="thinking-label">{{ activityLabel }}</span>
 				<span v-if="quietLabel" class="thinking-quiet">{{ quietLabel }}</span>
@@ -418,7 +418,7 @@ function canRetry(error: ErrorMessage): boolean {
 
 .cb-user__bubble {
 	padding: calc(var(--spacing) * 2.25) calc(var(--spacing) * 3);
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: var(--radius-xl) var(--radius-xl) var(--radius-sm)
 		var(--radius-xl);
 	background: var(--ui-bg-accented);
@@ -453,7 +453,7 @@ function canRetry(error: ErrorMessage): boolean {
 	gap: calc(var(--spacing) * 1.5);
 	max-width: calc(var(--spacing) * 55);
 	padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: var(--radius-md);
 	background: var(--dms-surface-card);
 	font-size: var(--text-xs);
@@ -560,7 +560,7 @@ function canRetry(error: ErrorMessage): boolean {
 	align-items: center;
 	gap: calc(var(--spacing) * 2);
 	padding: calc(var(--spacing) * 2.25) calc(var(--spacing) * 3);
-	border: 1px solid var(--dms-warning-line);
+	border: var(--border-width-thin) solid var(--dms-warning-line);
 	border-radius: var(--radius-lg);
 	background: var(--dms-warning-tint);
 	font-size: var(--text-xs);

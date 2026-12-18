@@ -339,7 +339,7 @@ onBeforeUnmount(() => emit("handle", null));
 	border: var(--border-width-thin) solid var(--ui-border-accented);
 	border-radius: var(--radius-lg);
 	background: var(--ui-bg-elevated);
-	box-shadow: var(--dms-shadow-card);
+	box-shadow: var(--dms-control-shadow);
 	overflow: hidden;
 }
 

@@ -26,8 +26,8 @@
     "zod": "^4.2.0"
   },
   "devDependencies": {
-    "@antelopejs/interface-dms-builder": "~0.8.0",
-    "@antelopejs/tooling-configs": "~0.11.4",
+    "@antelopejs/interface-dms-builder": "~0.8.2",
+    "@antelopejs/tooling-configs": "~0.11.10",
     "@openai/codex": "0.173.0",
     "@types/node": "^22.20.7",
     "@types/ws": "^8.5.12",

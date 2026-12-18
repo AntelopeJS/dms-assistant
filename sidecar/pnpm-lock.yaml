@@ -6,9 +6,9 @@ settings:
 
 overrides:
   '@antelopejs/interface-redis': ~0.1.0
-  '@antelopejs/interface-core': ~0.5.2
-  '@antelopejs/dms>@antelopejs/interface-dms': ~0.21.0
-  '@antelopejs/dms>@antelopejs/interface-dms-builder': ~0.8.0
+  '@antelopejs/interface-core': ~0.5.5
+  '@antelopejs/dms>@antelopejs/interface-dms': ~0.21.3
+  '@antelopejs/dms>@antelopejs/interface-dms-builder': ~0.8.2
 
 importers:
 
@@ -69,7 +69,7 @@ packages:
   '@antelopejs/interface-dms-builder@0.8.2':
     resolution: {integrity: sha512-Xsc4dSCUPXx4nPZi+65RfaVBepQ5l7ErxUUZ+XVjpe5oFc4Yv7iN4HGp004gC9Y55AlQH7LQqfvrYZ53JmobKw==}
     peerDependencies:
-      '@antelopejs/interface-core': ~0.5.2
+      '@antelopejs/interface-core': ~0.5.5
 
   '@antelopejs/tooling-configs@0.11.10':
     resolution: {integrity: sha512-eboAK21oIFJAFbB8cypbH2SHk6hCn2d8EtbUcQYvDD68JGxOWCGxxQI/kuWDDoQIWLfxnYA1E66EkY0t67g9gw==}

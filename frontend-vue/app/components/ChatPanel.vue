@@ -140,7 +140,7 @@ onMounted(() => {
 						</span>
 					</template>
 					<template v-else>
-						<span class="dms-assistant-panel-spinner rounded-full" />
+						<span class="dms-assistant-panel-spinner rounded-pill" />
 						<b class="dms-assistant-panel-status-title">
 							{{ t("dms_assistant.panel.connection.first_connect") }}
 						</b>
@@ -164,7 +164,7 @@ onMounted(() => {
 	display: none;
 	flex: none;
 	width: v-bind("RAIL_WIDTH");
-	border-right: 1px solid var(--ui-border);
+	border-right: var(--border-width-thin) solid var(--ui-border);
 	background: var(--dms-bg-sidebar, var(--ui-bg));
 }
 
@@ -241,7 +241,7 @@ onMounted(() => {
 .dms-assistant-panel-spinner {
 	width: calc(var(--spacing) * 5.5);
 	height: calc(var(--spacing) * 5.5);
-	border: 2px solid var(--dms-assistant-line);
+	border: var(--border-width-thick) solid var(--dms-assistant-line);
 	border-top-color: var(--ui-secondary);
 	animation: dms-assistant-spin 0.7s linear infinite;
 }

@@ -181,8 +181,8 @@ const hint = computed<string>(() => {
 
 <style scoped>
 .cb-change {
-	border: 1px solid var(--ui-border);
-	border-radius: var(--radius-lg);
+	border: var(--dms-card-border-width) solid var(--ui-border);
+	border-radius: var(--dms-radius-card);
 	background: var(--dms-surface-card);
 	overflow: hidden;
 }
@@ -243,7 +243,7 @@ const hint = computed<string>(() => {
 
 .cb-change__files {
 	padding: calc(var(--spacing) * 1) 0;
-	border-top: 1px solid var(--ui-border-muted);
+	border-top: var(--border-width-thin) solid var(--ui-border-muted);
 }
 
 .cb-file {
@@ -284,7 +284,7 @@ const hint = computed<string>(() => {
 	gap: calc(var(--spacing) * 1.5);
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5)
 		calc(var(--spacing) * 2) calc(var(--spacing) * 3);
-	border-top: 1px solid var(--ui-border-muted);
+	border-top: var(--border-width-thin) solid var(--ui-border-muted);
 	background: var(--dms-bg-muted);
 }
 

@@ -88,7 +88,7 @@ const moreItems = computed(() => [
 		<div class="cb__title">
 			<b>{{ title }}</b>
 			<span class="cb__status" :data-status="status" aria-live="polite">
-				<span class="cb__dot rounded-full" />
+				<span class="cb__dot rounded-pill" />
 				{{ statusLabel }}
 			</span>
 		</div>
@@ -142,7 +142,7 @@ const moreItems = computed(() => [
 	gap: calc(var(--spacing) * 2.5);
 	height: var(--ui-header-height);
 	padding: 0 calc(var(--spacing) * 2) 0 calc(var(--spacing) * 3.5);
-	border-bottom: 1px solid var(--ui-border);
+	border-bottom: var(--border-width-thin) solid var(--ui-border);
 }
 
 .cb__title {

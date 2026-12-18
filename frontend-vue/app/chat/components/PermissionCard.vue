@@ -336,10 +336,10 @@ onBeforeUnmount(() => emit("handle", null));
 
 <style scoped>
 .perm {
-	border: 1px solid var(--ui-border-accented);
+	border: var(--border-width-thin) solid var(--ui-border-accented);
 	border-radius: var(--radius-lg);
 	background: var(--ui-bg-elevated);
-	box-shadow: var(--dms-shadow-card);
+	box-shadow: var(--dms-control-shadow);
 	overflow: hidden;
 }
 
@@ -449,7 +449,7 @@ onBeforeUnmount(() => emit("handle", null));
 	align-items: center;
 	gap: calc(var(--spacing) * 2);
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 	font: var(--font-weight-medium) var(--text-xs) var(--font-mono);
@@ -472,7 +472,7 @@ onBeforeUnmount(() => emit("handle", null));
 	gap: calc(var(--spacing) * 0.75) calc(var(--spacing) * 2.5);
 	margin: 0;
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 	font: var(--font-weight-medium) var(--text-xs) / var(--leading-normal)

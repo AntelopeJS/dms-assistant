@@ -233,7 +233,7 @@ function onKeydown(event: KeyboardEvent): void {
 										{{ t("dms_assistant.panel.drawer.question_waiting") }}
 									</span>
 									<span v-else-if="item.isRunning" class="convo__run">
-										<span class="spin-ai rounded-full" />
+										<span class="spin-ai rounded-pill" />
 										{{ t("dms_assistant.panel.drawer.working") }}
 									</span>
 									<template v-for="(part, index) in meta(item)" :key="index">
@@ -330,7 +330,7 @@ function onKeydown(event: KeyboardEvent): void {
 	width: calc(var(--spacing) * 82.5);
 	max-width: 88%;
 	height: 100%;
-	border-right: 1px solid var(--dms-border-top);
+	border-right: var(--border-width-thin) solid var(--dms-border-top);
 	background: var(--ui-bg-elevated);
 	box-shadow: var(--dms-shadow-modal);
 }
@@ -342,7 +342,7 @@ function onKeydown(event: KeyboardEvent): void {
 	gap: calc(var(--spacing) * 2);
 	height: var(--ui-header-height);
 	padding: 0 calc(var(--spacing) * 2) 0 calc(var(--spacing) * 3.5);
-	border-bottom: 1px solid var(--ui-border);
+	border-bottom: var(--border-width-thin) solid var(--ui-border);
 }
 
 .cb-drawer__head h3 {
@@ -359,7 +359,7 @@ function onKeydown(event: KeyboardEvent): void {
 		calc(var(--spacing) * 1.5);
 	padding: 0 calc(var(--spacing) * 1.5) 0 calc(var(--spacing) * 2);
 	height: calc(var(--spacing) * 7.5);
-	border: 1px solid var(--ui-border-accented);
+	border: var(--border-width-thin) solid var(--ui-border-accented);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 }
@@ -499,8 +499,8 @@ function onKeydown(event: KeyboardEvent): void {
 
 .convo__delete {
 	position: absolute;
-	top: 6px;
-	right: 6px;
+	top: calc(var(--spacing) * 1.5);
+	right: calc(var(--spacing) * 1.5);
 	opacity: 0;
 }
 

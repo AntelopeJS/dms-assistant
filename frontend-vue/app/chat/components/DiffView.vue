@@ -56,7 +56,7 @@ const shown = computed(() =>
 
 <style scoped>
 .diff {
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: var(--radius-md);
 	background: var(--dms-bg-field);
 	overflow: hidden;
@@ -74,7 +74,7 @@ const shown = computed(() =>
 	display: grid;
 	grid-template-columns: 32px 14px minmax(0, 1fr);
 	min-width: max-content;
-	border-inline-start: 2px solid transparent;
+	border-inline-start: var(--border-width-thick) solid transparent;
 	white-space: pre;
 	color: var(--ui-text-toned);
 }
@@ -121,7 +121,7 @@ const shown = computed(() =>
 	padding: calc(var(--spacing) * 1.25) calc(var(--spacing) * 2.5);
 	border: 0;
 	border-radius: 0;
-	border-top: 1px solid var(--ui-border);
+	border-top: var(--border-width-thin) solid var(--ui-border);
 	background: var(--dms-bg-muted);
 	color: var(--ui-text-muted);
 	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);

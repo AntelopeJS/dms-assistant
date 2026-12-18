@@ -40,7 +40,7 @@ const onboarding = useOnboarding();
 	</div>
 	<div
 		v-if="$slots.footer"
-		class="border-default flex min-h-15 shrink-0 flex-wrap items-center gap-2 border-t px-5 py-3"
+		class="border-default border-t-thin flex min-h-15 shrink-0 flex-wrap items-center gap-2 px-5 py-3"
 	>
 		<slot name="footer" />
 	</div>

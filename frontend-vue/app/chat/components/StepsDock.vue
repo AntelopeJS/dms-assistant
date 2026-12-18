@@ -61,9 +61,9 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 				<UIcon v-if="todo.status === 'completed'" name="i-ph-check-circle" />
 				<span
 					v-else-if="todo.status === 'in_progress' && isRunning"
-					class="spin-ai rounded-full"
+					class="spin-ai rounded-pill"
 				/>
-				<span v-else class="cb-step__ring rounded-full" />
+				<span v-else class="cb-step__ring rounded-pill" />
 				{{ todo.status === "in_progress" ? todo.activeForm : todo.content }}
 			</li>
 		</ol>
@@ -74,7 +74,7 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 .cb-steps {
 	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3.5)
 		calc(var(--spacing) * 2);
-	border-bottom: 1px solid var(--ui-border-muted);
+	border-bottom: var(--border-width-thin) solid var(--ui-border-muted);
 }
 
 .cb-steps__head {
@@ -177,6 +177,6 @@ const currentLabel = computed(() => active.value?.activeForm ?? "");
 .cb-step__ring {
 	width: calc(var(--spacing) * 3);
 	height: calc(var(--spacing) * 3);
-	border: 1.5px solid var(--ui-border-accented);
+	border: calc(var(--border-width-thin) * 1.5) solid var(--ui-border-accented);
 }
 </style>

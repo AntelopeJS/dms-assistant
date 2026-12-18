@@ -159,7 +159,7 @@ function toggle(): void {
 		>
 			<span
 				v-if="tone === 'run'"
-				class="spin-ai rounded-full"
+				class="spin-ai rounded-pill"
 				aria-hidden="true"
 			/>
 			<UIcon v-else :name="TONE_ICONS[tone]" class="cb-tools__tone" />
@@ -195,8 +195,8 @@ function toggle(): void {
 
 <style scoped>
 .cb-tools {
-	border: 1px solid var(--ui-border);
-	border-radius: var(--radius-lg);
+	border: var(--dms-card-border-width) solid var(--ui-border);
+	border-radius: var(--dms-radius-card);
 	background: var(--dms-surface-card);
 	overflow: hidden;
 }
@@ -273,7 +273,7 @@ function toggle(): void {
 
 .cb-tools__list {
 	padding: calc(var(--spacing) * 0.75) 0;
-	border-top: 1px solid var(--ui-border-muted);
+	border-top: var(--border-width-thin) solid var(--ui-border-muted);
 }
 
 .cb-tools__list.is-bare {

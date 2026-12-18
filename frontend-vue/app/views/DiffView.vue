@@ -57,8 +57,8 @@ const MARKER_CLASSES: Record<RenderedLine["kind"], string> = {
 	hunk: "text-dimmed",
 };
 const VARIANT_CLASSES: Record<DiffViewVariant, string> = {
-	flush: "border-t border-default",
-	boxed: "rounded-md border border-default overflow-hidden",
+	flush: "border-t-thin border-default",
+	boxed: "rounded-md border-thin border-default overflow-hidden",
 };
 
 interface FileView {
@@ -117,7 +117,7 @@ function toggle(view: FileView): void {
 </script>
 
 <template>
-	<div class="flex flex-col font-mono text-xs leading-relaxed" data-diff-view>
+	<div class="font-label flex flex-col text-xs leading-relaxed" data-diff-view>
 		<section
 			v-for="(view, index) in views"
 			:key="view.key"
@@ -130,7 +130,7 @@ function toggle(view: FileView): void {
 		>
 			<header
 				class="text-toned flex h-7.5 items-center gap-1.75 bg-(--dms-bg-muted) pr-2 pl-2.5"
-				:class="isExpanded(view) && 'border-default border-b'"
+				:class="isExpanded(view) && 'border-default border-b-thin'"
 			>
 				<UIcon
 					:name="view.icon"
@@ -188,7 +188,7 @@ function toggle(view: FileView): void {
 					<div
 						v-for="line in view.lines"
 						:key="line.key"
-						class="grid min-w-max grid-cols-[34px_14px_minmax(0,1fr)] border-s-2 whitespace-pre"
+						class="border-s-thick grid min-w-max grid-cols-[34px_14px_minmax(0,1fr)] whitespace-pre"
 						:class="LINE_CLASSES[line.kind]"
 						:data-line-kind="line.kind"
 						role="row"

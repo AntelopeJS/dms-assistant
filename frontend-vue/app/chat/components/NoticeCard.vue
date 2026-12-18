@@ -157,7 +157,7 @@ const expiredTool = computed<string>(() => {
 	display: flex;
 	gap: calc(var(--spacing) * 2.5);
 	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
-	border: 1px solid var(--notice-line);
+	border: var(--border-width-thin) solid var(--notice-line);
 	border-radius: var(--radius-lg);
 	background: var(--notice-tint);
 	font-size: var(--text-xs);

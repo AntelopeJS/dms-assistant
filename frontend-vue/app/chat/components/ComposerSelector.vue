@@ -92,7 +92,7 @@ const menuUi = {
 }
 
 .cb-mode-btn {
-	border: 1px solid transparent;
+	border: var(--border-width-thin) solid transparent;
 	border-radius: var(--radius-md);
 	background: transparent;
 	cursor: pointer;

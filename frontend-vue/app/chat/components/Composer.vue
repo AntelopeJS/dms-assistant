@@ -528,8 +528,8 @@ defineExpose({
 	max-width: 100%;
 	height: calc(var(--spacing) * 6.5);
 	padding: 0 calc(var(--spacing) * 1) 0 calc(var(--spacing) * 1.5);
-	border: var(--border-width-thin) solid var(--ui-border);
-	border-radius: var(--radius-md);
+	border: var(--dms-card-border-width) solid var(--ui-border);
+	border-radius: var(--dms-radius-card);
 	background: var(--dms-surface-card);
 	font-size: var(--text-xs);
 	color: var(--ui-text-toned);

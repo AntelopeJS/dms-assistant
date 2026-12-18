@@ -195,8 +195,8 @@ function toggle(): void {
 
 <style scoped>
 .cb-tools {
-	border: var(--border-width-thin) solid var(--ui-border);
-	border-radius: var(--radius-lg);
+	border: var(--dms-card-border-width) solid var(--ui-border);
+	border-radius: var(--dms-radius-card);
 	background: var(--dms-surface-card);
 	overflow: hidden;
 }

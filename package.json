@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms-assistant",
-  "version": "0.10.3",
+  "version": "0.10.4",
   "description": "Development assistant for the AntelopeJS DMS: a chat panel and coding agent that edit the project in reviewable, undoable change sets, and the block that connects it to your AI login from the DMS New mockup page or its Settings page.",
   "keywords": [
     "ai",

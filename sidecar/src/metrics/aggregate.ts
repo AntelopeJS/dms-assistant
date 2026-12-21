@@ -1,7 +1,16 @@
 import type { ActivityRecord } from "../audit/activity.js";
-import { REDO_TOOL_NAME, UNDO_TOOL_NAME } from "../audit/activity.js";
+import {
+  REDO_TOOL_NAME,
+  RUN_SAVED_PROMPT_TOOL_NAME,
+  UNDO_TOOL_NAME,
+} from "../audit/activity.js";
 import { toolSourceOf } from "../agent/item-kinds.js";
-import { ALLOWED_BY_VALUES, type ToolSource } from "../constants/audit.js";
+import {
+  ALLOWED_BY_VALUES,
+  type AllowedBy,
+  PROMPT_RUN_ALLOWED_BY,
+  type ToolSource,
+} from "../constants/audit.js";
 import type { ConversationEntry } from "../state/conversations.js";
 import type { ChangeSetRecord } from "../state/types.js";
 import type {
@@ -32,11 +41,20 @@ export interface MetricSources {
 
 type TimestampSource = (sources: MetricSources) => number[];
 
-const STATE_CHANGE_TOOLS: readonly string[] = [UNDO_TOOL_NAME, REDO_TOOL_NAME];
+const PROMPT_RUN_WAYS: ReadonlySet<AllowedBy> = new Set(PROMPT_RUN_ALLOWED_BY);
+const CALL_ALLOWED_BY = ALLOWED_BY_VALUES.filter(
+  (id) => !PROMPT_RUN_WAYS.has(id),
+);
+
+const UNCOUNTED_TOOLS: readonly string[] = [
+  UNDO_TOOL_NAME,
+  REDO_TOOL_NAME,
+  RUN_SAVED_PROMPT_TOOL_NAME,
+];
 
 function countedCalls(sources: MetricSources): ActivityRecord[] {
   return sources.records.filter(
-    (r) => !STATE_CHANGE_TOOLS.includes(r.tool) && r.result !== "held",
+    (r) => !UNCOUNTED_TOOLS.includes(r.tool) && r.result !== "held",
   );
 }
 
@@ -294,7 +312,7 @@ export function buildAllowed(
   const previousCounts = countsOver(sources, window, (r) => r.allowedBy);
   const deletions = records.filter((r) => r.kind === "destructive");
   return {
-    items: ALLOWED_BY_VALUES.map((id) => {
+    items: CALL_ALLOWED_BY.map((id) => {
       const value = counts.get(id) ?? 0;
       return { id, value, ...rowDelta(value, id, previousCounts) };
     }),

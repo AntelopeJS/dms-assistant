@@ -20,6 +20,14 @@
 			"settings": {
 				"title": "Réglages",
 				"description": "L'agent, sa connexion et les valeurs par défaut d'approbation. Les changements s'enregistrent au fur et à mesure."
+			},
+			"prompts": {
+				"title": "Prompts",
+				"description": "Vos prompts enregistrés : lancez-en un, utilisez-le comme brouillon ou planifiez-le"
+			},
+			"assistant": {
+				"title": "Assistant",
+				"description": "Ce que vous gardez pour l'assistant IA : vos prompts enregistrés et leurs planifications"
 			}
 		},
 		"blocks": {
@@ -103,6 +111,16 @@
 					"name": "Réglages du Builder",
 					"description": "Conservation des points de contrôle, qui s'applique au Builder en développement"
 				}
+			},
+			"prompts": {
+				"launcher": {
+					"name": "Ouverture du chat",
+					"description": "Ouvre le panneau de chat sur le prompt ou la conversation qu'un lien désigne"
+				},
+				"table": {
+					"name": "Prompts enregistrés",
+					"description": "Vos prompts enregistrés, leurs planifications et leurs dernières exécutions"
+				}
 			}
 		},
 		"activity": {
@@ -126,7 +144,8 @@
 				"asked": "Demandées",
 				"denied": "Refusées ou bloquées",
 				"failed": "En échec",
-				"held": "Retenues par le DMS"
+				"held": "Retenues par le DMS",
+				"prompt_runs": "Prompts enregistrés"
 			},
 			"quick": {
 				"tool": "Outil",
@@ -154,7 +173,8 @@
 				"asked": "Demandées",
 				"denied": "Refusées ou bloquées",
 				"failed": "En échec",
-				"held": "Retenues par le DMS"
+				"held": "Retenues par le DMS",
+				"prompt_runs": "Prompts enregistrés"
 			},
 			"agent": {
 				"claude": "Claude Code",
@@ -169,7 +189,9 @@
 				"auto_denied": "Bloqué par la revue automatique",
 				"blocked": "Bloquée · mode MCP",
 				"denied": "Refusée par vous",
-				"expired": "Expirée"
+				"expired": "Expirée",
+				"scheduled": "Lancée par sa planification",
+				"member": "Lancée par vous"
 			},
 			"result": {
 				"done": "Terminée",
@@ -251,7 +273,8 @@
 				"RedoChangeSet": "Rétablir un lot de modifications",
 				"search_tools": "Charger des outils",
 				"use_skill": "Utiliser une skill",
-				"AskUserQuestion": "Vous demander (intégré)"
+				"AskUserQuestion": "Vous demander (intégré)",
+				"RunSavedPrompt": "Lancer un prompt enregistré"
 			}
 		},
 		"changes_table": {
@@ -482,7 +505,141 @@
 			"outside_owner_ui": "Cette route ne répond qu'à l'interface de l'assistant : envoyez l'en-tête {header}.",
 			"missing_token": "Jeton manquant.",
 			"unknown_provider": "Fournisseur inconnu.",
+			"prompt": {
+				"invalid": {
+					"name": "Donnez au prompt un nom de 1 à {max} caractères.",
+					"text": "Écrivez le prompt, en {max} caractères au plus.",
+					"schedule": "Choisissez une planification valide : toutes les heures à une minute, tous les jours à une heure, ou toutes les semaines un jour à une heure.",
+					"body": "La requête ne décrit pas un prompt enregistré."
+				},
+				"not_found": "Ce prompt enregistré n'existe pas.",
+				"duplicate_name": "Vous avez déjà un prompt enregistré de ce nom.",
+				"conflict": "Le prompt a changé pendant l'enregistrement. Réessayez.",
+				"schedule_limit": "Vous pouvez planifier {max} prompts au plus. Retirez d'abord une planification."
+			},
 			"development_only": "Cette route répond uniquement en développement."
+		},
+		"notifications": {
+			"category": {
+				"label": "Assistant",
+				"description": "Ce que l'assistant IA a fait pour vous"
+			},
+			"scheduled_prompt": {
+				"label": "Prompts planifiés",
+				"description": "Quand un de vos prompts planifiés s'exécute, échoue ou est mis en pause"
+			},
+			"run_completed": {
+				"title": "Prompt planifié exécuté",
+				"description": "{name}"
+			},
+			"run_failed": {
+				"title": "Échec d'un prompt planifié",
+				"description": "{name} n'a pas abouti. Ouvrez-le pour voir ce qui s'est passé."
+			},
+			"paused_permission_lost": {
+				"title": "Prompt planifié en pause",
+				"description": "{name} est en pause : vous ne pouvez plus utiliser l'assistant dans cet espace de travail."
+			},
+			"paused_member_removed": {
+				"title": "Prompt planifié en pause",
+				"description": "{name} est en pause : vous n'êtes plus membre de cet espace de travail."
+			}
+		},
+		"prompts": {
+			"search": "Rechercher un prompt",
+			"new": "Nouveau prompt",
+			"count": "{count} prompt | {count} prompts",
+			"columns": {
+				"name": "Nom",
+				"schedule": "Planification",
+				"state": "État",
+				"last_run": "Dernière exécution",
+				"next_run": "Prochaine exécution"
+			},
+			"schedule": {
+				"none": "Non planifié",
+				"hourly": "Toutes les heures à :{minute} ({zone})",
+				"daily": "Chaque jour, {time} ({zone})",
+				"weekly": "Chaque semaine, {weekday} {time} ({zone})"
+			},
+			"weekdays": {
+				"1": "lundi",
+				"2": "mardi",
+				"3": "mercredi",
+				"4": "jeudi",
+				"5": "vendredi",
+				"6": "samedi",
+				"7": "dimanche"
+			},
+			"state": {
+				"active": "Active",
+				"paused": "En pause"
+			},
+			"paused_reason": {
+				"member": "Mise en pause par vous",
+				"permission_lost": "Vous ne pouvez plus utiliser l'assistant",
+				"member_removed": "Vous avez quitté cet espace de travail"
+			},
+			"last_run": {
+				"completed": "Terminée",
+				"failed": "Échouée",
+				"at": "{when}"
+			},
+			"next_run": {
+				"none": "Non prévue"
+			},
+			"form": {
+				"new_title": "Nouveau prompt",
+				"edit_title": "Modifier le prompt",
+				"name": "Nom",
+				"name_placeholder": "Synthèse hebdomadaire des ventes",
+				"text": "Prompt",
+				"text_placeholder": "Que doit faire l'assistant ?",
+				"frequency": "Planification",
+				"frequency_hint": "Une exécution planifiée est en lecture seule : elle lit vos données, ne modifie rien et ne vous pose aucune question.",
+				"frequencies": {
+					"none": "Non planifié",
+					"hourly": "Toutes les heures",
+					"daily": "Chaque jour",
+					"weekly": "Chaque semaine"
+				},
+				"minute": "Minute de l'heure",
+				"minute_hint": "De 0 à 59.",
+				"weekday": "Jour",
+				"time": "Heure",
+				"time_hint": "Au format 24 heures, par exemple 09:00.",
+				"time_zone": "Fuseau horaire",
+				"time_zone_hint": "Votre fuseau horaire, réglé dans Paramètres › Langue et région.",
+				"create": "Enregistrer le prompt",
+				"created": "Prompt enregistré",
+				"saved": "Prompt mis à jour"
+			},
+			"actions": {
+				"menu": "Actions pour {name}",
+				"run": "Lancer",
+				"draft": "Utiliser comme brouillon",
+				"edit": "Modifier",
+				"last_run": "Ouvrir la dernière exécution",
+				"pause": "Mettre la planification en pause",
+				"paused": "Planification en pause",
+				"resume": "Reprendre la planification",
+				"resumed": "Planification reprise",
+				"delete": "Supprimer"
+			},
+			"delete": {
+				"title": "Supprimer {name} ?",
+				"description": "Le prompt et sa planification sont supprimés. Les conversations qu'il a lancées restent dans votre historique.",
+				"confirm": "Supprimer le prompt",
+				"done": "Prompt supprimé"
+			},
+			"empty": {
+				"title": "Aucun prompt enregistré",
+				"description": "Enregistrez un prompt que vous envoyez souvent, ici ou depuis votre propre message dans le chat, puis lancez-le en un clic ou selon une planification."
+			},
+			"error": {
+				"title": "Impossible de charger vos prompts",
+				"description": "Les prompts enregistrés n'ont pas pu être lus. Réessayez."
+			}
 		}
 	}
 }

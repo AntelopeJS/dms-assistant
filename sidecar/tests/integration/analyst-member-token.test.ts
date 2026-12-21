@@ -165,6 +165,22 @@ async function connectAnalyst(port: number): Promise<Chat> {
   return { client, collector };
 }
 
+/** A scheduled run's actor: an Analyst member whose turns may only read, with nobody to answer. */
+async function connectScheduledRun(port: number): Promise<Chat> {
+  const client = await openChat(port);
+  const collector = createCollector(client, WAIT_TIMEOUT_MS);
+  sendWire(client, {
+    type: "actor",
+    userId: "ada",
+    name: "ada",
+    tenantId: "default",
+    isOwner: false,
+    modes: ["analyst"],
+    runPolicy: { maxScope: "read", isUnattended: true },
+  });
+  return { client, collector };
+}
+
 async function runTurn(chat: Chat, conversationId: string): Promise<string> {
   sendHello(chat.client, conversationId);
   sendUserMessage(chat.client, conversationId, "Which pages can I see?");
@@ -285,6 +301,31 @@ describe("an Analyst-only user's member token in production", () => {
           callId: "call_pages",
         },
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("a scheduled run's member token", () => {
+  it(
+    "never asks for a read-write token for an actor whose run policy caps it at reading, though /dms/mcp lists it the action tools (fails a sidecar that lets a scheduled run act)",
+    async () => {
+      const listedWith: string[] = [];
+      const { port } = await startProduction([], actingDmsData(listedWith));
+      const run = await connectScheduledRun(port);
+      const asked = answerTokenRequests(run.client);
+      sendWire(run.client, {
+        type: "member_token",
+        token: READ_TOKEN,
+        scope: "read",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+      expect(await runTurn(run, "c-scheduled")).toBe("run_done");
+      expect(asked).toEqual([]);
+      expect(new Set(listedWith)).toEqual(new Set([READ_TOKEN]));
+      expect(
+        run.collector.events.filter((e) => e.type === "analyst_actions"),
+      ).toEqual([{ type: "analyst_actions", canAct: false }]);
     },
     TEST_TIMEOUT_MS,
   );

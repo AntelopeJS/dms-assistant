@@ -3,7 +3,7 @@ import type { AssistantMode } from "../state/assistant-mode.js";
 import type { ProviderName, SavedSession } from "../state/types.js";
 import type { RunnerContext } from "../agent/runner.js";
 import type { AiMcpServer } from "../mcp/types.js";
-import { mayRunBuilder } from "./access.js";
+import { maxScopeOf, mayRunBuilder } from "./access.js";
 import { assertMemberCredential, turnProvider } from "./member-turn.js";
 import type { SidecarServices } from "./services.js";
 
@@ -22,7 +22,8 @@ function isAnalystTurn(
  * what they need differs from what the asker's token may do (the DMS lists
  * the action tools to a read-only token, or no longer lists them), asks the
  * backend for a token of the needed scope and, once it came, lists them
- * again with it: only a member who may act holds a token that writes.
+ * again with it: only a member who may act holds a token that writes, and
+ * never one whose turns the run policy caps at reading.
  */
 export async function refreshAnalystTools(
   services: SidecarServices,
@@ -32,7 +33,8 @@ export async function refreshAnalystTools(
   const mirror = services.dataToolMirrors.of(conversationId);
   await mirror.refresh();
   const credential = services.turnCredentials.get(conversationId);
-  const needed = mirror.neededScope();
+  const maxScope = maxScopeOf(services.turnActors.get(conversationId));
+  const needed = maxScope === "read" ? "read" : mirror.neededScope();
   credential?.noteCanAct(needed === "read-write");
   if (credential === undefined || credential.scope === needed) return;
   if (await credential.request(needed)) await mirror.refresh();

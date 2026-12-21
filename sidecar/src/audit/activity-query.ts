@@ -97,7 +97,11 @@ const ALLOWED_LABELS: Partial<Record<AllowedBy, string>> = {
   denied: "Denied",
   auto_denied: "Blocked by Auto review",
   expired: "Request expired",
+  scheduled: "Run by its schedule",
+  member: "Run by you",
 };
+
+const UNATTENDED_LABEL = "Denied: nobody was there to answer";
 
 const RESULT_LABELS: Partial<Record<ActivityResult, string>> = {
   done: "Done",
@@ -108,7 +112,7 @@ const RESULT_LABELS: Partial<Record<ActivityResult, string>> = {
 
 function permissionSteps(record: ActivityRecord): DecisionStep[] {
   const permission = record.permission;
-  if (permission === undefined) return [];
+  if (permission === undefined || !record.isAsked) return [];
   const decidedBy =
     permission.decidedBy === undefined ? "" : ` (${permission.decidedBy})`;
   return [
@@ -134,7 +138,10 @@ export function decisionTrail(record: ActivityRecord): DecisionStep[] {
   } else {
     steps.push({
       atMs: record.timestampMs,
-      label: ALLOWED_LABELS[record.allowedBy] ?? record.allowedBy,
+      label:
+        record.permission === undefined
+          ? (ALLOWED_LABELS[record.allowedBy] ?? record.allowedBy)
+          : UNATTENDED_LABEL,
     });
   }
   const resultLabel = RESULT_LABELS[record.result];

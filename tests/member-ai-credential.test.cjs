@@ -12,7 +12,10 @@ const {
 } = require("./helpers/channels.cjs");
 const dmsAi = require("../dist/dms-ai.js");
 const runtimeMode = require("../dist/runtime-mode.js");
-const { analystCredentials } = require("../dist/assistant/member-token.js");
+const {
+  analystCredentials,
+  scheduledCredentials,
+} = require("../dist/assistant/member-token.js");
 
 const SECRET = "sk-ant-member-secret";
 const SETTLE_MS = 50;
@@ -222,4 +225,33 @@ void test("reads the member's credential from the DMS in production under member
   );
   assert.equal(machine.credential, undefined);
   assert.deepEqual(machine.reads, []);
+});
+
+void test("reads a scheduled run's credential as its creator's, under the same rule as their chat (fails a scheduled run that sends none, so its turn would run on the server's subscription)", async (t) => {
+  t.mock.method(runtimeMode, "isDevelopment", async () => false);
+  /** @type {unknown[]} */
+  const reads = [];
+  dmsAi.setDmsAiPort({
+    getConfig: async () => ({
+      analyst: "data",
+      actions: false,
+      subscription: "member",
+    }),
+    getMemberCredential: async (userId, tenantId) => {
+      reads.push([userId, tenantId]);
+      return CLAUDE_CREDENTIAL;
+    },
+    getMemberState: async () => ({
+      read: "data",
+      act: false,
+      subscription: "member",
+    }),
+    myAgentsPath: "/me/agents",
+  });
+  const credentials = scheduledCredentials(
+    { userId: "creator-1", tenantId: "tenant-1" },
+    "session-1",
+  );
+  assert.deepEqual(await credentials.aiCredential(), CLAUDE_CREDENTIAL);
+  assert.deepEqual(reads, [["creator-1", "tenant-1"]]);
 });

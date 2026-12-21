@@ -1,6 +1,8 @@
 import type {
   AnyClientMessageType,
   ClientHelloMsgType,
+  MemberTokenScope,
+  RunPolicyType,
 } from "../protocol/messages.js";
 import { MESSAGE_TYPES, ROLE } from "../protocol/messages.js";
 import type { AssistantMode } from "../state/assistant-mode.js";
@@ -13,6 +15,18 @@ export interface Actor {
   isOwner: boolean;
   /** The assistant modes the backend lets this user run. */
   modes: AssistantMode[];
+  /** What the actor's turns may do; absent: everything the DMS lets them, with someone to answer. */
+  runPolicy?: RunPolicyType;
+}
+
+/** The widest member token scope the actor's turns may hold. */
+export function maxScopeOf(actor: Actor | null | undefined): MemberTokenScope {
+  return actor?.runPolicy?.maxScope ?? "read-write";
+}
+
+/** Whether nobody is there to answer the actor's questions and approvals. */
+export function isUnattended(actor: Actor | null | undefined): boolean {
+  return actor?.runPolicy?.isUnattended === true;
 }
 
 /** What decides an actor's reach: the actor, and whether this is development. */

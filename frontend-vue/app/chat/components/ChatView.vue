@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-	computed,
-	nextTick,
-	onBeforeUnmount,
-	onMounted,
-	ref,
-	watch,
-} from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { z } from "zod";
 import type { ChatTransport } from "../../runtime/chat-transport";
 import type { MockupRuns } from "../../runtime/mockup-runs";
@@ -21,6 +14,7 @@ import {
 } from "../composables/useChangeSetActions";
 import { useChatChannel } from "../composables/useChatChannel";
 import { useChatI18n } from "../composables/useChatI18n";
+import { useChatSavedPrompts } from "../composables/useChatSavedPrompts";
 import { useConversation } from "../composables/useConversation";
 import { useComposerLabels } from "../composables/useComposerLabels";
 import {
@@ -30,6 +24,7 @@ import {
 import { useConversationList } from "../composables/useConversationList";
 import { useConversationMode } from "../composables/useConversationMode";
 import { useFollowScroll } from "../composables/useFollowScroll";
+import { useHistoryShortcut } from "../composables/useHistoryShortcut";
 import { useMockupIntents } from "../composables/useMockupIntents";
 import { usePermissionQueue } from "../composables/usePermissionQueue";
 import { useQuestionQueue } from "../composables/useQuestionQueue";
@@ -42,6 +37,7 @@ import {
 	CHANGE_SET_QUERY_KEY,
 	CHANGES_PAGE_PATH,
 	CLIENT_MESSAGE_TYPES,
+	PROMPTS_PAGE_PATH,
 	SERVER_EVENT_TYPES,
 	SETTINGS_PAGE_PATH,
 } from "../constants/protocol";
@@ -74,6 +70,7 @@ import PanelHeader from "./PanelHeader.vue";
 import QuestionDock from "./QuestionDock.vue";
 import QueueDock from "./QueueDock.vue";
 import ProviderNotice from "./ProviderNotice.vue";
+import SavePromptLayer from "./SavePromptLayer.vue";
 import StepsDock from "./StepsDock.vue";
 import UndoConflictModal from "./UndoConflictModal.vue";
 
@@ -112,7 +109,6 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const { t } = useChatI18n();
 
-const HISTORY_KEY = "j";
 const ESCAPE_KEY = "Escape";
 const NAVIGATION_TARGETS = {
 	changes: CHANGES_PAGE_PATH,
@@ -165,6 +161,7 @@ const changeSetActions = useChangeSetActions({
 });
 
 const isDrawerOpen = ref(false);
+useHistoryShortcut({ isOpen: isDrawerOpen, open: openDrawer });
 const nowMs = useRunClock(computed(() => true));
 const composerRef = ref<FocusableComposer | null>(null);
 const approvalDockRef = ref<FocusableDock | null>(null);
@@ -206,10 +203,11 @@ const providerProblem = computed(
 	() => providerStatus.value?.available === false,
 );
 
+const activeSummary = computed(() =>
+	list.conversations.value.find((item) => item.id === activeId.value),
+);
 const title = computed(
-	() =>
-		list.conversations.value.find((item) => item.id === activeId.value)
-			?.title || t("dms_assistant.panel.new_conversation"),
+	() => activeSummary.value?.title || t("dms_assistant.panel.new_conversation"),
 );
 
 const { status, statusLabel } = useStatusLine(t, {
@@ -241,6 +239,20 @@ const { usageLabel, placeholder, isUnavailable } = useComposerLabels(t, {
 const isEmpty = computed(
 	() => conversation.messages.value.length === 0 && !isRunning.value,
 );
+const {
+	savedRun,
+	savedPrompts,
+	savingText,
+	savedNotice,
+	runSavedPrompt,
+	draftSavedPrompt,
+	onPromptSaved,
+} = useChatSavedPrompts({
+	activeId,
+	api: props.api,
+	isEmpty,
+	startConversation,
+});
 
 /** The server's reason the conversation this tab had open is closed, until the next switch. */
 const closedNotice = ref<string | null>(null);
@@ -299,8 +311,8 @@ function submit(
 	includePage: boolean,
 ): void {
 	const extras: UserTurnExtras = mode.isBuilder.value
-		? { ...mockup.takeFocusBlock() }
-		: {};
+		? { ...mockup.takeFocusBlock(), ...savedRun.take() }
+		: { ...savedRun.take() };
 	if (!includePage) extras.includePageContext = false;
 	sendUserMessage(content, attachments, extras);
 }
@@ -364,12 +376,14 @@ function whenConnected(run: () => void): void {
 
 function startConversation(intent: StartConversationIntent): void {
 	newConversation();
-	const { prompt = "", mode: next } = intent;
+	const { prompt = "", mode: next, assistant } = intent;
+	savedRun.begin(intent.savedPromptId);
 	const sends = intent.send === true && prompt !== "";
-	if (next !== undefined || sends)
+	if (next !== undefined || assistant !== undefined || sends)
 		whenConnected(() => {
+			if (assistant !== undefined) mode.setAssistant(assistant);
 			if (next !== undefined) mode.setMode(next);
-			if (sends) sendUserMessage(prompt);
+			if (sends) sendUserMessage(prompt, [], savedRun.take());
 		});
 	if (sends) return;
 	if (prompt) void nextTick(() => setDraft(prompt));
@@ -427,21 +441,6 @@ watch(
 	{ immediate: true },
 );
 
-function isHistoryCombo(event: KeyboardEvent): boolean {
-	return (
-		(event.metaKey || event.ctrlKey) &&
-		!event.shiftKey &&
-		event.key.toLowerCase() === HISTORY_KEY
-	);
-}
-
-function onDocumentKeydown(event: KeyboardEvent): void {
-	if (!isHistoryCombo(event)) return;
-	event.preventDefault();
-	if (isDrawerOpen.value) isDrawerOpen.value = false;
-	else openDrawer();
-}
-
 function onPanelKeydown(event: KeyboardEvent): void {
 	if (event.key !== ESCAPE_KEY || event.defaultPrevented) return;
 	if (isDrawerOpen.value) {
@@ -478,20 +477,14 @@ function refreshListOnConnect(connected: boolean): void {
 
 watch(isConnected, refreshListOnConnect);
 
-onMounted(() => {
-	document.addEventListener("keydown", onDocumentKeydown);
-	list.refresh();
-});
-
-onBeforeUnmount(() => {
-	document.removeEventListener("keydown", onDocumentKeydown);
-});
+onMounted(() => list.refresh());
 </script>
 
 <template>
 	<main class="chat-view" @keydown="onPanelKeydown">
 		<PanelHeader
 			:title="title"
+			:origin="activeSummary?.origin ?? null"
 			:status="status"
 			:status-label="statusLabel"
 			:rules="permissions.rules.value"
@@ -527,8 +520,12 @@ onBeforeUnmount(() => {
 				:assistant="mode.current.value.assistant"
 				:can-act="canAct"
 				:access="access"
+				:prompts="savedPrompts.prompts.value"
 				@suggest="setDraft"
 				@open-access="navigate"
+				@run-prompt="runSavedPrompt"
+				@draft-prompt="draftSavedPrompt"
+				@open-prompts="navigate(PROMPTS_PAGE_PATH)"
 			/>
 			<MessageList
 				v-else
@@ -552,6 +549,7 @@ onBeforeUnmount(() => {
 				@ask-again="askAgain"
 				@run-plan="runPlan"
 				@edit-plan="setDraft(t('dms_assistant.panel.plan.edit_prefix'))"
+				@save-prompt="(text) => (savingText = text)"
 			/>
 			<ProviderNotice
 				v-if="providerProblem"
@@ -637,6 +635,15 @@ onBeforeUnmount(() => {
 		<ChatToast v-if="closedNotice" icon="i-ph-chat-circle-slash">
 			{{ closedNotice }}
 		</ChatToast>
+
+		<SavePromptLayer
+			:text="savingText"
+			:notice="savedNotice"
+			:save="savedPrompts.save"
+			@close="savingText = null"
+			@saved="onPromptSaved"
+			@open="navigate(PROMPTS_PAGE_PATH)"
+		/>
 
 		<ChatToast v-if="list.pendingDelete.value" icon="i-ph-trash">
 			{{

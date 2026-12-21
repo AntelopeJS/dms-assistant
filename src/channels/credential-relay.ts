@@ -90,18 +90,27 @@ const NO_RELAY: CredentialRelay = {
 /** The tokens kept live: the current one, and the one it replaced while calls made with it finish. */
 const LIVE_TOKENS = 2;
 
+/** The scope asked for, narrowed to read when the credentials stop at read. */
+function clampScope(
+  asked: MemberTokenScope,
+  maxScope: MemberTokenScope | undefined,
+): MemberTokenScope {
+  return maxScope === ANALYST_TOKEN_SCOPE ? ANALYST_TOKEN_SCOPE : asked;
+}
+
 /**
  * Issues a member token when the stream opens and at the start of every turn,
  * and sends it to the sidecar as a frame only the backend may send, with its
  * scope, then a fresh one before the last expires, until no turn has started
  * for a token's lifetime: the next turn issues one again. Tokens only read
  * until the sidecar asks for the scope the DMS's action tools need, and read
- * again once it asks for that. Only the current token and the one it replaced
- * stay live; older ones, and every one on close, are revoked. The tokens never
- * leave the backend and its sidecar. Where the stream's turns run on the
- * member's own agent credential, it is sent beside each token, `null` when they
- * linked none or it cannot be read, so a turn never runs on a credential it was
- * not given; the secret is logged nowhere.
+ * again once it asks for that; a request above the credentials' `maxScope`
+ * changes nothing. Only the current token and the one it replaced stay live;
+ * older ones, and every one on close, are revoked. The tokens never leave the
+ * backend and its sidecar. Where the stream's turns run on the member's own
+ * agent credential, it is sent beside each token, `null` when they linked none
+ * or it cannot be read, so a turn never runs on a credential it was not given;
+ * the secret is logged nowhere.
  */
 export function relayCredentials(
   socket: WebSocket,
@@ -193,7 +202,9 @@ export function relayCredentials(
       const asked = tokenRequestOf(frame);
       if (asked === undefined) return false;
       if (asked.scope === undefined) return true;
-      scope = asked.scope;
+      const granted = clampScope(asked.scope, credentials?.maxScope);
+      if (granted !== asked.scope) return true;
+      scope = granted;
       void refresh();
       return true;
     },

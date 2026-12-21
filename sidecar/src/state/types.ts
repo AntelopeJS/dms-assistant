@@ -8,6 +8,7 @@ import type {
   ToolOutcome,
   TypecheckOutcome,
 } from "../constants/audit.js";
+import type { PromptOriginKind } from "../constants/saved-prompts.js";
 import type { ChatMode, GenerationMode } from "./settings-types.js";
 
 /**
@@ -224,6 +225,13 @@ interface UsageEntry extends TokenUsage {
   timestampMs: number;
 }
 
+/** The saved prompt a conversation was started to run, and whether its schedule ran it. */
+export interface ConversationOrigin {
+  kind: PromptOriginKind;
+  promptId: string;
+  promptName: string;
+}
+
 export interface StoredConversation {
   messages: StoredMessage[];
   createdAtMs: number;
@@ -256,6 +264,8 @@ export interface StoredConversation {
   assistant?: AssistantMode;
   /** Absent until a provider names the session it opened for the conversation. */
   savedSession?: SavedSession;
+  /** The saved prompt of the first request that ran one, set once and never replaced. */
+  origin?: ConversationOrigin;
 }
 
 export interface StoredState {
@@ -275,6 +285,7 @@ export interface StoredConversationSummary {
   totalTokens: number;
   cacheReadTokens: number;
   assistant?: AssistantMode;
+  origin?: ConversationOrigin;
 }
 
 export interface ChangeSetFile {

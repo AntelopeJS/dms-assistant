@@ -14,12 +14,12 @@ const restores = [];
 /**
  * @param {unknown[]} registrations - Receives each frontend module registered.
  * @param {unknown[]} sidecars - Receives the options of each sidecar spawned.
- * @param {{ builders?: unknown[], hooks?: { name: string, handler: unknown }[] }} [runtime] - What receives the config each builder construct gets, and what receives each DMS hook handler registered.
+ * @param {{ builders?: unknown[], hooks?: { name: string, handler: unknown }[], savedPrompts?: string[] }} [runtime] - What receives the config each builder construct gets, what receives each DMS hook handler registered, and what records the saved prompts' starts and stops.
  */
 function loadModule(
   registrations,
   sidecars,
-  { builders = [], hooks = [] } = {},
+  { builders = [], hooks = [], savedPrompts = [] } = {},
 ) {
   setDmsAiPort({
     getConfig: async () => ({
@@ -41,6 +41,7 @@ function loadModule(
   records.sidecars = sidecars;
   records.builders = builders;
   records.hooks = hooks;
+  records.savedPrompts = savedPrompts;
   return loaded;
 }
 
@@ -149,4 +150,16 @@ void test("constructs the builder on its defaults when the project sets no build
   const loaded = loadModule([], [], { builders });
   await loaded.construct({ builder: "on" });
   assert.deepEqual(builders, [undefined]);
+});
+
+void test("starts the saved prompts' scheduler and hooks in start, and stops them in destroy (fails a module that leaves the scheduler's timer running across a hot reload)", async () => {
+  /** @type {string[]} */
+  const savedPrompts = [];
+  const loaded = loadModule([], [], { savedPrompts });
+  await loaded.construct(undefined);
+  assert.deepEqual(savedPrompts, []);
+  await loaded.start();
+  assert.deepEqual(savedPrompts, ["start"]);
+  await loaded.destroy();
+  assert.deepEqual(savedPrompts, ["start", "stop"]);
 });

@@ -8,9 +8,11 @@ import {
   CHANNEL_EVENTS,
   MEMBER_AI_CREDENTIAL_FRAME_TYPE,
   MEMBER_TOKEN_FRAME_TYPE,
+  USER_MESSAGE_FRAME_TYPE,
 } from "../constants/channels";
 import { rawDataToText } from "../lifecycle/raw-data";
 import type { AssistantMode } from "../constants/assistant";
+import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import { type CredentialRelay, relayCredentials } from "./credential-relay";
 import type { SseStream } from "./sse-stream";
 
@@ -26,6 +28,35 @@ const BACKEND_FRAME_TYPES = [
 ] as const;
 const BACKEND_SPELLINGS = BACKEND_FRAME_TYPES.map((type) => Buffer.from(type));
 const UNICODE_ESCAPE = Buffer.from("\\u");
+/**
+ * A frame can only carry an origin, or name a saved prompt, if it spells the
+ * key out or escapes one of its characters: frames with neither are
+ * forwarded unparsed.
+ */
+const ORIGIN_SPELLINGS = ["origin", "savedPromptId"].map((key) =>
+  Buffer.from(key),
+);
+
+/**
+ * How far an actor's turns may go: the widest member token scope, and whether
+ * nobody is there to answer a question or an approval.
+ */
+interface RunPolicy {
+  maxScope: MemberTokenScope;
+  isUnattended: boolean;
+}
+
+/** The saved prompt a conversation was started from, and how it ran. */
+interface PromptOrigin {
+  kind: "saved" | "scheduled";
+  promptId: string;
+  promptName: string;
+}
+
+/** The actor's own saved prompt of an id, as the origin it stamps; none for any other id. */
+export type SavedPromptResolver = (
+  savedPromptId: string,
+) => Promise<Omit<PromptOrigin, "kind"> | undefined>;
 
 /** Who a bridge acts for: the signed-in user the sidecar records. */
 export interface ChannelActor {
@@ -36,9 +67,17 @@ export interface ChannelActor {
   isOwner: boolean;
   /** The assistant modes this user may run. */
   modes: AssistantMode[];
+  /** Absent for the dashboard chat: read-write at most, attended. */
+  runPolicy?: RunPolicy;
 }
 
 const TypedFrameSchema = z.object({ type: z.unknown() });
+const SavedPromptIdSchema = z.string();
+const UserMessageFrameSchema = z.looseObject({
+  type: z.literal(USER_MESSAGE_FRAME_TYPE),
+  origin: z.unknown().optional(),
+  savedPromptId: z.unknown().optional(),
+});
 const BackendFrameTypeSchema = z.enum(BACKEND_FRAME_TYPES);
 
 /** The sidecar socket behind one browser stream: what a posted message is addressed to. */
@@ -47,6 +86,11 @@ export interface ChannelBridge {
   userId: string;
   /** Writes one client message to the sidecar; false once the socket is gone. */
   forward: (message: Buffer) => Promise<boolean>;
+  /**
+   * Writes one frame the backend built itself, origin included; false once
+   * the socket is gone.
+   */
+  forwardFromBackend: (message: Buffer) => Promise<boolean>;
   /** Ends the stream and closes its socket. */
   close: () => void;
 }
@@ -57,6 +101,8 @@ export interface BridgeOptions {
   credentials?: MemberCredentials;
   socket: WebSocket;
   stream: SseStream;
+  /** Resolves the saved prompt a browser's message names; none, every such name is dropped. */
+  savedPrompts?: SavedPromptResolver;
   /** Runs before anything can close the bridge, then `onClosed` exactly once. */
   onOpened: (bridge: ChannelBridge) => void;
   onClosed: (bridge: ChannelBridge) => void;
@@ -89,15 +135,57 @@ function isBackendFrame(message: Buffer): boolean {
   }
 }
 
+function mayCarryOrigin(message: Buffer): boolean {
+  return (
+    ORIGIN_SPELLINGS.some((spelling) => message.includes(spelling)) ||
+    message.includes(UNICODE_ESCAPE)
+  );
+}
+
+/**
+ * A browser's message as the sidecar may get it: a `user_message` never
+ * carries the origin the browser wrote, and the saved prompt it names becomes
+ * its origin when that prompt is the actor's own. Every other frame, and a
+ * message naming neither, is the same bytes.
+ */
+async function stampOrigin(
+  message: Buffer,
+  resolve: SavedPromptResolver | undefined,
+): Promise<Buffer> {
+  if (!mayCarryOrigin(message)) return message;
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(message.toString("utf8"));
+  } catch {
+    return message;
+  }
+  const frame = UserMessageFrameSchema.safeParse(decoded);
+  if (!frame.success) return message;
+  const { origin, savedPromptId, ...rest } = frame.data;
+  if (origin === undefined && savedPromptId === undefined) return message;
+  const named = SavedPromptIdSchema.safeParse(savedPromptId);
+  const saved =
+    named.success && resolve !== undefined
+      ? await resolve(named.data)
+      : undefined;
+  const stamped =
+    saved === undefined
+      ? rest
+      : { ...rest, origin: { kind: "saved", ...saved } };
+  return Buffer.from(JSON.stringify(stamped));
+}
+
 function actorFrame(actor: ChannelActor): string {
-  return JSON.stringify({
+  const frame: ChannelActor & { type: typeof ACTOR_FRAME_TYPE } = {
     type: ACTOR_FRAME_TYPE,
     userId: actor.userId,
     name: actor.name,
     tenantId: actor.tenantId,
     isOwner: actor.isOwner,
     modes: actor.modes,
-  });
+  };
+  if (actor.runPolicy !== undefined) frame.runPolicy = actor.runPolicy;
+  return JSON.stringify(frame);
 }
 
 function forwardTo(socket: WebSocket, message: Buffer): Promise<boolean> {
@@ -153,6 +241,11 @@ export function openBridge(options: BridgeOptions): ChannelBridge {
     userId: options.actor.userId,
     forward: async (message) => {
       if (isBackendFrame(message)) return true;
+      const stamped = await stampOrigin(message, options.savedPrompts);
+      await credentials.beforeForward(stamped);
+      return forwardTo(socket, stamped);
+    },
+    forwardFromBackend: async (message) => {
       await credentials.beforeForward(message);
       return forwardTo(socket, message);
     },

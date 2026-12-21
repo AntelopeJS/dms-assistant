@@ -7,6 +7,7 @@ const path = require("node:path");
 const { after, test } = require("node:test");
 const { pathToFileURL } = require("node:url");
 const { z } = require("zod");
+const { CROSS_INSTANCE } = require("@antelopejs/interface-database");
 const decorators = require("@antelopejs/interface-database-decorators");
 const { Hook, RegisterHook } = require("@antelopejs/interface-dms/hooks");
 const {
@@ -20,7 +21,13 @@ const {
 const ROOT = path.resolve(__dirname, "..");
 const DIST = path.join(ROOT, "dist") + path.sep;
 /** The entry and what `construct` imports: every file whose decorators register. */
-const CONSTRUCT_GRAPH = ["index.js", "pages/index.js", "routes/index.js"];
+const CONSTRUCT_GRAPH = [
+  "index.js",
+  "db/index.js",
+  "prompts/notifications.js",
+  "pages/index.js",
+  "routes/index.js",
+];
 
 const SANDBOX = mkdtempSync(path.join(tmpdir(), "dms-assistant-user-data-"));
 const PROJECT = path.join(SANDBOX, "project");
@@ -128,6 +135,16 @@ stubCore();
 const tables = loadModuleTables();
 const { fakeContext, parseEvents } = require("./helpers/channels.cjs");
 const { eraseDeletedUser } = require("../dist/assistant/user-deleted.js");
+const {
+  setPromptStorePort,
+  setTenantIdsPort,
+} = require("../dist/prompts/store.js");
+const { createPromptService } = require("../dist/prompts/service.js");
+const {
+  startSavedPrompts,
+  stopSavedPrompts,
+} = require("../dist/prompts/lifecycle.js");
+const { memoryPromptStore } = require("./helpers/prompt-store.cjs");
 const { spawnSidecar } = require("../dist/lifecycle/spawn-sidecar.js");
 const { closeAllBridges } = require("../dist/channels/registry.js");
 const { CHANNEL_STATUS } = require("../dist/constants/channels.js");
@@ -236,7 +253,63 @@ async function askForAnEdit({ userId, email, tenantId }) {
   chat.leave();
 }
 
+/** @type {Map<string, ReturnType<typeof memoryPromptStore>>} */
+const tenantPrompts = new Map();
+
+/**
+ * The saved prompts of each tenant, in memory: this test runs without a
+ * database, so the module's stores and the scan of its tables read the same
+ * rows. The scheduler's lease keeps no row here: its holder is an instance id.
+ */
+function backTablesInMemory() {
+  setPromptStorePort((tenantId) => {
+    const store = tenantPrompts.get(tenantId) ?? memoryPromptStore();
+    tenantPrompts.set(tenantId, store);
+    return store;
+  });
+  setTenantIdsPort(async () => [...tenantPrompts.keys()]);
+  /** @param {string} target */
+  const savedPromptRows = (target) =>
+    [...tenantPrompts.entries()]
+      .filter(([tenantId]) => target === CROSS_INSTANCE || tenantId === target)
+      .flatMap(([, store]) => [...store.rows.values()]);
+  /** @type {Map<string, (target: string) => unknown[]>} */
+  const rowsOf = new Map([
+    ["SavedPrompt", savedPromptRows],
+    ["PromptSchedulerLease", () => []],
+  ]);
+  for (const table of tables) {
+    const read = rowsOf.get(table.name);
+    assert.ok(read, `no rows back ${table.name}`);
+    Object.defineProperty(table, "table", {
+      value: (/** @type {string} */ target) => ({
+        run: async () => read(target),
+      }),
+    });
+  }
+}
+
+/**
+ * Saves a scheduled prompt as the person, through the module's prompt service,
+ * as the Prompts page does.
+ *
+ * @param {import("@antelopejs/interface-dms/user-data-contract").UserDataSubject} subject
+ */
+async function saveAScheduledPrompt({ userId, tenantId }) {
+  await createPromptService().create(
+    { userId, tenantId, timeZone: "Europe/Paris" },
+    {
+      name: "Weekly sales",
+      text: "Sum the week's sales by region.",
+      schedule: { frequency: "weekly", time: "09:00", weekday: 1 },
+    },
+  );
+}
+
 after(async () => {
+  await stopSavedPrompts();
+  setPromptStorePort(undefined);
+  setTenantIdsPort(undefined);
   closeAllBridges();
   await stopLaunchedSidecar(SIDECAR_STATE);
   process.chdir(ROOT);
@@ -244,14 +317,15 @@ after(async () => {
 });
 
 void test(
-  "erases what it keeps about a user on Hook.USER_DELETED: userData \"erased\" over its tables, the sidecar's state folder and the Claude transcripts; fails a module that registers a table, or a USER_DELETED handler that leaves the user's conversations or change sets on disk",
+  "erases what it keeps about a user on Hook.USER_DELETED and exports its tenant rows: userData \"erased\" over its tables, the sidecar's state folder and the Claude transcripts; fails a module that registers a table this test does not back, a USER_DELETED handler that leaves the user's saved prompts, conversations or change sets, or an export that leaves out a saved prompt",
   { timeout: 2 * TURN_TIMEOUT_MS },
   async () => {
     assert.deepEqual(
       tables.map((table) => table.name),
-      [],
-      "The module registers a table, and this test runs without a database to scan it.",
+      ["PromptSchedulerLease", "SavedPrompt"],
+      "The module registers a table this test does not back in memory, and it runs without a database to scan it.",
     );
+    backTablesInMemory();
     await mkdir(path.dirname(EDITED_FILE), { recursive: true });
     await writeFile(EDITED_FILE, "<p>Hello</p>\n");
     Object.assign(process.env, {
@@ -268,11 +342,15 @@ void test(
     process.chdir(PROJECT);
     await spawnSidecar({ hostProjectRoot: PROJECT, isDevelopment: true });
     RegisterHook(Hook.USER_DELETED, eraseDeletedUser);
+    startSavedPrompts();
     await assertUserDataContract({
       userData: "erased",
       tables,
       files: [SIDECAR_STATE, CLAUDE_TRANSCRIPTS],
-      store: askForAnEdit,
+      store: async (subject) => {
+        await saveAScheduledPrompt(subject);
+        await askForAnEdit(subject);
+      },
     });
   },
 );

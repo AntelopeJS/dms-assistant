@@ -10,12 +10,22 @@ export const PAGE_IDS = {
   SETTINGS: "settings",
   CHANGES: "changes",
   ACTIVITY: "activity",
+  PROMPTS: "prompts",
 } as const;
+
+/**
+ * The Assistant menu entry, outside the module: open to every member who may
+ * chat, where the module's own pages are the platform owner's.
+ */
+export const ASSISTANT_CATEGORY_ID = "assistant";
+export const ASSISTANT_CATEGORY_ORDER = 50;
+const ASSISTANT_PAGES_PATH = `/${ASSISTANT_CATEGORY_ID}`;
 
 export const PAGE_ORDER = {
   SETTINGS: 0,
   CHANGES: 1,
   ACTIVITY: 2,
+  PROMPTS: 0,
 } as const;
 
 /** The period selector of the Activity page, which its audit log follows. */
@@ -42,9 +52,26 @@ export const PAGE_ROUTES = {
   ACTIVITY: `${ROUTE_PREFIX}/activity`,
   ACTIVITY_EXPORT: `${ROUTE_PREFIX}/activity/export.csv`,
   SETTINGS: `${ROUTE_PREFIX}/settings`,
+  PROMPT_ROWS: `${ROUTE_PREFIX}/prompts-page/rows`,
+  PROMPT_ROW: `${ROUTE_PREFIX}/prompts-page/rows/{{row._id}}`,
+  PROMPT_DRAFT: `${ROUTE_PREFIX}/prompts-page/draft`,
+  PROMPT_PAUSE: `${ROUTE_PREFIX}/prompts/{{row._id}}/pause`,
+  PROMPT_RESUME: `${ROUTE_PREFIX}/prompts/{{row._id}}/resume`,
+  PROMPT_DELETE: `${ROUTE_PREFIX}/prompts/{{row._id}}`,
 } as const;
 
 /** Dashboard links between the pages. */
 export const PAGE_LINKS = {
   ACTIVITY: `${MODULE_PAGES_PATH}/${PAGE_IDS.ACTIVITY}`,
+  PROMPTS: `${ASSISTANT_PAGES_PATH}/${PAGE_IDS.PROMPTS}`,
+} as const;
+
+/**
+ * The queries of the Prompts page the chat panel follows: open a
+ * conversation, run a saved prompt, or put it in the composer as a draft.
+ */
+export const PROMPTS_PAGE_QUERIES = {
+  CONVERSATION: "conversation",
+  RUN: "run",
+  DRAFT: "draft",
 } as const;

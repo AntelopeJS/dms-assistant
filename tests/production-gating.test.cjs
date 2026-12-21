@@ -28,26 +28,32 @@ function loadWith({ analyst, subscription = "member" }, { dev }) {
   return module;
 }
 
-void test("loads nothing in production when the DMS has the assistant off (fails a module that registers its pages, routes, permission, frontend or sidecar anyway)", async () => {
+void test("loads nothing in production when the DMS has the assistant off (fails a module that registers its tables, notifications, pages, routes, permission, frontend, sidecar or saved prompts' scheduler anyway)", async () => {
   const { loaded, records } = loadWith({ analyst: false }, { dev: false });
   await loaded.construct({ provider: "codex" });
   await loaded.start();
   await loaded.destroy();
   assert.deepEqual(records.imported, []);
   assert.deepEqual(records.permissions, []);
+  assert.deepEqual(records.savedPrompts, []);
   assert.deepEqual(records.registrations, []);
   assert.deepEqual(records.sidecars, []);
   assert.deepEqual(records.builders, []);
 });
 
-void test("loads in production when the DMS has the assistant on, importing its pages and routes only then (fails a module that registers them at load)", async () => {
+void test("loads in production when the DMS has the assistant on, importing its tables, notifications, pages and routes only then (fails a module that registers them at load)", async () => {
   const { loaded, records } = loadWith(
     { analyst: "structure", subscription: "server" },
     { dev: false },
   );
   assert.deepEqual(records.imported, []);
   await loaded.construct(undefined);
-  assert.deepEqual(records.imported, ["pages", "routes"]);
+  assert.deepEqual(records.imported, [
+    "db",
+    "notifications",
+    "pages",
+    "routes",
+  ]);
   await loaded.start();
   assert.equal(records.registrations.length, 1);
   assert.equal(records.sidecars.length, 1);
@@ -64,7 +70,12 @@ void test("loads in development whatever the DMS says, on the machine's own subs
   );
   await loaded.construct(undefined);
   await loaded.start();
-  assert.deepEqual(records.imported, ["pages", "routes"]);
+  assert.deepEqual(records.imported, [
+    "db",
+    "notifications",
+    "pages",
+    "routes",
+  ]);
   assert.equal(records.sidecars.length, 1);
   assert.deepEqual(pagesEnvironment(), {
     development: true,
@@ -129,6 +140,11 @@ void test("stops a production server subscription that names another agent than 
   ]) {
     const { loaded, records } = loadWith(dms, runtime);
     await loaded.construct({ provider });
-    assert.deepEqual(records.imported, ["pages", "routes"]);
+    assert.deepEqual(records.imported, [
+      "db",
+      "notifications",
+      "pages",
+      "routes",
+    ]);
   }
 });

@@ -52,7 +52,9 @@
 				"auto_denied": "Bloqué par la revue automatique",
 				"blocked": "Bloqué · mode MCP",
 				"denied": "Refusé par vous",
-				"expired": "Expiré, sans réponse"
+				"expired": "Expiré, sans réponse",
+				"scheduled": "Lancée par sa planification",
+				"member": "Lancée par vous"
 			},
 			"result": {
 				"done": "Terminé",
@@ -200,6 +202,13 @@
 					"still_signed_out": "{agent} n’est pas encore connecté. Terminez la connexion dans le terminal, puis vérifiez à nouveau.",
 					"still_missing": "{agent} n’est toujours pas installé sur cette machine.",
 					"second_tier": "{agent} est un agent de second niveau : il n’a ni Mode MCP ni Plan seulement, car il écrit les fichiers lui-même. Chaque tour est enregistré comme un seul lot de modifications que vous pouvez annuler."
+				}
+			},
+			"prompts": {
+				"launcher": {
+					"not_found": "Ce prompt enregistré n'existe plus.",
+					"failed": "Le prompt enregistré n'a pas pu être lu : le chat ne s'est pas ouvert.",
+					"retry": "Réessayer"
 				}
 			}
 		}

@@ -7,6 +7,7 @@ import {
   TOOL_OUTCOMES,
   TYPECHECK_OUTCOMES,
 } from "../constants/audit.js";
+import { PROMPT_ORIGIN_KINDS } from "../constants/saved-prompts.js";
 import { ASSISTANT_MODES } from "./assistant-mode.js";
 import { CHAT_MODES, GENERATION_MODES } from "./settings-types.js";
 import {
@@ -140,6 +141,13 @@ export const StoredConversationSchema: z.ZodType<StoredConversation> =
         provider: z.enum(PROVIDER_NAMES),
         assistant: z.enum(ASSISTANT_MODES).optional(),
         id: z.string(),
+      })
+      .optional(),
+    origin: z
+      .looseObject({
+        kind: z.enum(PROMPT_ORIGIN_KINDS),
+        promptId: z.string(),
+        promptName: z.string(),
       })
       .optional(),
   });

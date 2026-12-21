@@ -12,9 +12,11 @@ import {
   readDmsAiConfig,
   readMemberCredential,
 } from "../dms-ai";
+import { SCHEDULED_TOKEN_CLIENT } from "../constants/prompts";
 import {
   ANALYST_TOKEN_CLIENT,
   ANALYST_TOKEN_REFRESH_LEAD_MS,
+  ANALYST_TOKEN_SCOPE,
   ANALYST_TOKEN_TTL_MS,
 } from "../constants/assistant";
 import type { ChannelActor } from "../channels/bridge";
@@ -56,11 +58,13 @@ export interface MemberCredentials {
   refreshLeadMs: number;
   /** How long without a turn before tokens stop being refreshed. */
   idleMs: number;
+  /** The widest scope a token may have, whatever the sidecar asks for; none, any. */
+  maxScope?: MemberTokenScope;
 }
 
 /** The linked credential of the member, in production under member subscriptions only. */
 async function memberAiCredential(
-  actor: ChannelActor,
+  actor: Pick<ChannelActor, "userId" | "tenantId">,
 ): Promise<MemberAiCredential | null | undefined> {
   if (await isDevelopment()) return undefined;
   if ((await readDmsAiConfig()).subscription !== "member") return undefined;
@@ -95,5 +99,32 @@ export function analystCredentials(
     aiCredential: () => memberAiCredential(actor),
     refreshLeadMs: ANALYST_TOKEN_REFRESH_LEAD_MS,
     idleMs: ANALYST_TOKEN_TTL_MS,
+  };
+}
+
+/**
+ * The credentials of a scheduled run: read-only member tokens of the prompt's
+ * creator, issued to the scheduled-prompt client and bound to the sign-in
+ * session the run made for itself.
+ */
+export function scheduledCredentials(
+  actor: Pick<ChannelActor, "userId" | "tenantId">,
+  sessionId: string,
+): MemberCredentials {
+  return {
+    issue: (scope) =>
+      issueMemberToken({
+        userId: actor.userId,
+        tenantId: actor.tenantId,
+        scope,
+        ttlMs: ANALYST_TOKEN_TTL_MS,
+        sessionId,
+        client: SCHEDULED_TOKEN_CLIENT,
+      }),
+    revoke: (token) => revokeMemberToken(token),
+    aiCredential: () => memberAiCredential(actor),
+    refreshLeadMs: ANALYST_TOKEN_REFRESH_LEAD_MS,
+    idleMs: ANALYST_TOKEN_TTL_MS,
+    maxScope: ANALYST_TOKEN_SCOPE,
   };
 }

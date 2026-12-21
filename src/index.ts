@@ -33,13 +33,16 @@ export type { BuilderApiConfig, DmsBuilderConfig } from "./builder";
 /** Whether this instance loaded: a production project with the assistant off in the DMS loads nothing. */
 let isActive = false;
 let hasPermission = false;
+let savedPrompts: typeof import("./prompts/lifecycle") | undefined;
 
 /**
  * Loads the module unless the project runs in production with the assistant
- * off in the DMS (`analyst: false`): then it registers no page, no route, no
- * permission, no frontend and no sidecar. The decorators of the pages and the
- * routes register as those modules are imported, so they are imported here,
- * once the module knows it is active and what its pages depend on.
+ * off in the DMS (`analyst: false`): then it registers no table, no
+ * notification, no page, no route, no permission, no frontend, no sidecar and
+ * no saved prompts' scheduler. The tables, the notification subjects, and the
+ * decorators of the pages and the routes register as those modules are
+ * imported, so they are imported here, once the module knows it is active and
+ * what its pages depend on.
  */
 export async function construct(config?: AIConfig): Promise<void> {
   const resolved = resolveConfig(config);
@@ -53,6 +56,8 @@ export async function construct(config?: AIConfig): Promise<void> {
     subscription: dev ? "machine" : dms.subscription,
   });
   await constructBuilder(resolved.builder);
+  await import("./db");
+  await import("./prompts/notifications");
   await import("./pages");
   await import("./routes");
 }
@@ -74,6 +79,8 @@ export async function start() {
   registerAssistantPermission();
   hasPermission = true;
   RegisterHook(Hook.USER_DELETED, eraseDeletedUser);
+  savedPrompts = await import("./prompts/lifecycle");
+  savedPrompts.startSavedPrompts();
   await AddFrontendModule(frontendModule());
   const hostProjectRoot = process.cwd();
   const [moduleRoots, skillDirs] = await Promise.all([
@@ -96,13 +103,16 @@ export async function start() {
 }
 
 /**
- * Ends every browser stream and sidecar socket this instance bridged, and
- * withdraws the assistant permission. A hot
- * reload replaces the module with a fresh copy, so anything left open here would
- * outlive it; the browser reconnects to the new instance on its own.
+ * Ends every browser stream and sidecar socket this instance bridged, stops
+ * the saved prompts' scheduler and its runs, and withdraws the assistant
+ * permission. A hot reload replaces the module with a fresh copy, so anything
+ * left open here would outlive it; the browser reconnects to the new instance
+ * on its own.
  */
 export async function destroy(): Promise<void> {
   closeAllBridges();
+  await savedPrompts?.stopSavedPrompts();
+  savedPrompts = undefined;
   await closeReloadHost();
   if (hasPermission) unregisterAssistantPermission();
   hasPermission = false;

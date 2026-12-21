@@ -215,12 +215,14 @@ function noteAsker(ctx: ConnectionContext, conversationId: string): void {
  * If a drain is already active (the client sent an immediate message while the
  * server still considers a run in flight), the message is folded into the queue
  * so the one active drain runs it — preserving ordering and the single-writer
- * invariant.
+ * invariant. The saved prompt a message runs becomes the conversation's origin
+ * when it has none yet.
  */
 const runUserMessage = onConversation(
   MESSAGE_TYPES.USER_MESSAGE,
   async (_s, msg, ctx) => {
     noteAsker(ctx, msg.conversationId);
+    ctx.conversationStore.noteOrigin(msg.conversationId, msg.origin);
     if (!ctx.pendingQueue.tryStartDrain(msg.conversationId)) {
       enqueueUserMessage(ctx, msg);
       void ensureDraining(ctx, msg.conversationId);

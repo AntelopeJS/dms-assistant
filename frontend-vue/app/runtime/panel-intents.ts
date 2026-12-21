@@ -1,4 +1,5 @@
 import { type Ref, ref } from "vue";
+import type { AssistantMode } from "../chat/types/protocol";
 import type { MockupAssistantPrompt, MockupBlock } from "./assistant-prompt";
 import type { ConversationStartMode } from "./assistant-session";
 
@@ -9,14 +10,18 @@ interface OpenConversationIntent {
 }
 
 /**
- * Opens the panel on a new conversation, in `mode` when given. The prompt is put in the composer,
- * or sent as the first message when `send` is set.
+ * Opens the panel on a new conversation, in `mode` and with `assistant` when given. The prompt is
+ * put in the composer, or sent as the first message when `send` is set. `savedPromptId` names the
+ * saved prompt the text comes from: the first message of the conversation carries it, so the
+ * conversation is recorded as that prompt's run.
  */
 export interface StartConversationIntent {
 	kind: "start";
 	prompt?: string;
 	mode?: ConversationStartMode;
+	assistant?: AssistantMode;
 	send?: boolean;
+	savedPromptId?: string;
 }
 
 /** Puts the caret in the composer of the current conversation. */

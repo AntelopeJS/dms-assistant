@@ -312,6 +312,11 @@ export interface QueuedItemWire {
 export interface UserTurnExtras {
 	includePageContext?: boolean;
 	focusBlock?: MockupBlock;
+	/**
+	 * The saved prompt of the member's the message runs. The backend records the conversation as
+	 * that prompt's run when the prompt is the member's own, and drops the id otherwise.
+	 */
+	savedPromptId?: string;
 }
 
 /** A message the chat sends for one conversation. */

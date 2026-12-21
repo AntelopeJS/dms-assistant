@@ -10,6 +10,7 @@ import {
   PERMISSION_NOT_ANSWERABLE_REASON,
   PERMISSION_SETTLEMENTS,
   PERMISSION_TIMEOUT_REASON,
+  PERMISSION_UNATTENDED_MESSAGE,
   PERMISSION_UNKNOWN_REQUEST_REASON,
 } from "../constants/permissions.js";
 import type { ActionPreviewType } from "../protocol/action-preview.js";
@@ -59,6 +60,8 @@ export interface PermissionOutcome {
   shouldInterrupt?: boolean;
   /** What the user typed on a card that asks them to type a confirmation. */
   confirmText?: string;
+  /** Refused because nobody was there to answer. */
+  isUnattended?: boolean;
 }
 
 /** A request waiting for the user, exactly as the chat is shown it. */
@@ -116,6 +119,12 @@ export interface BusOptions {
   onDecided?: (record: PermissionDecisionRecord) => void;
   onRulesChanged?: (conversationId: string, rules: ActiveRuleType[]) => void;
   onDenyAll?: (conversationId: string) => void;
+  /**
+   * Whether nobody is there to answer the conversation's requests: each is
+   * denied at once and recorded as `auto_denied`, settled as `unattended`
+   * with no card shown.
+   */
+  isUnattended?: (conversationId: string) => boolean;
   /** Overrides the policy's timeout (tests). */
   timeoutMs?: number;
   rules?: PermissionRuleStore;
@@ -154,9 +163,16 @@ interface BusState extends BusOptions {
 
 const DENIED: PermissionOutcome = { isAllowed: false, allowedBy: "denied" };
 
+const UNATTENDED_DENIAL: PermissionOutcome = {
+  isAllowed: false,
+  allowedBy: "auto_denied",
+  isUnattended: true,
+};
+
 /** The reason the agent reads when a request is refused. */
 export function denialMessage(outcome: PermissionOutcome): string {
   if (outcome.allowedBy === "expired") return PERMISSION_EXPIRED_MESSAGE;
+  if (outcome.isUnattended === true) return PERMISSION_UNATTENDED_MESSAGE;
   if (outcome.shouldInterrupt === true) return PERMISSION_DENY_ALL_MESSAGE;
   const feedback = outcome.feedback?.trim();
   if (feedback) return `${PERMISSION_FEEDBACK_PREFIX}${feedback}`;
@@ -385,6 +401,18 @@ async function startRequest(
   const policy = state.getPolicy();
   const timeoutMs = state.timeoutMs ?? policy.timeoutMs;
   const request = await buildPending(state, req, policy, timeoutMs);
+  if (state.isUnattended?.(req.conversationId) === true) {
+    state.onDecided?.({
+      ...req,
+      outcome: UNATTENDED_DENIAL,
+      prompt: {
+        request,
+        settledAs: PERMISSION_SETTLEMENTS.UNATTENDED,
+        decidedAtMs: Date.now(),
+      },
+    });
+    return UNATTENDED_DENIAL;
+  }
   const automatic = decideWithoutAsking(state, req, request, policy);
   if (automatic !== null) {
     state.onDecided?.({ ...req, outcome: automatic });

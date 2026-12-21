@@ -25,6 +25,7 @@ import {
   CONNECTION_ID_PARAM,
 } from "../constants/channels";
 import { ensureReloadHost } from "../lifecycle/reload-host";
+import { savedPromptOrigins } from "../prompts/origin";
 import { actorName } from "./actor";
 
 /**
@@ -55,6 +56,7 @@ export class AIChannelController extends Controller(CHANNEL_ROUTE_PREFIX) {
       actor,
       undefined,
       analystCredentials(actor, requestSessionId(ctx)),
+      savedPromptOrigins(actor),
     );
   }
 

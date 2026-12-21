@@ -62,7 +62,8 @@ export interface DataToolMirror {
   /**
    * What the member's token must let them do for the tools the DMS serves:
    * write once it lists the action tools, which it does only for a member
-   * who may act, and read otherwise.
+   * who may act, and read otherwise. Always read for an asker whose turn may
+   * only read: they are served the read-only tools alone.
    */
   neededScope(): MemberTokenScope;
 }
@@ -105,6 +106,7 @@ export function createDataToolMirror(deps: DataToolMirrorDeps): DataToolMirror {
   const servers: McpServer[] = [];
   const registered = new Map<McpServer, Map<string, Registered>>();
   let listed: DmsListedTool[] = [];
+  let maxScope: MemberTokenScope = "read-write";
 
   const relay = async (
     name: string,
@@ -181,15 +183,19 @@ export function createDataToolMirror(deps: DataToolMirrorDeps): DataToolMirror {
       };
     },
     async refresh() {
-      const token = deps.currentAsker()?.memberToken;
-      const next =
+      const asker = deps.currentAsker();
+      const token = asker?.memberToken;
+      const all =
         token === undefined
           ? []
           : await deps.client.listTools({
               token,
               sessionId: deps.conversationId,
             });
-      if (next === undefined) return;
+      if (all === undefined) return;
+      maxScope = asker?.maxScope ?? "read-write";
+      const next =
+        maxScope === "read" ? all.filter((tool) => tool.readOnly) : all;
       for (const server of servers) serve(server, next);
       listed = next;
     },
@@ -199,6 +205,7 @@ export function createDataToolMirror(deps: DataToolMirrorDeps): DataToolMirror {
         (tool) => !tool.readOnly && bareToolName(toolName) === tool.name,
       ),
     neededScope: () =>
+      maxScope === "read-write" &&
       listed.some((tool) => tool.name === ANALYST_LIST_ACTIONS_TOOL_NAME)
         ? "read-write"
         : "read",

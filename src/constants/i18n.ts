@@ -10,4 +10,5 @@ export const I18N_SECTIONS = {
   STATUS: "status",
   CHANGES_TABLE: "changes_table",
   ERRORS: "errors",
+  PROMPTS: "prompts",
 } as const;

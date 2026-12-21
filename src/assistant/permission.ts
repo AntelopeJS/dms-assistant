@@ -4,6 +4,7 @@ import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import {
   GetEffectiveUserPermissions,
   HasPermission,
+  type Permission,
   RegisterPermission,
   UnregisterPermission,
 } from "@antelopejs/interface-dms/permissions";
@@ -21,14 +22,22 @@ import { I18N_SECTIONS } from "../constants/i18n";
 import { isDevelopment } from "../runtime-mode";
 import { i18nKey } from "../vocabulary";
 
-/** Offered in the roles editor; owners hold it through `*`. */
-export function registerAssistantPermission(): void {
-  RegisterPermission(ASSISTANT_PERMISSION_ID, {
+/**
+ * The permission to chat, as the roles editor offers it. The Assistant menu
+ * entry and its Prompts page are guarded by it too, so they declare it alike.
+ */
+export function assistantPermission(): Permission {
+  return {
     id: ASSISTANT_PERMISSION_ID,
     title: i18nKey(I18N_SECTIONS.MODULE, "permission", "title"),
     description: i18nKey(I18N_SECTIONS.MODULE, "permission", "description"),
     icon: ASSISTANT_PERMISSION_ICON,
-  });
+  };
+}
+
+/** Offered in the roles editor; owners hold it through `*`. */
+export function registerAssistantPermission(): void {
+  RegisterPermission(ASSISTANT_PERMISSION_ID, assistantPermission());
 }
 
 /** Withdraws the permission when the module stops. */
@@ -44,7 +53,8 @@ export interface AssistantUser {
   modes: AssistantMode[];
 }
 
-async function holdsAssistantPermission(
+/** Whether the user holds the assistant permission in the tenant, through their member roles. */
+export async function holdsAssistantPermission(
   user: User,
   tenantId: string,
 ): Promise<boolean> {

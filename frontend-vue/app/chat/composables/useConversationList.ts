@@ -16,6 +16,7 @@ import type { ClientMessage } from "../types/protocol";
 import { parseEvent, type WireEnvelope } from "../utils/wire-envelope";
 import {
 	ASSISTANT_MODE_SCHEMA,
+	CONVERSATION_ORIGIN_SCHEMA,
 	PROVIDER_NAME_SCHEMA,
 	SCOPE_SCHEMA,
 } from "../utils/wire-schemas";
@@ -58,6 +59,7 @@ const CONVERSATION_SUMMARY_SCHEMA: z.ZodType<ConversationSummary> = z.object({
 	pendingQuestions: z.number().optional(),
 	generationMode: SCOPE_SCHEMA.optional(),
 	assistant: ASSISTANT_MODE_SCHEMA.optional(),
+	origin: CONVERSATION_ORIGIN_SCHEMA.optional(),
 });
 
 const CONVERSATION_LIST_SCHEMA = z.object({

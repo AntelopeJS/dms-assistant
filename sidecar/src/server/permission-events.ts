@@ -106,6 +106,7 @@ function announceSettlement(
   services: SidecarServices,
   prompt: PermissionPrompt,
 ): void {
+  if (prompt.settledAs === PERMISSION_SETTLEMENTS.UNATTENDED) return;
   if (prompt.settledAs === PERMISSION_SETTLEMENTS.EXPIRED) {
     announceExpiry(services, prompt);
     return;

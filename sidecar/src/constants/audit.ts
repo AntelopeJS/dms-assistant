@@ -2,7 +2,9 @@
  * How a tool call came to run (or not). Recorded on every call, it drives the
  * audit log, the Overview's "How actions were allowed" and the approval KPIs.
  * `auto_approved` and `auto_denied` are Claude Code's Auto review deciding
- * without the user; `approved` and `denied` are the user's own answers.
+ * without the user, or a request denied in a run nobody attends; `approved`
+ * and `denied` are the user's own answers. `scheduled` and `member` are not a
+ * call's: they say who ran a saved prompt, its schedule or its member.
  */
 export const ALLOWED_BY_VALUES = [
   "read_auto",
@@ -14,8 +16,16 @@ export const ALLOWED_BY_VALUES = [
   "denied",
   "auto_denied",
   "expired",
+  "scheduled",
+  "member",
 ] as const;
 export type AllowedBy = (typeof ALLOWED_BY_VALUES)[number];
+
+/** The ways a saved prompt runs, which no tool call is allowed by. */
+export const PROMPT_RUN_ALLOWED_BY = [
+  "scheduled",
+  "member",
+] as const satisfies readonly AllowedBy[];
 
 /**
  * How a tool call ended. `waiting` and `running` are derived by the client.
@@ -64,6 +74,7 @@ export const ACTIVITY_CATEGORIES = [
   "denied",
   "failed",
   "held",
+  "prompt_runs",
 ] as const;
 export type ActivityCategory = (typeof ACTIVITY_CATEGORIES)[number];
 

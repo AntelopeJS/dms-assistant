@@ -380,4 +380,20 @@ describe("what a DMS tool mirror tells about actions", () => {
     await mirror.refresh();
     expect(mirror.neededScope()).toBe("read-write");
   });
+
+  it("serves an asker capped at reading only the read-only tools, and never needs a read-write token for them (fails a mirror that serves execute_action to a scheduled run, or asks it for write access once list_actions is listed)", async () => {
+    const dms = fakeDms([
+      LIST_PAGES,
+      { ...LIST_PAGES, name: "list_actions" },
+      EXECUTE,
+    ]);
+    const mirror = mirrorOf(dms, () => ({ ...ADA, maxScope: "read" }));
+    await mirror.refresh();
+    const server = bareServer();
+    mirror.attach(server);
+    const client = await connected(server);
+    expect(await namesOn(client)).toEqual(["data_list_pages", "list_actions"]);
+    expect(mirror.neededScope()).toBe("read");
+    await client.close();
+  });
 });

@@ -7,6 +7,7 @@ import type { MCP_SERVER_TYPE_SDK } from "../constants/mcp.js";
 import type { ImportsScanner } from "../pages/imports-scanner.js";
 import type { RegistryClient } from "../pages/registry-client.js";
 import type { AnyServerEventType } from "../protocol/events.js";
+import type { MemberTokenScope } from "../protocol/messages.js";
 import type { LandingWait } from "../server/navigation-completer.js";
 import type { SkillCatalogItem } from "../skills/build-catalog.js";
 import type { CurrentPage } from "../state/host-state.js";
@@ -52,6 +53,8 @@ export interface TurnAsker {
   tenantId: string;
   /** The member token the backend issued for this user's data reads, when it has one. */
   memberToken?: string;
+  /** The widest scope the turn may act with: `read` serves it only the DMS's read-only tools. */
+  maxScope?: MemberTokenScope;
 }
 
 /**

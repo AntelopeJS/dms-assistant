@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { useChatI18n } from "../composables/useChatI18n";
+import OriginBadge from "./OriginBadge.vue";
 import type { ConversationSummary } from "../types/conversation";
 import type { Scope } from "../types/protocol";
 import type { ProviderStatus } from "../types/settings";
@@ -212,6 +213,7 @@ function onKeydown(event: KeyboardEvent): void {
 								</span>
 								<span class="convo__time">{{ time(item) }}</span>
 								<span class="convo__meta">
+									<OriginBadge v-if="item.origin" :origin="item.origin" />
 									<span
 										v-if="(item.pendingApprovals ?? 0) > 0"
 										class="convo__wait"

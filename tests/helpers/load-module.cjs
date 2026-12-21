@@ -7,9 +7,10 @@ const { interceptRequire } = require("./intercept-require.cjs");
  * @property {unknown[]} registrations - Each frontend module registered.
  * @property {unknown[]} sidecars - The options of each sidecar spawned.
  * @property {unknown[]} builders - The config each builder construct got.
- * @property {string[]} imported - Each decorated module the module imported (`pages`, `routes`), in order.
+ * @property {string[]} imported - Each registering module the module imported (`db`, `notifications`, `pages`, `routes`), in order.
  * @property {string[]} permissions - Each permission call, `register` or `unregister`, in order.
  * @property {{ name: string, handler: unknown }[]} hooks - Each DMS hook handler registered.
+ * @property {string[]} savedPrompts - Each saved prompts' lifecycle call, `start` or `stop`, in order.
  */
 
 /**
@@ -30,6 +31,7 @@ function loadModule({ dev = true } = {}) {
     imported: [],
     permissions: [],
     hooks: [],
+    savedPrompts: [],
   };
   /** @type {Record<string, unknown>} */
   const mocks = {
@@ -88,8 +90,26 @@ function loadModule({ dev = true } = {}) {
         records.permissions.push("unregister");
       },
     },
+    "./prompts/lifecycle": {
+      startSavedPrompts() {
+        records.savedPrompts.push("start");
+      },
+      async stopSavedPrompts() {
+        records.savedPrompts.push("stop");
+      },
+    },
     "./channels/registry": { closeAllBridges() {} },
     "./lifecycle/reload-host": { closeReloadHost: async () => undefined },
+    get "./db"() {
+      if (!records.imported.includes("db")) records.imported.push("db");
+      return {};
+    },
+    get "./prompts/notifications"() {
+      if (!records.imported.includes("notifications")) {
+        records.imported.push("notifications");
+      }
+      return {};
+    },
     get "./pages"() {
       if (!records.imported.includes("pages")) records.imported.push("pages");
       return {};

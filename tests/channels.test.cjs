@@ -238,10 +238,9 @@ function loadRoutes(file, load) {
   const record = (method, location) => (target, key) => {
     routes.push({
       method,
-      location: `${target.constructor.location}/${location}`.replace(
-        /\/+/g,
-        "/",
-      ),
+      location: `${target.constructor.location}/${location}`
+        .replace(/\/+/g, "/")
+        .replace(/(.)\/$/, "$1"),
       owner: target.constructor,
       key,
     });
@@ -262,6 +261,7 @@ function loadRoutes(file, load) {
     Get: (/** @type {string} */ location) => record("GET", location),
     Post: (/** @type {string} */ location) => record("POST", location),
     Put: (/** @type {string} */ location) => record("PUT", location),
+    Delete: (/** @type {string} */ location) => record("DELETE", location),
     Context: decorator,
     Parameter: decorator,
     RawBody: decorator,
@@ -333,6 +333,27 @@ void test("serves the channel routes to signed-in users, not to owners only", ()
   assert.deepEqual(
     routes.map((route) => `${route.method} ${route.location}`).sort(byText),
     ["GET /ai/channel/events", "POST /ai/channel/:connectionId/messages"],
+  );
+  for (const route of routes) {
+    assert.ok(!owned.has(route.owner));
+    assert.ok(authenticated.has(`${route.owner.name}.${String(route.key)}`));
+  }
+});
+
+void test("serves the saved prompts routes to every signed-in member, not to owners only (fails a controller guarded by AuthOwnerOnly or missing a route the Prompts page calls)", () => {
+  const { owned, authenticated, routes } = loadRoutes("routes/prompts.js", () =>
+    require("../dist/routes/prompts.js"),
+  );
+  assert.deepEqual(
+    routes.map((route) => `${route.method} ${route.location}`).sort(byText),
+    [
+      "DELETE /ai/prompts/:id",
+      "GET /ai/prompts",
+      "POST /ai/prompts",
+      "POST /ai/prompts/:id/pause",
+      "POST /ai/prompts/:id/resume",
+      "PUT /ai/prompts/:id",
+    ],
   );
   for (const route of routes) {
     assert.ok(!owned.has(route.owner));

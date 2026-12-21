@@ -157,6 +157,16 @@ export interface QueuedMessage {
 	attachments: PendingAttachment[];
 }
 
+/** How a saved prompt started a conversation: run by the member, or by its schedule. */
+type ConversationOriginKind = "saved" | "scheduled";
+
+/** The saved prompt a conversation was started to run. */
+export interface ConversationOrigin {
+	kind: ConversationOriginKind;
+	promptId: string;
+	promptName: string;
+}
+
 export interface ConversationSummary {
 	id: string;
 	title: string;
@@ -174,6 +184,7 @@ export interface ConversationSummary {
 	pendingQuestions?: number;
 	generationMode?: Scope;
 	assistant?: AssistantMode;
+	origin?: ConversationOrigin;
 }
 
 /** The page the dashboard shows, which the composer's chip names. */

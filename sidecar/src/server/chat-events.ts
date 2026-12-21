@@ -87,6 +87,7 @@ export function buildSnapshotEvent(
     totalTokens: conversation.tokenUsage?.totalTokens ?? 0,
     cacheReadTokens: conversation.tokenUsage?.cacheReadTokens ?? 0,
     model: conversation.model,
+    origin: conversation.origin,
   };
 }
 

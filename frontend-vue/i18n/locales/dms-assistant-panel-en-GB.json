@@ -109,7 +109,15 @@
 				"title_analyst": "What would you like to know?",
 				"title_page_analyst": "What would you like to know about {page}?",
 				"text_analyst": "I answer questions about your data, as you see it. I read only what you may read, and change nothing.",
-				"text_analyst_act": "I answer questions about your data, as you see it, and can propose changes. I read only what you may read, and a change runs only once you confirm it."
+				"text_analyst_act": "I answer questions about your data, as you see it, and can propose changes. I read only what you may read, and a change runs only once you confirm it.",
+				"prompts": {
+					"title": "Saved prompts",
+					"all": "All prompts",
+					"run": "Run {name}",
+					"run_short": "Run",
+					"draft": "Use {name} as draft",
+					"draft_short": "Use as draft"
+				}
 			},
 			"tool": {
 				"using": "Working",
@@ -442,6 +450,22 @@
 			"resolve_comments": {
 				"message": "/dms-mockup\nResolve the open comments of the mockup {mockup}. Follow these steps:\n1. List the open comments with mockup_annotations (status \"open\").\n2. Each comment carries its block's JSON pointer (path) and node: patch the spec with mockup_patch_spec from those, without reading spec.json. A comment with a page and no path is about that whole page.\n3. Resolve each comment you applied with mockup_resolve_annotation. Leave a comment open when you cannot apply it, and ask me your question.\n4. Reply briefly: what changed, and what is still open with its question.",
 				"message_page": "/dms-mockup\nResolve the open comments of page {page} of the mockup {mockup}, and only that page. Follow these steps:\n1. List the open comments of that page with mockup_annotations (status \"open\", page \"{page}\").\n2. Each comment carries its block's JSON pointer (path) and node: patch the spec with mockup_patch_spec from those, without reading spec.json. A comment with a page and no path is about that whole page.\n3. Resolve each comment you applied with mockup_resolve_annotation. Leave a comment open when you cannot apply it, and ask me your question.\n4. Reply briefly: what changed, and what is still open with its question."
+			},
+			"save_prompt": {
+				"action": "Save as prompt",
+				"title": "Save as prompt",
+				"name": "Name",
+				"text": "Prompt",
+				"hint": "Run it again from the empty chat or the Prompts page, or schedule it there.",
+				"save": "Save prompt",
+				"failed": "The prompt could not be saved. Try again.",
+				"saved": "Saved as “{name}”",
+				"open_page": "Open Prompts"
+			},
+			"origin": {
+				"scheduled": "Scheduled",
+				"saved": "Saved prompt",
+				"title": "Started from the saved prompt “{name}”"
 			}
 		},
 		"tools": {

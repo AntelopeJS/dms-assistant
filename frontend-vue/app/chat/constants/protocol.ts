@@ -26,7 +26,14 @@ export const CLIENT_MESSAGE_TYPES = {
 export const SETTINGS_PAGE_PATH = "/modules/ai/settings";
 export const CHANGES_PAGE_PATH = "/modules/ai/changes";
 export const ACTIVITY_PAGE_PATH = "/modules/ai/activity";
+/** The Prompts page, outside the module: every member who chats opens it. */
+export const PROMPTS_PAGE_PATH = "/assistant/prompts";
 export const CHANGE_SET_QUERY_KEY = "set";
+
+/** The member's saved prompts: listed with `GET`, one saved with `POST`. */
+export const SAVED_PROMPTS_PATH = "/ai/prompts";
+/** How many saved prompts the empty chat offers. */
+export const EMPTY_CHAT_PROMPTS = 5;
 
 export const SERVER_EVENT_TYPES = {
 	ASSISTANT_MESSAGE_CHUNK: "assistant_message_chunk",

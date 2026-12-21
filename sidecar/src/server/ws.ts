@@ -57,6 +57,7 @@ import {
   createHostCommandRouter,
   type HostCommandSender,
 } from "./host-command-router.js";
+import { isUnattended, maxScopeOf } from "./access.js";
 import { ownerOf, pageOf } from "./host-page.js";
 import type {
   HostSocketRegistry,
@@ -210,6 +211,7 @@ function askerOf(
     userId: actor.userId,
     tenantId: actor.tenantId,
     memberToken: current.turnCredentials.get(conversationId)?.token,
+    maxScope: maxScopeOf(actor),
   };
 }
 
@@ -302,6 +304,8 @@ function buildPermissionBus(
       holdOf: (conversationId, call) =>
         services(holder).heldCalls.holdOf(conversationId, call),
     },
+    isUnattended: (conversationId) =>
+      isUnattended(services(holder).turnActors.get(conversationId)),
   });
 }
 
@@ -312,6 +316,8 @@ function buildQuestionBus(holder: ServicesHolder): QuestionBus {
       onQuestionAnswered(services(holder), question, reply),
     onExpired: (question) => onQuestionExpired(services(holder), question),
     onSettled: () => broadcastConversationList(services(holder)),
+    isUnattended: (conversationId) =>
+      isUnattended(services(holder).turnActors.get(conversationId)),
   });
 }
 

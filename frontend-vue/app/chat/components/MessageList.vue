@@ -57,6 +57,7 @@ interface Emits {
 	askAgain: [summary: string];
 	runPlan: [];
 	editPlan: [];
+	savePrompt: [text: string];
 }
 
 const props = defineProps<Props>();
@@ -209,6 +210,18 @@ function canRetry(error: ErrorMessage): boolean {
 					</li>
 				</ul>
 				<span class="cb-user__meta">
+					<UButton
+						v-if="item.message.content"
+						size="xs"
+						color="neutral"
+						variant="ghost"
+						square
+						icon="i-ph-bookmark-simple"
+						class="cb-user__save"
+						:aria-label="t('dms_assistant.panel.save_prompt.action')"
+						:title="t('dms_assistant.panel.save_prompt.action')"
+						@click="emit('savePrompt', item.message.content)"
+					/>
 					<UIcon v-if="item.message.pagePath" name="i-ph-browser" />
 					{{ userMeta(item.message) }}
 				</span>
@@ -435,6 +448,18 @@ function canRetry(error: ErrorMessage): boolean {
 	gap: calc(var(--spacing) * 1.5);
 	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
 	color: var(--ui-text-dimmed);
+}
+
+@media (hover: hover) {
+	.cb-user__save {
+		opacity: 0;
+		transition: opacity 150ms;
+	}
+
+	.cb-user:hover .cb-user__save,
+	.cb-user__save:focus-visible {
+		opacity: 1;
+	}
 }
 
 .cb-user__files {

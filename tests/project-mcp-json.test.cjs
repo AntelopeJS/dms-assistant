@@ -301,6 +301,12 @@ function loadModule(dev) {
         registerAssistantPermission() {},
         unregisterAssistantPermission() {},
       },
+      "./prompts/lifecycle": {
+        startSavedPrompts() {},
+        async stopSavedPrompts() {},
+      },
+      "./db": {},
+      "./prompts/notifications": {},
       "./frontend-module": { frontendModule: () => ({}) },
       "./config": require("../dist/config.js"),
       "./runtime-mode": { isDevelopment: async () => dev },

@@ -58,6 +58,8 @@ const VIEWS_DYNAMIC_FAMILIES = {
     "blocked",
     "denied",
     "expired",
+    "scheduled",
+    "member",
   ],
 };
 

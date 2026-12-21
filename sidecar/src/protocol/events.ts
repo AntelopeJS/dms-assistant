@@ -22,6 +22,10 @@ import {
 import { ASSISTANT_MODES } from "../state/assistant-mode.js";
 import { PROVIDER_NAMES } from "../state/types.js";
 import { ActionPreviewSchema } from "./action-preview.js";
+import {
+  ConversationOriginSchema,
+  ConversationSummarySchema,
+} from "./conversation-summary.js";
 import { JsonValueSchema } from "./json.js";
 import { NoticeSchema } from "./notices.js";
 import { ProviderStatusMapSchema } from "./provider-status.js";
@@ -239,24 +243,7 @@ const ConversationSnapshotEvent = z.object({
   totalTokens: z.number(),
   cacheReadTokens: z.number(),
   model: z.string().optional(),
-});
-
-const ConversationSummarySchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  createdAtMs: z.number(),
-  updatedAtMs: z.number(),
-  messageCount: z.number(),
-  provider: z.enum(PROVIDER_NAMES).optional(),
-  totalTokens: z.number(),
-  cacheReadTokens: z.number(),
-  filesChanged: z.number(),
-  filesUndone: z.number(),
-  isRunning: z.boolean(),
-  pendingApprovals: z.number(),
-  pendingQuestions: z.number(),
-  generationMode: z.enum(GENERATION_MODES),
-  assistant: z.enum(ASSISTANT_MODES),
+  origin: ConversationOriginSchema.optional(),
 });
 
 const ConversationListEvent = z.object({

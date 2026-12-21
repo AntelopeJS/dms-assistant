@@ -2,6 +2,33 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.10.5
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.10.4...v0.10.5)
+
+### 🩹 Fixes
+
+- **deps:** Update claude code and agent sdk ([#323](https://github.com/AntelopeJS/dms-assistant/pull/323))
+- **deps:** Update claude code and agent sdk ([#324](https://github.com/AntelopeJS/dms-assistant/pull/324))
+- **deps:** Update claude code and agent sdk ([#325](https://github.com/AntelopeJS/dms-assistant/pull/325))
+- **deps:** Update claude code and agent sdk ([#326](https://github.com/AntelopeJS/dms-assistant/pull/326))
+- **deps:** Update non-major dependencies ([#329](https://github.com/AntelopeJS/dms-assistant/pull/329))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#322](https://github.com/AntelopeJS/dms-assistant/pull/322))
+- **deps:** Update node.js types ([#327](https://github.com/AntelopeJS/dms-assistant/pull/327))
+- **deps:** Update pnpm to v10.34.10 ([#328](https://github.com/AntelopeJS/dms-assistant/pull/328))
+- Pin released interface-dms and dms (Wfd02531b-16) ([#331](https://github.com/AntelopeJS/dms-assistant/pull/331))
+
+### ✅ Tests
+
+- Open the user-data contract chat with the subject's name (Wfd02531b-11) ([#330](https://github.com/AntelopeJS/dms-assistant/pull/330))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.10.4
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.10.3...v0.10.4)

@@ -199,10 +199,10 @@ async function openChat(actor) {
  *
  * @param {import("@antelopejs/interface-dms/user-data-contract").UserDataSubject} subject
  */
-async function askForAnEdit({ userId, email, tenantId }) {
+async function askForAnEdit({ userId, name, tenantId }) {
   const chat = await openChat({
     userId,
-    name: email,
+    name,
     tenantId,
     isOwner: true,
     modes: ["builder", "analyst"],

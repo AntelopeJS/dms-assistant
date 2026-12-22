@@ -25,7 +25,7 @@ export default {
       "--ignore-scripts",
     ],
     [
-      `${PLAYGROUND}/node_modules/.bin/tsc`,
+      "node_modules/.bin/antelopejs-tsc",
       "-p",
       `${PLAYGROUND}/tsconfig.build.json`,
     ],

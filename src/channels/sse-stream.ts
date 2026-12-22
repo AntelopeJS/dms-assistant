@@ -86,3 +86,42 @@ export function openSseStream(ctx: RequestContext): SseStream {
     },
   });
 }
+
+const EVENT_FIELD = "event: ";
+const DATA_FIELD = "data: ";
+
+/** The event one formatted chunk holds, or none for a keepalive comment. */
+function parseEvent(
+  chunk: string,
+): { eventName: string; data: string } | undefined {
+  const lines = chunk.split(LINE_BREAK);
+  const eventLine = lines.find((line) => line.startsWith(EVENT_FIELD));
+  if (eventLine === undefined) return undefined;
+  const data = lines
+    .filter((line) => line.startsWith(DATA_FIELD))
+    .map((line) => line.slice(DATA_FIELD.length))
+    .join("\n");
+  return { eventName: eventLine.slice(EVENT_FIELD.length), data };
+}
+
+/**
+ * An event stream nobody reads over HTTP: each event goes to `onEvent`
+ * instead, for a bridge the backend opens on its own behalf. It never fills,
+ * and ends only when closed.
+ */
+export function createHeadlessStream(
+  onEvent: (eventName: string, data: string) => void,
+): SseStream {
+  return createSseStream({
+    sink: {
+      write: (chunk) => {
+        const event = parseEvent(chunk);
+        if (event !== undefined) onEvent(event.eventName, event.data);
+        return true;
+      },
+      end: () => undefined,
+      once: () => undefined,
+    },
+    onClientGone: () => undefined,
+  });
+}

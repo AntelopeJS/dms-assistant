@@ -18,6 +18,7 @@ const EXPECTED = [
   "DmsAssistantChangesView",
   "DmsAssistantConnectAssistant",
   "DmsAssistantGuardRails",
+  "DmsAssistantPromptLauncher",
 ];
 
 /** @type {{ name: string, meta: { level?: unknown, madeOf?: unknown } }[]} */

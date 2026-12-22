@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useChatI18n } from "../composables/useChatI18n";
+import type { SavedPromptSummary } from "../composables/useSavedPrompts";
 import type { CurrentPage } from "../types/conversation";
 import type { AssistantMode, Scope } from "../types/protocol";
 import {
@@ -18,14 +19,21 @@ interface Props {
 	canAct: boolean;
 	/** What the DMS says of the user's access: it may say the assistant cannot be used. */
 	access: AssistantAccess | null;
+	/** The member's first saved prompts, each offered to run or to use as a draft. */
+	prompts?: readonly SavedPromptSummary[];
 }
 
 interface Emits {
 	suggest: [text: string];
 	openAccess: [path: string];
+	runPrompt: [prompt: SavedPromptSummary];
+	draftPrompt: [prompt: SavedPromptSummary];
+	openPrompts: [];
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+	prompts: () => [],
+});
 const emit = defineEmits<Emits>();
 const { t } = useChatI18n();
 
@@ -108,12 +116,62 @@ const suggestions = computed(() =>
 				/>
 			</DmsRowButton>
 		</div>
+		<section
+			v-if="prompts.length > 0"
+			class="cb-prompts"
+			:aria-label="t('dms_assistant.panel.empty.prompts.title')"
+		>
+			<header class="cb-prompts__head">
+				<span>{{ t("dms_assistant.panel.empty.prompts.title") }}</span>
+				<UButton
+					size="xs"
+					color="neutral"
+					variant="link"
+					trailing-icon="i-ph-arrow-right"
+					:label="t('dms_assistant.panel.empty.prompts.all')"
+					@click="emit('openPrompts')"
+				/>
+			</header>
+			<ul class="cb-prompts__list">
+				<li v-for="prompt in prompts" :key="prompt.id" class="cb-prompt">
+					<UIcon name="i-ph-bookmark-simple" class="cb-prompt__icon" />
+					<span class="cb-prompt__name" :title="prompt.text">
+						{{ prompt.name }}
+					</span>
+					<UButton
+						size="xs"
+						color="neutral"
+						variant="ghost"
+						icon="i-ph-note-pencil"
+						:aria-label="
+							t('dms_assistant.panel.empty.prompts.draft', {
+								name: prompt.name,
+							})
+						"
+						:title="t('dms_assistant.panel.empty.prompts.draft_short')"
+						@click="emit('draftPrompt', prompt)"
+					/>
+					<UButton
+						size="xs"
+						color="secondary"
+						variant="soft"
+						icon="i-ph-play"
+						:label="t('dms_assistant.panel.empty.prompts.run_short')"
+						:aria-label="
+							t('dms_assistant.panel.empty.prompts.run', { name: prompt.name })
+						"
+						@click="emit('runPrompt', prompt)"
+					/>
+				</li>
+			</ul>
+		</section>
 	</div>
 </template>
 
 <style scoped>
 .cb-empty {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	justify-items: center;
 	gap: calc(var(--spacing) * 1.5);
 	margin: auto 0;
@@ -195,5 +253,70 @@ const suggestions = computed(() =>
 
 .cb-suggest__text {
 	flex: 1;
+}
+
+.cb-prompts {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: calc(var(--spacing) * 1.5);
+	width: 100%;
+	margin-top: calc(var(--spacing) * 4.5);
+	text-align: left;
+}
+
+.cb-prompts__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: calc(var(--spacing) * 6);
+	font-size: var(--text-xs);
+	font-weight: var(--font-weight-semibold);
+	letter-spacing: var(--tracking-wide);
+	text-transform: uppercase;
+	color: var(--ui-text-muted);
+}
+
+.cb-prompts__list {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: calc(var(--spacing) * 1);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cb-prompt {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: calc(var(--spacing) * 2);
+	min-height: calc(var(--spacing) * 8.5);
+	padding: calc(var(--spacing) * 0.75) calc(var(--spacing) * 1)
+		calc(var(--spacing) * 0.75) calc(var(--spacing) * 2.5);
+	border: var(--dms-card-border-width) solid var(--ui-border);
+	border-radius: var(--dms-radius-card);
+	background: var(--dms-surface-card);
+	transition: border-color 150ms;
+}
+
+.cb-prompt:hover {
+	border-color: var(--dms-assistant-line);
+}
+
+.cb-prompt__icon {
+	width: calc(var(--spacing) * 3.5);
+	height: calc(var(--spacing) * 3.5);
+	flex: none;
+	color: var(--ui-assistant);
+}
+
+.cb-prompt__name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-size: var(--text-xs);
+	color: var(--ui-text-toned);
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 </style>

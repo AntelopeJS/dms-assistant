@@ -49,6 +49,8 @@ export interface QuestionBusOptions {
   onExpired?: (event: PendingQuestion) => void;
   /** Any question settled, whatever the way: pending counts changed. */
   onSettled?: (event: PendingQuestion) => void;
+  /** Whether nobody is there to answer the conversation's questions: they go unanswered at once. */
+  isUnattended?: (conversationId: string) => boolean;
   timeoutMs?: number;
 }
 
@@ -149,6 +151,9 @@ function startRequest(
   state: BusState,
   req: QuestionRequest,
 ): Promise<QuestionAnswers> {
+  if (state.isUnattended?.(req.conversationId) === true) {
+    return Promise.resolve(null);
+  }
   return new Promise<QuestionAnswers>((resolve) => {
     const event = registerPending(state, req, resolve);
     state.onPromptChat(event);

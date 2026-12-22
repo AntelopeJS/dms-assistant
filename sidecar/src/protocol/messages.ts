@@ -5,6 +5,11 @@ import {
 } from "../constants/attachments.js";
 import { RULE_KINDS } from "../constants/audit.js";
 import {
+  MAX_PROMPT_ID_CHARS,
+  MAX_PROMPT_NAME_CHARS,
+  PROMPT_ORIGIN_KINDS,
+} from "../constants/saved-prompts.js";
+import {
   ACP_CHAT_MODES,
   CHAT_MODES,
   CHECKPOINT_RETENTION_DAYS,
@@ -125,10 +130,19 @@ const FocusBlockSchema = z.object({
   type: FOCUS_BLOCK_NAME.optional(),
 });
 
+/** The saved prompt a message runs, as the backend bridge stamped it. */
+const PromptOriginSchema = z.object({
+  kind: z.enum(PROMPT_ORIGIN_KINDS),
+  promptId: z.string().min(1).max(MAX_PROMPT_ID_CHARS),
+  promptName: z.string().min(1).max(MAX_PROMPT_NAME_CHARS),
+});
+
 /**
  * Chat -> server: a user turn. `includePageContext` is false when the user
  * removed the page chip: the turn is sent without the page it was typed on.
  * `focusBlock` is the mockup block the user asked about, when there is one.
+ * `origin` is the saved prompt the message runs; only the backend bridge sets
+ * it, dropping any a browser sends.
  */
 const UserMessageMsg = z.object({
   type: z.literal(MESSAGE_TYPES.USER_MESSAGE),
@@ -140,6 +154,7 @@ const UserMessageMsg = z.object({
     .optional(),
   includePageContext: z.boolean().optional(),
   focusBlock: FocusBlockSchema.optional(),
+  origin: PromptOriginSchema.optional(),
 });
 
 /**
@@ -239,9 +254,25 @@ const QuestionResponseMsg = z.object({
   skipped: z.array(z.boolean()).optional(),
 });
 
+/** What a member token lets its holder do on `/dms/mcp`. */
+const MEMBER_TOKEN_SCOPES = ["read", "read-write"] as const;
+export type MemberTokenScope = (typeof MEMBER_TOKEN_SCOPES)[number];
+
+/**
+ * What the actor's turns may do: `maxScope` caps the member token they read
+ * and act with, and an unattended actor has nobody to answer a question or an
+ * approval.
+ */
+const RunPolicySchema = z.object({
+  maxScope: z.enum(MEMBER_TOKEN_SCOPES),
+  isUnattended: z.boolean(),
+});
+export type RunPolicyType = z.infer<typeof RunPolicySchema>;
+
 /**
  * Backend -> server, first on every socket: the signed-in user the backend
- * bridged, their tenant and the assistant modes they may run. Sent only by the
+ * bridged, their tenant and the assistant modes they may run, and the policy
+ * of their turns (absent: they may act, and someone answers). Sent only by the
  * backend bridge, right after the socket opens; the bridge drops any browser
  * frame of this type.
  */
@@ -252,11 +283,8 @@ const ActorMsg = z.object({
   tenantId: z.string().max(MAX_ACTOR_FIELD_CHARS),
   isOwner: z.boolean(),
   modes: z.array(z.enum(ASSISTANT_MODES)),
+  runPolicy: RunPolicySchema.optional(),
 });
-
-/** What a member token lets its holder do on `/dms/mcp`. */
-const MEMBER_TOKEN_SCOPES = ["read", "read-write"] as const;
-export type MemberTokenScope = (typeof MEMBER_TOKEN_SCOPES)[number];
 
 /**
  * Backend -> server: the member token the socket's user reads data with on

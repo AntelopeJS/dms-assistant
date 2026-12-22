@@ -32,6 +32,8 @@ export const DECISION_STYLES: Record<AllowedBy, DecisionStyle> = {
 	blocked: { icon: "i-ph-shield-warning", iconClass: "text-warning" },
 	denied: { icon: "i-ph-prohibit", iconClass: "text-error" },
 	expired: { icon: "i-ph-hourglass-simple", iconClass: "text-warning" },
+	scheduled: { icon: "i-ph-clock-clockwise", iconClass: "text-secondary" },
+	member: { icon: "i-ph-bookmark-simple", iconClass: "text-secondary" },
 };
 
 export const RESULT_TONES: Record<ActivityResult, Tone> = {

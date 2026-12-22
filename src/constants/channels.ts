@@ -72,5 +72,10 @@ export const MEMBER_AI_CREDENTIAL_FRAME_TYPE = "member_ai_credential";
  * scope, which the bridge consumes and never forwards to the browser.
  */
 export const MEMBER_TOKEN_REQUEST_FRAME_TYPE = "member_token_request";
+/** The frame a turn's request is sent in, which alone may carry a saved prompt's origin. */
+export const USER_MESSAGE_FRAME_TYPE = "user_message";
 /** The browser frames that start a turn: each gets a fresh member token first. */
-export const TURN_START_FRAME_TYPES = ["user_message", "retry_turn"] as const;
+export const TURN_START_FRAME_TYPES = [
+  USER_MESSAGE_FRAME_TYPE,
+  "retry_turn",
+] as const;

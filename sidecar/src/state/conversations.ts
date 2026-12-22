@@ -3,6 +3,7 @@ import type { Store } from "./store.js";
 import type { AssistantMode } from "./assistant-mode.js";
 import type { ChatMode, GenerationMode } from "./settings-types.js";
 import {
+  type ConversationOrigin,
   EMPTY_TOKEN_USAGE,
   type ProviderName,
   type SavedSession,
@@ -86,6 +87,15 @@ export interface ConversationStore {
    * what it has.
    */
   claim(conversationId: string, ownerId: string): void;
+  /**
+   * Records the saved prompt a request runs as the conversation's origin,
+   * creating the conversation when it is new. One that already has an origin
+   * keeps it, and a request that runs none changes nothing.
+   */
+  noteOrigin(
+    conversationId: string,
+    origin: ConversationOrigin | undefined,
+  ): void;
   /** The conversations `viewerId` may see, newest first; see `isVisibleTo`. */
   list(viewerId: string | null): StoredConversationSummary[];
   /** The ids of every stored conversation `ownerId` owns, set-aside ones included. */
@@ -298,6 +308,23 @@ function claimConversation(
   persistCache(state);
 }
 
+function noteOrigin(
+  state: CacheState,
+  conversationId: string,
+  origin: ConversationOrigin | undefined,
+): void {
+  if (origin === undefined) return;
+  const conversation = ensureConversation(state, conversationId);
+  if (conversation === null) return;
+  if (conversation.origin !== undefined) return;
+  conversation.origin = {
+    kind: origin.kind,
+    promptId: origin.promptId,
+    promptName: origin.promptName,
+  };
+  persistCache(state);
+}
+
 /**
  * Whether `viewerId` (null: a connection that named no actor) may see and
  * use the conversation: its owner. A record with no owner is open to anyone
@@ -343,6 +370,7 @@ function summarize(
     totalTokens: conversation.tokenUsage?.totalTokens ?? 0,
     cacheReadTokens: conversation.tokenUsage?.cacheReadTokens ?? 0,
     assistant: conversation.assistant,
+    origin: conversation.origin,
   };
 }
 
@@ -416,6 +444,7 @@ export function createConversationStore(
     setModes: (id, patch) => setModes(state, id, patch),
     saveSession: (id, session) => saveSession(state, id, session),
     claim: (id, ownerId) => claimConversation(state, id, ownerId),
+    noteOrigin: (id, origin) => noteOrigin(state, id, origin),
     list: (viewerId) => listConversations(state, viewerId),
     ownedBy: (ownerId) => ownedBy(state, ownerId),
     entries: () => listEntries(state),

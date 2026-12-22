@@ -20,6 +20,14 @@
 			"settings": {
 				"title": "Settings",
 				"description": "The agent, its connection and the approval defaults. Changes save as you go."
+			},
+			"prompts": {
+				"title": "Prompts",
+				"description": "Your saved prompts: run one, use it as a draft, or schedule it"
+			},
+			"assistant": {
+				"title": "Assistant",
+				"description": "What you keep for the AI assistant: your saved prompts and their schedules"
 			}
 		},
 		"blocks": {
@@ -103,6 +111,16 @@
 					"name": "Builder settings",
 					"description": "Checkpoint retention, which applies to the Builder in development"
 				}
+			},
+			"prompts": {
+				"launcher": {
+					"name": "Chat launcher",
+					"description": "Opens the chat panel on the prompt or conversation a link names"
+				},
+				"table": {
+					"name": "Saved prompts",
+					"description": "Your saved prompts, their schedules and their last runs"
+				}
 			}
 		},
 		"activity": {
@@ -126,7 +144,8 @@
 				"asked": "Asked you",
 				"denied": "Denied or blocked",
 				"failed": "Failed",
-				"held": "Held by the DMS"
+				"held": "Held by the DMS",
+				"prompt_runs": "Saved prompts"
 			},
 			"quick": {
 				"tool": "Tool",
@@ -154,7 +173,8 @@
 				"asked": "Asked you",
 				"denied": "Denied or blocked",
 				"failed": "Failed",
-				"held": "Held by the DMS"
+				"held": "Held by the DMS",
+				"prompt_runs": "Saved prompts"
 			},
 			"agent": {
 				"claude": "Claude Code",
@@ -169,7 +189,9 @@
 				"auto_denied": "Blocked by Auto review",
 				"blocked": "Blocked · MCP mode",
 				"denied": "Denied by you",
-				"expired": "Expired"
+				"expired": "Expired",
+				"scheduled": "Run by its schedule",
+				"member": "Run by you"
 			},
 			"result": {
 				"done": "Done",
@@ -251,7 +273,8 @@
 				"RedoChangeSet": "Redo change set",
 				"search_tools": "Load tools",
 				"use_skill": "Use skill",
-				"AskUserQuestion": "Ask you (built-in)"
+				"AskUserQuestion": "Ask you (built-in)",
+				"RunSavedPrompt": "Run a saved prompt"
 			}
 		},
 		"changes_table": {
@@ -482,7 +505,141 @@
 			"outside_owner_ui": "This route answers the assistant's own UI only: send the {header} header.",
 			"missing_token": "Missing token.",
 			"unknown_provider": "Unknown provider.",
+			"prompt": {
+				"invalid": {
+					"name": "Give the prompt a name of 1 to {max} characters.",
+					"text": "Write the prompt, in {max} characters at most.",
+					"schedule": "Choose a valid schedule: every hour at a minute, every day at a time, or every week on a day at a time.",
+					"body": "The request does not describe a saved prompt."
+				},
+				"not_found": "This saved prompt does not exist.",
+				"duplicate_name": "You already have a saved prompt with this name.",
+				"conflict": "The prompt changed while you were saving it. Try again.",
+				"schedule_limit": "You can schedule {max} prompts at most. Remove a schedule first."
+			},
 			"development_only": "This route answers in development only."
+		},
+		"notifications": {
+			"category": {
+				"label": "Assistant",
+				"description": "What the AI assistant did for you"
+			},
+			"scheduled_prompt": {
+				"label": "Scheduled prompts",
+				"description": "When one of your scheduled prompts runs, fails or is paused"
+			},
+			"run_completed": {
+				"title": "Scheduled prompt ran",
+				"description": "{name}"
+			},
+			"run_failed": {
+				"title": "Scheduled prompt failed",
+				"description": "{name} did not finish. Open it to see what happened."
+			},
+			"paused_permission_lost": {
+				"title": "Scheduled prompt paused",
+				"description": "{name} is paused: you can no longer use the assistant in this workspace."
+			},
+			"paused_member_removed": {
+				"title": "Scheduled prompt paused",
+				"description": "{name} is paused: you are no longer a member of this workspace."
+			}
+		},
+		"prompts": {
+			"search": "Search prompts",
+			"new": "New prompt",
+			"count": "{count} prompt | {count} prompts",
+			"columns": {
+				"name": "Name",
+				"schedule": "Schedule",
+				"state": "State",
+				"last_run": "Last run",
+				"next_run": "Next run"
+			},
+			"schedule": {
+				"none": "Not scheduled",
+				"hourly": "Every hour at :{minute} ({zone})",
+				"daily": "Daily, {time} ({zone})",
+				"weekly": "Weekly, {weekday} {time} ({zone})"
+			},
+			"weekdays": {
+				"1": "Monday",
+				"2": "Tuesday",
+				"3": "Wednesday",
+				"4": "Thursday",
+				"5": "Friday",
+				"6": "Saturday",
+				"7": "Sunday"
+			},
+			"state": {
+				"active": "Active",
+				"paused": "Paused"
+			},
+			"paused_reason": {
+				"member": "Paused by you",
+				"permission_lost": "You can no longer use the assistant",
+				"member_removed": "You left this workspace"
+			},
+			"last_run": {
+				"completed": "Completed",
+				"failed": "Failed",
+				"at": "{when}"
+			},
+			"next_run": {
+				"none": "Not planned"
+			},
+			"form": {
+				"new_title": "New prompt",
+				"edit_title": "Edit prompt",
+				"name": "Name",
+				"name_placeholder": "Weekly sales summary",
+				"text": "Prompt",
+				"text_placeholder": "What should the assistant do?",
+				"frequency": "Schedule",
+				"frequency_hint": "A scheduled run is read-only: it reads your data, makes no change and asks you nothing.",
+				"frequencies": {
+					"none": "Not scheduled",
+					"hourly": "Hourly",
+					"daily": "Daily",
+					"weekly": "Weekly"
+				},
+				"minute": "Minute past the hour",
+				"minute_hint": "From 0 to 59.",
+				"weekday": "Day",
+				"time": "Time",
+				"time_hint": "24-hour time, such as 09:00.",
+				"time_zone": "Time zone",
+				"time_zone_hint": "Your time zone, set in Settings › Language & region.",
+				"create": "Save prompt",
+				"created": "Prompt saved",
+				"saved": "Prompt updated"
+			},
+			"actions": {
+				"menu": "Actions for {name}",
+				"run": "Run",
+				"draft": "Use as draft",
+				"edit": "Edit",
+				"last_run": "Open last run",
+				"pause": "Pause schedule",
+				"paused": "Schedule paused",
+				"resume": "Resume schedule",
+				"resumed": "Schedule resumed",
+				"delete": "Delete"
+			},
+			"delete": {
+				"title": "Delete {name}?",
+				"description": "The prompt and its schedule are deleted. Conversations it started stay in your history.",
+				"confirm": "Delete prompt",
+				"done": "Prompt deleted"
+			},
+			"empty": {
+				"title": "No saved prompts yet",
+				"description": "Save a prompt you send often, from here or from your own message in the chat, then run it in one click or on a schedule."
+			},
+			"error": {
+				"title": "Can't load your prompts",
+				"description": "The saved prompts could not be read. Try again."
+			}
 		}
 	}
 }

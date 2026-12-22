@@ -24,6 +24,12 @@ export interface ChatPanelState {
 /** The approval modes a conversation can be started in from outside the panel. */
 export type ConversationStartMode = "plan" | "normal";
 
+/** A saved prompt handed to the chat: its id, which the run is recorded under, and its text. */
+interface SavedPromptLaunch {
+	id: string;
+	text: string;
+}
+
 /**
  * The tab's assistant, as the plugin that owns it hands it to the panel, the
  * command palette's answer and the workspace pages: the sidecar's
@@ -55,6 +61,11 @@ export interface AssistantSession {
 		mode?: ConversationStartMode,
 		send?: boolean,
 	) => void;
+	/**
+	 * Opens the panel on a new Analyst conversation with a saved prompt: sent at once when `send`
+	 * is set (Run), else put in the composer (Use as draft).
+	 */
+	startSavedPrompt: (prompt: SavedPromptLaunch, send: boolean) => void;
 	/**
 	 * Keeps the tab's stream open while the panel is closed, until the returned
 	 * function releases it: the command palette's answer streams through it.

@@ -71,6 +71,12 @@ function loadPages(environment = DEVELOPMENT) {
         registered.pages.push(target);
       },
     PageController: pageController,
+    /**
+     * @param {string} id - Id of the category.
+     * @param {MenuOptions} options - Its menu entry.
+     */
+    Category: (id, options) => ({ ...options, id }),
+    pagesCategory: { id: "pages", displayName: "$menu.section.pages" },
   };
   const restoreRequire = interceptRequire(
     { "@antelopejs/interface-dms/page": pageApi },
@@ -161,7 +167,8 @@ void test("registers the three AI pages, in order, with translated menu entries"
   assert.equal(modules.length, 1);
   assert.equal(modules[0].id, "ai");
   assert.equal(modules[0].landingPage, "settings");
-  const sorted = [...pages].sort(
+  const modulePages = pages.filter((page) => page.menu.module === "ai");
+  const sorted = [...modulePages].sort(
     (a, b) => OrderSchema.parse(a.menu.order) - OrderSchema.parse(b.menu.order),
   );
   assert.deepEqual(
@@ -169,10 +176,36 @@ void test("registers the three AI pages, in order, with translated menu entries"
     MODULE_PAGES,
   );
   for (const page of pages) {
-    assert.equal(page.menu.module, "ai");
     assert.match(page.menu.displayName, /^\$dms_assistant\.pages\./);
     assert.match(page.menu.description ?? "", /^\$dms_assistant\.pages\./);
     assert.ok(page.menu.icon, `${page.pageId} has an icon`);
+  }
+});
+
+const MenuPermissionSchema = z.looseObject({ id: z.string() });
+const AssistantCategorySchema = z.looseObject({
+  id: z.string(),
+  displayName: z.string(),
+  permission: MenuPermissionSchema,
+  category: z.looseObject({ id: z.string() }),
+});
+
+void test("opens the Prompts page outside the module, in an Assistant entry both guarded by the assistant permission alone (fails a page left owner-only in the module, or whose blocks need grants of their own)", () => {
+  const prompts = findPage(loadPages().pages, "prompts");
+  assert.equal(prompts.menu.module, undefined);
+  assert.notEqual(prompts.menu.ownerOnly, true);
+  assert.equal(
+    MenuPermissionSchema.parse(prompts.menu.permission).id,
+    "ai.assistant",
+  );
+  assert.equal(prompts.menu.noComponentPermissions, true);
+  const category = AssistantCategorySchema.parse(prompts.menu.category);
+  assert.deepEqual(
+    [category.id, category.permission.id, category.category.id],
+    ["assistant", "ai.assistant", "pages"],
+  );
+  for (const locale of PAGE_LOCALES.map(readLocale)) {
+    assert.ok(isTranslated(locale, category.displayName));
   }
 });
 
@@ -262,12 +295,17 @@ const COMPONENTS_DIR = path.resolve(
   __dirname,
   "../frontend-vue/app/components",
 );
-/** What no DMS block draws: the Changes view, the Activity row drawer, the connect block and the Guard rails card. */
+/**
+ * What no DMS block draws: the Changes view, the Activity row drawer, the
+ * connect block, the Guard rails card, and the Prompts page's hand-over to the
+ * chat panel.
+ */
 const PAGE_CUSTOM_COMPONENTS = [
   "DmsAssistantActivityDetail",
   "DmsAssistantChangesView",
   "DmsAssistantConnectAssistant",
   "DmsAssistantGuardRails",
+  "DmsAssistantPromptLauncher",
 ];
 
 void test("names only the custom components the frontend registers, where no DMS block fits", async () => {

@@ -110,15 +110,21 @@ const MCP_TOOLS = {
   mockup_apply_to_page: { icon: "i-ph-layout", source: "builder" },
 } satisfies Readonly<Record<string, ToolEntry>>;
 
+/** A saved prompt's run, which the log lists as a row of its own. */
+const PROMPT_RUN_TOOLS = {
+  RunSavedPrompt: { icon: "i-ph-bookmark-simple", source: "assistant" },
+} satisfies Readonly<Record<string, ToolEntry>>;
+
 /** A tool as the activity log names it, by the name that keys its label. */
 export interface LoggedTool extends ToolEntry {
   name: string;
 }
 
-/** Every tool the log knows, in display order: the agents', then the module's. */
+/** Every tool the log knows, in display order: the agents', the module's, then saved prompt runs. */
 export const LOGGED_TOOLS: readonly LoggedTool[] = Object.entries({
   ...BUILTIN_TOOLS,
   ...MCP_TOOLS,
+  ...PROMPT_RUN_TOOLS,
 }).map(([name, entry]) => ({ ...entry, name }));
 
 const TOOLS_BY_NAME = new Map(LOGGED_TOOLS.map((tool) => [tool.name, tool]));

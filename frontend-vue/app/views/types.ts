@@ -24,7 +24,9 @@ export type AllowedBy =
 	| "auto_denied"
 	| "blocked"
 	| "denied"
-	| "expired";
+	| "expired"
+	| "scheduled"
+	| "member";
 
 export type ActivityResult =
 	| "done"

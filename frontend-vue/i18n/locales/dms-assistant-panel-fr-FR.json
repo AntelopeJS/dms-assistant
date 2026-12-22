@@ -109,7 +109,15 @@
 				"title_analyst": "Que voulez-vous savoir ?",
 				"title_page_analyst": "Que voulez-vous savoir sur {page} ?",
 				"text_analyst": "Je réponds aux questions sur vos données, telles que vous les voyez. Je ne lis que ce que vous pouvez lire, et je ne modifie rien.",
-				"text_analyst_act": "Je réponds aux questions sur vos données, telles que vous les voyez, et je peux proposer des modifications. Je ne lis que ce que vous pouvez lire, et une modification ne s'applique qu'une fois que vous la confirmez."
+				"text_analyst_act": "Je réponds aux questions sur vos données, telles que vous les voyez, et je peux proposer des modifications. Je ne lis que ce que vous pouvez lire, et une modification ne s'applique qu'une fois que vous la confirmez.",
+				"prompts": {
+					"title": "Prompts enregistrés",
+					"all": "Tous les prompts",
+					"run": "Lancer {name}",
+					"run_short": "Lancer",
+					"draft": "Utiliser {name} comme brouillon",
+					"draft_short": "Utiliser comme brouillon"
+				}
 			},
 			"tool": {
 				"using": "En cours",
@@ -442,6 +450,22 @@
 			"resolve_comments": {
 				"message": "/dms-mockup\nRésous les commentaires ouverts de la maquette {mockup}. Suis ces étapes :\n1. Liste les commentaires ouverts avec mockup_annotations (status \"open\").\n2. Chaque commentaire porte le pointeur JSON (path) et le nœud de son bloc : modifie la spec avec mockup_patch_spec à partir de ceux-ci, sans lire spec.json. Un commentaire avec une page mais sans path porte sur toute la page.\n3. Résous chaque commentaire appliqué avec mockup_resolve_annotation. Laisse ouvert un commentaire que tu ne peux pas appliquer et pose-moi ta question.\n4. Réponds brièvement : ce qui a changé, et ce qui reste ouvert avec sa question.",
 				"message_page": "/dms-mockup\nRésous les commentaires ouverts de la page {page} de la maquette {mockup}, et de cette page seulement. Suis ces étapes :\n1. Liste les commentaires ouverts de cette page avec mockup_annotations (status \"open\", page \"{page}\").\n2. Chaque commentaire porte le pointeur JSON (path) et le nœud de son bloc : modifie la spec avec mockup_patch_spec à partir de ceux-ci, sans lire spec.json. Un commentaire avec une page mais sans path porte sur toute la page.\n3. Résous chaque commentaire appliqué avec mockup_resolve_annotation. Laisse ouvert un commentaire que tu ne peux pas appliquer et pose-moi ta question.\n4. Réponds brièvement : ce qui a changé, et ce qui reste ouvert avec sa question."
+			},
+			"save_prompt": {
+				"action": "Enregistrer comme prompt",
+				"title": "Enregistrer comme prompt",
+				"name": "Nom",
+				"text": "Prompt",
+				"hint": "Relancez-le depuis le chat vide ou la page Prompts, ou planifiez-le depuis cette page.",
+				"save": "Enregistrer le prompt",
+				"failed": "Le prompt n'a pas pu être enregistré. Réessayez.",
+				"saved": "Enregistré sous « {name} »",
+				"open_page": "Ouvrir Prompts"
+			},
+			"origin": {
+				"scheduled": "Planifiée",
+				"saved": "Prompt enregistré",
+				"title": "Lancée depuis le prompt enregistré « {name} »"
 			}
 		},
 		"tools": {

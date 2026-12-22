@@ -52,7 +52,9 @@
 				"auto_denied": "Blocked by Auto review",
 				"blocked": "Blocked · MCP mode",
 				"denied": "Denied by you",
-				"expired": "Expired, not answered"
+				"expired": "Expired, not answered",
+				"scheduled": "Run by its schedule",
+				"member": "Run by you"
 			},
 			"result": {
 				"done": "Done",
@@ -200,6 +202,13 @@
 					"still_signed_out": "{agent} is not signed in yet. Finish signing in in the terminal, then check again.",
 					"still_missing": "{agent} is still not installed on this machine.",
 					"second_tier": "{agent} is a second-tier agent: it has no MCP mode and no Plan mode, because it writes files itself. Each turn’s edits land as one change set you can undo."
+				}
+			},
+			"prompts": {
+				"launcher": {
+					"not_found": "This saved prompt does not exist any more.",
+					"failed": "The saved prompt could not be read, so the chat did not open.",
+					"retry": "Try again"
 				}
 			}
 		}

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useChatI18n } from "../composables/useChatI18n";
+import OriginBadge from "./OriginBadge.vue";
 import { clearOfStrip } from "../constants/strip";
+import type { ConversationOrigin } from "../types/conversation";
 import type { ActiveRule } from "../types/protocol";
 import { ruleIcon } from "../utils/permission-view";
 import { shortcutLabel } from "../utils/platform";
@@ -9,6 +11,8 @@ import type { StatusKind } from "../utils/status-label";
 
 interface Props {
 	title: string;
+	/** The saved prompt the conversation runs, named next to its title. */
+	origin?: ConversationOrigin | null;
 	status: StatusKind;
 	/** "Working · 0:14 · Claude Code". */
 	statusLabel: string;
@@ -27,7 +31,7 @@ interface Emits {
 	revokeRule: [ruleId: string];
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { origin: null });
 const emit = defineEmits<Emits>();
 const { t } = useChatI18n();
 
@@ -86,7 +90,10 @@ const moreItems = computed(() => [
 <template>
 	<header class="cb__head chat-view-header">
 		<div class="cb__title">
-			<b>{{ title }}</b>
+			<span class="cb__title-line">
+				<b>{{ title }}</b>
+				<OriginBadge v-if="origin" :origin="origin" />
+			</span>
 			<span class="cb__status" :data-status="status" aria-live="polite">
 				<span class="cb__dot rounded-pill" />
 				{{ statusLabel }}
@@ -150,8 +157,16 @@ const moreItems = computed(() => [
 	min-width: 0;
 }
 
+.cb__title-line {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--spacing) * 1.5);
+	min-width: 0;
+}
+
 .cb__title b {
 	display: block;
+	min-width: 0;
 	overflow: hidden;
 	font-size: var(--text-md);
 	font-weight: var(--font-weight-semibold);

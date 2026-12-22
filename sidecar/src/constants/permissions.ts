@@ -9,6 +9,7 @@ export const PERMISSION_DECISIONS = {
 export const PERMISSION_SETTLEMENTS = {
   EXPIRED: "expired",
   CANCELLED: "cancelled",
+  UNATTENDED: "unattended",
 } as const;
 
 export const PERMISSION_LOG_PREFIX = "[permission]";
@@ -21,6 +22,8 @@ export const PERMISSION_DENIED_MESSAGE = "Permission denied by user.";
 export const PERMISSION_FEEDBACK_PREFIX = "The user denied this and said: ";
 export const PERMISSION_EXPIRED_MESSAGE =
   "The permission request expired before the user answered, so it was denied. Do not retry it on your own: tell the user what you wanted to do, and they can ask again.";
+export const PERMISSION_UNATTENDED_MESSAGE =
+  "Nobody can answer approval requests in this run, so it was denied. Do not retry it: say in your answer what you would have done.";
 export const PERMISSION_DENY_ALL_MESSAGE =
   "The user denied this and every other pending request, and stopped the turn.";
 

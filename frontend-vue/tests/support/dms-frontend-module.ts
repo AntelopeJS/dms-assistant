@@ -63,9 +63,26 @@ export const hostRoute = reactive<{
 	query: {},
 });
 
-/** A router that goes nowhere, on {@link hostRoute}. */
+/** A location the code under test replaced the route with. */
+export interface ReplacedRoute {
+	path: string;
+	query: Record<string, string>;
+}
+
+/** Every `replace` the code under test asked for, in order; each one becomes {@link hostRoute}. */
+export const replacedRoutes: ReplacedRoute[] = [];
+
+/** A router that goes nowhere but where `replace` sends {@link hostRoute}. */
 export function useDmsRouter() {
-	return { push: async () => undefined, currentRoute: { value: hostRoute } };
+	return {
+		push: async () => undefined,
+		replace: async (to: ReplacedRoute) => {
+			replacedRoutes.push(to);
+			hostRoute.path = to.path;
+			hostRoute.query = to.query;
+		},
+		currentRoute: { value: hostRoute },
+	};
 }
 
 /** The current route: {@link hostRoute}. */

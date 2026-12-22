@@ -1,6 +1,6 @@
 import type { Vocabulary, VocabularyEntry } from "./types";
 
-/** How a tool call was allowed (sidecar `AllowedBy`). */
+/** How a tool call was allowed, or who ran a saved prompt (sidecar `AllowedBy`). */
 export const ALLOWED_BY: Vocabulary = {
   read_auto: { icon: "i-ph-eye", tone: "neutral" },
   builder_auto: { icon: "i-ph-hammer", tone: "secondary" },
@@ -11,6 +11,8 @@ export const ALLOWED_BY: Vocabulary = {
   blocked: { icon: "i-ph-shield-warning", tone: "warning" },
   denied: { icon: "i-ph-prohibit", tone: "error" },
   expired: { icon: "i-ph-timer", tone: "neutral" },
+  scheduled: { icon: "i-ph-clock-clockwise", tone: "info" },
+  member: { icon: "i-ph-user", tone: "neutral" },
 };
 
 /** What came out of a tool call (activity `result`). */
@@ -32,6 +34,7 @@ export const ACTIVITY_CATEGORIES: Vocabulary = {
   denied: { icon: "i-ph-prohibit", tone: "error" },
   failed: { icon: "i-ph-warning-circle", tone: "error" },
   held: { icon: "i-ph-pause-circle", tone: "warning" },
+  prompt_runs: { icon: "i-ph-bookmark-simple", tone: "primary" },
 };
 
 /** The coding agents this module draws by name. */

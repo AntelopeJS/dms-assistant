@@ -23,6 +23,7 @@ import type {
 	ToolOutcome,
 	WireAttachment,
 } from "../types/protocol";
+import type { ConversationOrigin } from "../types/conversation";
 import type { QuestionData } from "../types/question";
 import type {
 	FileChange,
@@ -64,6 +65,14 @@ export const APPROVAL_MODE_SCHEMA = z.enum([
 ]);
 export const SCOPE_SCHEMA = z.enum(["safe", "vibe"]);
 export const ASSISTANT_MODE_SCHEMA = z.enum(["builder", "analyst"]);
+
+/** The saved prompt a conversation was started to run, as its summary carries it. */
+export const CONVERSATION_ORIGIN_SCHEMA: z.ZodType<ConversationOrigin> =
+	z.object({
+		kind: z.enum(["saved", "scheduled"]),
+		promptId: z.string(),
+		promptName: z.string(),
+	});
 
 const RULE_KIND_SCHEMA = z.enum(["file", "directory", "command", "domain"]);
 

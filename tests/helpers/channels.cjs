@@ -210,14 +210,16 @@ function parseEvents(text) {
  * @param {FakeSidecar} sidecar
  * @param {string} [userId]
  * @param {import("../../dist/assistant/member-token.js").MemberCredentials} [credentials]
+ * @param {import("../../dist/channels/bridge.js").SavedPromptResolver} [savedPrompts]
  */
-async function openOn(sidecar, userId = OWNER, credentials) {
+async function openOn(sidecar, userId = OWNER, credentials, savedPrompts) {
   const context = fakeContext();
   const result = await openChannel(
     context.ctx,
     actorOf(userId),
     sidecar.connect,
     credentials,
+    savedPrompts,
   );
   assert.equal(result, undefined);
   context.capture();

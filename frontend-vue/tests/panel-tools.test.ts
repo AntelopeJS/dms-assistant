@@ -221,16 +221,20 @@ describe("the change set a turn ends with", () => {
 
 	it("asks before undoing a set later ones build on", async () => {
 		const harness = createHarness();
-		vi.mocked(harness.api.get).mockResolvedValueOnce({
-			conflicts: [
-				{
-					changeSetId: "cs-15",
-					number: 15,
-					title: "Refund rate",
-					files: ["sales/overview.page.ts"],
-				},
-			],
-		});
+		vi.mocked(harness.api.get).mockImplementation(async (path: string) =>
+			path.endsWith("/undo-preview")
+				? {
+						conflicts: [
+							{
+								changeSetId: "cs-15",
+								number: 15,
+								title: "Refund rate",
+								files: ["sales/overview.page.ts"],
+							},
+						],
+					}
+				: { results: [], total: 0 },
+		);
 		const panel = await openPanel(harness);
 		deliver(harness, { type: "change_set", changeSet: CHANGE_SET });
 		await nextTick();

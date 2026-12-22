@@ -17,6 +17,7 @@ import { toolItemOf, toolItemOfInput } from "../providers/tool-items.js";
 import type { ConversationEntry } from "../state/conversations.js";
 import {
   type ChangeSetRecord,
+  type ConversationOrigin,
   DEFAULT_PROVIDER_NAME,
   type ProviderName,
   type StoredMessage,
@@ -26,6 +27,8 @@ import { activityTool } from "./activity-tool.js";
 
 export const UNDO_TOOL_NAME = "UndoChangeSet";
 export const REDO_TOOL_NAME = "RedoChangeSet";
+/** The tool the row of a saved prompt's run names. */
+export const RUN_SAVED_PROMPT_TOOL_NAME = "RunSavedPrompt";
 
 const STATE_CHANGE_TOOL: Partial<Record<ChangeSetState, string>> = {
   undone: UNDO_TOOL_NAME,
@@ -145,6 +148,14 @@ function resultOf(
 }
 
 /**
+ * Whether the user was shown the request: one denied as `auto_denied` was
+ * settled with nobody there to answer it.
+ */
+function wasAsked(permission: StoredMessage | undefined): boolean {
+  return permission !== undefined && permission.allowedBy !== "auto_denied";
+}
+
+/**
  * A shell command may or may not have touched the project: only a change set
  * says so. File edits and Builder ops are changes as soon as they succeed.
  */
@@ -228,7 +239,7 @@ function callRecord(input: RowInput, use: StoredMessage): ActivityRecord {
     isAutoFix: use.isAutoFix === true,
     category: [],
     kind: permissionKindOf(item),
-    isAsked: permission !== undefined,
+    isAsked: wasAsked(permission),
     isAlwaysAsk: permission?.alwaysAsk === true,
     args,
     resultText: result?.content,
@@ -259,7 +270,7 @@ function permissionOnlyRecord(input: RowInput, permission: StoredMessage) {
     isAutoFix: false,
     category: [],
     kind: permission.kind ?? permissionKindOf(item),
-    isAsked: true,
+    isAsked: wasAsked(permission),
     isAlwaysAsk: permission.alwaysAsk === true,
     args: permission.args,
     permission,
@@ -343,6 +354,65 @@ function pendingRecord(
   });
 }
 
+const PROMPT_RUN_ALLOWED: Record<ConversationOrigin["kind"], AllowedBy> = {
+  scheduled: "scheduled",
+  saved: "member",
+};
+
+function promptRunResult(
+  turn: readonly StoredMessage[],
+  isLastTurn: boolean,
+  isRunning: boolean,
+): ActivityResult {
+  if (turn.some((m) => m.role === "error")) return "failed";
+  return isLastTurn && isRunning ? "pending" : "done";
+}
+
+/**
+ * The run of the saved prompt a conversation was started for: one row at its
+ * first request, whose result is its first turn's, up to the next request.
+ */
+function promptRunRecords(input: RowInput): ActivityRecord[] {
+  const { entry } = input;
+  const { origin, messages } = entry.conversation;
+  if (origin === undefined) return [];
+  const first = messages.findIndex((m) => m.role === "user");
+  const request = messages[first];
+  if (request === undefined) return [];
+  const next = messages.findIndex((m, i) => i > first && m.role === "user");
+  const turn = messages.slice(first + 1, next === -1 ? undefined : next);
+  const result = promptRunResult(
+    turn,
+    next === -1,
+    input.sources.running.has(entry.id),
+  );
+  const error = turn.find((m) => m.role === "error");
+  const endedAtMs = result === "pending" ? undefined : turn.at(-1)?.timestampMs;
+  const record: ActivityRecord = {
+    id: `${entry.id}:prompt-run`,
+    timestampMs: request.timestampMs,
+    tool: RUN_SAVED_PROMPT_TOOL_NAME,
+    target: origin.promptName,
+    agent: entry.conversation.provider ?? DEFAULT_PROVIDER_NAME,
+    allowedBy: PROMPT_RUN_ALLOWED[origin.kind],
+    result,
+    resultDetail: error?.content,
+    conversationId: entry.id,
+    conversationTitle: entry.title,
+    durationMs:
+      endedAtMs === undefined ? undefined : endedAtMs - request.timestampMs,
+    isReadOnly: origin.kind === "scheduled",
+    isAutoFix: false,
+    category: result === "failed" ? ["prompt_runs", "failed"] : ["prompt_runs"],
+    kind: "other",
+    isAsked: false,
+    isAlwaysAsk: false,
+    args: { promptId: origin.promptId },
+    endedAtMs,
+  };
+  return [record];
+}
+
 function isLogged(record: ActivityRecord): boolean {
   return record.result !== "held" || record.isAsked;
 }
@@ -366,7 +436,7 @@ function conversationRecords(input: RowInput): ActivityRecord[] {
   const undos = [...input.index.changeSets.values()].flatMap((c) =>
     stateChangeRecords(input.entry, c),
   );
-  return [...calls, ...orphans, ...undos];
+  return [...promptRunRecords(input), ...calls, ...orphans, ...undos];
 }
 
 function applyPending(

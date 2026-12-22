@@ -140,6 +140,16 @@ export function createHarness(
 			intents.push({ kind: "start", prompt, mode, send });
 			panel.open();
 		},
+		startSavedPrompt: (prompt, send) => {
+			intents.push({
+				kind: "start",
+				prompt: prompt.text,
+				assistant: "analyst",
+				send,
+				savedPromptId: prompt.id,
+			});
+			panel.open();
+		},
 		holdStream: () => {
 			harness.streamHolds += 1;
 			return () => {

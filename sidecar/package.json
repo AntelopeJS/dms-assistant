@@ -8,9 +8,9 @@
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
-    "build": "rimraf dist && tsc",
-    "dev": "tsc -w",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "build": "rimraf dist && antelopejs-tsc",
+    "dev": "antelopejs-tsc -w",
+    "typecheck": "antelopejs-tsc --noEmit && antelopejs-tsc -p tsconfig.test.json",
     "test": "vitest run --passWithNoTests --exclude \"tests/integration/*acceptance.test.ts\"",
     "test:acceptance": "vitest run tests/integration/codex-acceptance.test.ts tests/integration/codex-analyst-acceptance.test.ts",
     "test:acceptance:acp": "vitest run tests/integration/acp-local-skills-acceptance.test.ts",

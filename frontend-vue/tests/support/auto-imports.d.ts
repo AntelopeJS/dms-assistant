@@ -38,6 +38,7 @@ declare global {
 	const useDevReload: (typeof import("#dms-layout/app/composables/useDevReload"))["useDevReload"];
 	const useRegionalFormat: (typeof import("#dms-core/app/composables/user/useRegionalFormat"))["useRegionalFormat"];
 	const useSidePanel: (typeof import("#dms-ui/app/composables/useSidePanel"))["useSidePanel"];
+	const useSiteLayout: (typeof import("#dms-core/app/composables/page/useSiteLayout"))["useSiteLayout"];
 	const useDmsAsyncData: (typeof import("#dms/frontend-module"))["useDmsAsyncData"];
 	const useDmsFetch: (typeof import("#dms/frontend-module"))["useDmsFetch"];
 	const useDmsPagedData: (typeof import("#dms/frontend-module"))["useDmsPagedData"];

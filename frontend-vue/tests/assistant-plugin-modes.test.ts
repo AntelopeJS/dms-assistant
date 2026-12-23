@@ -10,6 +10,7 @@ import { z } from "zod";
 import { assistantPlugin } from "../app/plugins/ai.client";
 import type { SidecarInfoPayload } from "../app/runtime/sidecar-status";
 import { createSidePanel } from "./support/panel-harness";
+import { siteLayoutOf } from "./support/plugin-context";
 
 const SIDECAR_INFO_PATH = "/ai/sidecar-info";
 const STATUS_PATH = "/ai/status";
@@ -79,6 +80,7 @@ async function start(
 		loggedIn: ref(true),
 		user: ref({ _id: "u1" }),
 	}));
+	vi.stubGlobal("useSiteLayout", () => siteLayoutOf(["ai"]));
 	vi.stubGlobal("useAuthFetch", () => ({
 		$authFetch: async (_path: string, init?: { body?: string }) => {
 			posted.push(PostedFrameSchema.parse(JSON.parse(init?.body ?? "{}")));

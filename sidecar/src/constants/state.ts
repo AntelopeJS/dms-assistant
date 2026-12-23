@@ -1,6 +1,8 @@
 import type { StoredState } from "../state/types.js";
 
 export const STATE_DEBOUNCE_MS = 500;
+export const STATE_WRITE_REST_FACTOR = 20;
+export const STATE_WRITE_REST_MAX_MS = 10_000;
 export const STATE_FILE_NAME = "state.json";
 export const STATE_LOG_PREFIX = "[dms-assistant sidecar state]";
 

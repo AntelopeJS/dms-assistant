@@ -1,11 +1,13 @@
-/**
- * @fileoverview Copying assistant answers from the message list.
- * @vitest-environment jsdom
- */
+/** @vitest-environment jsdom */
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import MessageList from "../../app/chat/components/MessageList.vue";
+import type {
+	AssistantMessage,
+	ConversationMessage,
+	ToolCallMessage,
+} from "../../app/chat/types/conversation";
 import { PANEL_STUBS } from "../support/stubs";
 
 const COPY_LABEL = "dms_assistant.panel.copy_answer";
@@ -94,6 +96,96 @@ describe("copying assistant answers", () => {
 			expect(first.attributes("icon")).toBe("i-ph-copy");
 			expect(first.attributes("aria-label")).toBe(COPY_LABEL);
 		} finally {
+			wrapper.unmount();
+		}
+	});
+});
+
+function call(id: string, status: "success" | "pending"): ToolCallMessage {
+	return {
+		id,
+		role: "tool",
+		callId: id,
+		toolName: "Bash",
+		item: { type: "command", command: id },
+		status,
+		timestampMs: 1_000,
+	};
+}
+
+function answer(id: string, content: string): AssistantMessage {
+	return { id, role: "assistant", content, timestampMs: 1_000 };
+}
+
+const SETTLED_TURN: ConversationMessage[] = [
+	{ id: "asked", role: "user", content: "Hello", timestampMs: 1_000 },
+	call("settled-a", "success"),
+	call("settled-b", "success"),
+	answer("settled", "Done"),
+];
+
+describe("drawing a running turn", () => {
+	it("draws only the running turn again on a chunk or a clock tick (fails when each one redraws every message)", async () => {
+		const drawn: Node[] = [];
+		const wrapper = mount(MessageList, {
+			props: {
+				messages: [
+					...SETTLED_TURN,
+					call("live-a", "success"),
+					call("live-b", "pending"),
+				],
+				changeSets: {},
+				busyChangeSetIds: new Set<string>(),
+				requests: [],
+				isRunning: true,
+				progress: null,
+				nowMs: 2_000,
+				isStalled: false,
+				stalledForMs: 0,
+			},
+			global: {
+				stubs: PANEL_STUBS,
+				mixins: [
+					{
+						updated(this: { $el: Node }) {
+							drawn.push(this.$el);
+						},
+					},
+				],
+			},
+		});
+		const formatTime = vi.spyOn(Date.prototype, "toLocaleTimeString");
+
+		try {
+			await wrapper.setProps({ nowMs: 6_000 });
+			expect(wrapper.findAll(".cb-tools__num").at(-1)?.text()).toBe("0:05");
+
+			await wrapper.setProps({
+				messages: [
+					...SETTLED_TURN,
+					call("live-a", "success"),
+					call("live-b", "success"),
+					answer("streamed", "Fir"),
+				],
+			});
+			await wrapper.setProps({
+				messages: [
+					...SETTLED_TURN,
+					call("live-a", "success"),
+					call("live-b", "success"),
+					answer("streamed", "First words"),
+				],
+			});
+
+			const settled = wrapper.findAll(".message-item").slice(0, 3);
+			const redrawn = settled.filter((row) =>
+				drawn.some((node) => row.element.contains(node)),
+			);
+			expect(drawn.length).toBeGreaterThan(0);
+			expect(redrawn.map((row) => row.attributes("data-role"))).toEqual([]);
+			expect(formatTime).not.toHaveBeenCalled();
+		} finally {
+			formatTime.mockRestore();
 			wrapper.unmount();
 		}
 	});

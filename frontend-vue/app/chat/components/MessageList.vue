@@ -7,15 +7,11 @@ import { MESSAGE_ROLES } from "../constants/conversation";
 import type {
 	ConversationMessage,
 	ErrorMessage,
-	MessageAttachment,
 	RunProgress,
-	UserMessage,
 } from "../types/conversation";
 import type { PermissionRequestData } from "../types/permission";
 import type { ChangeSetSummary } from "../types/protocol";
 import { lastMatching } from "../utils/arrays";
-import { formatBytes, isInlineImage } from "../utils/attachments";
-import { formatTimeOfDay } from "../utils/format";
 import { buildRenderItems, type RenderItem } from "../utils/render-items";
 import {
 	agentQuietMs,
@@ -25,13 +21,14 @@ import {
 	runElapsedMs,
 } from "../utils/run-status";
 import AnswerRecord from "./AnswerRecord.vue";
+import AssistantMessageItem from "./AssistantMessageItem.vue";
 import ChangeSetCard from "./ChangeSetCard.vue";
 import DataResultCard from "./DataResultCard.vue";
-import MarkdownContent from "./MarkdownContent.vue";
 import NoticeCard from "./NoticeCard.vue";
 import PlanCard from "./PlanCard.vue";
 import ToolCluster from "./ToolCluster.vue";
 import TurnErrorCard from "./TurnErrorCard.vue";
+import UserMessageItem from "./UserMessageItem.vue";
 
 interface Props {
 	messages: ConversationMessage[];
@@ -66,11 +63,16 @@ const { t, locale } = useChatI18n();
 const MS_PER_DAY = 86_400_000;
 const { copiedId: copiedMessageId, copy } = useCopyFeedback();
 
-const items = computed<RenderItem[]>(() => buildRenderItems(props.messages));
-
-const lastToolsKey = computed<string | null>(
-	() => lastMatching(items.value, (item) => item.kind === "tools")?.key ?? null,
+const items = computed<RenderItem[]>((previous) =>
+	buildRenderItems(props.messages, previous),
 );
+
+const liveToolsKey = computed<string | null>(() => {
+	if (!props.isRunning) return null;
+	return (
+		lastMatching(items.value, (item) => item.kind === "tools")?.key ?? null
+	);
+});
 
 const lastPlanKey = computed<string | null>(
 	() => lastMatching(items.value, (item) => item.kind === "plan")?.key ?? null,
@@ -127,17 +129,6 @@ function dayLabel(dayMs: number): string {
 	});
 }
 
-function userMeta(message: UserMessage): string {
-	const time = formatTimeOfDay(message.timestampMs, locale.value);
-	return message.pagePath
-		? `${message.pagePath.replace(/^\/+/, "")} · ${time}`
-		: time;
-}
-
-function attachmentsOf(message: UserMessage): MessageAttachment[] {
-	return message.attachments ?? [];
-}
-
 function canRetry(error: ErrorMessage): boolean {
 	return !props.isRunning && error.id === lastErrorId.value;
 }
@@ -157,10 +148,10 @@ function canRetry(error: ErrorMessage): boolean {
 			>
 				<ToolCluster
 					:tools="item.tools"
-					:live="isRunning && item.key === lastToolsKey"
-					:is-running="isRunning && item.key === lastToolsKey"
+					:live="item.key === liveToolsKey"
+					:is-running="item.key === liveToolsKey"
 					:requests="requests"
-					:now-ms="nowMs"
+					:now-ms="item.key === liveToolsKey ? nowMs : 0"
 					@focus-request="(id) => emit('focusRequest', id)"
 				/>
 			</li>
@@ -178,92 +169,22 @@ function canRetry(error: ErrorMessage): boolean {
 				/>
 			</li>
 
-			<li
+			<UserMessageItem
 				v-else-if="item.kind === 'user' && item.message.role === 'user'"
 				class="message-item cb-user"
-				data-role="user"
-			>
-				<p v-if="item.message.content" class="message-bubble cb-user__bubble">
-					{{ item.message.content }}
-				</p>
-				<ul
-					v-if="attachmentsOf(item.message).length > 0"
-					class="cb-user__files"
-				>
-					<li
-						v-for="(att, index) in attachmentsOf(item.message)"
-						:key="index"
-						class="cb-att"
-					>
-						<img
-							v-if="isInlineImage(att.mimeType) && att.dataUrl"
-							:src="att.dataUrl"
-							:alt="att.name"
-							class="cb-att__thumb"
-						/>
-						<template v-else>
-							<UIcon name="i-ph-file" class="cb-att__icon" />
-							<span class="cb-att__name">{{ att.name }}</span>
-							<span class="cb-att__size">{{ formatBytes(att.size) }}</span>
-						</template>
-					</li>
-				</ul>
-				<span class="cb-user__meta">
-					<UIcon v-if="item.message.pagePath" name="i-ph-browser" />
-					{{ userMeta(item.message) }}
-				</span>
-			</li>
+				:message="item.message"
+			/>
 
-			<li
+			<AssistantMessageItem
 				v-else-if="
 					item.kind === 'assistant' && item.message.role === 'assistant'
 				"
-				class="message-item cb-ai"
-				data-role="assistant"
-			>
-				<MarkdownContent
-					class="message-bubble message-bubble-assistant cb-md"
-					:content="item.message.content"
-					:is-streaming="item.message.id === streamingMessageId"
-				/>
-				<div
-					v-if="item.message.id !== streamingMessageId"
-					class="cb-ai__actions"
-				>
-					<UButton
-						size="xs"
-						color="neutral"
-						variant="ghost"
-						:square="copiedMessageId !== item.message.id"
-						:icon="
-							copiedMessageId === item.message.id ? 'i-ph-check' : 'i-ph-copy'
-						"
-						:label="
-							copiedMessageId === item.message.id
-								? t('dms_assistant.common.copied')
-								: undefined
-						"
-						:aria-label="
-							t(
-								copiedMessageId === item.message.id
-									? 'dms_assistant.common.copied'
-									: 'dms_assistant.panel.copy_answer',
-							)
-						"
-						:title="
-							t(
-								copiedMessageId === item.message.id
-									? 'dms_assistant.common.copied'
-									: 'dms_assistant.panel.copy_answer',
-							)
-						"
-						@click="copy(item.message.content, item.message.id)"
-					/>
-					<span class="cb-ai__meta">
-						{{ formatTimeOfDay(item.message.timestampMs, locale) }}
-					</span>
-				</div>
-			</li>
+				class="message-item"
+				:message="item.message"
+				:is-streaming="item.message.id === streamingMessageId"
+				:is-copied="item.message.id === copiedMessageId"
+				@copy="copy(item.message.content, item.message.id)"
+			/>
 
 			<li
 				v-else-if="item.kind === 'error' && item.message.role === 'error'"
@@ -370,13 +291,14 @@ function canRetry(error: ErrorMessage): boolean {
 
 <style scoped>
 .message-list {
-	display: flex;
-	flex-direction: column;
-	gap: calc(var(--spacing) * 3.5);
 	margin: 0;
 	padding: calc(var(--spacing) * 4) calc(var(--spacing) * 3.5)
 		calc(var(--spacing) * 5);
 	list-style: none;
+}
+
+.message-list > * + * {
+	margin-top: calc(var(--spacing) * 3.5);
 }
 
 .message-item {
@@ -405,114 +327,11 @@ function canRetry(error: ErrorMessage): boolean {
 }
 
 .cb-user {
-	align-self: flex-end;
 	justify-items: end;
+	width: fit-content;
 	max-width: 86%;
+	margin-inline-start: auto;
 	gap: calc(var(--spacing) * 1);
-}
-
-.message-bubble {
-	margin: 0;
-	overflow-wrap: anywhere;
-}
-
-.cb-user__bubble {
-	padding: calc(var(--spacing) * 2.25) calc(var(--spacing) * 3);
-	border: var(--border-width-thin) solid var(--ui-border);
-	border-radius: var(--radius-xl) var(--radius-xl) var(--radius-sm)
-		var(--radius-xl);
-	background: var(--ui-bg-accented);
-	color: var(--ui-text-highlighted);
-	font-size: var(--text-sm);
-	line-height: var(--leading-normal);
-	white-space: pre-wrap;
-}
-
-.cb-user__meta,
-.cb-ai__meta {
-	display: flex;
-	align-items: center;
-	gap: calc(var(--spacing) * 1.5);
-	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
-	color: var(--ui-text-dimmed);
-}
-
-.cb-user__files {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: flex-end;
-	gap: calc(var(--spacing) * 1.5);
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.cb-att {
-	display: inline-flex;
-	align-items: center;
-	gap: calc(var(--spacing) * 1.5);
-	max-width: calc(var(--spacing) * 55);
-	padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
-	border: var(--dms-card-border-width) solid var(--ui-border);
-	border-radius: var(--dms-radius-card);
-	background: var(--dms-surface-card);
-	font-size: var(--text-xs);
-	color: var(--ui-text-toned);
-}
-
-.cb-att:has(.cb-att__thumb) {
-	padding: 0;
-	overflow: hidden;
-}
-
-.cb-att__thumb {
-	max-width: calc(var(--spacing) * 45);
-	max-height: calc(var(--spacing) * 45);
-	object-fit: contain;
-}
-
-.cb-att__icon {
-	width: calc(var(--spacing) * 3.5);
-	height: calc(var(--spacing) * 3.5);
-	color: var(--ui-text-muted);
-}
-
-.cb-att__name {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.cb-att__size {
-	font: var(--font-weight-medium) var(--text-2xs) var(--font-mono);
-	color: var(--ui-text-dimmed);
-}
-
-.message-bubble-assistant {
-	color: var(--ui-text-toned);
-	font-size: var(--text-sm);
-	line-height: var(--leading-relaxed);
-}
-
-.cb-ai__actions {
-	display: flex;
-	align-items: center;
-	gap: calc(var(--spacing) * 0.5);
-	margin-top: calc(var(--spacing) * -1);
-	color: var(--ui-text-dimmed);
-	opacity: 0;
-	transition: opacity 120ms;
-}
-
-.message-item:hover .cb-ai__actions,
-.cb-ai__actions:focus-within {
-	opacity: 1;
-}
-
-@media (hover: none) {
-	.cb-ai__actions {
-		opacity: 1;
-	}
 }
 
 .cb-thinking {

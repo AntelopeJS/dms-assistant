@@ -59,14 +59,24 @@ function isPlan(message: ConversationMessage): message is ToolCallMessage {
 
 interface Builder {
 	out: RenderItem[];
+	previousClusters: ReadonlyMap<string, ToolCallMessage[]>;
 	tools: ToolCallMessage[];
 	dayMs: number | null;
 }
 
+function isSameCalls(
+	a: readonly ToolCallMessage[],
+	b: readonly ToolCallMessage[],
+): boolean {
+	return a.length === b.length && a.every((tool, index) => tool === b[index]);
+}
+
 function flushTools(builder: Builder): void {
 	if (builder.tools.length === 0) return;
-	const tools = builder.tools;
-	builder.out.push({ kind: "tools", key: `tools-${tools[0].id}`, tools });
+	const key = `tools-${builder.tools[0].id}`;
+	const previous = builder.previousClusters.get(key) ?? [];
+	const tools = isSameCalls(previous, builder.tools) ? previous : builder.tools;
+	builder.out.push({ kind: "tools", key, tools });
 	builder.tools = [];
 }
 
@@ -116,13 +126,19 @@ function place(builder: Builder, message: ConversationMessage): void {
 
 /**
  * The stream as drawn: day separators, consecutive tool calls in one cluster, plans as cards, steps left to the
- * dock.
+ * dock. A cluster whose calls are those of `previous` keeps its `tools` array.
  */
 export function buildRenderItems(
 	messages: readonly ConversationMessage[],
+	previous: readonly RenderItem[] = [],
 ): RenderItem[] {
 	const builder: Builder = {
 		out: [],
+		previousClusters: new Map(
+			previous.flatMap((item) =>
+				item.kind === "tools" ? [[item.key, item.tools]] : [],
+			),
+		),
 		tools: [],
 		dayMs: null,
 	};

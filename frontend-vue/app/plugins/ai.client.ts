@@ -70,7 +70,11 @@ import {
 	followAnalystActions,
 	installDashboardRefresh,
 } from "../runtime/dashboard-actions";
-import { isEmbedded, isPreviewFrame } from "../runtime/embedding";
+import {
+	isAssistantOff,
+	isEmbedded,
+	isPreviewFrame,
+} from "../runtime/embedding";
 import {
 	createHostCommandDispatcher,
 	createNavigator,
@@ -484,7 +488,8 @@ async function startAssistant(
  * dashboard drawn in a frame (the mockup beside a build's comparison) runs no
  * assistant of its own: it would open a second stream of the same chats. A
  * `/dms-preview` frame runs nothing at all: no probe, and no panel to withdraw,
- * as `side-panel.ts` registers none there.
+ * as `side-panel.ts` registers none there. A dashboard with the assistant off
+ * probes nothing either, for the same reason.
  */
 export function assistantPlugin() {
 	return defineDmsPlugin((context) => {
@@ -512,6 +517,7 @@ export function assistantPlugin() {
 			context.runWithContext(() => unregisterSidePanel(SIDE_PANEL_ID));
 			return;
 		}
+		if (isAssistantOff()) return;
 		const appMounted = new Promise<void>((resolve) =>
 			context.hook("app:mounted", resolve),
 		);

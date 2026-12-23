@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PendingRequest } from "../../src/agent/permission-bus.js";
 import {
   type ActivityRecord,
@@ -347,5 +347,51 @@ describe("the tool an activity row names", () => {
       "claude",
       "codex",
     ]);
+  });
+});
+
+describe("reading the log again", () => {
+  const entry = (messages: StoredMessage[]): ConversationEntry => ({
+    id: "c1",
+    title: "Build a page",
+    conversation: { createdAtMs: NOW, updatedAtMs: NOW, messages },
+  });
+  const read = (
+    messages: StoredMessage[],
+    hostProjectRoot: string,
+  ): ActivityRecord =>
+    only(
+      buildActivityRecords({
+        entries: [entry(messages)],
+        changeSets: [],
+        pending: [],
+        running: new Set(["c1"]),
+        hostProjectRoot,
+      }),
+    );
+
+  it("parses a stored call once (fails when every read parses every call again)", () => {
+    const messages = call("a", "Read", { file_path: "/srv/app/src/a.ts" });
+    const first = read(messages, ROOT);
+    const parse = vi.spyOn(JSON, "parse");
+    try {
+      expect(read(messages, ROOT)).toEqual(first);
+      expect(parse).not.toHaveBeenCalled();
+    } finally {
+      parse.mockRestore();
+    }
+  });
+
+  it("shows the result a call got since the last read (fails when the whole row is kept)", () => {
+    const [use, result] = call("a", "Read", { file_path: "/srv/app/src/a.ts" });
+    if (use === undefined || result === undefined) throw new Error("no call");
+    expect(read([use], ROOT).result).toBe("pending");
+    expect(read([use, result], ROOT).result).toBe("done");
+  });
+
+  it("names the target from the project it is read for (fails when a target outlives its project root)", () => {
+    const messages = call("a", "Read", { file_path: "/srv/app/src/a.ts" });
+    expect(read(messages, "/srv").target).toBe("app/src/a.ts");
+    expect(read(messages, ROOT).target).toBe("src/a.ts");
   });
 });

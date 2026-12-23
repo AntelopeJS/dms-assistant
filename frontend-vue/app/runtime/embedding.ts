@@ -1,5 +1,6 @@
 import { useDmsRouter } from "#dms/frontend-module";
 import { isPreviewPath } from "#dms-core/app/entries/utils/previewFrame";
+import { ASSISTANT_MODULE_ID } from "./constants";
 
 /** The two windows that tell a framed page from a top one. */
 interface WindowPlace {
@@ -19,4 +20,16 @@ export function isEmbedded(view: WindowPlace): boolean {
  */
 export function isPreviewFrame(): boolean {
 	return isPreviewPath(useDmsRouter().currentRoute.value.path);
+}
+
+/**
+ * Whether the page comes from a backend with the assistant off, on the server
+ * as in the browser: it registers no `ai` module, and a signed-in user's site
+ * layout names every module, the ones they may not open included. A guest's
+ * names the public ones only, so it tells nothing.
+ */
+export function isAssistantOff(): boolean {
+	if (!useDmsUserSession().loggedIn.value) return false;
+	const modules = useSiteLayout().modules.value;
+	return modules !== undefined && !Object.hasOwn(modules, ASSISTANT_MODULE_ID);
 }

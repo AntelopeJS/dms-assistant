@@ -25,7 +25,11 @@ import type {
 	DashboardDeps,
 	ProvidedAssistant,
 } from "../runtime/assistant-wiring";
-import { SIDECAR_INFO_PATH, SIDE_PANEL_ID } from "../runtime/constants";
+import {
+	SIDECAR_INFO_KEY,
+	SIDECAR_INFO_PATH,
+	SIDE_PANEL_ID,
+} from "../runtime/constants";
 import {
 	isAssistantOff,
 	isEmbedded,
@@ -67,6 +71,7 @@ async function startAssistant(
 	};
 	const controller = createSidecarStatusController((interval) =>
 		useApiData<SidecarInfoPayload>(SIDECAR_INFO_PATH, {
+			key: SIDECAR_INFO_KEY,
 			immediate: false,
 			refreshInterval: interval,
 			refreshOnPageRefresh: false,
@@ -98,9 +103,9 @@ async function startAssistant(
  * follow them, and another module's layer finds the public onboarding. A
  * dashboard drawn in a frame (the mockup beside a build's comparison) runs no
  * assistant of its own: it would open a second stream of the same chats. A
- * `/dms-preview` frame runs nothing at all: no probe, and no panel to withdraw,
- * as `side-panel.ts` registers none there. A dashboard with the assistant off
- * probes nothing either, for the same reason.
+ * `/dms-preview` frame runs nothing at all. None of them, nor a dashboard with
+ * the assistant off, probes or has a panel to withdraw: `side-panel.ts`
+ * registers none there.
  */
 export function assistantPlugin(loadWiring: LoadWiring) {
 	return defineDmsPlugin((context) => {
@@ -124,11 +129,7 @@ export function assistantPlugin(loadWiring: LoadWiring) {
 		);
 		context.vueApp.provide(SIGN_IN_BLOCK_KEY, markRaw(ConnectAssistantSlot));
 		context.vueApp.provide(CHAT_I18N_KEY, provided.i18n);
-		if (isEmbedded(globalThis)) {
-			context.runWithContext(() => unregisterSidePanel(SIDE_PANEL_ID));
-			return;
-		}
-		if (isAssistantOff()) return;
+		if (isEmbedded(globalThis) || isAssistantOff()) return;
 		const appMounted = new Promise<void>((resolve) =>
 			context.hook("app:mounted", resolve),
 		);

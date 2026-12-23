@@ -220,8 +220,9 @@ void test("writes multi-line data as one data line per line", () => {
  * @template T
  * @param {string} file Path under `dist` of the route file `load` requires.
  * @param {() => T} load
+ * @param {Record<string, unknown>} [sidecar] What the launcher answers instead of a running sidecar.
  */
-function loadRoutes(file, load) {
+function loadRoutes(file, load, sidecar = {}) {
   /** @type {Set<ControllerClass>} */
   const owned = new Set();
   /** @type {Set<string>} */
@@ -298,6 +299,7 @@ function loadRoutes(file, load) {
     isSidecarRunning: () => true,
     getSidecarPort: () => 4242,
     getSidecarClientToken: () => "secret",
+    ...sidecar,
   };
   /** @type {Record<string, unknown>} */
   const mocks = {
@@ -352,15 +354,39 @@ void test("serves no chat document: the chat is a dashboard component", () => {
   );
 });
 
-void test("keeps the sidecar port and client credential out of /ai/sidecar-info", async () => {
-  const { exports } = loadRoutes("routes/sidecar-info.js", () =>
-    require("../dist/routes/sidecar-info.js"),
+/**
+ * What the probe answers a user who may chat, and how often it started the sidecar.
+ * @param {string} [start] Its `start` query.
+ */
+async function probeSidecar(start) {
+  let starts = 0;
+  const { exports } = loadRoutes(
+    "routes/sidecar-info.js",
+    () => require("../dist/routes/sidecar-info.js"),
+    {
+      isSidecarRunning: () => starts > 0,
+      ensureSidecarRunning: async () => {
+        starts += 1;
+      },
+    },
   );
   const controller = new exports.AISidecarInfoController();
-  const result = await controller.sidecarInfo({}, { _id: "user-1" });
+  const result = await controller.sidecarInfo({}, { _id: "user-1" }, start);
   const body = JsonObjectSchema.parse(
     JSON.parse(z.string().parse(result.getBody())),
   );
+  return { body, starts };
+}
+
+void test("starts a sleeping sidecar for the browser's probe, not for the server's render (fails when the first page after an idle stop shares the machine with a starting sidecar)", async () => {
+  const rendering = await probeSidecar("false");
+  assert.deepEqual([rendering.starts, rendering.body.isRunning], [0, false]);
+  const probe = await probeSidecar();
+  assert.deepEqual([probe.starts, probe.body.isRunning], [1, true]);
+});
+
+void test("keeps the sidecar port and client credential out of /ai/sidecar-info", async () => {
+  const { body } = await probeSidecar();
   assert.deepEqual(Object.keys(body).sort(byText), [
     "disabled",
     "hasGivenUp",

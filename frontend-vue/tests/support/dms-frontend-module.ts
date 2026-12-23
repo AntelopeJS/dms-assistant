@@ -54,6 +54,19 @@ export function defineDmsPlugin<Plugin>(definition: Plugin): Plugin {
 	return definition;
 }
 
+/** What the suites read of a `useHead` call. */
+interface HeadInput {
+	script?: { innerHTML: string }[];
+}
+
+/** What the code under test put in the page's head. */
+export const headInputs: HeadInput[] = [];
+
+/** Keeps the call in {@link headInputs}. */
+export function useHead(input: HeadInput): void {
+	headInputs.push(input);
+}
+
 /** The dashboard's current route, whose path and query a suite sets before it mounts what reads it. */
 export const hostRoute = reactive<{
 	path: string;

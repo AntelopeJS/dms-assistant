@@ -1,5 +1,7 @@
 import { STRIP_WIDTH_PX } from "../chat/constants/strip";
 
+/** The DMS module the backend registers its pages under: `MODULE_ID` of `src/constants/module.ts`. */
+export const ASSISTANT_MODULE_ID = "ai";
 export const SIDECAR_INFO_PATH = "/ai/sidecar-info";
 /** Event stream to receive, POST to send: HTTP the DMS frontend server relays. */
 export const CHANNEL_PATH = "/ai/channel";

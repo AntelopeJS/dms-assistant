@@ -3,7 +3,7 @@ import { nextTick, ref, type Ref } from "vue";
 import { assistantPlugin } from "../app/plugins/ai.client";
 import type { SidecarInfoRead } from "../app/runtime/sidecar-status";
 import { hostRoute } from "./support/dms-frontend-module";
-import { pluginContext } from "./support/plugin-context";
+import { pluginContext, siteLayoutOf } from "./support/plugin-context";
 
 const plugin = assistantPlugin();
 
@@ -46,11 +46,13 @@ function heldSidecarRead() {
 function loadPlugin(
 	loggedIn: Ref<boolean>,
 	sidecarRead: () => SidecarInfoRead = disabledSidecarRead,
+	moduleIds: readonly string[] = ["dms", "ai"],
 ): PluginHarness {
 	const useAuthFetch = vi.fn(() => ({ $authFetch: vi.fn() }));
 	const unregisterSidePanel = vi.fn();
 	const useSidePanel = vi.fn();
 	vi.stubGlobal("useDmsUserSession", () => ({ loggedIn }));
+	vi.stubGlobal("useSiteLayout", () => siteLayoutOf(moduleIds));
 	vi.stubGlobal("useAuthFetch", useAuthFetch);
 	vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
 	vi.stubGlobal("useDevReload", () => ({ awaitRoute: vi.fn() }));
@@ -95,6 +97,32 @@ it("withdraws the docked panel when the first probe finds no assistant", async (
 			"dms-assistant:assistant",
 		),
 	);
+});
+
+it("asks nothing when the signed-in user's site layout names no assistant (fails when every page load ends in a 404)", async () => {
+	const probe = vi.fn(disabledSidecarRead);
+	const harness = loadPlugin(ref(true), probe, ["dms"]);
+	await harness.run();
+	await new Promise((resolve) => setTimeout(resolve, 0));
+	expect(probe).not.toHaveBeenCalled();
+});
+
+it("asks once a guest signs in, whose layout named the public modules only (fails when the assistant stays hidden until a reload)", async () => {
+	const loggedIn = ref(false);
+	const probe = vi.fn(disabledSidecarRead);
+	const harness = loadPlugin(loggedIn, probe, []);
+	await harness.run();
+	loggedIn.value = true;
+	await nextTick();
+	expect(probe).toHaveBeenCalledTimes(1);
+});
+
+it("asks when the site layout is not loaded yet (fails when an unknown layout reads as no assistant)", async () => {
+	const probe = vi.fn(disabledSidecarRead);
+	const harness = loadPlugin(ref(true), probe);
+	vi.stubGlobal("useSiteLayout", () => ({ modules: ref(undefined) }));
+	await harness.run();
+	expect(probe).toHaveBeenCalledTimes(1);
 });
 
 it("wires nothing and keeps the docked panel when the session ends during the first probe", async () => {

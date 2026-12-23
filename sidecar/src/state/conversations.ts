@@ -31,7 +31,9 @@ interface ConversationModesPatch {
   assistant?: AssistantMode;
 }
 
-type StoredMessagePatch = Partial<StoredMessage>;
+type StoredMessagePatch = Partial<
+  Omit<StoredMessage, "role" | "content" | "toolName" | "callId">
+>;
 
 /** Why a conversation id takes no more writes: set aside when the store was read, or deleted. */
 export type ConversationClosure = "set_aside" | "deleted";

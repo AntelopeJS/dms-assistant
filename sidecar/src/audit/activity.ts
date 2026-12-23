@@ -12,6 +12,7 @@ import type {
   ChangeSetState,
   PermissionKind,
 } from "../constants/audit.js";
+import type { JsonValue } from "../protocol/json.js";
 import type { ToolItem } from "../protocol/tool-items.js";
 import { toolItemOf, toolItemOfInput } from "../providers/tool-items.js";
 import type { ConversationEntry } from "../state/conversations.js";
@@ -185,6 +186,32 @@ function finish(record: ActivityRecord, changeSet?: ChangeSetRecord) {
   };
 }
 
+interface CallReading {
+  root: string;
+  args: JsonValue;
+  item: ToolItem;
+  tool: string;
+  target: string;
+}
+
+const readings = new WeakMap<StoredMessage, CallReading>();
+
+function readCall(use: StoredMessage, root: string): CallReading {
+  const known = readings.get(use);
+  if (known?.root === root) return known;
+  const args = parseArgs(use.content);
+  const item = toolItemOf(use.toolName ?? "", args);
+  const reading: CallReading = {
+    root,
+    args,
+    item,
+    tool: activityTool(item),
+    target: activityTarget(item, root),
+  };
+  readings.set(use, reading);
+  return reading;
+}
+
 interface RowInput {
   entry: ConversationEntry;
   index: ConversationIndex;
@@ -194,9 +221,10 @@ interface RowInput {
 function callRecord(input: RowInput, use: StoredMessage): ActivityRecord {
   const { entry, index } = input;
   const callId = use.callId ?? String(use.timestampMs);
-  const toolName = use.toolName ?? "";
-  const args = parseArgs(use.content);
-  const item = toolItemOf(toolName, args);
+  const { args, item, tool, target } = readCall(
+    use,
+    input.sources.hostProjectRoot,
+  );
   const result = index.results.get(callId);
   const permission = index.permissions.get(callId);
   const allowedBy =
@@ -211,9 +239,9 @@ function callRecord(input: RowInput, use: StoredMessage): ActivityRecord {
   const record: ActivityRecord = {
     id: `${entry.id}:${callId}`,
     timestampMs: use.timestampMs,
-    tool: activityTool(item),
+    tool,
     item,
-    target: activityTarget(item, input.sources.hostProjectRoot),
+    target,
     agent: entry.conversation.provider ?? DEFAULT_PROVIDER_NAME,
     allowedBy,
     result: resultOf(result, allowedBy, isRunning),

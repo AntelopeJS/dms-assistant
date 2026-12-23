@@ -29,6 +29,7 @@ export default defineConfig({
         path: ".",
         watchDir: ["src"],
         installCommand: ["pnpm install --ignore-workspace", "pnpm build"],
+        reloadCommand: "pnpm build",
       },
     },
     dms: {
@@ -56,6 +57,7 @@ export default defineConfig({
         path: "../",
         watchDir: ["src"],
         installCommand: ["pnpm install", "pnpm build", "pnpm build:sidecar"],
+        reloadCommand: 'pnpm run "/^build(:sidecar)?$/"',
       },
       config: {
         backendUrl: apiLocalBaseUrl,

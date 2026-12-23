@@ -1,6 +1,6 @@
 import { defineAsyncComponent, type Component } from "vue";
 import type { DmsFrontendModule } from "#dms/frontend-module";
-import { assistantPlugin } from "./app/plugins/ai.client";
+import { assistantPlugin } from "./app/plugins/assistant";
 import sidePanelPlugin from "./app/plugins/side-panel";
 
 interface VueModule {
@@ -35,7 +35,10 @@ const frontendModule: DmsFrontendModule = {
 				);
 			});
 		sdk.registerPlugin(sidePanelPlugin);
-		sdk.registerPlugin(assistantPlugin(), { clientOnly: true });
+		sdk.registerPlugin(
+			assistantPlugin(() => import("./app/runtime/assistant-wiring")),
+			{ clientOnly: true },
+		);
 	},
 };
 

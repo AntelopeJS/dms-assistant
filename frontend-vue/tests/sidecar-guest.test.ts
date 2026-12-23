@@ -1,16 +1,14 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { nextTick, ref, type Ref } from "vue";
-import { assistantPlugin } from "../app/plugins/ai.client";
+import { assistantPlugin } from "../app/plugins/assistant";
 import type { SidecarInfoRead } from "../app/runtime/sidecar-status";
 import { hostRoute } from "./support/dms-frontend-module";
 import { pluginContext, siteLayoutOf } from "./support/plugin-context";
 
-const plugin = assistantPlugin();
-
 interface PluginHarness {
 	useAuthFetch: ReturnType<typeof vi.fn>;
 	unregisterSidePanel: ReturnType<typeof vi.fn>;
-	useSidePanel: ReturnType<typeof vi.fn>;
+	wireAssistant: ReturnType<typeof vi.fn>;
 	run: () => void | Promise<void>;
 }
 
@@ -47,10 +45,15 @@ function loadPlugin(
 	loggedIn: Ref<boolean>,
 	sidecarRead: () => SidecarInfoRead = disabledSidecarRead,
 	moduleIds: readonly string[] = ["dms", "ai"],
+	wiringLoaded: Promise<void> = Promise.resolve(),
 ): PluginHarness {
+	const wireAssistant = vi.fn(() => () => undefined);
+	const plugin = assistantPlugin(async () => {
+		await wiringLoaded;
+		return { wireAssistant };
+	});
 	const useAuthFetch = vi.fn(() => ({ $authFetch: vi.fn() }));
 	const unregisterSidePanel = vi.fn();
-	const useSidePanel = vi.fn();
 	vi.stubGlobal("useDmsUserSession", () => ({ loggedIn }));
 	vi.stubGlobal("useSiteLayout", () => siteLayoutOf(moduleIds));
 	vi.stubGlobal("useAuthFetch", useAuthFetch);
@@ -58,11 +61,10 @@ function loadPlugin(
 	vi.stubGlobal("useDevReload", () => ({ awaitRoute: vi.fn() }));
 	vi.stubGlobal("useApiData", sidecarRead);
 	vi.stubGlobal("unregisterSidePanel", unregisterSidePanel);
-	vi.stubGlobal("useSidePanel", useSidePanel);
 	return {
 		useAuthFetch,
 		unregisterSidePanel,
-		useSidePanel,
+		wireAssistant,
 		run: () => plugin(pluginContext()),
 	};
 }
@@ -136,8 +138,59 @@ it("wires nothing and keeps the docked panel when the session ends during the fi
 	await nextTick();
 	probe.answer();
 	await new Promise((resolve) => setTimeout(resolve, 0));
-	expect(harness.useSidePanel).not.toHaveBeenCalled();
+	expect(harness.wireAssistant).not.toHaveBeenCalled();
 	expect(harness.unregisterSidePanel).not.toHaveBeenCalled();
+});
+
+it("stops polling at once and wires nothing when the session ends while the assistant's code loads (fails when that load outlives the session)", async () => {
+	let finishLoad = (): void => undefined;
+	const loaded = new Promise<void>((resolve) => {
+		finishLoad = resolve;
+	});
+	const pending = ref(true);
+	const probe = {
+		...disabledSidecarRead(),
+		data: ref({ isRunning: false }),
+		pending,
+		execute: async () => {
+			pending.value = false;
+		},
+	};
+	const loggedIn = ref(true);
+	const harness = loadPlugin(loggedIn, () => probe, ["ai"], loaded);
+	const useApiData = vi.fn(
+		(_path: string, _options: { refreshInterval: Ref<number> }) => probe,
+	);
+	vi.stubGlobal("useApiData", useApiData);
+	await harness.run();
+	const pollInterval = () =>
+		useApiData.mock.calls[0]?.[1].refreshInterval.value;
+	expect(pollInterval()).toBeGreaterThan(0);
+
+	loggedIn.value = false;
+	await nextTick();
+	expect(pollInterval()).toBe(0);
+	finishLoad();
+	await new Promise((resolve) => setTimeout(resolve, 0));
+	expect(harness.wireAssistant).not.toHaveBeenCalled();
+	expect(harness.unregisterSidePanel).not.toHaveBeenCalled();
+});
+
+it("withdraws the docked panel when the assistant's code does not load (fails when the panel then waits for an assistant that never starts)", async () => {
+	const probe = heldSidecarRead();
+	probe.answer();
+	const harness = loadPlugin(
+		ref(true),
+		probe.read,
+		["ai"],
+		Promise.reject(new Error("Failed to fetch")),
+	);
+	await harness.run();
+	await vi.waitFor(() =>
+		expect(harness.unregisterSidePanel).toHaveBeenCalledWith(
+			"dms-assistant:assistant",
+		),
+	);
 });
 
 it("probes nothing and touches no panel in a /dms-preview frame (fails when each frame of the mockup viewer asks the sidecar)", async () => {

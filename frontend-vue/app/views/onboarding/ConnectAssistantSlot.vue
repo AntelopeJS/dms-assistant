@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed, inject, watch } from "vue";
-import ConnectAssistant from "../../components/ConnectAssistant.vue";
+import { computed, defineAsyncComponent, inject, watch } from "vue";
 import { ONBOARDING_CONTROLLER_KEY } from "../../onboarding/runtime";
+
+const ConnectAssistant = defineAsyncComponent(
+	() => import("../../components/ConnectAssistant.vue"),
+);
 
 /**
  * What the DMS new-mockup page draws above its form, injected under `SIGN_IN_BLOCK_KEY`: the

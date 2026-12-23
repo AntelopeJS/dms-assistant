@@ -7,6 +7,8 @@ import {
   STATE_INITIAL,
   STATE_JSON_INDENT,
   STATE_LOG_PREFIX,
+  STATE_WRITE_REST_FACTOR,
+  STATE_WRITE_REST_MAX_MS,
 } from "../constants/state.js";
 import { StoredConversationSchema } from "./stored-schemas.js";
 import type { StoredState } from "./types.js";
@@ -43,6 +45,7 @@ interface StoreState {
   pending: StoredState | null;
   timer: NodeJS.Timeout | null;
   inflight: Promise<void> | null;
+  restUntilMs: number;
   /** The stored conversations this version cannot read, written back as they were. */
   unreadable: StoredEntries;
 }
@@ -128,19 +131,31 @@ async function drainPending(state: StoreState): Promise<void> {
   const next = state.pending;
   if (next === null) return;
   state.pending = null;
+  const startedAtMs = performance.now();
   try {
     await persistState(state, next);
   } catch (err) {
     console.warn(`${STATE_LOG_PREFIX} write failed: ${String(err)}`);
   }
+  const endedAtMs = performance.now();
+  state.restUntilMs =
+    endedAtMs +
+    Math.min(
+      (endedAtMs - startedAtMs) * STATE_WRITE_REST_FACTOR,
+      STATE_WRITE_REST_MAX_MS,
+    );
 }
 
 function scheduleWrite(state: StoreState): void {
-  clearTimer(state);
-  state.timer = setTimeout(() => {
-    state.timer = null;
-    state.inflight = drainPending(state);
-  }, state.debounceMs);
+  if (state.timer !== null) return;
+  const restMs = state.restUntilMs - performance.now();
+  state.timer = setTimeout(
+    () => {
+      state.timer = null;
+      state.inflight = drainPending(state);
+    },
+    Math.max(state.debounceMs, restMs),
+  );
 }
 
 function enqueueWrite(state: StoreState, next: StoredState): void {
@@ -163,6 +178,7 @@ export function createStore(options: CreateStoreOptions): Store {
     pending: null,
     timer: null,
     inflight: null,
+    restUntilMs: 0,
     unreadable: {},
   };
   return {

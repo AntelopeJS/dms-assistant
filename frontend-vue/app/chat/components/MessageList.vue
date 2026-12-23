@@ -291,13 +291,14 @@ function canRetry(error: ErrorMessage): boolean {
 
 <style scoped>
 .message-list {
-	display: flex;
-	flex-direction: column;
-	gap: calc(var(--spacing) * 3.5);
 	margin: 0;
 	padding: calc(var(--spacing) * 4) calc(var(--spacing) * 3.5)
 		calc(var(--spacing) * 5);
 	list-style: none;
+}
+
+.message-list > * + * {
+	margin-top: calc(var(--spacing) * 3.5);
 }
 
 .message-item {
@@ -326,9 +327,10 @@ function canRetry(error: ErrorMessage): boolean {
 }
 
 .cb-user {
-	align-self: flex-end;
 	justify-items: end;
+	width: fit-content;
 	max-width: 86%;
+	margin-inline-start: auto;
 	gap: calc(var(--spacing) * 1);
 }
 

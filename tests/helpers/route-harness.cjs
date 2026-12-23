@@ -35,6 +35,7 @@ const CLIENT_TOKEN = "client-secret";
  *   requests: SidecarRequest[],
  *   routes: Map<string, SidecarAnswer>,
  *   isDown: boolean,
+ *   starts: number,
  *   isDisabled: boolean,
  *   isDevelopment: boolean,
  * }}
@@ -44,6 +45,7 @@ const sidecar = {
   requests: [],
   routes: new Map(),
   isDown: false,
+  starts: 0,
   isDisabled: false,
   isDevelopment: true,
 };
@@ -112,7 +114,9 @@ function loadControllers() {
     RawBody: decorator,
   };
   const lifecycle = {
-    ensureSidecarRunning: async () => undefined,
+    ensureSidecarRunning: async () => {
+      sidecar.starts += 1;
+    },
     getSidecarPort: () => (sidecar.isDown ? null : sidecar.port),
     getSidecarClientToken: () => CLIENT_TOKEN,
     hasSidecarGivenUp: () => false,
@@ -192,6 +196,7 @@ function reset() {
   sidecar.requests = [];
   sidecar.routes = new Map();
   sidecar.isDown = false;
+  sidecar.starts = 0;
   sidecar.isDisabled = false;
   sidecar.isDevelopment = true;
 }

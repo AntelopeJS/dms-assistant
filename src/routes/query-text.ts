@@ -9,3 +9,13 @@ export type QueryValue = string | true | undefined;
 export function queryText(value: QueryValue): string | undefined {
   return TextSchema.parse(value);
 }
+
+const NO_START = "false";
+
+/**
+ * Whether a read may start a sleeping sidecar. The dashboard's server render asks
+ * with `start=false`: a page does not wait for a sidecar that is starting.
+ */
+export function mayStartSidecar(start: QueryValue): boolean {
+  return queryText(start) !== NO_START;
+}

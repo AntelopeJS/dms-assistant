@@ -16,9 +16,7 @@ import {
   isSidecarDisabled,
   isSidecarRunning,
 } from "../lifecycle/spawn-sidecar";
-import { type QueryValue, queryText } from "./query-text";
-
-const NO_START = "false";
+import { mayStartSidecar, type QueryValue } from "./query-text";
 
 /**
  * Status only: the port and the client credential stay on the server, since
@@ -37,7 +35,7 @@ export class AISidecarInfoController extends Controller(ROUTE_PREFIX) {
     @Parameter("start", "query") start?: QueryValue,
   ) {
     const { modes } = await authorizeAssistantUser(ctx, user);
-    if (queryText(start) !== NO_START) await ensureSidecarRunning();
+    if (mayStartSidecar(start)) await ensureSidecarRunning();
     return HTTPResult.withHeaders(
       {
         isRunning: isSidecarRunning(),

@@ -1,6 +1,6 @@
 import { useDmsRouter } from "#dms/frontend-module";
 import { isPreviewPath } from "#dms-core/app/entries/utils/previewFrame";
-import { ASSISTANT_MODULE_ID } from "./constants";
+import { ASSISTANT_MODULE_ID, NEW_MOCKUP_PAGE_PATH } from "./constants";
 
 /** The two windows that tell a framed page from a top one. */
 interface WindowPlace {
@@ -20,6 +20,11 @@ export function isEmbedded(view: WindowPlace): boolean {
  */
 export function isPreviewFrame(): boolean {
 	return isPreviewPath(useDmsRouter().currentRoute.value.path);
+}
+
+/** Whether the page being rendered is the DMS "New mockup" page, which draws the connect block. */
+export function isNewMockupPage(): boolean {
+	return useDmsRouter().currentRoute.value.path === NEW_MOCKUP_PAGE_PATH;
 }
 
 /**

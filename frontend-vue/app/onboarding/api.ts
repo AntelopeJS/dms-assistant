@@ -85,7 +85,7 @@ export const RefusalSchema = z.object({
 });
 
 /** The backend's onboarding state, or an error naming what it answered instead. */
-function parseOnboardingState(value: WireValue): OnboardingState {
+export function parseOnboardingState(value: WireValue): OnboardingState {
 	const state = OnboardingStateSchema.safeParse(value);
 	if (!state.success) {
 		throw new Error("The onboarding state has another shape");

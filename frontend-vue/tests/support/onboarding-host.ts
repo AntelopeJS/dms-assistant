@@ -23,14 +23,23 @@ export interface Backend {
 	stateAnswers: Array<() => Promise<OnboardingState>>;
 }
 
+/** The page the onboarding starts in: mounted, and drawn without the state, unless a suite says otherwise. */
+interface LoadedPage {
+	controller?: ConnectController;
+	appMounted?: Promise<void>;
+}
+
 export function startWithBackend(
 	backend: Backend,
 	query: Record<string, string> = {},
+	page: LoadedPage = {},
 ) {
 	resetDmsState();
 	const base = createHarness();
 	const route = ref({ path: "/", query });
-	const provided = shallowRef<ConnectController | null>(null);
+	const provided = shallowRef<ConnectController | null>(
+		page.controller ?? null,
+	);
 	const replace = vi.fn<(path: string) => Promise<void>>(async () => undefined);
 	const api: ChatApi = {
 		get: vi.fn().mockImplementation(async (path: string) => {
@@ -47,10 +56,10 @@ export function startWithBackend(
 		session: { ...base.session, api },
 		router: { currentRoute: route, replace },
 		provided,
-		appMounted: Promise.resolve(),
+		appMounted: page.appMounted ?? Promise.resolve(),
 	};
 	const stop = startOnboarding(host);
-	return { provided, replace, stop };
+	return { provided, api, replace, stop };
 }
 
 export const SIGNED_IN = async () => onboardingState({ claude: CLAUDE_LOGIN });

@@ -94,6 +94,8 @@ function provided(controller: ConnectController) {
 
 export interface HarnessOptions {
 	state?: OnboardingState;
+	/** The state the page was drawn from. */
+	served?: OnboardingState;
 }
 
 /** A controller over a backend that answers `state` until a test says otherwise. */
@@ -117,7 +119,7 @@ export function createOnboardingHarness(
 		),
 	};
 	const openTab = vi.fn<(url: string) => void>();
-	const controller = createConnect({ api, openTab });
+	const controller = createConnect({ api, openTab, served: options.served });
 	return { controller, api, openTab, provide: provided(controller) };
 }
 

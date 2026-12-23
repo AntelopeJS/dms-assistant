@@ -37,7 +37,6 @@ const frontendModule: DmsFrontendModule = {
 		sdk.registerPlugin(sidePanelPlugin);
 		sdk.registerPlugin(
 			assistantPlugin(() => import("./app/runtime/assistant-wiring")),
-			{ clientOnly: true },
 		);
 	},
 };

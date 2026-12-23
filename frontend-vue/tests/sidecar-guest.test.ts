@@ -54,6 +54,7 @@ function loadPlugin(
 	});
 	const useAuthFetch = vi.fn(() => ({ $authFetch: vi.fn() }));
 	const unregisterSidePanel = vi.fn();
+	vi.stubEnv("SSR", false);
 	vi.stubGlobal("useDmsUserSession", () => ({ loggedIn }));
 	vi.stubGlobal("useSiteLayout", () => siteLayoutOf(moduleIds));
 	vi.stubGlobal("useAuthFetch", useAuthFetch);
@@ -71,6 +72,7 @@ function loadPlugin(
 
 afterEach(() => {
 	hostRoute.path = "/";
+	vi.unstubAllEnvs();
 	vi.unstubAllGlobals();
 });
 

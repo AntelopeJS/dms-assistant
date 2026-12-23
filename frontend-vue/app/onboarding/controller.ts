@@ -29,6 +29,8 @@ export const CODEX_POLL_MS = 2_000;
 export interface ConnectDeps {
 	api: OnboardingApi;
 	openTab: (url: string) => void;
+	/** The state the page was drawn from: the controller starts read. */
+	served?: OnboardingState;
 }
 
 /**
@@ -107,12 +109,13 @@ function followCodexSignIn(model: CodexPollModel): () => void {
 }
 
 export function createConnect(deps: ConnectDeps): ConnectController {
-	const { api } = deps;
-	const state = shallowRef<OnboardingState | null>(null);
-	const flow = shallowRef<ConnectFlow>({
-		view: { kind: "ai", choice: null },
-		history: [],
-	});
+	const { api, served } = deps;
+	const state = shallowRef<OnboardingState | null>(served ?? null);
+	const flow = shallowRef<ConnectFlow>(
+		served === undefined
+			? { view: { kind: "ai", choice: null }, history: [] }
+			: firstFlow(served),
+	);
 	const problem = ref<string | null>(null);
 	let loading: Promise<void> | undefined;
 

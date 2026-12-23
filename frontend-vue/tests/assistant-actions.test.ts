@@ -5,7 +5,14 @@
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { shallowRef } from "vue";
+import type { ConnectController } from "../app/onboarding/controller";
 import { publicAssistantActions } from "../app/runtime/assistant-actions";
+import type { AssistantSession } from "../app/runtime/assistant-session";
+import {
+	CLAUDE_LOGIN,
+	createOnboardingHarness,
+	onboardingState,
+} from "./support/onboarding";
 import {
 	createHarness,
 	openPanel,
@@ -105,6 +112,39 @@ describe("the assistant actions another module's layer injects", () => {
 		expect(sentOfType(harness, "user_message")).toEqual([
 			expect.objectContaining({ content: PROMPT }),
 		]);
+	});
+
+	it("start the conversation with the session, in a page drawn with a working sign-in before the assistant runs (fails when the request typed meanwhile is lost)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		const session = shallowRef<AssistantSession | null>(null);
+		const { controller } = createOnboardingHarness({
+			served: onboardingState({ claude: CLAUDE_LOGIN }),
+		});
+		const actions = publicAssistantActions(session, shallowRef(controller));
+		expect(actions.isAvailable).toBe(true);
+		actions.startConversation(PROMPT);
+		session.value = harness.session;
+		await flushPromises();
+		expect(panel.find<HTMLTextAreaElement>("textarea").element.value).toBe(
+			PROMPT,
+		);
+	});
+
+	it("drop a conversation asked for before the assistant when it does not start (fails when the request opens in the next user's session)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		const session = shallowRef<AssistantSession | null>(null);
+		const { controller } = createOnboardingHarness({
+			served: onboardingState({ claude: CLAUDE_LOGIN }),
+		});
+		const connect = shallowRef<ConnectController | null>(controller);
+		publicAssistantActions(session, connect).startConversation(PROMPT);
+		connect.value = null;
+		await flushPromises();
+		session.value = harness.session;
+		await flushPromises();
+		expect(panel.find<HTMLTextAreaElement>("textarea").element.value).toBe("");
 	});
 
 	it("are unavailable without a session, and starting then does nothing", () => {

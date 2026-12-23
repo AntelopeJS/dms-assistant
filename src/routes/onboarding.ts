@@ -13,8 +13,14 @@ import { HTTP_STATUS } from "../constants/http";
 import { I18N_SECTIONS } from "../constants/i18n";
 import { ROUTE_PREFIX } from "../constants/module";
 import { i18nKey } from "../vocabulary";
+import { isSidecarRunning } from "../lifecycle/spawn-sidecar";
 import { OWNER_UI_HEADER, outsideOwnerUi } from "./owner-ui";
-import { type RefusalAnswers, relay } from "./sidecar-results";
+import { mayStartSidecar, type QueryValue } from "./query-text";
+import {
+  assistantUnavailable,
+  type RefusalAnswers,
+  relay,
+} from "./sidecar-results";
 
 const ONBOARDING_PATH = "/onboarding";
 const CLAUDE_TOKEN_PATH = `${ONBOARDING_PATH}/claude-token`;
@@ -124,8 +130,14 @@ const UNKNOWN_PROVIDER_REFUSALS: RefusalAnswers = new Map([
  */
 @AuthOwnerOnly()
 export class AIOnboardingController extends Controller(ROUTE_PREFIX) {
+  /** With `start=false`, a sleeping sidecar stays asleep and the answer is 503. */
   @Get(ONBOARDING_PATH)
-  async state(): Promise<HTTPResult> {
+  async state(
+    @Parameter("start", "query") start?: QueryValue,
+  ): Promise<HTTPResult> {
+    if (!mayStartSidecar(start) && !isSidecarRunning()) {
+      return noStore(assistantUnavailable());
+    }
     return noStore(
       await relay<OnboardingState, OnboardingState>(
         ONBOARDING_PATH,

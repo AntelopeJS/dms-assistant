@@ -3,7 +3,7 @@
  * @packageDocumentation
  */
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, shallowRef } from "vue";
 import type {
 	OnboardingState,
@@ -74,8 +74,9 @@ describe("the sign-in block the DMS new-mockup page draws", () => {
 	it("draws the AI step while no login works", async () => {
 		mountSlot(onboardingState());
 		await harness.controller.load();
-		await flushPromises();
-		expect(wrapper.find("[data-connect-assistant]").exists()).toBe(true);
+		await vi.waitFor(() =>
+			expect(wrapper.find("[data-connect-assistant]").exists()).toBe(true),
+		);
 		expect(wrapper.text()).toContain("Which AI do you use?");
 	});
 
@@ -116,7 +117,9 @@ describe("the sign-in block the DMS new-mockup page draws", () => {
 			shallowRef(createHarness().session),
 			shallowRef(harness.controller),
 		);
-		expect(wrapper.find("[data-connect-assistant]").exists()).toBe(true);
+		await vi.waitFor(() =>
+			expect(wrapper.find("[data-connect-assistant]").exists()).toBe(true),
+		);
 		expect(actions.isAvailable).toBe(false);
 
 		harness.api.readState.mockResolvedValue(

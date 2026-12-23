@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { computed, createApp, ref } from "vue";
 import { createI18n } from "vue-i18n";
 import { z } from "zod";
-import { assistantPlugin } from "../app/plugins/ai.client";
+import { assistantPlugin } from "../app/plugins/assistant";
+import * as assistantWiring from "../app/runtime/assistant-wiring";
 import type { SidecarInfoPayload } from "../app/runtime/sidecar-status";
 import { createSidePanel } from "./support/panel-harness";
 import { siteLayoutOf } from "./support/plugin-context";
@@ -103,7 +104,7 @@ async function start(
 		"registerCommandPaletteAssistant",
 		registerCommandPaletteAssistant,
 	);
-	await assistantPlugin()({
+	await assistantPlugin(async () => assistantWiring)({
 		provide: vi.fn(),
 		vueApp: createApp({}),
 		$i18n: Object.assign(

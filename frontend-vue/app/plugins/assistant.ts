@@ -38,7 +38,6 @@ import {
 } from "../runtime/sidecar-status";
 import ConnectAssistantSlot from "../views/onboarding/ConnectAssistantSlot.vue";
 
-/** Loads `assistant-wiring.ts`, which no page needs before a user is signed in. */
 type LoadWiring = () => Promise<{
 	wireAssistant: (start: AssistantStart) => () => void;
 }>;
@@ -53,14 +52,6 @@ function createChatI18n(i18n: DmsI18n): ChatI18n {
 	};
 }
 
-/**
- * Takes what it needs from the DMS before its first await, reads the sidecar
- * once the gate opens, then polls it while the sidecar comes back, until
- * `signal` aborts: the session ended, so every read and stream of the run
- * stops, the first probe included when it is still out. The code that wires
- * the assistant loads during that probe. A load that fails leaves no trace of
- * the assistant, as a probe that fails does.
- */
 async function startAssistant(
 	context: DmsAppContext,
 	appMounted: Promise<void>,

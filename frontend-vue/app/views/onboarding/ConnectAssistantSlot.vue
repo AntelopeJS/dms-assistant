@@ -10,8 +10,7 @@ const ConnectAssistant = defineAsyncComponent(
  * What the DMS new-mockup page draws above its form, injected under `SIGN_IN_BLOCK_KEY`: the
  * connect block while the onboarding state is read and no working sign-in is detected, nothing
  * otherwise. The block leaves in the same tick the state turns signed in. When the first read
- * failed, it asks again as the page mounts. The plugin provides this component on every page, so the
- * block's own code loads only where the block shows.
+ * failed, it asks again as the page mounts.
  */
 const onboarding = inject(ONBOARDING_CONTROLLER_KEY, null);
 

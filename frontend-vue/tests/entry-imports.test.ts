@@ -7,8 +7,7 @@ const FRONTEND = normalizePath(resolve(import.meta.dirname, ".."));
 const DMS_CORE = `${FRONTEND}/node_modules/@antelopejs/dms/frontend-vue/layers/dms-core`;
 const ZOD = /\/node_modules\/zod\//;
 
-/** Each module the static imports of `dms.frontend.ts` reach, with the modules it imports: a real build that follows no `import()`. */
-async function entryImports(): Promise<Map<string, readonly string[]>> {
+async function staticImportsOfEntry(): Promise<Map<string, readonly string[]>> {
 	const imports = new Map<string, readonly string[]>();
 	await build({
 		root: FRONTEND,
@@ -35,7 +34,7 @@ async function entryImports(): Promise<Map<string, readonly string[]>> {
 }
 
 it("keeps zod out of the script every page loads (fails when a file the entry imports statically imports it, or imports a file that does)", async () => {
-	const imports = await entryImports();
+	const imports = await staticImportsOfEntry();
 	expect([...imports.keys()]).toContain(
 		`${FRONTEND}/app/runtime/session-gate.ts`,
 	);

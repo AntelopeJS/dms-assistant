@@ -1,42 +1,35 @@
-import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
-import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "../constants/mcp.js";
+import { MCP_SERVER_NAME, MCP_SERVER_TYPE_SDK } from "../constants/mcp.js";
 import type { AnyMcpToolDefinition } from "./define-tool.js";
+import { buildMcpServer } from "./http-binding.js";
 import {
   buildAnalystToolDefinitions,
   buildToolDefinitions,
 } from "./tool-definitions.js";
 import type { AiMcpServer, AiMcpServerDeps } from "./types.js";
 
-function toSdkTool(definition: AnyMcpToolDefinition) {
-  return tool(
-    definition.name,
-    definition.description,
-    definition.schema,
-    definition.handler,
-    { annotations: { title: definition.title } },
-  );
+function toSdkServer(
+  definitions: readonly AnyMcpToolDefinition[],
+): AiMcpServer {
+  return {
+    type: MCP_SERVER_TYPE_SDK,
+    name: MCP_SERVER_NAME,
+    instance: buildMcpServer(definitions),
+  };
 }
 
 /**
- * The in-process binding: the neutral tool definitions handed to the Claude
- * SDK's own MCP server. Mirror of http-binding.ts, which serves the same
- * definitions to Codex over loopback HTTP because its agent runs out of process.
+ * The in-process binding: the neutral tool definitions as the server config the
+ * Claude SDK takes. It is built without the SDK, which only a Claude session
+ * loads. http-binding.ts serves the same definitions to Codex over loopback
+ * HTTP because its agent runs out of process.
  */
 export function createAiMcpServer(deps: AiMcpServerDeps): AiMcpServer {
-  return createSdkMcpServer({
-    name: MCP_SERVER_NAME,
-    version: MCP_SERVER_VERSION,
-    tools: buildToolDefinitions(deps).map(toSdkTool),
-  });
+  return toSdkServer(buildToolDefinitions(deps));
 }
 
 /** Analyst's in-process server: ask_user and the DMS's member tools, nothing else. */
 export function createAnalystMcpServer(deps: AiMcpServerDeps): AiMcpServer {
-  const server = createSdkMcpServer({
-    name: MCP_SERVER_NAME,
-    version: MCP_SERVER_VERSION,
-    tools: buildAnalystToolDefinitions(deps).map(toSdkTool),
-  });
+  const server = toSdkServer(buildAnalystToolDefinitions(deps));
   deps.dataTools?.attach(server.instance);
   return server;
 }

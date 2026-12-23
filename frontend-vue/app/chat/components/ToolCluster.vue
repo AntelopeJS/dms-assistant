@@ -22,6 +22,7 @@ interface Props {
 	live: boolean;
 	isRunning: boolean;
 	requests: PermissionRequestData[];
+	/** The current time, read only while a call runs: a settled cluster needs none. */
 	nowMs: number;
 }
 

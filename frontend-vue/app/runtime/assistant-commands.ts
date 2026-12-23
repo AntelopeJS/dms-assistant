@@ -1,5 +1,6 @@
 import type { Ref } from "vue";
 import type { Translate } from "../chat/composables/useChatI18n";
+import { STRIP_WIDTH_PX } from "../chat/constants/strip";
 import type { CurrentPage } from "../chat/types/conversation";
 import { shortcutLabel } from "../chat/utils/platform";
 import {
@@ -34,6 +35,7 @@ export interface AssistantSidePanel {
 	defaultWidth: number;
 	minWidth: number;
 	maxWidth: number;
+	railWidth: number;
 }
 
 /** One entry of the command palette. */
@@ -85,8 +87,12 @@ export interface AssistantCommandActions {
 	openChanges?: () => void;
 }
 
-/** The panel docked on the right of the dashboard; the DMS owns its state. */
-export function assistantSidePanel(): AssistantSidePanel {
+/**
+ * The panel docked on the right of the dashboard; the DMS owns its state. Its
+ * `railWidth` is the room the page keeps free for the strip until the strip is
+ * drawn: none for a user who gets no strip.
+ */
+export function assistantSidePanel(hasStrip: boolean): AssistantSidePanel {
 	return {
 		id: SIDE_PANEL_ID,
 		component: CHAT_PANEL_COMPONENT_NAME,
@@ -94,6 +100,7 @@ export function assistantSidePanel(): AssistantSidePanel {
 		defaultWidth: PANEL_DEFAULT_WIDTH_PX,
 		minWidth: PANEL_MIN_WIDTH_PX,
 		maxWidth: PANEL_MAX_WIDTH_PX,
+		railWidth: hasStrip ? STRIP_WIDTH_PX : 0,
 	};
 }
 

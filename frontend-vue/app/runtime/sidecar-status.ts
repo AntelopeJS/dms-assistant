@@ -24,10 +24,13 @@ interface SidecarInfo {
 
 const ASSISTANT_MODES: readonly AssistantMode[] = ["builder", "analyst"];
 const FALLBACK_MODES: readonly AssistantMode[] = ["analyst"];
+const HTTP_FORBIDDEN = 403;
 
 export interface SidecarStatusController {
 	/**
-	 * Runs the first probe. Returns false when the assistant should not be shown
+	 * Runs the first probe, or takes the answer the server's render left in the
+	 * page: that read starts no sidecar, so a sleeping one is probed again at
+	 * once. Returns false when the assistant should not be shown
 	 * at all — the dms-assistant backend route is absent (probe unreachable) or
 	 * spawning is disabled for this process — so the caller skips injection
 	 * entirely.
@@ -96,7 +99,9 @@ function readModes(modes: SidecarInfoPayload["modes"]): AssistantMode[] {
  * The info of the read's last answer, or null when it failed: a user the
  * backend refuses (403) reads as no assistant at all.
  */
-function readInfo(read: SidecarInfoRead): SidecarInfo | null {
+function readInfo(
+	read: Pick<SidecarInfoRead, "data" | "error">,
+): SidecarInfo | null {
 	const body = read.data.value;
 	if (read.error.value || !body) return null;
 	return {
@@ -105,6 +110,35 @@ function readInfo(read: SidecarInfoRead): SidecarInfo | null {
 		disabled: body.disabled === true,
 		modes: readModes(body.modes),
 	};
+}
+
+/** Whether the info read shows its user the assistant: the panel and its strip. */
+export function showsAssistant(
+	read: Pick<SidecarInfoRead, "data" | "error">,
+): boolean {
+	return readInfo(read)?.disabled === false;
+}
+
+interface Refusal {
+	statusCode: typeof HTTP_FORBIDDEN;
+}
+
+function isRefusal(error: unknown): error is Refusal {
+	return (
+		typeof error === "object" &&
+		error !== null &&
+		"statusCode" in error &&
+		error.statusCode === HTTP_FORBIDDEN
+	);
+}
+
+/**
+ * Whether the read holds an answer before the browser asked: the info, or the
+ * backend's refusal of this user. Any other failure of the server's read tells
+ * nothing about the user, so the browser asks again.
+ */
+function isAnswered(read: SidecarInfoRead): boolean {
+	return read.data.value !== null || isRefusal(read.error.value);
 }
 
 /**
@@ -185,14 +219,19 @@ export function createSidecarStatusController(
 
 	return {
 		init: async (): Promise<boolean> => {
-			await read.execute();
+			const isServed = isAnswered(read);
+			if (!isServed) await read.execute();
 			const info = readInfo(read);
-			if (info !== null && !info.disabled) {
-				if (info.modes.length > 0) modes = info.modes;
-				return true;
+			if (info === null || info.disabled) {
+				dispose();
+				return false;
 			}
-			dispose();
-			return false;
+			if (info.modes.length > 0) modes = info.modes;
+			if (isServed) {
+				handleInfo(info);
+				if (status === SIDECAR_STATUS_REVIVING) void read.refresh();
+			}
+			return true;
 		},
 		getStatus: () => status,
 		getModes: () => modes,

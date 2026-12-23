@@ -54,7 +54,7 @@ function deliverToPalette(harness: Harness, event: SidecarEvent): void {
 
 describe("the assistant's registrations in the dashboard", () => {
 	it("docks the panel by id with widths that nest", () => {
-		const panel = assistantSidePanel();
+		const panel = assistantSidePanel(true);
 		expect(panel).toMatchObject({
 			id: "dms-assistant:assistant",
 			component: "DmsAssistantChatPanel",

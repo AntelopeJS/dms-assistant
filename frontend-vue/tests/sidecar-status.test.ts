@@ -14,12 +14,18 @@ interface FakeRead extends SidecarInfoRead {
 	reads: () => number;
 }
 
-/** `useApiData` as the controller uses it: each read takes the next answer. */
-function fakeRead(answers: Answer[]) {
+/**
+ * `useApiData` as the controller uses it: it opens with what the page carries
+ * of the server's read, and each read takes the next answer.
+ */
+function fakeRead(
+	answers: Answer[],
+	served: { data?: SidecarInfoPayload; error?: unknown } = {},
+) {
 	let opened: FakeRead | undefined;
 	const open = (interval: Readonly<Ref<number>>): SidecarInfoRead => {
-		const data = ref<SidecarInfoPayload | null>(null);
-		const error = ref<unknown>(null);
+		const data = ref<SidecarInfoPayload | null>(served.data ?? null);
+		const error = ref<unknown>(served.error ?? null);
 		const status = ref<"idle" | "pending" | "done">("idle");
 		let count = 0;
 		const refresh = async (): Promise<void> => {
@@ -139,5 +145,55 @@ describe("sidecar status", () => {
 		const controller = createSidecarStatusController(open);
 		expect(await controller.init()).toBe(false);
 		expect(read().interval.value).toBe(0);
+	});
+});
+
+describe("the answer the server's render left in the page", () => {
+	it("takes the answer the page carries as its first probe, without asking again", async () => {
+		const { open, read } = fakeRead([], {
+			data: { isRunning: true, modes: ["builder"] },
+		});
+		const controller = createSidecarStatusController(open);
+		expect(await controller.init()).toBe(true);
+		expect(controller.getStatus()).toBe("connected");
+		expect(controller.getModes()).toEqual(["builder"]);
+		expect(read().reads()).toBe(0);
+		controller.dispose();
+	});
+
+	it("shows the assistant at once when the page says its sidecar is asleep, and starts it without waiting for a poll", async () => {
+		const { open, read } = fakeRead([{ isRunning: true }], {
+			data: { isRunning: false },
+		});
+		const statuses: string[] = [];
+		const controller = createSidecarStatusController(open);
+		controller.subscribe((status) => statuses.push(status));
+		expect(await controller.init()).toBe(true);
+		await vi.waitFor(() =>
+			expect(statuses).toEqual(["connecting", "reviving", "connected"]),
+		);
+		expect(read().reads()).toBe(1);
+		expect(read().interval.value).toBe(0);
+		controller.dispose();
+	});
+
+	it("does not ask again for a user the server's read was refused", async () => {
+		const { open, read } = fakeRead([{ isRunning: true }], {
+			error: { statusCode: 403 },
+		});
+		const controller = createSidecarStatusController(open);
+		expect(await controller.init()).toBe(false);
+		expect(read().reads()).toBe(0);
+		expect(read().interval.value).toBe(0);
+	});
+
+	it("asks again when the server's read failed any other way (fails when one bad gateway hides the assistant until a reload)", async () => {
+		const { open, read } = fakeRead([{ isRunning: true }], {
+			error: { statusCode: 502 },
+		});
+		const controller = createSidecarStatusController(open);
+		expect(await controller.init()).toBe(true);
+		expect(read().reads()).toBe(1);
+		controller.dispose();
 	});
 });

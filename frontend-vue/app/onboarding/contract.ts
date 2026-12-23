@@ -40,6 +40,8 @@ export type ClaudeTokenCheck =
 
 /** The backend's onboarding routes, owner-only, under the module's `/ai` prefix. */
 export const ONBOARDING_PATH = "/ai/onboarding";
+/** The key the server's render and the browser both read the state under, so the browser finds the server's answer in the page. */
+export const ONBOARDING_STATE_KEY = "dms-assistant:onboarding-state";
 export const CLAUDE_TOKEN_PATH = `${ONBOARDING_PATH}/claude-token`;
 export const PROVIDER_PATH = `${ONBOARDING_PATH}/provider`;
 /** Starts an ACP agent to see whether it is signed in, and answers the onboarding state. */

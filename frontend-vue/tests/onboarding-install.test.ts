@@ -4,6 +4,7 @@
  */
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createOnboardingHarness, onboardingState } from "./support/onboarding";
 import {
 	dashboardRegistrations,
 	resetBrowser,
@@ -42,6 +43,41 @@ describe("starting the connect controller", () => {
 		await provided.value?.load();
 		expect(provided.value?.isRead.value).toBe(true);
 		expect(provided.value?.works.value).toBe(false);
+		stop();
+	});
+});
+
+describe("a page the server drew", () => {
+	it("keeps the controller it was drawn from, and does not read the state again (fails when the block is drawn twice)", async () => {
+		const { controller } = createOnboardingHarness({
+			served: onboardingState(),
+		});
+		const { provided, api, stop } = startWithBackend(
+			{ stateAnswers: [SIGNED_IN] },
+			{},
+			{ controller },
+		);
+		await flushPromises();
+		expect(provided.value).toBe(controller);
+		expect(api.get).not.toHaveBeenCalled();
+		stop();
+		expect(provided.value).toBeNull();
+	});
+
+	it("without the state reads it once hydrated, not before (fails when the browser hydrates the page with a block the server left out)", async () => {
+		let mount = (): void => undefined;
+		const appMounted = new Promise<void>((resolve) => {
+			mount = resolve;
+		});
+		const { provided, api, stop } = startWithBackend(
+			{ stateAnswers: [SIGNED_OUT_STATE] },
+			{},
+			{ appMounted },
+		);
+		await flushPromises();
+		expect(api.get).not.toHaveBeenCalled();
+		mount();
+		await vi.waitFor(() => expect(provided.value?.isRead.value).toBe(true));
 		stop();
 	});
 });

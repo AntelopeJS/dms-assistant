@@ -1,7 +1,6 @@
 import type { DmsAppContext, useDmsRouter } from "#dms/frontend-module";
 import { type App, computed, ref, type ShallowRef } from "vue";
 import type { ChatI18n } from "../chat/composables/useChatI18n";
-import type { ChatApi } from "../chat/composables/useChangeSetActions";
 import type { CurrentPage } from "../chat/types/conversation";
 import type { AssistantMode } from "../chat/types/protocol";
 import type { ConnectController } from "../onboarding/controller";
@@ -25,7 +24,7 @@ import {
 import { installApprovalTitle } from "./approval-title";
 import { installAssistantNotifications } from "./assistant-notifications";
 import type { AssistantSession, ChatPanelState } from "./assistant-session";
-import { createSession, jsonPost } from "./assistant-session-factory";
+import { createSession } from "./assistant-session-factory";
 import { parseAssistantAccess } from "../chat/utils/access";
 import { followAssistantAccess } from "./assistant-access";
 import {
@@ -43,6 +42,7 @@ import {
 	followAnalystActions,
 	installDashboardRefresh,
 } from "./dashboard-actions";
+import { type AuthFetch, createApi, jsonPost } from "./dashboard-api";
 import { createHostCommandDispatcher, createNavigator } from "./host-commands";
 import { createLauncherState } from "./launcher-state";
 import { mountFoldBar } from "./fold-bar";
@@ -57,18 +57,7 @@ import type { SidecarStatusController } from "./sidecar-status";
 import { createStreamHolds } from "./stream-holds";
 import type { TypedMessage } from "./typed-message";
 
-type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 type Toaster = ReturnType<typeof useToast>;
-
-type PostBody = Parameters<ChatApi["post"]>[1];
-
-function createApi($authFetch: AuthFetch): ChatApi {
-	return {
-		get: <T>(path: string) => $authFetch<T>(path),
-		post: <T>(path: string, body?: PostBody) =>
-			$authFetch<T>(path, jsonPost(JSON.stringify(body ?? {}))),
-	};
-}
 
 /** What the plugin takes from the DMS before its first await, while in context. */
 export interface DashboardDeps {

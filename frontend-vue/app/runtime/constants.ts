@@ -64,6 +64,8 @@ export const MODAL_OPEN_SELECTOR = '[role="dialog"][aria-modal="true"]';
 
 /** The DMS "New mockup" page, where the sign-in block and the database connect flow live. */
 export const NEW_MOCKUP_PATH = "/mockups/new";
+/** Where the DMS draws that page: {@link NEW_MOCKUP_PATH} redirects to it. */
+export const NEW_MOCKUP_PAGE_PATH = "/studio/new";
 export const CHAT_PANEL_COMPONENT_NAME = "DmsAssistantChatPanel";
 /** The panel's id among the dashboard's docked side panels. */
 export const SIDE_PANEL_ID = "dms-assistant:assistant";

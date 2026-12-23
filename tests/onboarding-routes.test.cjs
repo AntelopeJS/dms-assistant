@@ -55,6 +55,23 @@ void test("answers 503 while the sidecar is down", async () => {
   assert.equal(result.getHeaders()["Cache-Control"], NO_STORE);
 });
 
+void test("answers 503 to the server's render while the sidecar sleeps, without asking it (fails when the page waits for a sidecar that is starting)", async () => {
+  reset();
+  answer("GET", "/onboarding", 200, STATE);
+  const controller = new harness.routes.AIOnboardingController();
+  const awake = await controller.state("false");
+  assert.deepEqual(bodyOf(JsonSchema, awake), STATE);
+  sidecar.isDown = true;
+  const asked = sidecar.requests.length;
+  const starts = sidecar.starts;
+  const asleep = await controller.state("false");
+  assert.equal(asleep.getStatus(), 503);
+  assert.equal(asleep.getHeaders()["Cache-Control"], NO_STORE);
+  assert.deepEqual([sidecar.requests.length, sidecar.starts], [asked, starts]);
+  await controller.state();
+  assert.equal(sidecar.starts, starts + 1);
+});
+
 void test("relays a pasted token as the only field and answers the check uncached", async () => {
   reset();
   answer("POST", "/onboarding/claude-token", 200, {

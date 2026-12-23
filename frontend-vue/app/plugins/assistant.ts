@@ -6,6 +6,7 @@ import {
 } from "#dms/frontend-module";
 import { computed, markRaw, shallowRef } from "vue";
 import { CHAT_I18N_KEY, type ChatI18n } from "../chat/composables/useChatI18n";
+import { ONBOARDING_PATH, ONBOARDING_STATE_KEY } from "../onboarding/contract";
 import type { ConnectController } from "../onboarding/controller";
 import { ONBOARDING_KEY, SIGN_IN_BLOCK_KEY } from "../onboarding/public";
 import {
@@ -33,6 +34,7 @@ import {
 import {
 	isAssistantOff,
 	isEmbedded,
+	isNewMockupPage,
 	isPreviewFrame,
 } from "../runtime/embedding";
 import { runWhileLoggedIn } from "../runtime/session-gate";
@@ -40,6 +42,7 @@ import {
 	createSidecarStatusController,
 	type SidecarInfoPayload,
 } from "../runtime/sidecar-status";
+import type { WireValue } from "../runtime/wire-value";
 import ConnectAssistantSlot from "../views/onboarding/ConnectAssistantSlot.vue";
 
 type LoadWiring = () => Promise<{
@@ -54,6 +57,43 @@ function createChatI18n(i18n: DmsI18n): ChatI18n {
 				: i18n.t(key, params ?? {}, plural),
 		locale: computed(() => String(i18n.locale.value)),
 	};
+}
+
+/**
+ * The owner's onboarding state in the New mockup page: the server's render reads it, without
+ * starting a sleeping sidecar, and the browser finds the answer in the page. Both sides then draw
+ * the same page, with the connect block or with what a working sign-in offers. There is none where
+ * the server got no answer.
+ */
+async function openServedConnect(
+	provided: ProvidedAssistant,
+	isServerRead: boolean,
+): Promise<void> {
+	const served = useApiData<WireValue>(ONBOARDING_PATH, {
+		key: ONBOARDING_STATE_KEY,
+		query: { start: false },
+		immediate: isServerRead,
+		refreshOnPageRefresh: false,
+	});
+	const { $authFetch } = useAuthFetch();
+	if (isServerRead) await served;
+	const answer = served.data.value;
+	if (answer === null) return;
+	const { openServedOnboarding } = await import("../onboarding/install");
+	provided.onboarding.value = openServedOnboarding($authFetch, answer);
+}
+
+/**
+ * Takes back the controller of a page whose assistant does not start, or whose session ended, once
+ * the page has hydrated with it.
+ */
+async function withdrawConnect(
+	provided: ProvidedAssistant,
+	appMounted: Promise<void>,
+): Promise<void> {
+	await appMounted;
+	provided.onboarding.value?.stop();
+	provided.onboarding.value = null;
 }
 
 async function startAssistant(
@@ -78,12 +118,15 @@ async function startAssistant(
 		}),
 	);
 	signal.addEventListener("abort", controller.dispose, { once: true });
+	const withdraw = () => void withdrawConnect(provided, appMounted);
+	signal.addEventListener("abort", withdraw, { once: true });
 	const loading = loadWiring().catch(() => null);
 	const isShown = await controller.init();
 	const wiring = isShown ? await loading : null;
 	if (signal.aborted) return;
 	if (wiring === null) {
 		controller.dispose();
+		withdraw();
 		context.runWithContext(() => unregisterSidePanel(SIDE_PANEL_ID));
 		return;
 	}
@@ -105,11 +148,14 @@ async function startAssistant(
  * assistant of its own: it would open a second stream of the same chats. A
  * `/dms-preview` frame runs nothing at all. None of them, nor a dashboard with
  * the assistant off, probes or has a panel to withdraw: `side-panel.ts`
- * registers none there.
+ * registers none there. On the server, it runs in the New mockup page alone,
+ * to draw what the browser will, and starts nothing.
  */
 export function assistantPlugin(loadWiring: LoadWiring) {
-	return defineDmsPlugin((context) => {
-		if (isPreviewFrame()) return;
+	return defineDmsPlugin(async (context) => {
+		const isServer = import.meta.env.SSR;
+		const isNewMockup = isNewMockupPage();
+		if (isPreviewFrame() || (isServer && !isNewMockup)) return;
 		const provided: ProvidedAssistant = {
 			session: shallowRef<AssistantSession | null>(null),
 			onboarding: shallowRef<ConnectController | null>(null),
@@ -130,10 +176,14 @@ export function assistantPlugin(loadWiring: LoadWiring) {
 		context.vueApp.provide(SIGN_IN_BLOCK_KEY, markRaw(ConnectAssistantSlot));
 		context.vueApp.provide(CHAT_I18N_KEY, provided.i18n);
 		if (isEmbedded(globalThis) || isAssistantOff()) return;
+		const { loggedIn } = useDmsUserSession();
+		if (isNewMockup && loggedIn.value) {
+			await openServedConnect(provided, isServer).catch(() => undefined);
+		}
+		if (isServer) return;
 		const appMounted = new Promise<void>((resolve) =>
 			context.hook("app:mounted", resolve),
 		);
-		const { loggedIn } = useDmsUserSession();
 		const stopGate = runWhileLoggedIn(
 			() => loggedIn.value,
 			() => {

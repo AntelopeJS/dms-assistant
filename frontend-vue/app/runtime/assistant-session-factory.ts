@@ -1,5 +1,4 @@
 import { readonly, type Ref } from "vue";
-import { OWNER_UI_HEADERS } from "./owner-ui";
 import type { ChatApi } from "../chat/composables/useChangeSetActions";
 import type { AssistantAccess } from "../chat/utils/access";
 import type { CurrentPage } from "../chat/types/conversation";
@@ -7,22 +6,12 @@ import type { AssistantMode } from "../chat/types/protocol";
 import type { AssistantActivity } from "./assistant-activity";
 import type { AssistantSession, ChatPanelState } from "./assistant-session";
 import type { ChatTransportHub } from "./chat-transport";
-import { JSON_CONTENT_TYPE } from "./constants";
 import type { LauncherStateHandle } from "./launcher-state";
 import type { Navigator } from "./host-commands";
 import type { MockupRuns } from "./mockup-runs";
 import { createPanelIntents } from "./panel-intents";
 import type { SidecarStatus, SidecarStatusController } from "./sidecar-status";
 import type { StreamHolds } from "./stream-holds";
-
-/** The options of a POST that sends `body`, already JSON, as the dashboard's requests carry it. */
-export function jsonPost(body: string) {
-	return {
-		method: "POST" as const,
-		body,
-		headers: { "content-type": JSON_CONTENT_TYPE, ...OWNER_UI_HEADERS },
-	};
-}
 
 export interface SessionParts {
 	api: ChatApi;

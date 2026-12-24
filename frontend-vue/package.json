@@ -6,7 +6,7 @@
 	"license": "Apache-2.0",
 	"packageManager": "pnpm@10.34.10",
 	"engines": {
-		"@antelopejs/dms-frontend": ">=0.13.0 <0.14.0"
+		"@antelopejs/dms-frontend": ">=0.13.0 <0.15.0"
 	},
 	"scripts": {
 		"build": "pnpm --dir \"${DMS_FRONTEND_WORKSPACE:?Set DMS_FRONTEND_WORKSPACE to the generated Inertia workspace}\" build",
@@ -21,7 +21,7 @@
 		"test": "vitest run --passWithNoTests"
 	},
 	"dependencies": {
-		"@antelopejs/interface-dms": "~0.21.5",
+		"@antelopejs/interface-dms": "~0.22.0",
 		"@inertiajs/vue3": "^3.7.0",
 		"@types/markdown-it": "^14.1.2",
 		"dompurify": "^3.2.4",
@@ -31,7 +31,7 @@
 	},
 	"devDependencies": {
 		"@antelopejs/core": "~1.26.1",
-		"@antelopejs/dms": "~0.31.13",
+		"@antelopejs/dms": "~0.32.0",
 		"@antelopejs/dms-eslint-plugin": "~0.0.4",
 		"@antelopejs/dms-frontend": "~0.13.3",
 		"@antelopejs/interface-api": "~0.4.0",

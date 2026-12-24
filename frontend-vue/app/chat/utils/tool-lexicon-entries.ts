@@ -154,6 +154,8 @@ export const ICONS = {
 	MOCKUP_FROM_PAGE: "i-ph-blueprint",
 	MOCKUP_EDIT: "i-ph-note-pencil",
 	MOCKUP_WRITE: "i-ph-pencil-ruler",
+	MOCKUP_BUILD: "i-ph-hammer",
+	MOCKUP_BUILD_REPORT: "i-ph-megaphone",
 } as const;
 
 /** A tool that only reads: it never changes the project. */
@@ -426,6 +428,16 @@ const DMS_TOOLS = {
 	mockup_write_spec: changing(
 		"write_mockup",
 		ICONS.MOCKUP_WRITE,
+		firstOf("mockup"),
+	),
+	mockup_build_run: readOnly(
+		"read_mockup_build",
+		ICONS.MOCKUP_BUILD,
+		firstOf("mockup"),
+	),
+	mockup_report_build: changing(
+		"report_mockup_build",
+		ICONS.MOCKUP_BUILD_REPORT,
 		firstOf("mockup"),
 	),
 };

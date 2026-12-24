@@ -247,6 +247,8 @@
 				"mockup_write_spec": "Écrire la spec de la maquette",
 				"mockup_read_spec": "Lire la spec de la maquette",
 				"mockup_apply_to_page": "Appliquer la maquette à une page",
+				"mockup_build_run": "Lire la construction de la maquette",
+				"mockup_report_build": "Signaler l'avancement de la construction de la maquette",
 				"UndoChangeSet": "Annuler un lot de modifications",
 				"RedoChangeSet": "Rétablir un lot de modifications",
 				"search_tools": "Charger des outils",

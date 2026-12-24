@@ -20,11 +20,8 @@ interface UndoConflict {
 	files: string[];
 }
 
-/** The files whose later lines the undo drops, since they overlap the undone ones. */
 interface UndoOverlaps {
-	/** When the set is undone alone. */
 	alone: string[];
-	/** When the later sets are undone with it. */
 	withLater: string[];
 }
 

@@ -86,11 +86,11 @@ git diff --stat b122d6a2 -- sidecar/src/checkpoints sidecar/src/server/change-se
 
 | Model action | Code |
 | --- | --- |
-| `BeginTurn` | `beginTurn`, `markOverlaps` (sidecar/src/checkpoints/checkpoints.ts:228-260), called from `beginTurn` in sidecar/src/server/turns.ts:286 |
+| `BeginTurn` | `beginTurn`, `markOverlaps` (sidecar/src/checkpoints/checkpoints.ts:225-257), called from `beginTurn` in sidecar/src/server/turns.ts:287 |
 | `Edit` | a mutating tool after `TurnCheckpoint.ready()` |
-| `Finish`, `TakeAfter` | `finish`, `recordTurn`, `buildRecord` (checkpoints.ts:182-226, 247), `changedFiles` (sidecar/src/checkpoints/shadow-git.ts:218) |
-| `TakeBefore` | the `before` snapshot in `beginTurn`, `snapshot` (shadow-git.ts:184) |
-| `RunLock`, `queue` | `serialize` (checkpoints.ts:156) |
-| `RequestUndo` | `undo` up to `serialize` (checkpoints.ts:374-382), `handleChangeSetAction` (sidecar/src/server/change-set-actions.ts) |
-| `RunUndo`, `Refuse`, `Later`, `Desc`, `Merge`, `UndoAll` | `undo`'s serialized task: `requireRecord`, `requireState`, `laterConflicts`, `requireNoOverlap` (checkpoints.ts:382-394), `planSteps` and `takeStep` (sidecar/src/checkpoints/steps.ts), `merge` and `write` (shadow-git.ts:370-407), `markState` (checkpoints.ts:347) |
-| `RequestRedo`, `RunRedo`, `Refuse` | `redo` (checkpoints.ts:396-410) |
+| `Finish`, `TakeAfter` | `finish`, `recordTurn`, `buildRecord` (checkpoints.ts:179-223, 244), `changedFiles` (sidecar/src/checkpoints/shadow-git.ts:221) |
+| `TakeBefore` | the `before` snapshot in `beginTurn`, `snapshot` (shadow-git.ts:187) |
+| `RunLock`, `queue` | `serialize` (checkpoints.ts:153) |
+| `RequestUndo` | `undo` up to `serialize` (checkpoints.ts:371-379), `handleChangeSetAction` (sidecar/src/server/change-set-actions.ts) |
+| `RunUndo`, `Refuse`, `Later`, `Desc`, `Merge`, `UndoAll` | `undo`'s serialized task: `requireRecord`, `requireState`, `laterConflicts`, `requireNoOverlap` (checkpoints.ts:379-391), `planSteps` and `takeStep` (sidecar/src/checkpoints/steps.ts), `merge` and `write` (shadow-git.ts:372-422), `markState` (checkpoints.ts:344) |
+| `RequestRedo`, `RunRedo`, `Refuse` | `redo` (checkpoints.ts:393-407) |

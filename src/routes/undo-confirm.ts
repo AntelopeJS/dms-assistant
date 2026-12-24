@@ -39,7 +39,6 @@ function includeLaterField() {
   };
 }
 
-/** Says which of the dialog's choices the overlaps belong to, when only one has some. */
 function overlapsHintKey({ alone, withLater }: UndoPreview["overlaps"]) {
   if (withLater.length === 0) return "drop_overlaps_hint_alone";
   if (alone.length === 0) return "drop_overlaps_hint_together";

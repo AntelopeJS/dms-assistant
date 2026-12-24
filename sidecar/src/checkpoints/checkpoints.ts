@@ -53,11 +53,8 @@ interface UndoConflict {
   files: string[];
 }
 
-/** The files whose later lines the undo would drop, since they overlap the undone ones. */
 interface UndoOverlaps {
-  /** When the change set is undone alone. */
   alone: string[];
-  /** When the later change sets of `conflicts` are undone with it. */
   withLater: string[];
 }
 

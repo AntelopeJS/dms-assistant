@@ -19,8 +19,7 @@ const { t } = useChatI18n();
 
 const hasConflicts = computed(() => (props.pending?.conflicts.length ?? 0) > 0);
 
-/** What each button drops: the files whose later lines overlap, by the text that names the button. */
-const overlaps = computed(() => {
+const filesEachChoiceDrops = computed(() => {
 	if (props.pending === null) return [];
 	const { alone, withLater } = props.pending.overlaps;
 	const named = hasConflicts.value
@@ -68,7 +67,7 @@ function onOpenChange(isOpen: boolean): void {
 				</ul>
 			</template>
 			<div
-				v-for="overlap in overlaps"
+				v-for="overlap in filesEachChoiceDrops"
 				:key="overlap.key"
 				class="chat-view-overlap"
 			>

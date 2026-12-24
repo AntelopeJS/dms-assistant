@@ -58,13 +58,11 @@ function changesParams(search: URLSearchParams): QueryParams {
   return { ...direct, ...sidecarListParams(search, FILTERS) };
 }
 
-/** What Undo may send: the dialog's choices to undo later sets too, and to drop the later lines that overlap. */
 interface UndoBody {
   [INCLUDE_LATER_FIELD]?: boolean;
   [DROP_OVERLAPS_FIELD]?: boolean;
 }
 
-/** The sidecar answers 422 when later lines overlap; the dialog shows the refusal under the choice that lifts it. */
 const UNDO_REFUSALS: RefusalAnswers = new Map([
   [
     HTTP_STATUS.UNPROCESSABLE,

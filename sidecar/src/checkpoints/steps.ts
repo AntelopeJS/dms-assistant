@@ -5,7 +5,6 @@ export function pathsOf(record: ChangeSetRecord): string[] {
   return record.files.map((file) => file.path);
 }
 
-/** A change to make to the project's files: a change set's, or its reverse for an undo. */
 interface Step {
   paths: string[];
   from: string;
@@ -40,7 +39,6 @@ function isSame(a: TreeFile | undefined, b: TreeFile | undefined): boolean {
   return a?.blob === b?.blob && a?.mode === b?.mode;
 }
 
-/** One file after a step: `ours` is what the project holds, undefined for no file. */
 async function stepFile(
   git: ShadowGit,
   ours: TreeFile | undefined,
@@ -57,11 +55,15 @@ async function stepFile(
   return git.merge({ ours, base, theirs });
 }
 
-/**
- * Takes one step on `files`, in place, and answers the files it overlaps. A
- * file the step renames takes the lines written since along to its other path,
- * unless a file is there already.
- */
+async function renamesToFreePaths(
+  git: ShadowGit,
+  step: Step,
+  files: Files,
+): Promise<Array<[string, string]>> {
+  const renames = await git.renames(step.from, step.to);
+  return [...renames].filter(([, target]) => files.get(target) === undefined);
+}
+
 async function takeStep(
   git: ShadowGit,
   step: Step,
@@ -83,8 +85,8 @@ async function takeStep(
     pending.delete(source);
     pending.delete(target);
   };
-  for (const [source, target] of await git.renames(step.from, step.to)) {
-    if (files.get(target) === undefined) await settle(source, target);
+  for (const [source, target] of await renamesToFreePaths(git, step, files)) {
+    await settle(source, target);
   }
   for (const file of pending) await settle(file, file);
   return overlaps;

@@ -18,7 +18,6 @@ interface Conflict {
   theirs: string[];
 }
 
-/** Where `base` is in `lines`, or undefined when it is empty, absent or there twice. */
 function onlyPlaceOf(base: string[], lines: string[]): number | undefined {
   if (base.length === 0) return undefined;
   const places = lines

@@ -24,20 +24,18 @@ const execFileAsync = promisify(execFile);
 const NUL = "\0";
 const TAB = "\t";
 const EXCLUDE_FILE_SEGMENTS = ["info", "exclude"];
-/** One character per byte, so a file of any encoding goes through a merge unchanged. */
 const BYTES_AS_TEXT = "latin1";
 /** Ends every file during a merge: git takes a last line without one for another line, and adds one before a conflict marker. */
 const ADDED_LINE_END = "\n";
-/** Longer than any line of `=` a file is likely to hold. */
-const MERGE_MARKER_SIZE = 97;
+const COLLISION_FREE_MARKER_SIZE = 97;
 const OURS_LABEL = "now";
 const BASE_LABEL = "from";
 const THEIRS_LABEL = "to";
 const MERGE_MARKERS: ConflictMarkers = {
-  ours: `${"<".repeat(MERGE_MARKER_SIZE)} ${OURS_LABEL}`,
-  base: `${"|".repeat(MERGE_MARKER_SIZE)} ${BASE_LABEL}`,
-  separator: "=".repeat(MERGE_MARKER_SIZE),
-  theirs: `${">".repeat(MERGE_MARKER_SIZE)} ${THEIRS_LABEL}`,
+  ours: `${"<".repeat(COLLISION_FREE_MARKER_SIZE)} ${OURS_LABEL}`,
+  base: `${"|".repeat(COLLISION_FREE_MARKER_SIZE)} ${BASE_LABEL}`,
+  separator: "=".repeat(COLLISION_FREE_MARKER_SIZE),
+  theirs: `${">".repeat(COLLISION_FREE_MARKER_SIZE)} ${THEIRS_LABEL}`,
 };
 const MAX_MERGE_CONFLICTS = 127;
 const BINARY_MERGE_EXIT = 255;
@@ -47,7 +45,6 @@ const ConflictedMergeSchema = z.object({
 });
 const BinaryMergeSchema = z.object({ code: z.literal(BINARY_MERGE_EXIT) });
 const REGULAR_FILE_MODE_PREFIX = "100";
-/** The `git update-index --index-info` entry that removes a path. */
 const REMOVED_ENTRY = `0 ${"0".repeat(40)}`;
 /**
  * Global options on every call: pathspecs are literal file names, never globs,
@@ -84,7 +81,6 @@ export interface TreeFile {
   blob: string;
 }
 
-/** A file as it is now, and the change to make to it, from `base` to `theirs`. */
 interface MergeInput {
   ours: TreeFile;
   base: TreeFile;
@@ -93,7 +89,6 @@ interface MergeInput {
 
 interface MergedFile {
   file: TreeFile;
-  /** Whether the change touches lines `ours` changed too, which `file` then lacks. */
   overlaps: boolean;
 }
 
@@ -113,7 +108,10 @@ export interface ShadowGit {
   filesIn(tree: string, paths: string[]): Promise<Map<string, TreeFile>>;
   /** The files `to` holds under another path than `from`: the old path of each, then the new one. */
   renames(from: string, to: string): Promise<Map<string, string>>;
-  /** Makes the change from `base` to `theirs` on `ours`, and stores the result. */
+  /**
+   * Makes the change from `base` to `theirs` on `ours`, and stores the result.
+   * `overlaps` says that lines of `ours` were dropped for those of `theirs`.
+   */
   merge(input: MergeInput): Promise<MergedFile>;
   /**
    * Writes files in the work tree, and deletes those given as undefined. A file
@@ -311,7 +309,6 @@ async function renames(
   return moved;
 }
 
-/** Runs `git merge-file`, whose exit code counts the conflicts. Answers undefined for files it cannot merge as text. */
 async function mergeAsText(
   options: ShadowGitOptions,
   files: string[],
@@ -321,7 +318,7 @@ async function mergeAsText(
     "merge-file",
     "-p",
     "--diff3",
-    `--marker-size=${MERGE_MARKER_SIZE}`,
+    `--marker-size=${COLLISION_FREE_MARKER_SIZE}`,
     ...labels.flatMap((label) => ["-L", label]),
     ...files,
   ];

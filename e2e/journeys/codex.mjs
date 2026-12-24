@@ -191,5 +191,5 @@ export const covers = [
   "sidecar/src/providers/stop.ts",
   "sidecar/src/constants/chatgpt.ts",
   "sidecar/src/constants/codex.ts",
-  "sidecar/src/constants/native-binary.ts",
+  "sidecar/src/constants/platform.ts",
 ];

@@ -173,7 +173,7 @@
 			},
 			"data_result": {
 				"title": "Only you see this",
-				"hint": "The AI did not receive this value, only its status and shape.",
+				"hint": "The AI did not receive this result, only a note that it was sent to you.",
 				"error_title": "The computation failed."
 			},
 			"access": {

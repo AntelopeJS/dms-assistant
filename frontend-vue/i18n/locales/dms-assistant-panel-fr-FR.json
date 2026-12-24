@@ -173,7 +173,7 @@
 			},
 			"data_result": {
 				"title": "Vous seul le voyez",
-				"hint": "L'IA n'a pas reçu cette valeur, seulement son statut et sa forme.",
+				"hint": "L'IA n'a pas reçu ce résultat, seulement une note disant qu'il vous a été envoyé.",
 				"error_title": "Le calcul a échoué."
 			},
 			"access": {

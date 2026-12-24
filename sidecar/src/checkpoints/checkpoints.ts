@@ -17,6 +17,7 @@ import type {
   ProviderName,
 } from "../state/types.js";
 import type { ShadowGit } from "./shadow-git.js";
+import { pathsOf, type Plan, planSteps, redoStep, undoStep } from "./steps.js";
 
 /** Everything a change set records besides the files, known at turn end. */
 export interface TurnChangeMeta {
@@ -52,16 +53,26 @@ interface UndoConflict {
   files: string[];
 }
 
+/** The files whose later lines the undo would drop, since they overlap the undone ones. */
+interface UndoOverlaps {
+  /** When the change set is undone alone. */
+  alone: string[];
+  /** When the later change sets of `conflicts` are undone with it. */
+  withLater: string[];
+}
+
 interface UndoPreview {
   changeSetId: string;
   files: string[];
   conflicts: UndoConflict[];
+  overlaps: UndoOverlaps;
 }
 
 export const CHANGE_SET_ERRORS = {
   NOT_FOUND: "not_found",
   WRONG_STATE: "wrong_state",
   UNAVAILABLE: "unavailable",
+  OVERLAPS: "overlaps",
 } as const;
 export type ChangeSetErrorCode =
   (typeof CHANGE_SET_ERRORS)[keyof typeof CHANGE_SET_ERRORS];
@@ -87,20 +98,27 @@ export interface Checkpoints {
   get(id: string): ChangeSetRecord | null;
   forConversation(conversationId: string): ChangeSetSummary[];
   fileDetails(id: string): Promise<ChangeSetFileDetail[]>;
-  /** The change set's files, and the later applied sets on them that `shows` accepts. */
+  /**
+   * The change set's files, the later applied sets on them that `shows`
+   * accepts, and the files whose later lines overlap the undone ones.
+   */
   undoPreview(
     id: string,
     shows: (later: ChangeSetRecord) => boolean,
-  ): UndoPreview;
+  ): Promise<UndoPreview>;
   /**
    * Undoes the change set, after the later applied sets on its files that
-   * `takesLater` accepts, newest first.
+   * `takesLater` accepts, newest first. Keeps every line written since, by a
+   * set or by a person. When some of them overlap the undone lines, it changes
+   * nothing and is refused, unless `dropsOverlaps`.
    */
   undo(
     id: string,
     takesLater: (later: ChangeSetRecord) => boolean,
     actor?: ChangeSetActor,
+    dropsOverlaps?: boolean,
   ): Promise<ChangeSetRecord[]>;
+  /** Makes the change set's changes again, keeping the lines written since. Refused when they overlap. */
   redo(id: string, actor?: ChangeSetActor): Promise<ChangeSetRecord[]>;
   setTypecheck(id: string, outcome: TypecheckOutcome): ChangeSetRecord | null;
   /**
@@ -260,10 +278,6 @@ function requireState(record: ChangeSetRecord, expected: ChangeSetState): void {
   );
 }
 
-function pathsOf(record: ChangeSetRecord): string[] {
-  return record.files.map((file) => file.path);
-}
-
 /** Later change sets, still applied, that touch a file of this one. */
 function laterConflicts(
   state: CheckpointsState,
@@ -281,25 +295,53 @@ function laterConflicts(
     .sort((a, b) => b.number - a.number);
 }
 
-function undoPreview(
+function requireNoOverlap(
+  plan: Plan,
+  record: ChangeSetRecord,
+  done: "undone" | "redone",
+): void {
+  if (plan.overlaps.length === 0) return;
+  throw new ChangeSetActionError(
+    CHANGE_SET_ERRORS.OVERLAPS,
+    `Later changes overlap change set #${record.number} in ${plan.overlaps.join(", ")}. Nothing was ${done}.`,
+  );
+}
+
+async function undoOverlaps(
+  state: CheckpointsState,
+  record: ChangeSetRecord,
+  later: ChangeSetRecord[],
+): Promise<UndoOverlaps> {
+  if (!state.isAvailable) return { alone: [], withLater: [] };
+  const alone = await planSteps(state.git, [undoStep(record)]);
+  if (later.length === 0) {
+    return { alone: alone.overlaps, withLater: alone.overlaps };
+  }
+  const together = await planSteps(state.git, [...later, record].map(undoStep));
+  return { alone: alone.overlaps, withLater: together.overlaps };
+}
+
+async function undoPreview(
   state: CheckpointsState,
   id: string,
   shows: (later: ChangeSetRecord) => boolean,
-): UndoPreview {
-  const record = requireRecord(state, id);
-  const files = new Set(pathsOf(record));
-  return {
-    changeSetId: id,
-    files: pathsOf(record),
-    conflicts: laterConflicts(state, record)
-      .filter(shows)
-      .map((other) => ({
+): Promise<UndoPreview> {
+  return serialize(state, async () => {
+    const record = requireRecord(state, id);
+    const files = new Set(pathsOf(record));
+    const later = laterConflicts(state, record).filter(shows);
+    return {
+      changeSetId: id,
+      files: pathsOf(record),
+      conflicts: later.map((other) => ({
         changeSetId: other.id,
         number: other.number,
         title: other.title,
         files: pathsOf(other).filter((file) => files.has(file)),
       })),
-  };
+      overlaps: await undoOverlaps(state, record, later),
+    };
+  });
 }
 
 function markState(
@@ -334,6 +376,7 @@ async function undo(
   id: string,
   takesLater: (later: ChangeSetRecord) => boolean,
   actor: ChangeSetActor | undefined,
+  dropsOverlaps: boolean,
 ): Promise<ChangeSetRecord[]> {
   assertAvailable(state);
   return serialize(state, async () => {
@@ -343,12 +386,10 @@ async function undo(
       ...laterConflicts(state, record).filter(takesLater),
       record,
     ];
-    const undone: ChangeSetRecord[] = [];
-    for (const target of targets) {
-      await state.git.restore(target.beforeTree, pathsOf(target));
-      undone.push(markState(state, target, "undone", actor));
-    }
-    return undone;
+    const plan = await planSteps(state.git, targets.map(undoStep));
+    if (!dropsOverlaps) requireNoOverlap(plan, record, "undone");
+    await state.git.write(plan.changed);
+    return targets.map((target) => markState(state, target, "undone", actor));
   });
 }
 
@@ -361,7 +402,9 @@ async function redo(
   return serialize(state, async () => {
     const record = requireRecord(state, id);
     requireState(record, "undone");
-    await state.git.restore(record.afterTree, pathsOf(record));
+    const plan = await planSteps(state.git, [redoStep(record)]);
+    requireNoOverlap(plan, record, "redone");
+    await state.git.write(plan.changed);
     return [markState(state, record, "applied", actor)];
   });
 }
@@ -437,7 +480,8 @@ export function createCheckpoints(deps: CheckpointsDeps): Checkpoints {
         .map(toSummary),
     fileDetails: (id) => fileDetails(state, id),
     undoPreview: (id, shows) => undoPreview(state, id, shows),
-    undo: (id, takesLater, actor) => undo(state, id, takesLater, actor),
+    undo: (id, takesLater, actor, dropsOverlaps = false) =>
+      undo(state, id, takesLater, actor, dropsOverlaps),
     redo: (id, actor) => redo(state, id, actor),
     flush: async () => {
       await state.lock;

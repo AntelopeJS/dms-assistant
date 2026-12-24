@@ -11,13 +11,17 @@ import {
 import { AuthOwnerOnly, AuthRawUser } from "@antelopejs/interface-dms/auth";
 import type { ConfirmDialogSerialized } from "@antelopejs/interface-dms/base";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { HTTP_STATUS } from "../constants/http";
+import { I18N_SECTIONS } from "../constants/i18n";
 import { ROUTE_PREFIX } from "../constants/module";
 import {
   buildQuery,
   type JsonBody,
   pathSegment,
   type QueryParams,
+  type SidecarRequest,
 } from "../sidecar";
+import { i18nKey } from "../vocabulary";
 import type {
   ChangeSetSummary,
   ChangeSetTableRow,
@@ -25,13 +29,17 @@ import type {
 } from "../types";
 import { actorName } from "./actor";
 import { type FilterMappings, sidecarListParams } from "./list-query";
-import { asIs, relay } from "./sidecar-results";
+import { asIs, type RefusalAnswers, relay } from "./sidecar-results";
 import {
   ANY_ANSWER,
   CHANGE_SET_PAGE_ANSWER,
   UNDO_PREVIEW_ANSWER,
 } from "./sidecar-answers";
-import { INCLUDE_LATER_FIELD, undoConfirmDialog } from "./undo-confirm";
+import {
+  DROP_OVERLAPS_FIELD,
+  INCLUDE_LATER_FIELD,
+  undoConfirmDialog,
+} from "./undo-confirm";
 
 const CHANGES_PATH = "/changes";
 const UNDONE_STATE = "undone";
@@ -50,10 +58,33 @@ function changesParams(search: URLSearchParams): QueryParams {
   return { ...direct, ...sidecarListParams(search, FILTERS) };
 }
 
-/** What Undo may send: the dialog's choice to undo later sets too. */
+/** What Undo may send: the dialog's choices to undo later sets too, and to drop the later lines that overlap. */
 interface UndoBody {
   [INCLUDE_LATER_FIELD]?: boolean;
+  [DROP_OVERLAPS_FIELD]?: boolean;
 }
+
+/** The sidecar answers 422 when later lines overlap; the dialog shows the refusal under the choice that lifts it. */
+const UNDO_REFUSALS: RefusalAnswers = new Map([
+  [
+    HTTP_STATUS.UNPROCESSABLE,
+    () =>
+      new HTTPResult(HTTP_STATUS.UNPROCESSABLE, {
+        field: DROP_OVERLAPS_FIELD,
+        message: i18nKey(I18N_SECTIONS.ERRORS, "undo_overlaps"),
+      }),
+  ],
+]);
+
+const REDO_REFUSALS: RefusalAnswers = new Map([
+  [
+    HTTP_STATUS.UNPROCESSABLE,
+    () =>
+      new HTTPResult(HTTP_STATUS.UNPROCESSABLE, {
+        message: i18nKey(I18N_SECTIONS.ERRORS, "redo_overlaps"),
+      }),
+  ],
+]);
 
 function changeSetPath(id: string, action = ""): string {
   const suffix = action ? `/${action}` : "";
@@ -130,13 +161,21 @@ export class AIChangesController extends Controller(ROUTE_PREFIX) {
     @AuthRawUser() user: User,
     @JSONBody() body?: UndoBody,
   ): Promise<JsonBody | HTTPResult | undefined> {
-    return relay(changeSetPath(id, "undo"), ANY_ANSWER, asIs, {
+    const request: SidecarRequest = {
       method: "POST",
       body: {
         includeLater: body?.[INCLUDE_LATER_FIELD] === true,
+        dropOverlaps: body?.[DROP_OVERLAPS_FIELD] === true,
         actor: { userId: user._id, name: actorName(user) },
       },
-    });
+    };
+    return relay(
+      changeSetPath(id, "undo"),
+      ANY_ANSWER,
+      asIs,
+      request,
+      UNDO_REFUSALS,
+    );
   }
 
   @Post(`${CHANGES_PATH}/:id/redo`)
@@ -144,9 +183,16 @@ export class AIChangesController extends Controller(ROUTE_PREFIX) {
     @Parameter("id", "param") id: string,
     @AuthRawUser() user: User,
   ): Promise<JsonBody | HTTPResult | undefined> {
-    return relay(changeSetPath(id, "redo"), ANY_ANSWER, asIs, {
+    const request: SidecarRequest = {
       method: "POST",
       body: { actor: { userId: user._id, name: actorName(user) } },
-    });
+    };
+    return relay(
+      changeSetPath(id, "redo"),
+      ANY_ANSWER,
+      asIs,
+      request,
+      REDO_REFUSALS,
+    );
   }
 }

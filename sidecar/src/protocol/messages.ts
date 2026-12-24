@@ -336,6 +336,7 @@ const ChangeSetActionMsg = z.object({
   changeSetId: z.string(),
   action: z.enum(CHANGE_SET_ACTIONS),
   includeLater: z.boolean().optional(),
+  dropOverlaps: z.boolean().optional(),
 });
 
 /**

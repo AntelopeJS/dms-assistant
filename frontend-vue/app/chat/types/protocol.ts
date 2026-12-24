@@ -414,6 +414,8 @@ export interface ChangeSetActionMessage extends ConversationRequest<
 	changeSetId: string;
 	action: "undo" | "redo";
 	includeLater?: true;
+	/** Lets an undo drop later lines that overlap the undone ones. */
+	dropOverlaps?: true;
 }
 
 /** Every message the chat sends to the sidecar. */

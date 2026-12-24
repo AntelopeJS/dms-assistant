@@ -28,7 +28,7 @@ const NameSchema = z
 	.string()
 	.check(z.minLength(1), z.maxLength(MAX_NAME_LENGTH));
 
-/** A mockup's display title, beside its folder name. dms 0.20.x sends none. */
+/** A mockup's display title, beside its folder name. The message to the agent quotes both when they differ. */
 const TitleSchema = z.optional(z.string().check(z.maxLength(MAX_NAME_LENGTH)));
 
 /** The mockup block a prompt is about, in the spec's own terms. */
@@ -41,6 +41,7 @@ const MockupBlockSchema = z.object({
 
 const PromptSourceSchema = z.enum(["connect-data", "custom-zone"]);
 
+/** A prompt about a block: it fills the composer, with the block as context, and is never sent. */
 const BlockPromptSchema = z.object({
 	prompt: z.string().check(z.maxLength(MAX_TEXT_LENGTH)),
 	block: z.optional(MockupBlockSchema),
@@ -100,8 +101,11 @@ type MockupRunSource = z.infer<typeof MockupRunSourceSchema>;
  * whether it finished, failed or was stopped.
  */
 export interface MockupAssistantRun {
+	/** The mockup's folder name. */
 	mockup: string;
+	/** The prompt that started the run. */
 	source: MockupRunSource;
+	/** `true` when the run starts, `false` when it is over. */
 	running: boolean;
 }
 

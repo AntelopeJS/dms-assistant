@@ -29,12 +29,18 @@ interface UnansweredRequestsConfig {
 export interface AIConfig {
   /** Origin the sidecar reaches the DMS backend on, flags and all. */
   backendUrl?: string;
+  /** The routes that connect a database. */
   builder?: DmsBuilderConfig;
-  /** The agent a production assistant runs on under a server subscription. */
+  /**
+   * The agent a production assistant runs on under a server subscription,
+   * `claude` or `codex`. Any other name stops the module at start.
+   */
   provider?: string;
   /** The model Claude and Codex run on in production. */
   model?: string;
+  /** Claude Code's reasoning effort in production. Codex keeps its own. */
   thinking?: ThinkingLevel;
+  /** What happens in production to a request nobody answers. */
   unansweredRequests?: UnansweredRequestsConfig;
 }
 

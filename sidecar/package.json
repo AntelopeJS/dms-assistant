@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@antelopejs/interface-dms-builder": "~0.8.2",
-    "@antelopejs/tooling-configs": "~0.11.10",
+    "@antelopejs/tooling-configs": "~0.12.0",
     "@openai/codex": "0.179.0",
     "@types/node": "^22.20.8",
     "@types/ws": "^8.5.12",

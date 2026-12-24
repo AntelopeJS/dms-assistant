@@ -5,6 +5,7 @@ const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { after, before, test } = require("node:test");
 const {
+  claudeBinaries,
   installAsTheModuleCache,
   unresolvedImports,
 } = require("./helpers/installed-module.cjs");
@@ -30,6 +31,11 @@ void test("every package the installed module imports is found from where it is 
     await unresolvedImports(installed.folder, ["dist", "sidecar/dist"]),
     [],
   );
+});
+
+void test("the install holds one Claude Code binary (fails a second package that ships its own copy)", async () => {
+  const binaries = await claudeBinaries(installed.folder);
+  assert.equal(binaries.length, 1, binaries.join("\n"));
 });
 
 void test("the installed sidecar starts and serves health", async () => {

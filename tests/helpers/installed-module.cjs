@@ -176,4 +176,27 @@ async function unresolvedImports(folder, builtDirs) {
   return [...new Set(missing)];
 }
 
-module.exports = { installAsTheModuleCache, unresolvedImports };
+/**
+ * @param {string} folder
+ * @returns {Promise<string[]>}
+ */
+async function claudeBinaries(folder) {
+  const entries = await readdir(path.join(folder, "node_modules"), {
+    recursive: true,
+    withFileTypes: true,
+  });
+  return entries
+    .filter(
+      (entry) =>
+        entry.isFile() &&
+        /^claude(\.exe)?$/.test(entry.name) &&
+        path.basename(entry.parentPath) !== ".bin",
+    )
+    .map((entry) => path.join(entry.parentPath, entry.name));
+}
+
+module.exports = {
+  claudeBinaries,
+  installAsTheModuleCache,
+  unresolvedImports,
+};

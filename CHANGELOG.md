@@ -2,6 +2,33 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.11.0
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.10.6...v0.11.0)
+
+### 🚀 Enhancements
+
+- Run on dms 0.32.0 and interface-dms 0.22.0 ([#342](https://github.com/AntelopeJS/dms-assistant/pull/342))
+
+### 🔥 Performance
+
+- Keep long conversations responsive and lighten the sidecar ([#337](https://github.com/AntelopeJS/dms-assistant/pull/337))
+- **frontend:** Load the assistant's startup code once a user is signed in ([#338](https://github.com/AntelopeJS/dms-assistant/pull/338))
+- **frontend:** Keep the assistant strip's room free from the first paint ([#339](https://github.com/AntelopeJS/dms-assistant/pull/339))
+- **frontend:** Draw the connect block with the New mockup page ([#340](https://github.com/AntelopeJS/dms-assistant/pull/340))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#341](https://github.com/AntelopeJS/dms-assistant/pull/341))
+
+#### ⚠️ Breaking Changes
+
+- Run on dms 0.32.0 and interface-dms 0.22.0 ([#342](https://github.com/AntelopeJS/dms-assistant/pull/342))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.10.6
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.10.5...v0.10.6)

@@ -95,11 +95,11 @@
   },
   "dependencies": {
     "@antelopejs/agent-skills": "~0.13.0",
-    "@antelopejs/dms": "~0.31.13",
+    "@antelopejs/dms": "~0.32.0",
     "@antelopejs/interface-api": "~0.4.0",
     "@antelopejs/interface-core": "~0.5.5",
     "@antelopejs/interface-database-decorators": "~0.6.0",
-    "@antelopejs/interface-dms": "~0.21.5",
+    "@antelopejs/interface-dms": "~0.22.0",
     "@antelopejs/interface-dms-builder": "~0.8.2",
     "@anthropic-ai/claude-agent-sdk": "0.3.353",
     "@anthropic-ai/claude-code": "2.1.353",

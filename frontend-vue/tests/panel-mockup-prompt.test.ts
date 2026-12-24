@@ -322,23 +322,24 @@ describe("resolving the comments of a mockup, in the chat", () => {
 		expect(panel.find<HTMLTextAreaElement>("textarea").element.value).toBe("");
 	});
 
-	it("limits the request, and the listing, to the page when one is given (fails when the page is dropped)", async () => {
+	it("asks for the open comments of every page when the editor names the page on screen (fails when that page limits the request or the listing)", async () => {
 		const harness = createHarness();
 		await openPanel(harness);
-		harness.session.intents.push({
-			kind: "resolve-comments",
-			mockup: "bikes",
-			page: "home",
-		});
+		const stop = installAssistantPromptListener((prompt) =>
+			harness.session.intents.push(intentOfPrompt(prompt)),
+		);
+		dispatch({ prompt: "bikes", source: "resolve-comments", page: "home" });
+		stop();
 		await flushPromises();
 		const requests = sentOfType(harness, "user_message");
 		expect(requests).toHaveLength(1);
 		expect(requests[0].content).toContain(
-			"open comments of page home of the mockup “bikes”, and only that page",
+			"Resolve the open comments of the mockup “bikes”.",
 		);
 		expect(requests[0].content).toContain(
-			'mockup_annotations (status "open", page "home")',
+			'mockup_annotations (status "open").',
 		);
+		expect(requests[0].content).not.toContain("home");
 	});
 
 	it("carries the mockup's title from a build or a resolve detail, and still takes one without (fails when the title is dropped or required)", () => {

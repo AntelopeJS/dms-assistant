@@ -1,4 +1,5 @@
 import { ai, check, clickUntil, fixture, list, pageHas, pick, same, text, until } from "../../ai.mjs";
+import { writeProjectFile } from "../../seed.mjs";
 import { seedSample, fileText, stateOf } from "./helpers.mjs";
 
 /** @typedef {import("../../ai.mjs").Ctx} Ctx */
@@ -7,7 +8,7 @@ export const undoJourneys = [
   {
     id: "undo-and-redo-restore-the-files-and-record-who-did-it",
     tag: "@smoke",
-    title: "Undo change set opens a dialog titled Undo change set #3? that says how many files it restores; Undo puts the file back as it was before, the set reads Undone with the name of the person, Redo returns the file as the assistant left it, and the audit log and the Undone figure follow",
+    title: "Undo change set opens a dialog titled Undo change set #3? that says how many files it touches; Undo puts the file back as it was before, the set reads Undone with the name of the person, Redo returns the file as the assistant left it, and the audit log and the Undone figure follow",
     entryPoint: "/modules/ai/changes, POST /ai/changes/:id/undo and /redo",
     async run(/** @type {Ctx} */ ctx) {
       await seedSample(ctx);
@@ -19,7 +20,7 @@ export const undoJourneys = [
       await clickUntil(tab, { role: "button", name: "Undo change set" }, /Undo change set #2\?/);
       await ctx.verify("the dialog", [
         pageHas(tab, "its title", /Undo change set #2\?/),
-        pageHas(tab, "what it does: two files", /Restores 2 files to how they were before this change set, then reloads the page\./),
+        pageHas(tab, "what it does: two files", /Takes this change set out of 2 files and keeps the lines written since, then reloads the page\./),
         pageHas(tab, "no later set to offer", /Also undo the later change sets/, false),
       ]);
       await tab.click({ role: "button", name: "Undo", exact: true });
@@ -77,7 +78,7 @@ export const undoJourneys = [
   },
   {
     id: "undoing-a-set-lists-the-later-sets-on-the-same-files",
-    title: "Undo of a set whose files later sets changed again lists those sets in the dialog with the number of files each shares (2 and 1), with Also undo the later change sets on; Undo them together restores all, Undo this one only keeps the later sets' lines",
+    title: "Undo of a set whose files later sets changed again lists those sets in the dialog with the number of files each shares (2 and 1), with Also undo the later change sets on; Undo then undoes them all, and Redo of each puts them back",
     entryPoint: "GET /ai/changes/:id/undo-preview, /undo-confirm, POST /ai/changes/:id/undo",
     async run(/** @type {Ctx} */ ctx) {
       await seedSample(ctx);
@@ -99,7 +100,7 @@ export const undoJourneys = [
       await clickUntil(tab, { role: "button", name: "Undo change set" }, /Undo change set #1\?/);
       await ctx.verify("the dialog", [
         pageHas(tab, "its title", /Undo change set #1\?/),
-        pageHas(tab, "the files and the later sets", /Restores 2 files to how they were before this change set\. 2 later change sets touch the same files\./),
+        pageHas(tab, "the files and the later sets", /Takes this change set out of 2 files\. 2 later change sets touch the same files\./),
         pageHas(tab, "the later sets with the files they share", /#5 · Add the fourth note[\s\S]*1[\s\S]*#3 · Extend the notes[\s\S]*2/),
         pageHas(tab, "the switch", /Also undo the later change sets/),
         pageHas(tab, "its hint", /Safe: undoing this one alone keeps their lines and may not compile\./),
@@ -113,11 +114,59 @@ export const undoJourneys = [
       ]);
       for (const id of ["cs-one", "cs-three", "cs-five"]) await ai(ctx, `redo ${id}`, "POST", `/changes/${id}/redo`, { body: {} });
       await ctx.verify("redone", [same("the files as the last sets left them", [fileText(ctx, "a.txt"), fileText(ctx, "f.txt"), fileText(ctx, "d.txt")], ["first note\nsecond line\n", "shared note\nsecond line\nthird line\n", "fourth note\n"])]);
-      const alone = await ai(ctx, "undo this one only", "POST", "/changes/cs-one/undo", { body: {} });
+    },
+  },
+  {
+    id: "undoing-a-set-alone-keeps-the-lines-written-after-it",
+    title: "Undo of a set alone takes out its own lines and keeps those a later set and a person wrote in the same files; the later set still reads Applied",
+    entryPoint: "/modules/ai/changes, GET /ai/changes/:id/undo-confirm, POST /ai/changes/:id/undo",
+    async run(/** @type {Ctx} */ ctx) {
+      await seedSample(ctx);
+      writeProjectFile(ctx, "src/notes/a.txt", "by hand\nfirst note\nsecond line\n");
+      const tab = await ctx.tab();
+      await tab.signIn("admin");
+      await tab.goto("/modules/ai/changes?set=cs-three");
+      await clickUntil(tab, { role: "button", name: "Undo change set" }, /Undo change set #3\?/);
+      await ctx.verify("the dialog", [
+        pageHas(tab, "the later set", /#5 · Add the fourth note/),
+        pageHas(tab, "no lines to drop", /Drop the later lines that overlap/, false),
+      ]);
+      await tab.click({ role: "switch", name: "Also undo the later change sets" });
+      await tab.click({ role: "button", name: "Undo", exact: true });
+      await until(async () => (await stateOf(ctx, "cs-three")).state === "undone", { timeoutMs: 20_000, everyMs: 1500 });
       await ctx.verify("this one only", [
-        same("accepted", alone.status, 200),
+        same("the later set stays applied", [(await stateOf(ctx, "cs-three")).state, (await stateOf(ctx, "cs-five")).state], ["undone", "applied"]),
+        same("the later set's line stays", fileText(ctx, "f.txt"), "shared note\nthird line\n"),
+        same("the person's line stays", fileText(ctx, "a.txt"), "by hand\nfirst note\n"),
+      ]);
+    },
+  },
+  {
+    id: "an-undo-that-later-lines-overlap-asks-before-it-drops-them",
+    title: "When later lines overlap the undone ones, the dialog names the files; Undo without Drop the later lines that overlap is refused and leaves the files as they were, with it the undo goes through",
+    entryPoint: "/modules/ai/changes, GET /ai/changes/:id/undo-confirm, POST /ai/changes/:id/undo",
+    async run(/** @type {Ctx} */ ctx) {
+      await seedSample(ctx);
+      const tab = await ctx.tab();
+      await tab.signIn("admin");
+      await tab.goto("/modules/ai/changes?set=cs-one");
+      await clickUntil(tab, { role: "button", name: "Undo change set" }, /Undo change set #1\?/);
+      await ctx.verify("the dialog", [
+        pageHas(tab, "the files whose later lines overlap", /To undo this change set alone: later lines overlap it in src\/notes\/a\.txt, src\/notes\/f\.txt\. Unless you drop them, nothing is undone\./),
+      ]);
+      await tab.click({ role: "switch", name: "Also undo the later change sets" });
+      await tab.click({ role: "button", name: "Undo", exact: true });
+      await ctx.verify("without dropping them", [
+        tab.shows(/Later lines overlap, so nothing was undone\./, { timeoutMs: 20_000 }),
+        same("the set stays applied", (await stateOf(ctx, "cs-one")).state, "applied"),
+        same("the files stay as they were", [fileText(ctx, "a.txt"), fileText(ctx, "f.txt")], ["first note\nsecond line\n", "shared note\nsecond line\nthird line\n"]),
+      ]);
+      await tab.click({ role: "switch", name: "Drop the later lines that overlap" });
+      await tab.click({ role: "button", name: "Undo", exact: true });
+      await until(async () => (await stateOf(ctx, "cs-one")).state === "undone", { timeoutMs: 20_000, everyMs: 1500 });
+      await ctx.verify("dropping them", [
         same("only the first set is undone", [(await stateOf(ctx, "cs-one")).state, (await stateOf(ctx, "cs-three")).state, (await stateOf(ctx, "cs-five")).state], ["undone", "applied", "applied"]),
-        same("its files are gone although the later sets still read Applied", [fileText(ctx, "a.txt"), fileText(ctx, "f.txt")], ["<absent>", "<absent>"]),
+        same("the files it created are gone", [fileText(ctx, "a.txt"), fileText(ctx, "f.txt")], ["<absent>", "<absent>"]),
       ]);
     },
   },
@@ -132,7 +181,7 @@ export const undoJourneys = [
       await tab.signIn("admin");
       await tab.goto("/modules/ai/changes?set=cs-four");
       await clickUntil(tab, { role: "button", name: "Undo change set" }, /Undo change set #4\?/);
-      await ctx.verify("the dialog", [pageHas(tab, "restores one file", /Restores the file to how it was before this change set, then reloads the page\./)]);
+      await ctx.verify("the dialog", [pageHas(tab, "restores one file", /Takes this change set out of the file and keeps the lines written since, then reloads the page\./)]);
       await tab.click({ role: "button", name: "Undo", exact: true });
       await until(async () => (await stateOf(ctx, "cs-four")).state === "undone", { timeoutMs: 20_000, everyMs: 1500 });
       await ctx.verify("after Undo", [same("the file is back with both lines", fileText(ctx, "g.txt"), "old note\nold note again\n"), same("the set reads Undone", (await stateOf(ctx, "cs-four")).state, "undone")]);

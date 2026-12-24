@@ -230,6 +230,7 @@ describe("the change set a turn ends with", () => {
 					files: ["sales/overview.page.ts"],
 				},
 			],
+			overlaps: { alone: ["sales/overview.page.ts"], withLater: [] },
 		});
 		const panel = await openPanel(harness);
 		deliver(harness, { type: "change_set", changeSet: CHANGE_SET });
@@ -240,8 +241,48 @@ describe("the change set a turn ends with", () => {
 		await buttonWithText(panel.find(".u-modal"), "Undo them together").trigger(
 			"click",
 		);
-		expect(sentOfType(harness, "change_set_action")[0]).toMatchObject({
-			includeLater: true,
+		expect(sentOfType(harness, "change_set_action")).toEqual([
+			{
+				type: "change_set_action",
+				conversationId: CONVERSATION_ID,
+				changeSetId: "cs-14",
+				action: "undo",
+				includeLater: true,
+			},
+		]);
+	});
+
+	it("names the files whose later lines overlap, sends nothing on Cancel, and lets the undo drop them once the user agrees (fails an undo sent without asking, or refused with no way on)", async () => {
+		const harness = createHarness();
+		vi.mocked(harness.api.get).mockResolvedValue({
+			conflicts: [],
+			overlaps: { alone: ["sales/a.ts"], withLater: ["sales/a.ts"] },
 		});
+		const panel = await openPanel(harness);
+		deliver(harness, { type: "change_set", changeSet: CHANGE_SET });
+		await nextTick();
+		const ask = async () => {
+			await buttonWithText(panel.find(".cb-change"), "Undo").trigger("click");
+			await flushPromises();
+			return panel.find(".u-modal");
+		};
+		expect((await ask()).findAll("p, li").map((line) => line.text())).toEqual([
+			"Undoing change set 14 drops the later lines that overlap its own, in:",
+			"sales/a.ts",
+		]);
+		await buttonWithText(panel.find(".u-modal"), "Cancel").trigger("click");
+		expect(sentOfType(harness, "change_set_action")).toEqual([]);
+		await buttonWithText(await ask(), "Undo and drop those lines").trigger(
+			"click",
+		);
+		expect(sentOfType(harness, "change_set_action")).toEqual([
+			{
+				type: "change_set_action",
+				conversationId: CONVERSATION_ID,
+				changeSetId: "cs-14",
+				action: "undo",
+				dropOverlaps: true,
+			},
+		]);
 	});
 });

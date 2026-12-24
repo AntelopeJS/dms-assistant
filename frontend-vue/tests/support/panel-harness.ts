@@ -117,7 +117,10 @@ export function createHarness(
 	const lastError = ref<string | null>(null);
 	const launcherState = ref<LauncherState>("connected");
 	const api: ChatApi = {
-		get: vi.fn().mockResolvedValue({ conflicts: [] }),
+		get: vi.fn().mockResolvedValue({
+			conflicts: [],
+			overlaps: { alone: [], withLater: [] },
+		}),
 		post: vi.fn(),
 	};
 	const access = ref<AssistantAccess | null>(null);

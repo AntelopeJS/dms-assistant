@@ -271,29 +271,26 @@ describe("building a mockup", () => {
 });
 
 describe("resolving the comments of a mockup", () => {
-	it("takes the mockup and the optional page from the event (fails when the source is refused, the page dropped or read as a block prompt)", () => {
+	it("takes the mockup from the event, sent from the overview or from a page (fails when the source is refused or read as a block prompt)", () => {
 		const onPrompt = vi.fn<(prompt: MockupAssistantPrompt) => void>();
 		const stop = installAssistantPromptListener(onPrompt);
-		const whole = dispatch({ prompt: "bikes", source: "resolve-comments" });
-		const onePage = dispatch({
+		const fromOverview = dispatch({
+			prompt: "bikes",
+			source: "resolve-comments",
+		});
+		const fromPage = dispatch({
 			prompt: "bikes",
 			source: "resolve-comments",
 			page: "home",
 		});
-		const blankPage = dispatch({
-			prompt: "bikes",
-			source: "resolve-comments",
-			page: "",
-		});
 		stop();
-		expect([whole, onePage, blankPage].map((e) => e.defaultPrevented)).toEqual([
+		expect([fromOverview, fromPage].map((e) => e.defaultPrevented)).toEqual([
 			true,
 			true,
-			false,
 		]);
 		expect(onPrompt.mock.calls).toEqual([
 			[{ prompt: "bikes", source: "resolve-comments" }],
-			[{ prompt: "bikes", source: "resolve-comments", page: "home" }],
+			[{ prompt: "bikes", source: "resolve-comments" }],
 		]);
 	});
 });
@@ -373,7 +370,6 @@ describe("resolving the comments of a mockup, in the chat", () => {
 				kind: "resolve-comments",
 				mockup: "shop-admin",
 				title: "Shop admin",
-				page: "home",
 			},
 			{ kind: "resolve-comments", mockup: "shop-admin" },
 		]);
@@ -383,13 +379,6 @@ describe("resolving the comments of a mockup, in the chat", () => {
 		expect(
 			intentOfPrompt({ prompt: "bikes", source: "resolve-comments" }),
 		).toEqual({ kind: "resolve-comments", mockup: "bikes" });
-		expect(
-			intentOfPrompt({
-				prompt: "bikes",
-				source: "resolve-comments",
-				page: "home",
-			}),
-		).toEqual({ kind: "resolve-comments", mockup: "bikes", page: "home" });
 		expect(intentOfPrompt({ prompt: "bikes", source: "build" })).toEqual({
 			kind: "build",
 			mockup: "bikes",

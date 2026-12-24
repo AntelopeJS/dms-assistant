@@ -52,15 +52,14 @@ export interface BuildMockupIntent {
 }
 
 /**
- * Applies and resolves the open comments of the mockup named `mockup`, titled
- * `title`, through a turn in a new conversation, sent without waiting for the
- * user; those of the page `page` only when given.
+ * Applies and resolves the open comments of every page of the mockup named
+ * `mockup`, titled `title`, through a turn in a new conversation, sent without
+ * waiting for the user.
  */
 export interface ResolveCommentsIntent {
 	kind: "resolve-comments";
 	mockup: string;
 	title?: string;
-	page?: string;
 }
 
 export type PanelIntent =
@@ -116,7 +115,6 @@ export function intentOfPrompt(prompt: MockupAssistantPrompt): PanelIntent {
 				mockup: prompt.prompt,
 			};
 			if (prompt.title !== undefined) intent.title = prompt.title;
-			if (prompt.page !== undefined) intent.page = prompt.page;
 			return intent;
 		}
 		case "new-mockup":

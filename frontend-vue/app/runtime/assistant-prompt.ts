@@ -63,14 +63,13 @@ const BuildPromptSchema = z.object({
 
 /**
  * "Resolve with AI": `prompt` is the name of the mockup whose open comments
- * the assistant applies and resolves, `title` its display title. `page` limits
- * the run to the comments of one page of its spec.
+ * the assistant applies and resolves, on every page, `title` its display title.
+ * The `page` on screen that dms sends beside them is dropped.
  */
 const ResolveCommentsPromptSchema = z.object({
 	prompt: NameSchema,
 	title: TitleSchema,
 	source: z.literal("resolve-comments"),
-	page: z.optional(NameSchema),
 });
 
 /**

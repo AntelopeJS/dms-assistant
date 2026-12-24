@@ -32,10 +32,5 @@ export function mockupRequestMessage(
 					mockup,
 					page: request.pageRef,
 				});
-	return request.page === undefined
-		? t("dms_assistant.panel.resolve_comments.message", { mockup })
-		: t("dms_assistant.panel.resolve_comments.message_page", {
-				mockup,
-				page: request.page,
-			});
+	return t("dms_assistant.panel.resolve_comments.message", { mockup });
 }

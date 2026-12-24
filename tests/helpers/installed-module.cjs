@@ -1,6 +1,12 @@
 const { spawnSync } = require("node:child_process");
 const { existsSync } = require("node:fs");
-const { mkdtemp, readdir, readFile, rm } = require("node:fs/promises");
+const {
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+} = require("node:fs/promises");
 const { builtinModules } = require("node:module");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
@@ -185,14 +191,15 @@ async function claudeBinaries(folder) {
     recursive: true,
     withFileTypes: true,
   });
-  return entries
+  const files = entries
     .filter(
       (entry) =>
         entry.isFile() &&
         /^claude(\.exe)?$/.test(entry.name) &&
         path.basename(entry.parentPath) !== ".bin",
     )
-    .map((entry) => path.join(entry.parentPath, entry.name));
+    .map((entry) => realpath(path.join(entry.parentPath, entry.name)));
+  return [...new Set(await Promise.all(files))];
 }
 
 module.exports = {

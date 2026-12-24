@@ -1,5 +1,3 @@
-import { DEFAULT_CLAUDE_MODEL } from "./settings.js";
-
 /**
  * Per user, not per project, like the ChatGPT store: one sign-in serves every
  * DMS project on the machine.
@@ -21,7 +19,6 @@ export const CLAUDE_TOKEN_PATTERN = /^sk-ant-[A-Za-z0-9_-]+$/;
 
 export const CLAUDE_TOKEN_CHECK_URL =
   "https://api.anthropic.com/v1/messages/count_tokens";
-export const CLAUDE_TOKEN_CHECK_MODEL = DEFAULT_CLAUDE_MODEL;
 export const CLAUDE_TOKEN_CHECK_TIMEOUT_MS = 10_000;
 export const CLAUDE_TOKEN_CHECK_HEADERS = {
   "anthropic-version": "2023-06-01",

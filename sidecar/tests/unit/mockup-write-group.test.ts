@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DMS_MCP_TOOL_NAME_PREFIX } from "../../src/constants/mcp.js";
+import { DMS_MCP_TOOL_NAME_PREFIX as DMS } from "../../src/constants/mcp.js";
 import { useClaudeTurnRunner } from "../helpers/claude-turn-runner.js";
 
 const TEST_TIMEOUT_MS = 30_000;
-const DMS = DMS_MCP_TOOL_NAME_PREFIX;
 const WRITE_GROUP_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const MODEL_CHOSEN = "chosen-by-the-model";
 

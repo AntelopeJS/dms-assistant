@@ -1,7 +1,6 @@
 import { createHash, createPublicKey, randomBytes, verify } from "node:crypto";
 import { z } from "zod";
 import {
-  CHATGPT_AGENT_NAME_HINT,
   CHATGPT_AUTHORIZE_URL,
   CHATGPT_DYNAMIC_CLIENT_ID,
   CHATGPT_HTTP_TIMEOUT_MS,
@@ -15,6 +14,7 @@ import {
   CHATGPT_TERMINAL_REFRESH_ERRORS,
   CHATGPT_TOKEN_URL,
 } from "../../../constants/chatgpt.js";
+import { CODEX_CLIENT_NAME } from "../../../constants/codex.js";
 import type { ChatGptTokens } from "./store.js";
 
 const FORM_CONTENT_TYPE = "application/x-www-form-urlencoded";
@@ -69,7 +69,7 @@ export function buildAuthorizeUrl(params: AuthorizeParams): string {
   const query = url.searchParams;
   const isRegistration = params.clientId === undefined;
   query.set("client_id", params.clientId ?? CHATGPT_DYNAMIC_CLIENT_ID);
-  if (isRegistration) query.set("agent_name_hint", CHATGPT_AGENT_NAME_HINT);
+  if (isRegistration) query.set("agent_name_hint", CODEX_CLIENT_NAME);
   query.set("ext_agent_host_id", params.hostId);
   query.set("response_type", "code");
   query.set("redirect_uri", params.redirectUri);

@@ -2,6 +2,7 @@ import os from "node:os";
 import type {
   CanUseTool,
   McpServerConfig,
+  Options as SessionOptions,
   PermissionMode,
   PermissionResult,
   SDKUserMessage,
@@ -92,7 +93,6 @@ import { type LoadedSdk, loadSdk } from "./sdk-loader.js";
 import { resolveResumableSession } from "./saved-session.js";
 import type {
   ProviderConfig,
-  SessionOptions,
   SessionOptionsBuilder,
 } from "./session-options.js";
 

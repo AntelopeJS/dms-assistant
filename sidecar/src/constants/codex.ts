@@ -3,7 +3,6 @@ import {
   CHILD_EXITED_MESSAGE,
   CHILD_SPAWN_FAILED_MESSAGE,
 } from "./child-process.js";
-import { MCP_SERVER_KEY } from "./mcp.js";
 
 /**
  * Skill the safe-mode prompt sends the agent to. Codex budgets its skill index
@@ -55,11 +54,6 @@ export const CODEX_TRIPLE_BY_HOST = new Map<string, string>([
 export const CODEX_VERSION_ARGUMENT = "--version";
 export const CODEX_VERSION_PATTERN = /(\d+\.\d+\.\d+)\s*$/;
 
-/**
- * Same key the Claude path uses, so a tool reaches the chat under one name
- * whichever provider ran it.
- */
-export const CODEX_MCP_SERVER_ID = MCP_SERVER_KEY;
 export const CODEX_MCP_TOKEN_ENV_VAR = "DMS_ASSISTANT_MCP_TOKEN";
 export const CODEX_HOME_ENV_VAR = "CODEX_HOME";
 export const CODEX_HOME_DIR_NAME = "codex-home";

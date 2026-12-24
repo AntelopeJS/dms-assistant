@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import type { McpToolItem } from "../../src/agent/tool-items.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
-import { DMS_MCP_TOOL_NAME_PREFIX } from "../../src/constants/mcp.js";
+import { DMS_MCP_TOOL_NAME_PREFIX as DMS } from "../../src/constants/mcp.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
 import {
   type TurnFixture,
@@ -11,7 +11,6 @@ import {
 } from "../helpers/claude-turn-runner.js";
 
 const TEST_TIMEOUT_MS = 30_000;
-const DMS = DMS_MCP_TOOL_NAME_PREFIX;
 const DEPENDENCY_CHANGE = { command: "pnpm add jsvat" };
 const PLAIN_COMMAND = { command: "node -e \"console.log('hi')\"" };
 const WEB_PAGE = { url: "https://example.com/docs", prompt: "summarize" };

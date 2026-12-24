@@ -1,10 +1,10 @@
 import {
   CLAUDE_TOKEN_CHECK_HEADERS,
-  CLAUDE_TOKEN_CHECK_MODEL,
   CLAUDE_TOKEN_CHECK_TIMEOUT_MS,
   CLAUDE_TOKEN_CHECK_URL,
   CLAUDE_TOKEN_PATTERN,
 } from "../../constants/onboarding.js";
+import { DEFAULT_CLAUDE_MODEL } from "../../constants/settings.js";
 import { HTTP_STATUS } from "../../constants/http.js";
 import { writeSavedClaudeToken } from "./credentials.js";
 
@@ -54,7 +54,7 @@ export async function checkClaudeToken(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: CLAUDE_TOKEN_CHECK_MODEL,
+        model: DEFAULT_CLAUDE_MODEL,
         messages: [{ role: "user", content: "ping" }],
       }),
       signal: AbortSignal.timeout(CLAUDE_TOKEN_CHECK_TIMEOUT_MS),

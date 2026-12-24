@@ -108,6 +108,8 @@ const MCP_TOOLS = {
   mockup_write_spec: { icon: "i-ph-pencil-ruler", source: "builder" },
   mockup_read_spec: { icon: "i-ph-file-code", source: "builder" },
   mockup_apply_to_page: { icon: "i-ph-layout", source: "builder" },
+  mockup_build_run: { icon: "i-ph-hammer", source: "builder" },
+  mockup_report_build: { icon: "i-ph-megaphone", source: "builder" },
 } satisfies Readonly<Record<string, ToolEntry>>;
 
 /** A tool as the activity log names it, by the name that keys its label. */

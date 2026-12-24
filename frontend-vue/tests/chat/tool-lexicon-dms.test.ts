@@ -25,6 +25,8 @@ describe("the tool lexicon names the design and mockup tools", () => {
 		["mockup_patch_spec", "patch_mockup", false],
 		["mockup_resolve_annotation", "resolve_annotation", false],
 		["mockup_write_spec", "write_mockup", false],
+		["mockup_build_run", "read_mockup_build", true],
+		["mockup_report_build", "report_mockup_build", false],
 	])(
 		"names %s by its verb, not by its raw name, and keeps its read or change kind",
 		(name, verb, isReadOnly) => {

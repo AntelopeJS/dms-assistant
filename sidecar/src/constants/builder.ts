@@ -45,6 +45,7 @@ export const BUILDER_TOOL_NAMES = [
 export const MOCKUP_TOOL_NAMES = [
   "mockup_annotations",
   "mockup_apply_to_page",
+  "mockup_build_run",
   "mockup_convert_to_component",
   "mockup_export_pdf",
   "mockup_from_page",
@@ -53,6 +54,7 @@ export const MOCKUP_TOOL_NAMES = [
   "mockup_module_catalog",
   "mockup_patch_spec",
   "mockup_read_spec",
+  "mockup_report_build",
   "mockup_resolve_annotation",
   "mockup_verify",
   "mockup_write_spec",

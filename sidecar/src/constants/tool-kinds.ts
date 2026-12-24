@@ -63,6 +63,7 @@ const PROJECT_BUILDER_TOOL_KINDS = {
 const MOCKUP_TOOL_KINDS = {
   mockup_annotations: "read",
   mockup_apply_to_page: "change",
+  mockup_build_run: "read",
   mockup_convert_to_component: "change",
   mockup_export_pdf: "change",
   mockup_from_page: "change",
@@ -71,6 +72,7 @@ const MOCKUP_TOOL_KINDS = {
   mockup_module_catalog: "read",
   mockup_patch_spec: "change",
   mockup_read_spec: "read",
+  mockup_report_build: "change",
   mockup_resolve_annotation: "change",
   mockup_verify: "read",
   mockup_write_spec: "change",

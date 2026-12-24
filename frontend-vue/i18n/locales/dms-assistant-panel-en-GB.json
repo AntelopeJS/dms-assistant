@@ -521,6 +521,8 @@
 			"patch_mockup": "Edit the mockup",
 			"resolve_annotation": "Resolve an annotation",
 			"write_mockup": "Write the mockup",
+			"read_mockup_build": "Read the mockup's build",
+			"report_mockup_build": "Report the build's progress",
 			"verify_page": "Verifying the page"
 		}
 	}

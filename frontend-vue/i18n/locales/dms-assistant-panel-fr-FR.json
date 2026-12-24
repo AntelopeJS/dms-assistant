@@ -521,6 +521,8 @@
 			"patch_mockup": "Modifier la maquette",
 			"resolve_annotation": "Résoudre une annotation",
 			"write_mockup": "Écrire la maquette",
+			"read_mockup_build": "Lire la construction de la maquette",
+			"report_mockup_build": "Signaler l'avancement de la construction",
 			"verify_page": "Vérification de la page"
 		}
 	}

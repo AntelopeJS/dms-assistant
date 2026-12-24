@@ -8,10 +8,12 @@ const { after, test } = require("node:test");
 const { pathToFileURL } = require("node:url");
 const { z } = require("zod");
 const decorators = require("@antelopejs/interface-database-decorators");
+const { ImplementInterface } = require("@antelopejs/interface-core");
 const { Hook, RegisterHook } = require("@antelopejs/interface-dms/hooks");
 const {
   assertUserDataContract,
 } = require("@antelopejs/interface-dms/user-data-contract");
+const { internal } = require("@antelopejs/interface-event-store");
 const {
   stopLaunchedSidecar,
   untilFileHolds,
@@ -80,6 +82,14 @@ function stubCore() {
     stub.loaded = true;
     require.cache[filename] = stub;
   }
+}
+
+/** Answers the contract check, which asks the event store for its streams: no store runs outside the core. */
+function provideEmptyEventStore() {
+  ImplementInterface(
+    { listStreams: internal.listStreams },
+    { listStreams: async () => [] },
+  );
 }
 
 /**
@@ -268,6 +278,7 @@ void test(
     process.chdir(PROJECT);
     await spawnSidecar({ hostProjectRoot: PROJECT, isDevelopment: true });
     RegisterHook(Hook.USER_DELETED, eraseDeletedUser);
+    provideEmptyEventStore();
     await assertUserDataContract({
       userData: "erased",
       tables,

@@ -31,7 +31,7 @@ interface TurnOptions {
   settings?: Partial<AppSettings>;
   policy?: Partial<PermissionPolicy>;
   answer?: PermissionDecisionValue;
-  isHeldCall?: (call: McpToolItem) => boolean;
+  isHeldCall?: (callId: string, call: McpToolItem) => boolean;
   /** How many user messages the one session receives, each replaying the script. */
   turns?: number;
 }

@@ -97,6 +97,13 @@ export const BUILDER_READ_TOOL_NAMES = builderToolsOf(
 export const BUILDER_DESTRUCTIVE_TOOL_NAMES = builderToolsOf(
   (kind) => kind === "deletion",
 );
+/** The tools the DMS may refuse until someone confirms the call: it runs an identical repeat. */
+export const BUILDER_HELD_TOOL_NAMES: readonly string[] = [
+  ...BUILDER_DESTRUCTIVE_TOOL_NAMES,
+  "builder_configure_project",
+  "builder_map_resources",
+  "builder_set_connection_access",
+];
 export const BUILDER_BLOCK_REMOVAL_TOOL_NAMES = builderToolsOf(
   (kind) => kind === "blockRemoval",
 );

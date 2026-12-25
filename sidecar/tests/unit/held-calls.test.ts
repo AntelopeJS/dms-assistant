@@ -4,6 +4,7 @@ import type { RunnerToolResult } from "../../src/agent/runner-events.js";
 import { type McpToolItem, mcpToolName } from "../../src/agent/tool-items.js";
 import {
   coreConfirmationGate,
+  DMS_GATED_TOOLS,
   SESSION,
 } from "../helpers/core-confirmation-gate.js";
 import { mcpCall, toolUse } from "../helpers/tool-items.js";
@@ -143,7 +144,7 @@ describe("held calls, once held", () => {
     const otherArgs = { ref: "customers" };
     const other = mcpCall(DELETE, otherArgs);
     endCall(held, other, { result: refusalOf(gate, otherArgs).content });
-    held.observe(TURN_CONVERSATION_ID, HELD, { outcome: "done" });
+    held.observe(TURN_CONVERSATION_ID, "call", HELD, { outcome: "done" });
     expect(
       gate.hold(SESSION, "builder_delete_resource", otherArgs),
     ).toBeUndefined();
@@ -162,7 +163,7 @@ describe("held calls, once held", () => {
     expect(
       gate.hold(SESSION, "builder_delete_resource", runArgs),
     ).toBeUndefined();
-    held.observe(TURN_CONVERSATION_ID, run, { outcome: "done" });
+    held.observe(TURN_CONVERSATION_ID, "call", run, { outcome: "done" });
     expect(held.holdOf(TURN_CONVERSATION_ID, heldCall)).toEqual({
       match: "same_call",
       preview: heldArgs,
@@ -191,7 +192,7 @@ describe("held calls, once held", () => {
     const other = "conv-other";
     expect(held.isHeld(other, HELD)).toBe(false);
     expect(held.holdOf(other, HELD)).toBeUndefined();
-    held.observe(other, HELD, { outcome: "done" });
+    held.observe(other, "call", HELD, { outcome: "done" });
     expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(true);
   });
 
@@ -213,7 +214,7 @@ describe("held calls, once held", () => {
 
   it("releases the call once it ran and succeeded, as the DMS consumed its hold (fails a hold kept after a run that succeeded)", () => {
     const { held } = heldAfterRefusal();
-    held.observe(TURN_CONVERSATION_ID, HELD, { outcome: "done" });
+    held.observe(TURN_CONVERSATION_ID, "call", HELD, { outcome: "done" });
     expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(false);
   });
 
@@ -226,7 +227,7 @@ describe("held calls, once held", () => {
     "keeps the call held after it ended $outcome with no word that the DMS used its hold, which may have stopped before the DMS's gate (fails a release that lets the next identical call run unasked)",
     (end) => {
       const { held } = heldAfterRefusal();
-      held.observe(TURN_CONVERSATION_ID, HELD, end);
+      held.observe(TURN_CONVERSATION_ID, "call", HELD, end);
       expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(true);
     },
   );
@@ -237,6 +238,77 @@ describe("held calls, once held", () => {
     nowMs = coreConfirmationGate.REPEAT_CONFIRMATION_WINDOW_MS;
     expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(true);
     expect(gate.hold(SESSION, "builder_delete_resource", ARGS)).toBeUndefined();
+  });
+});
+
+describe("a call sent before an identical one ended", () => {
+  const letsThrough = (held: HeldCalls, id: string, call = HELD) =>
+    held.letsThrough(TURN_CONVERSATION_ID, id, call);
+
+  it("lets the first through and not the second, which the DMS would run as its confirmation (fails a hold known only from its refusal)", () => {
+    const gate = coreConfirmationGate.createRepeatConfirmationGate(() => 0);
+    const held = createHeldCalls(() => 0);
+    expect(letsThrough(held, "first")).toBe(true);
+    expect(refusalOf(gate, ARGS).content).toHaveLength(2);
+    expect(letsThrough(held, "second")).toBe(false);
+    expect(
+      letsThrough(held, "third", mcpCall(DELETE, { ...ARGS, force: true })),
+    ).toBe(false);
+    expect(gate.hold(SESSION, "builder_delete_resource", ARGS)).toBeUndefined();
+  });
+
+  it("answers the same for a call it is asked about twice, and frees the tool once the call ended (fails a call that waits for itself or a mark that never clears)", () => {
+    const held = createHeldCalls(() => 0);
+    expect(letsThrough(held, "first")).toBe(true);
+    expect(letsThrough(held, "first")).toBe(true);
+    held.observe(TURN_CONVERSATION_ID, "first", HELD, { outcome: "done" });
+    expect(letsThrough(held, "second")).toBe(true);
+  });
+
+  it.each(["builder_list_pages", "builder_add_field", "builder_add_block"])(
+    "lets several calls of %s through together, as the DMS never holds one (fails a check that asks about any two calls)",
+    (tool) => {
+      const held = createHeldCalls(() => 0);
+      const call = mcpCall(`mcp__dms__${tool}`, {});
+      expect(letsThrough(held, "first", call)).toBe(true);
+      expect(letsThrough(held, "second", call)).toBe(true);
+    },
+  );
+
+  it("counts each tool the pinned DMS gates (fails a list that misses one the DMS added)", () => {
+    const missed = DMS_GATED_TOOLS.filter((tool) => {
+      const held = createHeldCalls(() => 0);
+      const call = mcpCall(`mcp__dms__${tool}`, {});
+      letsThrough(held, "first", call);
+      return letsThrough(held, "second", call);
+    });
+    expect(DMS_GATED_TOOLS).toContain("builder_delete_resource");
+    expect(missed).toEqual([]);
+  });
+});
+
+describe("a call cut off by the end of its turn", () => {
+  it("counts as held for the DMS's window, as its refusal may have been on its way (fails a stop that forgets the call)", () => {
+    let nowMs = 0;
+    const held = createHeldCalls(() => nowMs);
+    playTurn([toolUse("cut", DELETE, ARGS), { type: "done" }], held);
+    expect(held.letsThrough(TURN_CONVERSATION_ID, "next", HELD)).toBe(false);
+    nowMs = coreConfirmationGate.REPEAT_CONFIRMATION_WINDOW_MS + 1;
+    expect(held.letsThrough(TURN_CONVERSATION_ID, "later", HELD)).toBe(true);
+  });
+
+  it("counts as held when it was let through and never reported (fails an end of turn that reads only the reported calls)", () => {
+    const held = createHeldCalls(() => 0);
+    held.letsThrough(TURN_CONVERSATION_ID, "unreported", HELD);
+    playTurn([{ type: "done" }], held);
+    expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(true);
+  });
+
+  it("is not held when the DMS never holds its tool (fails a stop that asks before every tool)", () => {
+    const held = createHeldCalls(() => 0);
+    const add = "mcp__dms__builder_add_field";
+    playTurn([toolUse("cut", add, {}), { type: "done" }], held);
+    expect(held.isHeld(TURN_CONVERSATION_ID, mcpCall(add, {}))).toBe(false);
   });
 });
 

@@ -11,7 +11,7 @@ import {
   isReadOnlyItem,
 } from "../../agent/item-kinds.js";
 import type { PermissionBus } from "../../agent/permission-bus.js";
-import type { ToolDecision } from "../../agent/provider.js";
+import type { ToolCallHooks, ToolDecision } from "../../agent/provider.js";
 import { resolveReadRoots } from "../../agent/read-access.js";
 import type { McpToolItem } from "../../agent/tool-items.js";
 import {
@@ -49,7 +49,7 @@ export interface AcpPermissionDeps {
   beforeMutation?: () => Promise<void>;
   /** Awaited before a tool that reads the running app, after `beforeMutation`. */
   beforeLiveRead?: () => Promise<void>;
-  isHeldCall?: (call: McpToolItem) => boolean;
+  isHeldCall?: ToolCallHooks["isHeldCall"];
 }
 
 export interface AcpPermissionHandler {
@@ -142,7 +142,7 @@ function createDecider(
   ): Promise<Verdict> {
     if (
       !isAutoAllowedMcpTool(call.toolName) ||
-      asksPerson(item, deps.getSettings(), deps.isHeldCall)
+      asksPerson(call.callId, item, deps.getSettings(), deps.isHeldCall)
     ) {
       return ask(call, item);
     }

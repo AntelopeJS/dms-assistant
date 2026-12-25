@@ -346,7 +346,7 @@ function registerBuilderAndLedgerCases({ runTurn }: TurnFixture): void {
     "asks once before the repeat of a call the DMS holds, and the answer %s decides it (fails an auto-allow that lets the DMS run the repeat unasked)",
     async (answer, repeat) => {
       const held = { ref: "orders" };
-      const isHeldCall = (call: McpToolItem) =>
+      const isHeldCall = (_callId: string, call: McpToolItem) =>
         call.server === "dms" &&
         call.tool === "builder_delete_resource" &&
         isDeepStrictEqual(call.args, held);

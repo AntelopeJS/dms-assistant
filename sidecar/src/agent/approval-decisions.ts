@@ -8,6 +8,7 @@ import type {
 import { asksBeforeBlockRemoval, editedPaths } from "./item-kinds.js";
 import { isAlwaysAsk } from "./permission-preview.js";
 import { reachesSecretFile } from "./project-secrets.js";
+import type { ToolCallHooks } from "./provider.js";
 import type { McpToolItem } from "./tool-items.js";
 import { writesUnder } from "./write-target.js";
 
@@ -165,9 +166,13 @@ export async function decideEscalation(
  * confirms it.
  */
 export function asksPerson(
+  callId: string,
   item: McpToolItem,
   settings: Pick<TurnSettings, "alwaysAskBlockRemoval">,
-  isHeldCall?: (call: McpToolItem) => boolean,
+  isHeldCall: ToolCallHooks["isHeldCall"],
 ): boolean {
-  return asksBeforeBlockRemoval(item, settings) || isHeldCall?.(item) === true;
+  return (
+    asksBeforeBlockRemoval(item, settings) ||
+    isHeldCall?.(callId, item) === true
+  );
 }

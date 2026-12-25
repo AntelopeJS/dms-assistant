@@ -31,7 +31,7 @@ function setup(
   settings: TurnSettings,
   calls: StartedCall[],
   beforeMutation?: () => Promise<void>,
-  isHeldCall?: (call: McpToolItem) => boolean,
+  isHeldCall?: (callId: string, call: McpToolItem) => boolean,
   beforeLiveRead?: () => Promise<void>,
 ) {
   const adapter = createCodexAdapter();
@@ -337,7 +337,7 @@ describe("a DMS MCP call the chat holds", () => {
 });
 
 describe("the repeat of a call the DMS holds", () => {
-  const isHeldCall = (call: McpToolItem) =>
+  const isHeldCall = (_callId: string, call: McpToolItem) =>
     call.server === "dms" &&
     call.tool === "builder_delete_page" &&
     isDeepStrictEqual(call.args, DELETE_CALL.arguments);

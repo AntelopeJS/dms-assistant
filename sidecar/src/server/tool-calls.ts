@@ -34,7 +34,7 @@ export interface ToolCallServices {
     "get" | "appendMessage" | "patchMessages"
   >;
   callAudit: Pick<CallAudit, "lookup">;
-  heldCalls: Pick<HeldCalls, "observe">;
+  heldCalls: Pick<HeldCalls, "observe" | "endTurn">;
 }
 
 /**
@@ -163,7 +163,7 @@ function trackEnd(
   const open = turn.openCalls.get(ev.callId);
   turn.openCalls.delete(ev.callId);
   if (open?.item.type === "mcp_tool") {
-    services.heldCalls.observe(conversationId, open.item, end);
+    services.heldCalls.observe(conversationId, ev.callId, open.item, end);
   }
   const { outcome } = end;
   if (outcome === "held") {
@@ -222,8 +222,7 @@ export function stopOpenCalls(
   conversationId: string,
 ): ToolCallEndEventType[] {
   const turn = services.turns.get(conversationId);
-  if (turn === undefined) return [];
-  return [...turn.openCalls.keys()].map((callId) =>
+  const events = [...(turn?.openCalls.keys() ?? [])].map((callId) =>
     endToolCall(services, conversationId, {
       type: "tool_result",
       callId,
@@ -232,4 +231,6 @@ export function stopOpenCalls(
       isStopped: true,
     }),
   );
+  services.heldCalls.endTurn(conversationId);
+  return events;
 }

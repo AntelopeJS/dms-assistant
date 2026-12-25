@@ -21,10 +21,8 @@ import type {
   ProviderSessionContext,
   TurnInput,
 } from "../../agent/provider.js";
-import {
-  asksBeforeBlockRemoval,
-  isMutatingBuilderItem,
-} from "../../agent/item-kinds.js";
+import { isMutatingBuilderItem } from "../../agent/item-kinds.js";
+import { asksPerson } from "../../agent/approval-decisions.js";
 import {
   isAutoAllowedRead,
   resolveReadRoots,
@@ -36,7 +34,6 @@ import {
   type SessionControls,
 } from "../../agent/session.js";
 import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
-import type { McpToolItem } from "../../agent/tool-items.js";
 import {
   IDLE_PROCESS_RELEASE_MS,
   TURN_IDLE_TIMEOUT_MS,
@@ -248,13 +245,6 @@ function allowAutomatically(
   return Promise.resolve(buildAllowResult(input));
 }
 
-function asksPerson(deps: CanUseToolDeps, item: McpToolItem): boolean {
-  return (
-    asksBeforeBlockRemoval(item, deps.getSettings()) ||
-    deps.ctx.isHeldCall?.(item) === true
-  );
-}
-
 function buildCanUseTool(deps: CanUseToolDeps): CanUseTool {
   const { ctx } = deps;
   return (toolName, input, options) => {
@@ -263,7 +253,7 @@ function buildCanUseTool(deps: CanUseToolDeps): CanUseTool {
     if (
       item.type === "mcp_tool" &&
       isFirstPartyMcpTool(toolName) &&
-      !asksPerson(deps, item)
+      !asksPerson(callId, item, deps.getSettings(), ctx.isHeldCall)
     ) {
       ctx.onToolAnnounced?.(callId, item);
       return allowAutomatically(deps, { toolName, item }, input, callId);

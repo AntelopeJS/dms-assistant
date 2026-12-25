@@ -145,6 +145,25 @@ describe("ACP permission answers per mode", () => {
   });
 });
 
+describe("ACP permission answers for calls sent together", () => {
+  it("asks about the second of two identical deletions sent together (fails a handler that waits for the first one's refusal to hold it)", async () => {
+    const { handler, requestPermission } = buildAcpHandler(
+      acpSettings({ mode: "normal" }),
+    );
+    const deletion = (toolCallId: string) =>
+      request({
+        toolCallId,
+        kind: "other",
+        title: "dms_builder_delete_page",
+        rawInput: { pageRef: "/about" },
+      });
+    await handler.handle(deletion("first"));
+    expect(requestPermission).not.toHaveBeenCalled();
+    await handler.handle(deletion("second"));
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("ACP permission answers for titles that look like a DMS tool", () => {
   it("asks about a shell command whose title only starts like a DMS tool, in Ask first (fails a handler that reads the title before the kind, and runs `dms_x=1; rm -rf ~` as a DMS tool)", async () => {
     const { handler, requestPermission } = buildAcpHandler(

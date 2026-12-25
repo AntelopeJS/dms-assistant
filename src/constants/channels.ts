@@ -42,15 +42,20 @@ export const CHANNEL_MESSAGE_MAX_BYTES = 384 * 1024 * 1024;
 export const CHANNEL_MAX_SOCKETS_PER_USER = 8;
 
 /**
- * Bytes of posted messages held in memory at once, across every request. A
- * request is counted from its Content-Length, or as a full message without one,
- * and is refused before its body is read once the budget is spent.
+ * Bytes of posted messages held in memory at once, across every user. A message
+ * counts as its bytes arrive, until it reached the sidecar. One whose
+ * Content-Length does not fit in what is left is refused before it is read.
  */
 export const CHANNEL_PENDING_MESSAGES_MAX_BYTES = 2 * CHANNEL_MESSAGE_MAX_BYTES;
+
+/** The half of those bytes one user may hold: one message of the largest size. */
+export const CHANNEL_USER_PENDING_MESSAGES_MAX_BYTES =
+  CHANNEL_PENDING_MESSAGES_MAX_BYTES / 2;
 
 export const CHANNEL_STATUS = {
   ACCEPTED: 204,
   NOT_FOUND: 404,
+  PAYLOAD_TOO_LARGE: 413,
   TOO_MANY_REQUESTS: 429,
   SERVICE_UNAVAILABLE: SIDECAR_UNAVAILABLE_STATUS,
 } as const;

@@ -5,7 +5,6 @@ import {
   HTTPResult,
   Parameter,
   Post,
-  RawBody,
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
@@ -16,10 +15,9 @@ import {
 } from "../assistant/member-token";
 import { authorizeAssistantUser } from "../assistant/permission";
 import { openChannel, postChannelMessage } from "../channels/channel-service";
-import { MessageBudget } from "../channels/message-budget";
+import { withPostedMessage } from "../channels/message-budget";
 import {
   CHANNEL_EVENTS_ROUTE,
-  CHANNEL_MESSAGE_MAX_BYTES,
   CHANNEL_MESSAGES_ROUTE,
   CHANNEL_ROUTE_PREFIX,
   CONNECTION_ID_PARAM,
@@ -62,11 +60,11 @@ export class AIChannelController extends Controller(CHANNEL_ROUTE_PREFIX) {
   async messages(
     @Context() ctx: RequestContext,
     @Parameter(CONNECTION_ID_PARAM, "param") connectionId: string,
-    @MessageBudget() _budget: void,
-    @RawBody(CHANNEL_MESSAGE_MAX_BYTES) body: Buffer,
     @AuthUser() user: User,
   ): Promise<HTTPResult> {
     await authorizeAssistantUser(ctx, user);
-    return postChannelMessage(connectionId, user._id, body);
+    return withPostedMessage(ctx, user._id, (message) =>
+      postChannelMessage(connectionId, user._id, message),
+    );
   }
 }

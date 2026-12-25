@@ -13,7 +13,7 @@ function registerRuleMatchCases(getRoot: () => string): void {
   it("matches file and directory rules on every file an edit touches", () => {
     const root = getRoot();
     const rules = createPermissionRuleStore();
-    rules.add(CONVERSATION_ID, { kind: "directory", value: "src" });
+    rules.add(CONVERSATION_ID, { kind: "directory", value: "src" }, root);
     const subject = (toolName: string, args: JsonValue) => ({
       item: toolItemOfInput(toolName, args),
       hostProjectRoot: root,
@@ -45,7 +45,7 @@ function registerRuleMatchCases(getRoot: () => string): void {
     expect(
       rules.matches(CONVERSATION_ID, subject("Bash", { command: "ls" })),
     ).toBe(false);
-    rules.add(CONVERSATION_ID, { kind: "file", value: "lib/b.ts" });
+    rules.add(CONVERSATION_ID, { kind: "file", value: "lib/b.ts" }, root);
     expect(
       rules.matches(
         CONVERSATION_ID,
@@ -55,6 +55,45 @@ function registerRuleMatchCases(getRoot: () => string): void {
         ),
       ),
     ).toBe(true);
+  });
+}
+
+function registerLinkedRuleCases(getRoot: () => string): void {
+  const edits = (root: string, path: string) => ({
+    item: toolItemOfInput("Edit", { file_path: join(root, path) }),
+    hostProjectRoot: root,
+  });
+
+  it("does not let a rule cover an edit whose link leaves the allowed folder (fails a rule that compares the paths as written)", async () => {
+    const root = getRoot();
+    await mkdir(join(root, "src"));
+    await mkdir(join(root, "lib"));
+    await symlink(join(root, "lib"), join(root, "src", "out"));
+    await symlink("../lib/new.ts", join(root, "src", "dangling.ts"));
+    await symlink(join(root, "src"), join(root, "alias"));
+    const rules = createPermissionRuleStore();
+    rules.add(CONVERSATION_ID, { kind: "directory", value: "src" }, root);
+    const isCovered = (path: string) =>
+      rules.matches(CONVERSATION_ID, edits(root, path));
+    expect(isCovered("src/out/a.ts")).toBe(false);
+    expect(isCovered("src/dangling.ts")).toBe(false);
+    expect(isCovered("src/a.ts")).toBe(true);
+    expect(isCovered("alias/a.ts")).toBe(true);
+  });
+
+  it("keeps a rule on the place it named when it was allowed (fails a rule whose own path is followed at each edit)", async () => {
+    const root = getRoot();
+    await mkdir(join(root, "real"));
+    await mkdir(join(root, "elsewhere"));
+    await symlink(join(root, "real"), join(root, "linked"));
+    const rules = createPermissionRuleStore();
+    rules.add(CONVERSATION_ID, { kind: "directory", value: "linked" }, root);
+    rules.add(CONVERSATION_ID, { kind: "file", value: "linked/f.ts" }, root);
+    const subject = edits(root, "linked/f.ts");
+    expect(rules.matches(CONVERSATION_ID, subject)).toBe(true);
+    await rm(join(root, "linked"));
+    await symlink(join(root, "elsewhere"), join(root, "linked"));
+    expect(rules.matches(CONVERSATION_ID, subject)).toBe(false);
   });
 }
 
@@ -172,6 +211,7 @@ describe("permission previews and rules", () => {
   });
 
   registerRuleMatchCases(() => root);
+  registerLinkedRuleCases(() => root);
 });
 
 describe("a Codex patch's approval card", () => {
@@ -306,7 +346,7 @@ describe("a deletion's approval card", () => {
   });
 });
 
-describe("project config files reached through a link", () => {
+describe("files that always ask reached through a link", () => {
   let root: string;
 
   beforeEach(async () => {
@@ -315,6 +355,30 @@ describe("project config files reached through a link", () => {
 
   afterEach(async () => {
     await rm(root, { recursive: true, force: true });
+  });
+
+  it("always asks before an edit through a link onto a git hook or a dependency file (fails a check of the link's own name)", async () => {
+    await mkdir(join(root, ".git", "hooks"), { recursive: true });
+    await mkdir(join(root, "docs"));
+    await symlink("../.git/hooks/post-checkout", join(root, "docs", "a.md"));
+    await symlink("../.git", join(root, "docs", "repo"));
+    await symlink("../package.json", join(root, "docs", "b.md"));
+    await symlink("../notes.md", join(root, "docs", "c.md"));
+    const asks = async (path: string) => {
+      const args = { file_path: join(root, path), content: "" };
+      const { alwaysAsk } = await describeRequest({
+        item: toolItemOfInput("Write", args),
+        args,
+        hostProjectRoot: root,
+        alwaysAskDependencies: true,
+        alwaysAskBlockRemoval: true,
+      });
+      return alwaysAsk;
+    };
+    expect(await asks("docs/a.md")).toBe(true);
+    expect(await asks("docs/repo/config")).toBe(true);
+    expect(await asks("docs/b.md")).toBe(true);
+    expect(await asks("docs/c.md")).toBe(false);
   });
 
   it("always asks before an edit through a link onto a project config file", async () => {

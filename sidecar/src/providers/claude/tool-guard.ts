@@ -1,6 +1,6 @@
 import type { PermissionMode } from "@anthropic-ai/claude-agent-sdk";
 import { homedir } from "node:os";
-import { isAbsolute, join, relative } from "node:path";
+import { isAbsolute, join } from "node:path";
 import {
   isDependencyFile,
   isGitHookFile,
@@ -20,6 +20,7 @@ import {
   isPathInsideRoots,
 } from "../../agent/read-access.js";
 import type { ItemArgs } from "../../agent/tool-items.js";
+import { writesUnder } from "../../agent/write-target.js";
 import { effectiveGenerationMode } from "../../builder/capability.js";
 import { isAutoAllowedMcpTool } from "../../constants/mcp.js";
 import type { TurnSettings } from "../../state/settings-types.js";
@@ -57,8 +58,7 @@ const never: CallRule = () => false;
 const isPlanFile: CallRule = (call) => {
   const filePath = readStringArg(call.args, "file_path");
   if (filePath === undefined || !isAbsolute(filePath)) return false;
-  const inside = relative(PLANS_DIRECTORY, filePath);
-  return inside.length > 0 && !inside.startsWith("..") && !isAbsolute(inside);
+  return writesUnder(filePath, PLANS_DIRECTORY, [PLANS_DIRECTORY]);
 };
 
 const isReadInsideRoots: CallRule = (call, scope) =>

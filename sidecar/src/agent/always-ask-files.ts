@@ -57,10 +57,17 @@ function matchesPathEnding(
 }
 
 /**
- * Whether `path`, resolved, is a file that makes git run code (see
- * GIT_HOOK_PATHS). Matched anywhere on disk, case-insensitively.
+ * Whether a write to `path`, resolved, touches a file `isNamed` tells by its
+ * path: the path's own name, or the place its links lead to. A path whose links
+ * cannot be followed counts as one.
  */
-export function isGitHookFile(path: string): boolean {
+function leadsTo(path: string, isNamed: (path: string) => boolean): boolean {
+  if (isNamed(path)) return true;
+  const target = writeTarget(path, process.cwd());
+  return target === undefined || isNamed(target);
+}
+
+function namesGitHook(path: string): boolean {
   const segments = pathSegments(path);
   return GIT_HOOK_PATTERNS.some((pattern) =>
     matchesPathEnding(segments, pattern),
@@ -68,11 +75,25 @@ export function isGitHookFile(path: string): boolean {
 }
 
 /**
- * Whether `path`, resolved, is a dependency file by its name, anywhere on disk,
- * case-insensitively.
+ * Whether `path`, resolved, is a file that makes git run code (see
+ * GIT_HOOK_PATHS), by its own name or through a link. Matched anywhere on disk,
+ * case-insensitively. A path whose links cannot be followed counts as one.
+ */
+export function isGitHookFile(path: string): boolean {
+  return leadsTo(path, namesGitHook);
+}
+
+function namesDependencyFile(path: string): boolean {
+  return DEPENDENCY_FILE_NAMES.has(basename(path).toLowerCase());
+}
+
+/**
+ * Whether `path`, resolved, is a dependency file by its own name or through a
+ * link, anywhere on disk, case-insensitively. A path whose links cannot be
+ * followed counts as one.
  */
 export function isDependencyFile(path: string): boolean {
-  return DEPENDENCY_FILE_NAMES.has(basename(path).toLowerCase());
+  return leadsTo(path, namesDependencyFile);
 }
 
 const PROJECT_STATE_PATTERN = PROJECT_STATE_PATH.split("/");
@@ -100,7 +121,5 @@ function namesProjectConfig(path: string): boolean {
  * counts as one.
  */
 export function isProjectConfigFile(path: string): boolean {
-  if (namesProjectConfig(path)) return true;
-  const target = writeTarget(path, process.cwd());
-  return target === undefined || namesProjectConfig(target);
+  return leadsTo(path, namesProjectConfig);
 }

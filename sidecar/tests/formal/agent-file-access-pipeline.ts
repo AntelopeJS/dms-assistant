@@ -55,7 +55,7 @@ function askingBus(project: Project, standing: Standing): Asked {
   let prompted = 0;
   const rules = createPermissionRuleStore();
   if (standing !== "none") {
-    rules.add(CONVERSATION, { kind: "directory", value: "." });
+    rules.add(CONVERSATION, { kind: "directory", value: "." }, project.root);
   }
   const bus: PermissionBus = createPermissionBus({
     getPolicy: () => ({

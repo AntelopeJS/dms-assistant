@@ -50,7 +50,10 @@ import {
 import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
 import type { ToolItem } from "../../protocol/tool-items.js";
 import type { AiMcpServer } from "../../mcp/types.js";
-import { resolveSkillSources } from "../../skills/resolve-sources.js";
+import {
+  resolveSkillSources,
+  skillReadRoots,
+} from "../../skills/resolve-sources.js";
 import type { AssistantMode } from "../../state/assistant-mode.js";
 import type { TurnSettings } from "../../state/settings-types.js";
 import { buildAnalystSessionOptions } from "./analyst-options.js";
@@ -407,7 +410,7 @@ async function buildSessionOptions(
   );
   const readRoots = resolveReadRoots(ctx.hostProjectRoot, [
     ...config.moduleRoots,
-    ...skillSources.map((s) => s.dir),
+    ...(await skillReadRoots(skillSources)),
   ]);
   return buildPromptOptions({
     systemPrompt: await buildProjectSystemPrompt(ctx.hostProjectRoot),

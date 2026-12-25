@@ -1,5 +1,5 @@
 import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
-import type { User } from "@antelopejs/interface-dms/auth/db";
+import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import {
   GetEffectiveUserPermissions,
@@ -8,7 +8,10 @@ import {
   UnregisterPermission,
 } from "@antelopejs/interface-dms/permissions";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
-import { AssertTenantAccess } from "@antelopejs/interface-dms/tenant-access";
+import {
+  AssertTenantAccess,
+  CheckTenantAccess,
+} from "@antelopejs/interface-dms/tenant-access";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
   ASSISTANT_MODES,
@@ -36,12 +39,17 @@ export function unregisterAssistantPermission(): void {
   UnregisterPermission(ASSISTANT_PERMISSION_ID);
 }
 
-/** A signed-in user allowed to chat, in the tenant their credential names. */
-export interface AssistantUser {
-  user: User;
-  tenantId: string;
+/** What a user allowed to chat may do. */
+export interface AssistantRights {
+  isOwner: boolean;
   /** The modes this user may run: Builder only for an owner in development. */
   modes: AssistantMode[];
+}
+
+/** A signed-in user allowed to chat, in the tenant their credential names. */
+export interface AssistantUser extends AssistantRights {
+  user: User;
+  tenantId: string;
 }
 
 async function holdsAssistantPermission(
@@ -60,12 +68,27 @@ async function holdsAssistantPermission(
   return HasPermission(permissions, ASSISTANT_PERMISSION_ID);
 }
 
-/** The modes a user may run: Builder and Analyst for an owner in development, Analyst otherwise. */
-async function assistantModes(user: User): Promise<AssistantMode[]> {
-  if (user.owner === true && (await isDevelopment())) {
-    return [...ASSISTANT_MODES];
-  }
-  return ["analyst"];
+/** Builder and Analyst for an owner in development, Analyst otherwise. */
+async function rightsOf(user: User): Promise<AssistantRights> {
+  const isOwner = user.owner === true;
+  const mayBuild = isOwner && (await isDevelopment());
+  return { isOwner, modes: mayBuild ? [...ASSISTANT_MODES] : ["analyst"] };
+}
+
+/**
+ * What the user may do in the tenant now, read afresh, or nothing when the
+ * account, its access to the tenant or its assistant permission is gone.
+ */
+export async function currentAssistantRights(
+  userId: string,
+  tenantId: string,
+): Promise<AssistantRights | undefined> {
+  const user = await GetModel(UserModel).get(userId);
+  if (user === undefined) return undefined;
+  const access = await CheckTenantAccess(userId, tenantId);
+  if (!access.allowed) return undefined;
+  if (!(await holdsAssistantPermission(user, tenantId))) return undefined;
+  return rightsOf(user);
 }
 
 /**
@@ -86,5 +109,5 @@ export async function authorizeAssistantUser(
       permission: ASSISTANT_PERMISSION_ID,
     });
   }
-  return { user, tenantId, modes: await assistantModes(user) };
+  return { user, tenantId, ...(await rightsOf(user)) };
 }

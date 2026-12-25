@@ -60,6 +60,9 @@ export const CHANNEL_STATUS = {
   SERVICE_UNAVAILABLE: SIDECAR_UNAVAILABLE_STATUS,
 } as const;
 
+/** How often an open stream's user is checked to still hold the rights it was opened with. */
+export const CHANNEL_RIGHTS_CHECK_INTERVAL_MS = 30_000;
+
 /** Close code sent to the sidecar when the browser side of a bridge goes away. */
 export const BRIDGE_CLOSE_CODE = 1001;
 

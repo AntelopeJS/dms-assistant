@@ -139,6 +139,7 @@ function loadControllers() {
         authorizeAssistantUser: async (_ctx, user) => ({
           user,
           tenantId: "tenant-1",
+          isOwner: false,
           modes: ["analyst"],
         }),
       },

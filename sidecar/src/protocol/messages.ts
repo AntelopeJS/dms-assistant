@@ -242,8 +242,9 @@ const QuestionResponseMsg = z.object({
 /**
  * Backend -> server, first on every socket: the signed-in user the backend
  * bridged, their tenant and the assistant modes they may run. Sent only by the
- * backend bridge, right after the socket opens; the bridge drops any browser
- * frame of this type.
+ * backend bridge, right after the socket opens, and once more before it closes
+ * the socket of a user whose rights changed, with no mode for one who may no
+ * longer chat; the bridge drops any browser frame of this type.
  */
 const ActorMsg = z.object({
   type: z.literal(MESSAGE_TYPES.ACTOR),

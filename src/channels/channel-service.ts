@@ -15,6 +15,7 @@ import {
   reserveSocket,
   trackBridge,
 } from "./registry";
+import type { RightsSource } from "./rights-watch";
 import { openSseStream } from "./sse-stream";
 
 /** Opens the sidecar socket behind a stream, paused; injectable for tests. */
@@ -42,6 +43,7 @@ async function tryConnect(
 export async function openChannel(
   ctx: RequestContext,
   actor: ChannelActor,
+  rights: RightsSource,
   connect: SidecarConnector = connectSidecarSocket,
   credentials?: MemberCredentials,
 ): Promise<HTTPResult | undefined> {
@@ -59,6 +61,7 @@ export async function openChannel(
   openBridge({
     actor,
     credentials,
+    rights,
     socket,
     stream: openSseStream(ctx),
     onOpened: trackBridge,
@@ -69,16 +72,17 @@ export async function openChannel(
 
 /**
  * Answers `POST …/:connectionId/messages`: one client protocol message, relayed
- * unparsed to that stream's sidecar socket. Another user's connection id is
- * indistinguishable from an unknown one.
+ * unparsed to that stream's sidecar socket. A connection id of another user or
+ * of another tenant is indistinguishable from an unknown one, and so is one
+ * whose user's rights changed since it was opened, which ends its stream.
  */
 export async function postChannelMessage(
   connectionId: string,
-  userId: string,
+  poster: Omit<ChannelActor, "name">,
   message: Buffer,
 ): Promise<HTTPResult> {
-  const bridge = findOwnedBridge(connectionId, userId);
-  if (bridge === undefined) {
+  const bridge = findOwnedBridge(connectionId, poster);
+  if (bridge === undefined || !bridge.confirmRights(poster)) {
     return new HTTPResult(CHANNEL_STATUS.NOT_FOUND, UNKNOWN_CONNECTION);
   }
   if (!(await bridge.forward(message))) {

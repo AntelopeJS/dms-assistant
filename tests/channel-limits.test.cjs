@@ -14,8 +14,10 @@ const {
 const auth = require("@antelopejs/interface-dms/auth");
 const { z } = require("zod");
 const {
+  ANALYST_RIGHTS,
   INTRUDER,
   OWNER,
+  STEADY_RIGHTS,
   actorOf,
   closeEverything,
   delay,
@@ -46,6 +48,7 @@ void test("refuses a user more sidecar sockets than the cap, not another user", 
   const refused = await openChannel(
     fakeContext().ctx,
     actorOf(OWNER),
+    STEADY_RIGHTS,
     sidecar.connect,
   );
   assert.ok(refused instanceof HTTPResult);
@@ -68,10 +71,16 @@ void test("counts a stream still connecting against the cap", async () => {
     await held;
     return sidecar.connect();
   };
-  const pending = openChannel(fakeContext().ctx, actorOf(OWNER), slowConnect);
+  const pending = openChannel(
+    fakeContext().ctx,
+    actorOf(OWNER),
+    STEADY_RIGHTS,
+    slowConnect,
+  );
   const refused = await openChannel(
     fakeContext().ctx,
     actorOf(OWNER),
+    STEADY_RIGHTS,
     sidecar.connect,
   );
   assert.equal(refused.getStatus(), 429);
@@ -83,6 +92,7 @@ void test("answers 503 with the shared sidecar_unavailable body", async () => {
   const result = await openChannel(
     fakeContext().ctx,
     actorOf(OWNER),
+    STEADY_RIGHTS,
     async () => {
       throw new Error("down");
     },
@@ -236,7 +246,12 @@ function loadChannelController() {
     new Map([
       [
         "../assistant/permission",
-        { authorizeAssistantUser: async () => ({ tenantId: "default" }) },
+        {
+          authorizeAssistantUser: async () => ({
+            tenantId: "default",
+            ...ANALYST_RIGHTS,
+          }),
+        },
       ],
     ]),
   );
@@ -356,6 +371,7 @@ void test("pauses a sidecar socket once per full sink, however many frames arriv
   };
   openBridge({
     actor: actorOf(OWNER),
+    rights: STEADY_RIGHTS,
     socket,
     stream,
     onOpened: () => undefined,

@@ -6,6 +6,7 @@ const { z } = require("zod");
 const {
   INTRUDER,
   OWNER,
+  STEADY_RIGHTS,
   SIDECAR_SOCKET_PATH,
   actorOf,
   byText,
@@ -80,9 +81,7 @@ void test("names the signed-in user to the sidecar before any browser frame", as
   const { connectionId } = await openOn(sidecar);
   await post(connectionId, '{"type":"hello","role":"host"}');
   await waitFor(() => sidecar.received.length === 1, "posted frame");
-  assert.deepEqual(sidecar.actors, [
-    { type: "actor", userId: OWNER, name: actorOf(OWNER).name },
-  ]);
+  assert.deepEqual(sidecar.actors, [{ type: "actor", ...actorOf(OWNER) }]);
 });
 
 void test("drops an actor frame posted by the browser, even escaped", async () => {
@@ -151,7 +150,7 @@ void test("leaves nothing open when the browser left during the sidecar handshak
     context.leave();
     return socket;
   };
-  await openChannel(context.ctx, actorOf(OWNER), slowConnect);
+  await openChannel(context.ctx, actorOf(OWNER), STEADY_RIGHTS, slowConnect);
   await waitFor(() => sidecar.closed === 1, "sidecar socket closes");
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
   assert.equal(sidecar.closed, 1, "the socket closes once and stays closed");
@@ -159,9 +158,14 @@ void test("leaves nothing open when the browser left during the sidecar handshak
 
 void test("answers 503 without streaming when the sidecar cannot be reached", async () => {
   const context = fakeContext();
-  const result = await openChannel(context.ctx, actorOf(OWNER), async () => {
-    throw new Error("down");
-  });
+  const result = await openChannel(
+    context.ctx,
+    actorOf(OWNER),
+    STEADY_RIGHTS,
+    async () => {
+      throw new Error("down");
+    },
+  );
   assert.equal(result.getStatus(), 503);
   assert.equal(context.ctx.response.isStream(), false);
 });
@@ -184,6 +188,7 @@ void test("pauses the sidecar socket while the stream is full and resumes it on 
   };
   openBridge({
     actor: actorOf(OWNER),
+    rights: STEADY_RIGHTS,
     socket,
     stream,
     onOpened: () => undefined,
@@ -289,7 +294,7 @@ function loadRoutes(file, load, sidecar = {}) {
      */
     authorizeAssistantUser: async (_ctx, user) => {
       checked.push(user._id);
-      return { user, tenantId: "default", modes: ["analyst"] };
+      return { user, tenantId: "default", isOwner: false, modes: ["analyst"] };
     },
   };
   const spawn = {

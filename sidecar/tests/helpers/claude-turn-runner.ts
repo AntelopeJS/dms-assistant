@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import type {
   PendingRequest,
   PermissionPolicy,
@@ -71,6 +71,7 @@ export function useClaudeTurnRunner(): TurnFixture {
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "dms-assistant-auto-review-"));
     traceFile = join(dir, "trace.jsonl");
+    vi.spyOn(process, "cwd").mockReturnValue(dir);
     process.env.MOCK_CLAUDE = "1";
     process.env.MOCK_CLAUDE_TRACE = traceFile;
   });
@@ -78,6 +79,7 @@ export function useClaudeTurnRunner(): TurnFixture {
   afterEach(async () => {
     await runner?.dispose();
     runner = undefined;
+    vi.restoreAllMocks();
     setBuilderAvailable(false);
     delete process.env.MOCK_CLAUDE;
     delete process.env.MOCK_CLAUDE_SCRIPT;

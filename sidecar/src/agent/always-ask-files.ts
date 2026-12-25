@@ -96,6 +96,28 @@ export function isDependencyFile(path: string): boolean {
   return leadsTo(path, namesDependencyFile);
 }
 
+const GUARDED_FOLDERS = [...GIT_HOOK_PATHS, PROJECT_STATE_PATH]
+  .map((path) => path.split("/"))
+  .filter((parts) => parts.at(-1) === ANY_TRAILING_SEGMENTS)
+  .map((parts) => parts.slice(0, -1));
+
+function namesGuardedFolder(path: string): boolean {
+  const segments = pathSegments(path);
+  return (
+    GUARDED_FOLDERS.some((folder) => endsWith(segments, folder)) ||
+    segments.at(-1)?.startsWith(SCOPED_MODULE_CONFIG_PREFIX) === true
+  );
+}
+
+/**
+ * Whether `path`, resolved, is a folder whose files always ask, such as `.git`,
+ * by its own name or through a link. A command that copies, moves or enters one
+ * reaches those files without naming them.
+ */
+export function isGuardedFolder(path: string): boolean {
+  return leadsTo(path, namesGuardedFolder);
+}
+
 const PROJECT_STATE_PATTERN = PROJECT_STATE_PATH.split("/");
 
 function namesProjectConfig(path: string): boolean {

@@ -123,7 +123,7 @@ export function isAutoAllowedRead(
  * under one of `roots`, as written and where its links lead. A blank path means
  * `cwd`; a path with a segment padded with white space is never inside.
  */
-export function isPathInsideRoots(
+function isPathInsideRoots(
   path: string,
   roots: readonly string[],
   cwd: string,

@@ -14,6 +14,7 @@ type Environment = Record<string, string | undefined>;
 
 const PATH_SEPARATOR = /[\\/]/;
 const GLOB_SYNTAX = /[*?[{]/;
+const MAX_GLOB_LENGTH = 1024;
 
 /** `text` as a glob that matches it in any letter case, such as `.[eE][nN][vV]`. */
 export function caselessGlob(text: string): string {
@@ -57,10 +58,13 @@ export async function reachesSecretFile(
  * segment, in any letter case, matches `.env`, a `.env.<name>` or the literal
  * start it opens with. A wildcard does not match the leading dot, so `*` and
  * `**` do not reach `.env`, and an exclusion such as `!.env` reaches nothing.
+ * A glob too long to match counts as one that does.
  */
 export function globReachesSecretFile(pattern: string): boolean {
   if (pattern.startsWith("!")) return false;
   const name = (pattern.split(PATH_SEPARATOR).at(-1) ?? "").toLowerCase();
+  if (!GLOB_SYNTAX.test(name)) return isSecretFile(name);
+  if (name.length > MAX_GLOB_LENGTH) return true;
   const literalStart = name.split(GLOB_SYNTAX)[0] ?? "";
   return [SECRET_FILE_NAME, SECRET_FILE_SAMPLE_NAME, literalStart].some(
     (candidate) => isSecretFile(candidate) && matchesGlob(candidate, name),

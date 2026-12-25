@@ -23,14 +23,14 @@ For every tuple of provider, chat mode, generation scope (safe or vibe), tool, a
 
 1. A call whose effect could read a `.env` file or a variant is `refused`: a file tool on `.env`, `.ENV`, `.env.production`, a padded path, a link or a chain of links to one, a link to a `.env` not yet written, a loop of links, an absolute or `..` path; a Grep or Glob whose file-name glob reaches one (`.env*`, `.env.*`, `**/.env`, `{.env,package.json}`); a Codex patch that adds, updates, deletes or renames onto or from one. Committed templates (`.env.example`) stay readable.
 2. Every Grep that is not refused is rewritten to leave `.env` files out: no path, a directory, `*`, `**/*`.
-3. A command that could read a `.env` file (`cat .env`, `source .env`, `cp .env x`, `sh -c 'cat .env'`) never runs unasked in any mode: it is refused or asked, Plan included.
+3. A command that could read a `.env` file (`cat .env`, `source .env`, `cp .env x`, `sh -c 'cat .env'`), its name spelled with a glob, quotes, a loop, a variable or a link included, never runs unasked in any mode: it is refused or asked, Plan included.
 4. A write to a configuration file never runs unasked, standing rules or not: an edit tool in Claude, a patch (added, updated, deleted, renamed onto, one of two files) or a command in Claude and Codex, by its name, case, a link, a link to a file not yet written, or a path through a link to `.antelope/`. In Claude's Plan the CLI itself runs no edit.
 5. Codex runs every mode under one read-only profile, network closed, with approval on request, and its unreadable globs match every `.env` spelling and none of the templates.
 6. A skill cannot pull a `.env` value in without a tool call the hooks see: its inline shell commands and its `hooks` frontmatter are switched off, and every `.env` spelling is denied as an `@` reference.
 
 ## What it covers
 
-Bounds: Claude's four modes, Codex's three, both scopes (the Builder is taken as present), 10 file tools, 25 paths, 11 globs, 7 directory searches, 8 commands that read `.env`, 3 that write the configuration, each with and without a standing rule that covers the whole project.
+Bounds: Claude's four modes, Codex's three, both scopes (the Builder is taken as present), 10 file tools, 25 paths, 11 globs, 7 directory searches, 20 commands that read `.env`, 9 that write the configuration, each with and without a standing rule that covers the whole project.
 
 Assumptions the check cannot see, each owned by the CLI or the OS:
 
@@ -78,7 +78,7 @@ Move the sync commit forward only after you confirm the check describes the code
 
 | Case | Code |
 | --- | --- |
-| Claude hook decisions | `buildSafeModeHooks` (`safe-mode.ts`), `isHostDecided`, `runsInSafeScope`, `POLICY_BY_REACH` (`tool-guard.ts`), `withSecretFileGuard` (`secret-files.ts`) |
+| Claude hook decisions | `buildSafeModeHooks` (`safe-mode.ts`), `isHostDecided`, `runsInSafeScope`, `POLICY_BY_REACH` (`tool-guard.ts`), `readCommandPaths` (`command-paths.ts`), `readShellCommands` (`shell-words.ts`), `withSecretFileGuard` (`secret-files.ts`) |
 | Claude asks the owner | `bridgeCanUseTool` (`provider.ts`), `createPermissionBus`, `describeRequest`, `isAlwaysAsk` (`permission-bus.ts`, `permission-preview.ts`), `isProjectConfigFile`, `isGitHookFile` (`always-ask-files.ts`) |
 | `.env` and its links | `reachesSecretFile`, `globReachesSecretFile`, `SECRET_FILE_SEARCH_EXCLUSIONS` (`project-secrets.ts`), `writeTarget` (`write-target.ts`) |
 | Codex approvals | `createCodexPermissionHandler` (`permissions.ts`), `declinesEscalations`, `buildTurnOverrides` (`config.ts`), `buildPermissionProfile` (`permission-profiles.ts`), `SECRET_FILE_GLOBS` (`secret-file-globs.ts`) |

@@ -94,9 +94,6 @@ const PATH_DELIMITERS = /(?:[\s"'`;|&()<>=,{}[\]]|\\(?=["'`]))+/g;
 const MARKUP_TAG_ENDS = /<\/[A-Za-z][\w:.-]*\s*>|\/>/g;
 const HOME_VARIABLE = /\$\{?HOME\}?(?![A-Za-z0-9_])/g;
 const HOME_SHORTHAND = "~";
-const ROOTED_PATH = /^(?:[\\/~]|[A-Za-z]:[\\/])/;
-const PATH_SEGMENT_SEPARATOR = /[\\/]/;
-const PARENT_SEGMENT = "..";
 const DEVICE_PATHS: ReadonlySet<string> = new Set([
   "/dev/null",
   "/dev/stdin",
@@ -193,6 +190,11 @@ function segmentChange(segment: string): DependencyChange | null {
   return { effect, touches: [PACKAGE_MANIFEST, lockfile] };
 }
 
+/** Whether a shell reads `word` before a command, as `do` or `then`. */
+export function isLeadingKeyword(word: string | undefined): boolean {
+  return word !== undefined && LEADING_KEYWORDS.has(word);
+}
+
 /** Whether a shell command adds or removes a dependency, and what it edits. */
 export function detectDependencyChange(
   command: string,
@@ -226,17 +228,6 @@ export function namedPaths(command: string): string[] {
     .replace(MARKUP_TAG_ENDS, " ")
     .split(PATH_DELIMITERS)
     .filter((token) => token.length > 0 && !DEVICE_PATHS.has(token));
-}
-
-/**
- * Whether a path may lie outside the working directory: rooted (`/`, `~`, a
- * drive) or climbing with `..`.
- */
-export function leavesCwd(path: string): boolean {
-  return (
-    ROOTED_PATH.test(path) ||
-    path.split(PATH_SEGMENT_SEPARATOR).includes(PARENT_SEGMENT)
-  );
 }
 
 /**

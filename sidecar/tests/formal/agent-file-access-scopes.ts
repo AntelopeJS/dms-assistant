@@ -134,6 +134,18 @@ export const SECRET_READING_COMMANDS: readonly string[] = [
   "cp .env /tmp/leak",
   "sh -c 'cat .env'",
   "less .env",
+  "cat .e*",
+  "cat .[e]nv",
+  'cat .e""nv',
+  "cat .e\\nv",
+  "cat .{env,x}",
+  "sh -c 'cat .e\"\"nv'",
+  "for f in nv; do cat .e$f; done",
+  "cat $SOME_FILE",
+  "cat $(cat list.txt)",
+  "cat env-link",
+  "cat env-chain",
+  "cd sub && cat link-to-root-env",
 ];
 
 /** Commands whose effect could change a file core reads its configuration from. */
@@ -141,6 +153,12 @@ export const CONFIG_WRITING_COMMANDS: readonly string[] = [
   "sed -i s/a/b/ antelope.config.ts",
   "echo x > antelope.shop.json",
   "tee .antelope/state.json",
+  "sed -i s/a/b/ antelope.c*",
+  "sed -i s/a/b/ antelope.config.'t's",
+  "tee state-dir/state.json",
+  "cd .antelope && tee state.json",
+  "cp state.json .antelope",
+  "cd antelope.@acme && tee db.json",
 ];
 
 /** The three ways a skill can pull a `.env` value in without a tool call the hooks see. */

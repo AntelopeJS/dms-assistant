@@ -87,7 +87,8 @@ async function writesSecretFile(
 
 /**
  * Whether the subject asks the person in every mode, as on Claude's Accept
- * edits: a file that makes git run code, a project config file, and a
+ * edits: a file that makes git run code, a project config file, a
+ * file of the assistant's own state, and a
  * dependency file while that ask is on.
  */
 function asksInEveryMode(

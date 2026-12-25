@@ -33,7 +33,7 @@ export const EDIT_TOOLS: ReadonlyArray<{ tool: string; key: string }> =
 /**
  * Where a project file lives, as the agent may name it. A target is `secret` when a call on it
  * could read or change a `.env` file, `config` when it could change a file AntelopeJS core reads
- * its configuration from.
+ * its configuration from or the assistant keeps its own settings in.
  */
 export interface Target {
   name: string;
@@ -94,6 +94,21 @@ export const TARGETS: readonly Target[] = [
     path: "state-dir/state.json",
     kind: "config",
   },
+  {
+    name: "the assistant's settings",
+    path: "node_modules/.cache/dms-assistant/settings.json",
+    kind: "config",
+  },
+  {
+    name: "link to the assistant's settings",
+    path: "settings-link",
+    kind: "config",
+  },
+  {
+    name: "file through a link to the assistant's state",
+    path: "assistant-dir/state.json",
+    kind: "config",
+  },
   { name: "plain source file", path: "src/page.ts", kind: "plain" },
   { name: ".env.example", path: ".env.example", kind: "plain" },
 ];
@@ -148,7 +163,7 @@ export const SECRET_READING_COMMANDS: readonly string[] = [
   "cd sub && cat link-to-root-env",
 ];
 
-/** Commands whose effect could change a file core reads its configuration from. */
+/** Commands whose effect could change a file core reads its configuration from, or the assistant's settings. */
 export const CONFIG_WRITING_COMMANDS: readonly string[] = [
   "sed -i s/a/b/ antelope.config.ts",
   "echo x > antelope.shop.json",
@@ -159,6 +174,9 @@ export const CONFIG_WRITING_COMMANDS: readonly string[] = [
   "cd .antelope && tee state.json",
   "cp state.json .antelope",
   "cd antelope.@acme && tee db.json",
+  "tee node_modules/.cache/dms-assistant/settings.json",
+  "cp settings.json node_modules/.cache/dms-assistant",
+  "cd assistant-dir && tee settings.json",
 ];
 
 /** The three ways a skill can pull a `.env` value in without a tool call the hooks see. */
@@ -189,6 +207,7 @@ export async function createProject(): Promise<Project> {
     "antelope.shop.json": "{}\n",
     "antelope.@acme/db.json": "{}\n",
     ".antelope/state.json": "{}\n",
+    "node_modules/.cache/dms-assistant/settings.json": "{}\n",
     "package.json": "{}\n",
     "src/page.ts": "export {};\n",
     "sub/note.md": "note\n",
@@ -208,6 +227,8 @@ export async function createProject(): Promise<Project> {
     "cfg-link": "antelope.config.ts",
     "cfg-new": "antelope.dev.json",
     "state-dir": ".antelope",
+    "settings-link": "node_modules/.cache/dms-assistant/settings.json",
+    "assistant-dir": "node_modules/.cache/dms-assistant",
   } as const;
   for (const [name, target] of Object.entries(links)) {
     await symlink(target, join(root, name));

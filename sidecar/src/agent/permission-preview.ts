@@ -30,6 +30,7 @@ import {
   ToolArgsSchema,
 } from "./edit-targets.js";
 import {
+  isAssistantStateFile,
   isDependencyFile,
   isGitHookFile,
   isProjectConfigFile,
@@ -302,8 +303,9 @@ function isDependencyChange(subject: AlwaysAskSubject): boolean {
 
 /**
  * Whether a request asks the person in every mode and offers no rule: an edit
- * of a file that makes git run code or of `antelope.config.ts`, which names the
- * URL of each database the project connects, and, while their settings are on,
+ * of a file that makes git run code, of `antelope.config.ts`, which names the
+ * URL of each database the project connects, or of a file the assistant keeps
+ * its own settings in, and, while their settings are on,
  * a block removal and a dependency change by command or by editing a
  * dependency file.
  */
@@ -311,7 +313,10 @@ export function isAlwaysAsk(subject: AlwaysAskSubject): boolean {
   if (asksBeforeBlockRemoval(subject.item, subject)) return true;
   return (
     resolvedEditedPaths(subject).some(
-      (path) => isGitHookFile(path) || isProjectConfigFile(path),
+      (path) =>
+        isGitHookFile(path) ||
+        isProjectConfigFile(path) ||
+        isAssistantStateFile(path),
     ) ||
     (subject.alwaysAskDependencies && isDependencyChange(subject))
   );

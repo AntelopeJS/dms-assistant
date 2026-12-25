@@ -197,6 +197,8 @@ const DEPENDENCY_FILES: Call[] = [
   write(join(ROOT, "package.json")),
   write("src/../PACKAGE.JSON"),
   write(join(ROOT, "pnpm-lock.yaml")),
+  write(join(ROOT, ".pnp.cjs")),
+  write(join(ROOT, "apps", "a", ".Yarn", "Releases", "yarn-4.9.1.cjs")),
 ];
 
 const LEFT_TO_THE_CLI: Call[] = [

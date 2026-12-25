@@ -1,17 +1,33 @@
 import { basename } from "node:path";
 import {
+  ASSISTANT_STATE_PATH,
+  ASSISTANT_WORK_FOLDERS,
   DEPENDENCY_FILE_NAMES,
+  DEPENDENCY_PATHS,
   GIT_HOOK_PATHS,
   MODULE_CONFIG_FILE_PATTERN,
   PROJECT_CONFIG_FILE_NAME,
   PROJECT_STATE_PATH,
   SCOPED_MODULE_CONFIG_PREFIX,
 } from "../constants/permissions.js";
+import { machineConfigDir } from "../state/machine-config-dir.js";
+import { isWithinDirectory } from "./edit-targets.js";
 import { writeTarget } from "./write-target.js";
 
 const ANY_TRAILING_SEGMENTS = "**";
 
-const GIT_HOOK_PATTERNS = GIT_HOOK_PATHS.map((path) => path.split("/"));
+const patternsOf = (paths: readonly string[]): string[][] =>
+  paths.map((path) => path.split("/"));
+
+const GIT_HOOK_PATTERNS = patternsOf(GIT_HOOK_PATHS);
+const DEPENDENCY_PATTERNS = patternsOf(DEPENDENCY_PATHS);
+const ASSISTANT_STATE_PATTERN = ASSISTANT_STATE_PATH.split("/");
+const ASSISTANT_WORK_PATTERNS = patternsOf(
+  ASSISTANT_WORK_FOLDERS.flatMap((folder) => [
+    folder,
+    `${folder}/${ANY_TRAILING_SEGMENTS}`,
+  ]),
+);
 
 function pathSegments(path: string): string[] {
   return path
@@ -67,11 +83,16 @@ function leadsTo(path: string, isNamed: (path: string) => boolean): boolean {
   return target === undefined || isNamed(target);
 }
 
-function namesGitHook(path: string): boolean {
+function matchesAny(
+  path: string,
+  patterns: ReadonlyArray<readonly string[]>,
+): boolean {
   const segments = pathSegments(path);
-  return GIT_HOOK_PATTERNS.some((pattern) =>
-    matchesPathEnding(segments, pattern),
-  );
+  return patterns.some((pattern) => matchesPathEnding(segments, pattern));
+}
+
+function namesGitHook(path: string): boolean {
+  return matchesAny(path, GIT_HOOK_PATTERNS);
 }
 
 /**
@@ -84,7 +105,10 @@ export function isGitHookFile(path: string): boolean {
 }
 
 function namesDependencyFile(path: string): boolean {
-  return DEPENDENCY_FILE_NAMES.has(basename(path).toLowerCase());
+  return (
+    DEPENDENCY_FILE_NAMES.has(basename(path).toLowerCase()) ||
+    matchesAny(path, DEPENDENCY_PATTERNS)
+  );
 }
 
 /**
@@ -96,8 +120,41 @@ export function isDependencyFile(path: string): boolean {
   return leadsTo(path, namesDependencyFile);
 }
 
-const GUARDED_FOLDERS = [...GIT_HOOK_PATHS, PROJECT_STATE_PATH]
-  .map((path) => path.split("/"))
+function namesAssistantState(path: string): boolean {
+  return (
+    matchesAny(path, [ASSISTANT_STATE_PATTERN]) ||
+    isWithinDirectory(machineConfigDir(), path)
+  );
+}
+
+/**
+ * Whether `path`, resolved, is a file the assistant keeps its own settings and
+ * state in, by its own name or through a link: in a project, or in the folder
+ * it keeps for the machine. A path whose links cannot be followed counts as one.
+ */
+export function isAssistantStateFile(path: string): boolean {
+  return leadsTo(path, namesAssistantState);
+}
+
+/**
+ * Whether a command that names `path`, resolved, reaches the assistant's own
+ * state: {@link isAssistantStateFile}, without the skills and the attached
+ * files the agent works with.
+ */
+export function isAssistantStateOfCommand(path: string): boolean {
+  return leadsTo(
+    path,
+    (named) =>
+      namesAssistantState(named) && !matchesAny(named, ASSISTANT_WORK_PATTERNS),
+  );
+}
+
+const GUARDED_FOLDERS = patternsOf([
+  ...GIT_HOOK_PATHS,
+  ...DEPENDENCY_PATHS,
+  PROJECT_STATE_PATH,
+  ASSISTANT_STATE_PATH,
+])
   .filter((parts) => parts.at(-1) === ANY_TRAILING_SEGMENTS)
   .map((parts) => parts.slice(0, -1));
 

@@ -1,3 +1,7 @@
+import { UPLOADS_DIR_SEGMENT } from "./attachments.js";
+import { SKILL_PLUGIN_WRAPPER_DIR } from "./claude.js";
+import { STATE_DIR_SEGMENTS } from "./paths.js";
+
 export const PERMISSION_DECISIONS = {
   ALLOW_ONCE: "allow_once",
   ALLOW_RULE: "allow_rule",
@@ -32,6 +36,8 @@ export const PERMISSION_DENY_ALL_MESSAGE =
 export const DEPENDENCY_FILE_NAMES: ReadonlySet<string> = new Set(
   [
     "package.json",
+    "package.json5",
+    "package.yaml",
     "pnpm-lock.yaml",
     "package-lock.json",
     "yarn.lock",
@@ -41,11 +47,25 @@ export const DEPENDENCY_FILE_NAMES: ReadonlySet<string> = new Set(
     "pnpm-workspace.yaml",
     ".npmrc",
     ".pnpmfile.cjs",
+    ".pnpmfile.mjs",
     ".yarnrc.yml",
     ".yarnrc",
+    ".pnp.cjs",
+    ".pnp.js",
+    ".pnp.data.json",
+    ".pnp.loader.mjs",
     "bunfig.toml",
   ].map((name) => name.toLowerCase()),
 );
+
+/**
+ * The folders whose files Yarn runs on every command: its own release and its
+ * plugins. Path endings, matched like `GIT_HOOK_PATHS`.
+ */
+export const DEPENDENCY_PATHS: readonly string[] = [
+  ".yarn/releases/**",
+  ".yarn/plugins/**",
+];
 
 const LEFTHOOK_CONFIG_NAMES = ["", "."].flatMap((dot) =>
   ["", "-local"].flatMap((local) =>
@@ -96,6 +116,23 @@ export const SCOPED_MODULE_CONFIG_PREFIX = "antelope.@";
  * ending, matched on lower-cased segments like `GIT_HOOK_PATHS`.
  */
 export const PROJECT_STATE_PATH = ".antelope/**";
+
+const ASSISTANT_STATE_FOLDER = STATE_DIR_SEGMENTS.join("/");
+
+/**
+ * The assistant's own state in a project: its settings, conversations, change
+ * sets and checkpoints. A path ending, matched like `GIT_HOOK_PATHS`.
+ */
+export const ASSISTANT_STATE_PATH = `${ASSISTANT_STATE_FOLDER}/**`;
+
+/**
+ * The folders of the assistant's state whose files the agent works with: the
+ * skills it was given and the files the person attached.
+ */
+export const ASSISTANT_WORK_FOLDERS: readonly string[] = [
+  `${ASSISTANT_STATE_FOLDER}/${SKILL_PLUGIN_WRAPPER_DIR}`,
+  `${ASSISTANT_STATE_FOLDER}/${UPLOADS_DIR_SEGMENT}`,
+];
 
 export const SDK_PERMISSION_BEHAVIOR = {
   ALLOW: "allow",

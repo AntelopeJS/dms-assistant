@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { machineConfigDir } from "../../src/state/machine-config-dir.js";
 import { describeRequest } from "../../src/agent/permission-preview.js";
 import { createPermissionRuleStore } from "../../src/agent/permission-rules.js";
 import type { JsonValue } from "../../src/protocol/json.js";
@@ -214,6 +215,41 @@ describe("permission previews and rules", () => {
   registerLinkedRuleCases(() => root);
 });
 
+describe("files a package manager runs", () => {
+  const root = join(tmpdir(), "dms-assistant-preview-absent-project");
+
+  const describeWrite = (filePath: string) =>
+    describeRequest({
+      item: toolItemOfInput("Write", { file_path: filePath }),
+      args: { file_path: filePath },
+      hostProjectRoot: root,
+      alwaysAskDependencies: true,
+      alwaysAskBlockRemoval: true,
+    });
+
+  it("asks before an edit of each file a package manager runs, and not of a file beside one or of another tool's cache (fails a list of base names, or a match on one folder name)", async () => {
+    const asks = async (file: string): Promise<boolean> =>
+      (await describeWrite(join(root, file))).alwaysAsk;
+    const run = [
+      ".pnp.cjs",
+      ".pnp.loader.mjs",
+      ".pnpmfile.mjs",
+      ".yarn/releases/yarn-4.9.1.cjs",
+      "apps/a/.Yarn/Plugins/@yarnpkg/plugin-x.cjs",
+    ];
+    const ordinary = [
+      ".yarn/notes.md",
+      "src/releases/yarn.ts",
+      "node_modules/.cache/other/settings.json",
+      "src/dms-assistant/settings.json",
+    ];
+    expect(await Promise.all(run.map(asks))).toEqual(run.map(() => true));
+    expect(await Promise.all(ordinary.map(asks))).toEqual(
+      ordinary.map(() => false),
+    );
+  });
+});
+
 describe("a Codex patch's approval card", () => {
   let root: string;
 
@@ -379,6 +415,34 @@ describe("files that always ask reached through a link", () => {
     expect(await asks("docs/repo/config")).toBe(true);
     expect(await asks("docs/b.md")).toBe(true);
     expect(await asks("docs/c.md")).toBe(false);
+  });
+
+  it("always asks before an edit of the assistant's own settings, by name or through a link, and offers no rule (fails a check of the project configuration alone, or of the name alone)", async () => {
+    const folder = join(root, "node_modules", ".cache", "dms-assistant");
+    await mkdir(folder, { recursive: true });
+    await mkdir(join(root, "docs"));
+    await symlink(join(folder, "settings.json"), join(root, "docs", "a.json"));
+    await symlink(folder, join(root, "docs", "cache"));
+    const edits = [
+      join(folder, "settings.json"),
+      join(root, "docs", "a.json"),
+      join(root, "docs", "cache", "state.json"),
+      join(machineConfigDir(), "acp-homes", "gemini", "settings.json"),
+    ];
+    const descriptions = await Promise.all(
+      edits.map((file_path) =>
+        describeRequest({
+          item: toolItemOfInput("Write", { file_path, content: "" }),
+          args: { file_path, content: "" },
+          hostProjectRoot: root,
+          alwaysAskDependencies: false,
+          alwaysAskBlockRemoval: false,
+        }),
+      ),
+    );
+    expect(
+      descriptions.map((d) => ({ asks: d.alwaysAsk, rules: d.ruleOptions })),
+    ).toEqual(edits.map(() => ({ asks: true, rules: [] })));
   });
 
   it("always asks before an edit through a link onto a project config file", async () => {

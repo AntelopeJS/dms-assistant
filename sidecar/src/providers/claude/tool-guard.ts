@@ -2,6 +2,7 @@ import type { PermissionMode } from "@anthropic-ai/claude-agent-sdk";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import {
+  isAssistantStateOfCommand,
   isDependencyFile,
   isGitHookFile,
   isGuardedFolder,
@@ -87,6 +88,7 @@ const isGuardedFile = (path: string): boolean =>
   isDependencyFile(path) ||
   isGitHookFile(path) ||
   isProjectConfigFile(path) ||
+  isAssistantStateOfCommand(path) ||
   isSecretFile(path);
 
 const isReviewablePath = (
@@ -232,7 +234,7 @@ export function runsInSafeScope(call: GuardedCall, scope: GuardScope): boolean {
  * rules and Plan only's read-only commands approve calls without ever asking
  * `canUseTool`, so the PreToolUse hook hands these to it: every command
  * outside auto, and in auto every command but a shell command that names no
- * package tool, no dependency, git hook, configuration or secret file, no path
+ * package tool, no dependency, git hook, configuration, assistant state or secret file, no path
  * outside the read roots and no word it cannot read with certainty; the
  * always-ask set outside plan; a read outside the read roots in auto and plan
  * (whose classifier approves read-only calls); and any name the table does not

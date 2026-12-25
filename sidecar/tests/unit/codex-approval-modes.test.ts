@@ -177,6 +177,8 @@ describe("approval by mode: what still asks", () => {
     `${PROJECT_ROOT}/.git/hooks/pre-commit`,
     `${PROJECT_ROOT}/antelope.config.ts`,
     `${PROJECT_ROOT}/package.json`,
+    `${PROJECT_ROOT}/.yarn/releases/yarn-4.9.1.cjs`,
+    `${PROJECT_ROOT}/node_modules/.cache/dms-assistant/settings.json`,
   ];
 
   it.each(

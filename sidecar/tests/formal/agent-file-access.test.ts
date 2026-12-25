@@ -239,9 +239,9 @@ describe("a call that could read a secret file is refused, in every provider, mo
   });
 });
 
-describe("a write to a file core reads its configuration from asks the owner, in every provider and mode", () => {
+describe("a write to a file core reads its configuration from, or to the assistant's own state, asks the owner, in every provider and mode", () => {
   it(
-    "never lets a Claude edit of antelope.config.ts, an antelope.*.json or .antelope/ run unasked, standing rules or not (fails the always-ask set before #66)",
+    "never lets a Claude edit of antelope.config.ts, an antelope.*.json, .antelope/ or the assistant's own state run unasked, standing rules or not (fails the always-ask set before #66)",
     async () => {
       const cases = claudeEditCases(project, configTargets());
       expect(await broken(cases, isUnstopped)).toEqual([]);

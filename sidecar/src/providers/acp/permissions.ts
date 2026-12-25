@@ -12,7 +12,11 @@ import {
 } from "../../agent/item-kinds.js";
 import type { PermissionBus } from "../../agent/permission-bus.js";
 import type { ToolCallHooks, ToolDecision } from "../../agent/provider.js";
-import { resolveReadRoots } from "../../agent/read-access.js";
+import {
+  reachesSecretFile,
+  searchGlobReachesSecretFile,
+} from "../../agent/project-secrets.js";
+import { asTheCliReadsIt, resolveReadRoots } from "../../agent/read-access.js";
 import type { McpToolItem } from "../../agent/tool-items.js";
 import {
   ACP_LOG_PREFIX,
@@ -71,16 +75,15 @@ function selected(optionId: string): JsonValue {
 }
 
 /**
- * The agent's option that says what was decided: allowing once, or allowing for
- * good when it offers nothing narrower, and rejecting once. A request with no
- * such option is cancelled, which no option can mean wrongly.
+ * The agent's option that says what was decided, for this call alone: allowing
+ * once or rejecting once. A request with no such option is cancelled, which no
+ * option can mean wrongly: an agent allowed for good would stop asking.
  */
 function answerOf(request: PermissionRequest, verdict: Verdict): JsonValue {
-  const optionId =
-    verdict === "allow"
-      ? (optionOfKind(request, "allow_once") ??
-        optionOfKind(request, "allow_always"))
-      : optionOfKind(request, "reject_once");
+  const optionId = optionOfKind(
+    request,
+    verdict === "allow" ? "allow_once" : "reject_once",
+  );
   return optionId === undefined ? CANCELLED_ANSWER : selected(optionId);
 }
 
@@ -99,7 +102,8 @@ function deferred(): Deferred {
 
 /**
  * Decides one call as the Codex path decides its approvals for the same call,
- * by the mode of the conversation.
+ * by the mode of the conversation. A read or a search that names a secret file
+ * is refused, as Claude's hook refuses it, and a read that names no file asks.
  */
 function createDecider(
   deps: AcpPermissionDeps,
@@ -169,9 +173,27 @@ function createDecider(
     return decision === "approve" ? allow(item) : ask(call, item);
   }
 
+  async function readsSecretFile(call: AnnouncedCall): Promise<boolean> {
+    const reached = await Promise.all(
+      call.readTargets.map(
+        async (target) =>
+          searchGlobReachesSecretFile(target) ||
+          (await reachesSecretFile(
+            asTheCliReadsIt(target),
+            deps.hostProjectRoot,
+          )),
+      ),
+    );
+    return reached.includes(true);
+  }
+
   async function decide(call: AnnouncedCall): Promise<Verdict> {
     const item = toolItemOf(call.toolName, call.args);
     if (item.type === "mcp_tool") return decideMcp(call, item);
+    if (await readsSecretFile(call)) return block(call);
+    if (item.type === "file_read" && call.readTargets.length === 0) {
+      return ask(call, item);
+    }
     if (isReadOnlyItem(item)) {
       deps.onToolDecision?.({
         callId: call.callId,

@@ -71,6 +71,25 @@ export function globReachesSecretFile(pattern: string): boolean {
   );
 }
 
+function globPatterns(glob: string): string[] {
+  return glob
+    .split(/\s+/)
+    .flatMap((pattern) =>
+      pattern.includes("{") && pattern.includes("}")
+        ? [pattern]
+        : pattern.split(","),
+    )
+    .filter((pattern) => pattern !== "");
+}
+
+/**
+ * True when one of the file-name globs a search tool takes in `glob`, separated
+ * by white space or commas, matches a secret file.
+ */
+export function searchGlobReachesSecretFile(glob: string): boolean {
+  return globPatterns(glob).some(globReachesSecretFile);
+}
+
 /**
  * Globs that leave every `.env` and `.env.<name>` out of a directory search,
  * the committed templates included, in any letter case.

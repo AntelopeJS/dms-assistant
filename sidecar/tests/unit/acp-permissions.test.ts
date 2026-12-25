@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
+import type { JsonValue } from "../../src/protocol/json.js";
+import type { ToolCallFields } from "../../src/providers/acp/schemas.js";
 import { CHAT_MODES, type ChatMode } from "../../src/state/settings-types.js";
 import {
   ACP_ALLOW_OPTION,
@@ -145,6 +147,70 @@ describe("ACP permission answers per mode", () => {
   });
 });
 
+describe("ACP permission answers for a read of a secret file", () => {
+  const read = (fields: Partial<ToolCallFields>) =>
+    request({ kind: "read", title: "Read", ...fields });
+  const search = (title: string, rawInput: JsonValue) =>
+    request({ kind: "search", title, rawInput });
+
+  it.each([
+    ["a place it works in", read({ locations: [{ path: ".env" }] })],
+    [
+      "one of the places it works in",
+      read({
+        rawInput: { filePath: INSIDE },
+        locations: [{ path: INSIDE }, { path: `${ACP_PROJECT_ROOT}/.env` }],
+      }),
+    ],
+    ["its argument", read({ rawInput: { file_path: ".env.production" } })],
+    ["one of its arguments", read({ rawInput: { paths: ["a.ts", ".env"] } })],
+    ["a file-name search", search("glob", { pattern: "**/.env*" })],
+    [
+      "the glob of a text search",
+      search("grep", { pattern: "KEY", include: "*.ts,.env*" }),
+    ],
+    ["the path of a search", search("grep", { pattern: "KEY", path: ".env" })],
+  ])(
+    "refuses it unasked when %s names one (fails a handler that lets every read through)",
+    async (_label, asked) => {
+      for (const mode of ACP_MODES) {
+        const { handler, requestPermission, decisions } = buildAcpHandler(
+          acpSettings({ mode }),
+        );
+        expect(pickedOf(await handler.handle(asked))).toBe(ACP_REJECT_OPTION);
+        expect(requestPermission).not.toHaveBeenCalled();
+        expect(decisions).toMatchObject([{ allowedBy: "blocked" }]);
+      }
+    },
+  );
+
+  it.each([
+    ["a template", read({ rawInput: { filePath: ".env.example" } })],
+    [
+      "a search for the text .env",
+      search("grep", { pattern: "process\\.env", path: "src" }),
+    ],
+    ["a search of the whole project", search("grep", { pattern: "KEY" })],
+  ])(
+    "still runs %s (fails a refusal of any call that holds the text .env)",
+    async (_label, asked) => {
+      const { handler, requestPermission } = buildAcpHandler(
+        acpSettings({ mode: "normal" }),
+      );
+      expect(pickedOf(await handler.handle(asked))).toBe(ACP_ALLOW_OPTION);
+      expect(requestPermission).not.toHaveBeenCalled();
+    },
+  );
+
+  it("asks about a read that names no file (fails a handler that runs what it cannot see)", async () => {
+    const { handler, requestPermission } = buildAcpHandler(
+      acpSettings({ mode: "normal" }),
+    );
+    await handler.handle(read({}));
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("ACP permission answers for calls sent together", () => {
   it("asks about the second of two identical deletions sent together (fails a handler that waits for the first one's refusal to hold it)", async () => {
     const { handler, requestPermission } = buildAcpHandler(
@@ -256,7 +322,7 @@ describe("ACP permission answers for a call announced before it names its file",
 });
 
 describe("ACP permission answers that fit no option", () => {
-  it("falls back to allowing for good only when the agent offers nothing narrower (fails a handler that prefers the wider grant, or finds no option)", async () => {
+  it("is cancelled when the agent offers no way to allow the call once, whoever allowed it (fails a handler that answers with a standing grant)", async () => {
     const { handler } = buildAcpHandler(acpSettings({ mode: "normal" }));
     const answer = await handler.handle(
       request(commandCall("ls"), [
@@ -264,7 +330,7 @@ describe("ACP permission answers that fit no option", () => {
         { optionId: ACP_REJECT_OPTION, name: "Reject", kind: "reject_once" },
       ]),
     );
-    expect(pickedOf(answer)).toBe(ACP_ALWAYS_OPTION);
+    expect(pickedOf(answer)).toBe("cancelled");
   });
 
   it("is cancelled when the person allowed and the agent offered only a way to refuse (fails a handler that picks the first option)", async () => {

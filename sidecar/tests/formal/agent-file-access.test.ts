@@ -9,6 +9,8 @@ import { buildTurnOverrides } from "../../src/providers/codex/config.js";
 import { CHAT_MODES } from "../../src/state/settings-types.js";
 import { CODEX_READ_ONLY_PROFILE } from "../../src/providers/codex/permission-profiles.js";
 import {
+  acpFileCases,
+  acpSearchCases,
   broken,
   claudeEditCases,
   claudeReadAndEditCases,
@@ -60,6 +62,10 @@ const SECRET_FILE_NAMES = [
   ".env.LOCAL",
   ".env.staging.eu",
   ".env.x",
+  ".env.$prod",
+  ".env.(1)",
+  ".env. x",
+  ".env.é",
 ];
 
 const TEMPLATE_NAMES = [...SECRET_FILE_TEMPLATE_NAMES];
@@ -140,6 +146,22 @@ describe("a call that could read a secret file is refused, in every provider, mo
     "refuses a Grep or Glob whose file-name glob reaches a .env file, and rewrites every other Grep to leave .env files out (fails a Grep with no path or glob, or a glob such as .env*)",
     async () => {
       expect(await searchesThatReachSecrets()).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses every read and search an ACP agent asks about on a .env file or a glob that reaches one (fails a handler that lets every read through)",
+    async () => {
+      const targets = secretTargets().filter(
+        ({ claudeOnly }) => claudeOnly !== true,
+      );
+      const globs = GLOBS.filter((g) => g.reachesSecret).map((g) => g.glob);
+      const cases = [
+        ...acpFileCases(project, targets),
+        ...acpSearchCases(project, globs),
+      ];
+      expect(await broken(cases, isNotRefused)).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

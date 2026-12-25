@@ -4,9 +4,9 @@ import type {
 } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import {
-  globReachesSecretFile,
   reachesSecretFile,
   SECRET_FILE_SEARCH_EXCLUSIONS,
+  searchGlobReachesSecretFile,
 } from "../../agent/project-secrets.js";
 import { asTheCliReadsIt } from "../../agent/read-access.js";
 import { PRE_TOOL_USE_HOOK_EVENT } from "../../constants/claude.js";
@@ -72,20 +72,9 @@ function searchGlob({ tool_name, tool_input }: ToolCall): string | undefined {
   return key === undefined ? undefined : tool_input[key];
 }
 
-function globPatterns(glob: string): string[] {
-  return glob
-    .split(/\s+/)
-    .flatMap((pattern) =>
-      pattern.includes("{") && pattern.includes("}")
-        ? [pattern]
-        : pattern.split(","),
-    )
-    .filter((pattern) => pattern !== "");
-}
-
 function globReachesSecret(call: ToolCall): boolean {
   const glob = searchGlob(call);
-  return glob !== undefined && globPatterns(glob).some(globReachesSecretFile);
+  return glob !== undefined && searchGlobReachesSecretFile(glob);
 }
 
 function grepWithoutSecretFiles(call: ToolCall): SyncHookJSONOutput {

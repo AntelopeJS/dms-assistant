@@ -412,6 +412,39 @@ void test("exports the audit log as CSV, cells escaped and formulas neutralized"
   assert.ok(line.includes('"a, b"'));
 });
 
+void test("guards a CSV cell whose formula sign follows white space, a control or an invisible character, and leaves an ordinary cell as it is (fails a guard that looks at the first character alone, or marks every cell that starts with a space)", async () => {
+  const formulas = [
+    " =1+1",
+    "\u00a0=1+1",
+    "\n=1+1",
+    "\u0000=1+1",
+    "\u200b@SUM(A1)",
+    " \t +1",
+    "\ufeff-1",
+    "＝1+1",
+  ];
+  const ordinary = [" indented", "a = b", "café", "1 - 2"];
+  reset();
+  answer("GET", "/activity/export", 200, {
+    total: formulas.length + ordinary.length,
+    results: [...formulas, ...ordinary].map((target) => ({ ...ROW, target })),
+  });
+  const result = await new harness.routes.AIActivityController().export(
+    context("offset=0"),
+  );
+  const lines = textOf(result).split("\r\n").slice(1);
+  assert.deepEqual(
+    formulas.filter((cell, index) => !lines[index].includes(`'${cell}`)),
+    [],
+  );
+  assert.deepEqual(
+    ordinary.filter(
+      (cell, index) => !lines[formulas.length + index].includes(`,${cell},`),
+    ),
+    [],
+  );
+});
+
 void test("reports the assistant offline, with the process state, when it does not answer", async () => {
   reset();
   sidecar.isDown = true;

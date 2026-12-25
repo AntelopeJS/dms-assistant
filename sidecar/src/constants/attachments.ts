@@ -35,3 +35,9 @@ export const UPLOADS_DIR_SEGMENT = "uploads";
  * generously above that (ws defaults to 100 MiB, which would drop such frames).
  */
 export const WS_MAX_PAYLOAD_BYTES = 384 * 1024 * 1024;
+
+/** Bytes of queued messages held for every user together. */
+export const MAX_QUEUED_BYTES = 2 * WS_MAX_PAYLOAD_BYTES;
+
+/** The half of those bytes one user may hold: one message of the largest size. */
+export const MAX_USER_QUEUED_BYTES = MAX_QUEUED_BYTES / 2;

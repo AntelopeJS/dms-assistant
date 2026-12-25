@@ -4,8 +4,12 @@ const CSV_SEPARATOR = ",";
 const CSV_LINE_BREAK = "\r\n";
 const QUOTE = '"';
 const NEEDS_QUOTES = /[",\r\n]/;
-/** A leading character a spreadsheet would read as a formula. */
-const FORMULA_START = /^[=+\-@\t\r]/;
+/**
+ * A start a spreadsheet may read as a formula: a formula sign, also after the
+ * white space, control and invisible characters some of them drop, or a tab or
+ * a line break of its own.
+ */
+const FORMULA_START = /^(?:[\s\p{C}]*[=+\-@＝＋－＠]|[\t\r\n])/u;
 const FORMULA_GUARD = "'";
 
 type CsvCell = string | number | boolean | undefined;

@@ -1,11 +1,35 @@
+import {
+  MAX_QUEUED_BYTES,
+  MAX_USER_QUEUED_BYTES,
+} from "../constants/attachments.js";
 import type { QueuedItemType } from "../protocol/messages.js";
 import { MAX_QUEUED_MESSAGES } from "../protocol/messages.js";
 
+/** What the queues of every conversation may hold together. */
+export interface QueueLimits {
+  /** Bytes one user's queued messages may hold, their attachments included. */
+  userBytes: number;
+  /** Bytes every user's queued messages may hold together. */
+  totalBytes: number;
+}
+
 export interface PendingQueueStore {
-  enqueue: (conversationId: string, item: QueuedItemType) => void;
+  /**
+   * Adds an item asked for by `userId`; false, the queue unchanged, when the
+   * conversation holds its most messages or the item passes a byte limit.
+   */
+  enqueue: (
+    conversationId: string,
+    item: QueuedItemType,
+    userId: string,
+  ) => boolean;
   cancel: (conversationId: string, id: string) => void;
-  /** Rewrites a not-yet-started item; false when it is gone already. */
-  update: (conversationId: string, id: string, content: string) => boolean;
+  /** Rewrites a not-yet-started item, unless it is `gone` already or the new text passes a byte limit (`full`). */
+  update: (
+    conversationId: string,
+    id: string,
+    content: string,
+  ) => "updated" | "gone" | "full";
   /** Moves a not-yet-started item to `toIndex` (clamped). */
   move: (conversationId: string, id: string, toIndex: number) => boolean;
   shift: (conversationId: string) => QueuedItemType | null;
@@ -21,58 +45,97 @@ export interface PendingQueueStore {
   endDrain: (conversationId: string) => void;
 }
 
+interface QueueEntry {
+  item: QueuedItemType;
+  userId: string;
+  bytes: number;
+}
+
+function bytesOf(conversationId: string, item: QueuedItemType): number {
+  const { attachments = [], ...rest } = item;
+  const files = attachments.flatMap(({ name, mimeType, data }) => [
+    name,
+    mimeType,
+    data,
+  ]);
+  return [conversationId, JSON.stringify(rest), ...files].reduce(
+    (total, text) => total + Buffer.byteLength(text),
+    0,
+  );
+}
+
 /**
  * The server owns each conversation's follow-up queue in memory (session-scoped,
  * no disk). Because the server is the only writer that dequeues, follow-ups
  * survive a client reconnect/switch without being lost or run twice.
  */
-export function createPendingQueueStore(): PendingQueueStore {
-  const byConversation = new Map<string, QueuedItemType[]>();
+export function createPendingQueueStore(
+  limits: QueueLimits = {
+    userBytes: MAX_USER_QUEUED_BYTES,
+    totalBytes: MAX_QUEUED_BYTES,
+  },
+): PendingQueueStore {
+  const byConversation = new Map<string, QueueEntry[]>();
   const draining = new Set<string>();
-  const itemsOf = (conversationId: string): QueuedItemType[] => {
-    const existing = byConversation.get(conversationId);
-    if (existing !== undefined) return existing;
-    const created: QueuedItemType[] = [];
-    byConversation.set(conversationId, created);
-    return created;
+  const hasRoomFor = (added: QueueEntry, replaced?: QueueEntry): boolean => {
+    const kept = [...byConversation.values()]
+      .flat()
+      .filter((entry) => entry !== replaced);
+    const heldBy = (entries: readonly QueueEntry[]): number =>
+      entries.reduce((total, entry) => total + entry.bytes, added.bytes);
+    return (
+      heldBy(kept) <= limits.totalBytes &&
+      heldBy(kept.filter((entry) => entry.userId === added.userId)) <=
+        limits.userBytes
+    );
   };
   return {
-    enqueue: (conversationId, item) => {
-      const items = itemsOf(conversationId);
-      if (items.length >= MAX_QUEUED_MESSAGES) return;
-      items.push(item);
+    enqueue: (conversationId, item, userId) => {
+      const entries = byConversation.get(conversationId) ?? [];
+      const bytes = bytesOf(conversationId, item);
+      const entry = { item, userId, bytes };
+      if (entries.length >= MAX_QUEUED_MESSAGES || !hasRoomFor(entry)) {
+        return false;
+      }
+      byConversation.set(conversationId, [...entries, entry]);
+      return true;
     },
     cancel: (conversationId, id) => {
-      const items = byConversation.get(conversationId);
-      if (items === undefined) return;
-      const next = items.filter((item) => item.id !== id);
+      const entries = byConversation.get(conversationId);
+      if (entries === undefined) return;
+      const next = entries.filter((entry) => entry.item.id !== id);
       if (next.length === 0) byConversation.delete(conversationId);
       else byConversation.set(conversationId, next);
     },
     update: (conversationId, id, content) => {
-      const item = byConversation.get(conversationId)?.find((i) => i.id === id);
-      if (item === undefined) return false;
-      item.content = content;
-      return true;
+      const entry = byConversation
+        .get(conversationId)
+        ?.find((candidate) => candidate.item.id === id);
+      if (entry === undefined) return "gone";
+      const bytes = bytesOf(conversationId, { ...entry.item, content });
+      if (!hasRoomFor({ ...entry, bytes }, entry)) return "full";
+      entry.item.content = content;
+      entry.bytes = bytes;
+      return "updated";
     },
     move: (conversationId, id, toIndex) => {
-      const items = byConversation.get(conversationId);
-      const from = items?.findIndex((item) => item.id === id) ?? -1;
-      if (items === undefined || from < 0) return false;
-      const item = items[from];
-      if (item === undefined) return false;
-      items.splice(from, 1);
-      items.splice(Math.min(toIndex, items.length), 0, item);
+      const entries = byConversation.get(conversationId);
+      const from = entries?.findIndex((entry) => entry.item.id === id) ?? -1;
+      if (entries === undefined || from < 0) return false;
+      const entry = entries[from];
+      if (entry === undefined) return false;
+      entries.splice(from, 1);
+      entries.splice(Math.min(toIndex, entries.length), 0, entry);
       return true;
     },
     shift: (conversationId) => {
-      const items = byConversation.get(conversationId);
-      if (items === undefined || items.length === 0) return null;
-      const [head] = items.splice(0, 1);
-      if (items.length === 0) byConversation.delete(conversationId);
-      return head ?? null;
+      const entries = byConversation.get(conversationId);
+      const head = entries?.shift();
+      if (entries?.length === 0) byConversation.delete(conversationId);
+      return head?.item ?? null;
     },
-    get: (conversationId) => byConversation.get(conversationId) ?? [],
+    get: (conversationId) =>
+      (byConversation.get(conversationId) ?? []).map((entry) => entry.item),
     clear: (conversationId) => {
       byConversation.delete(conversationId);
     },

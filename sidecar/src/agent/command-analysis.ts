@@ -3,11 +3,50 @@
  * segment by segment, never by its first words alone.
  */
 const SEGMENT_SEPARATORS = /&&|\|\||;|\||\n/;
+const SEGMENT_BREAK = ";";
 /**
  * Constructs whose effect a prefix cannot vouch for: command substitution,
  * backticks and redirections. A command holding one never matches a rule.
  */
-const UNRULABLE_CONSTRUCTS = /`|\$\(|>|</;
+const UNRULABLE_CONSTRUCTS = /`|\$\(|\$\{\s|>|</;
+/**
+ * What a shell reads as one piece: a comment, an escaped character, `$$`,
+ * quoted text, and the operators and redirections of several characters. An
+ * `&` or a parenthesis outside them ends a command.
+ */
+const SHELL_PIECES =
+  /(?:^|[ \t\n;|&()])#[^\n]*|\\[^]|\$\$|\$'(?:\\[^]|[^'\\])*'|'[^']*'|"(?:\\[^]|[^"\\])*"|&&|[<>]&|&>|[&()]/g;
+const COMMENT_PIECE = /^[ \t\n;|&()]?#/;
+const COMMAND_ENDS = /[&()]/g;
+/** Constructs that nest quotes in quotes, where no piece can be told apart. */
+const NESTED_QUOTING = /`|\$[({[]|<</;
+const NESTED_COMMAND_ENDS = /[&()`]|\$\{\s/g;
+/** Words a shell reads before a command, in a group, a condition or a loop. */
+const LEADING_KEYWORDS: ReadonlySet<string> = new Set([
+  "{",
+  "!",
+  "if",
+  "then",
+  "elif",
+  "else",
+  "while",
+  "until",
+  "do",
+  "time",
+  "coproc",
+]);
+/**
+ * A command that only starts a system shell on a quoted script, the form Codex
+ * reports each command in. The script is the group. A shell anywhere else, such
+ * as `./bash`, may be a file of the project, so its script vouches for nothing.
+ */
+const SHELL_SCRIPT =
+  /^\s*(?:\/(?:usr\/|usr\/local\/|opt\/homebrew\/)?bin\/)?(?:ba|da|k|z)?sh\s+-l?c\s+((?:'[^']*'|"(?:\\[^]|[^"\\$`])*"|\\[^]|[\w./:=@%+,-])+)\s*$/;
+const QUOTED_PARTS = /'([^']*)'|"((?:\\[^]|[^"\\])*)"|\\([^])/g;
+const DOUBLE_QUOTE_ESCAPES = /\\([\\"$`])/g;
+/** A shell started on a script given as its argument, on any platform. */
+const RUNS_SCRIPT_ARGUMENT =
+  /^(?:"[^"]*[\\/]|'[^']*[\\/]|\S*[\\/])?(?:\w*sh|powershell|cmd)(?:\.exe)?["']?\s+(?:[-/]\S+\s+)*[-/]\w*c(?:ommand)?(?:\s|$)/i;
 const WHITESPACE = /\s+/;
 const FLAG_PREFIX = "-";
 /** Words of a command a "command" rule keeps: `pnpm test`, `git status`. */
@@ -77,8 +116,34 @@ interface VerbAt {
   rest: string[];
 }
 
-function splitSegments(command: string): string[] {
-  return command
+function unquote(text: string): string {
+  return text.replace(
+    QUOTED_PARTS,
+    (_part, single?: string, double?: string, escaped?: string) =>
+      single ?? double?.replace(DOUBLE_QUOTE_ESCAPES, "$1") ?? escaped ?? "",
+  );
+}
+
+/** What a command runs: the script of `zsh -lc '…'`, or the command itself. */
+function scriptOf(command: string): string {
+  const quoted = SHELL_SCRIPT.exec(command)?.[1];
+  return quoted === undefined ? command : scriptOf(unquote(quoted));
+}
+
+/** Writes each `&` and parenthesis that ends a command as a segment separator. */
+function breakAtCommandEnds(script: string): string {
+  if (NESTED_QUOTING.test(script)) {
+    return script.replace(NESTED_COMMAND_ENDS, SEGMENT_BREAK);
+  }
+  return script.replace(SHELL_PIECES, (piece) =>
+    piece.length === 1 || COMMENT_PIECE.test(piece)
+      ? piece.replace(COMMAND_ENDS, SEGMENT_BREAK)
+      : piece,
+  );
+}
+
+function splitSegments(script: string): string[] {
+  return breakAtCommandEnds(script)
     .split(SEGMENT_SEPARATORS)
     .map((segment) => segment.trim())
     .filter((segment) => segment.length > 0);
@@ -116,7 +181,9 @@ function effectOfVerb(at: VerbAt): DependencyEffect | null {
 }
 
 function segmentChange(segment: string): DependencyChange | null {
-  const [manager, ...args] = words(segment);
+  const all = words(segment);
+  const start = all.findIndex((word) => !LEADING_KEYWORDS.has(word));
+  const [manager, ...args] = all.slice(Math.max(start, 0));
   const lockfile =
     manager === undefined ? undefined : LOCKFILE_BY_MANAGER.get(manager);
   if (lockfile === undefined) return null;
@@ -130,7 +197,7 @@ function segmentChange(segment: string): DependencyChange | null {
 export function detectDependencyChange(
   command: string,
 ): DependencyChange | null {
-  for (const segment of splitSegments(command)) {
+  for (const segment of splitSegments(scriptOf(command))) {
     const change = segmentChange(segment);
     if (change !== null) return change;
   }
@@ -172,12 +239,17 @@ export function leavesCwd(path: string): boolean {
   );
 }
 
-/** The prefix a "command" rule for this command would allow, if any. */
+/**
+ * The prefix a "command" rule for this command would allow, if any. A shell
+ * given a script this module cannot read has none: its prefix names no command.
+ */
 export function commandRulePrefix(command: string): string | null {
-  if (UNRULABLE_CONSTRUCTS.test(command)) return null;
-  const segments = splitSegments(command);
+  const script = scriptOf(command);
+  if (UNRULABLE_CONSTRUCTS.test(script)) return null;
+  const segments = splitSegments(script);
   const [segment] = segments;
   if (segments.length !== 1 || segment === undefined) return null;
+  if (RUNS_SCRIPT_ARGUMENT.test(segment)) return null;
   const prefix = words(segment).slice(0, COMMAND_RULE_WORDS).join(" ");
   return prefix.length > 0 ? prefix : null;
 }
@@ -195,10 +267,11 @@ export function isCommandCovered(
   command: string,
   prefixes: readonly string[],
 ): boolean {
-  if (prefixes.length === 0 || UNRULABLE_CONSTRUCTS.test(command)) {
+  const script = scriptOf(command);
+  if (prefixes.length === 0 || UNRULABLE_CONSTRUCTS.test(script)) {
     return false;
   }
-  const segments = splitSegments(command);
+  const segments = splitSegments(script);
   if (segments.length === 0) return false;
   return segments.every((segment) =>
     prefixes.some((prefix) => startsWithWords(segment, prefix)),

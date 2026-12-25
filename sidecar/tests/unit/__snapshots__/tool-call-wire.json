@@ -6783,7 +6783,7 @@
           "ruleOptions": [
             {
               "kind": "command",
-              "value": "/usr/bin/zsh -lc"
+              "value": "sed -n"
             }
           ],
           "createdAtMs": 0,
@@ -6927,7 +6927,7 @@
           "ruleOptions": [
             {
               "kind": "command",
-              "value": "/usr/bin/zsh -lc"
+              "value": "touch created-by-agent.txt"
             }
           ],
           "createdAtMs": 0,
@@ -6958,7 +6958,7 @@
           "ruleOptions": [
             {
               "kind": "command",
-              "value": "/usr/bin/zsh -lc"
+              "value": "touch created-by-agent.txt"
             }
           ],
           "createdAtMs": 0,

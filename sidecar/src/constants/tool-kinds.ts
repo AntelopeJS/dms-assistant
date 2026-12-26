@@ -1,6 +1,7 @@
 import {
   type BUILDER_TOOL_NAMES,
   type MOCKUP_TOOL_NAMES,
+  PAGE_VERIFY_SUBMIT_TOOL_NAME,
   PAGE_VERIFY_TOOL_NAME,
 } from "./builder.js";
 import { DATABASE_TOOL_NAMES } from "./database.js";
@@ -81,6 +82,7 @@ const MOCKUP_TOOL_KINDS = {
 const BUILDER_KIND_ENTRIES: readonly (readonly [string, BuilderToolKind])[] = [
   ...Object.entries(PROJECT_BUILDER_TOOL_KINDS),
   ...Object.entries(MOCKUP_TOOL_KINDS),
+  [PAGE_VERIFY_SUBMIT_TOOL_NAME, "change"],
 ];
 
 function builderToolsOf(
@@ -127,6 +129,7 @@ export const PROJECT_READ_TOOL_NAMES: readonly string[] = [
  */
 export const LIVE_READ_TOOL_NAMES: readonly string[] = [
   PAGE_VERIFY_TOOL_NAME,
+  PAGE_VERIFY_SUBMIT_TOOL_NAME,
   "mockup_verify",
   "builder_map_resources",
   NAVIGATE_TOOL_NAME,

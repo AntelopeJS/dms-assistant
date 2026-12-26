@@ -13,10 +13,10 @@ function message(locale: keyof typeof LOCALES, request: MockupRequest) {
 	return mockupRequestMessage(request, createTestI18n(LOCALES[locale]).t);
 }
 
-const RESOLVE_REQUESTS: MockupRequest[] = [
-	{ kind: "resolve-comments", mockup: "shop-admin" },
-	{ kind: "resolve-comments", mockup: "shop-admin", page: "home" },
-];
+const RESOLVE_REQUEST: MockupRequest = {
+	kind: "resolve-comments",
+	mockup: "shop-admin",
+};
 
 describe("how a mockup request names its mockup", () => {
 	it("puts the title beside the folder name when they differ (fails when the title or the name is dropped)", () => {
@@ -29,19 +29,18 @@ describe("how a mockup request names its mockup", () => {
 			kind: "resolve-comments",
 			mockup: "shop-admin",
 			title: "Shop admin",
-			page: "home",
 		};
 		expect(message("en", build)).toMatch(
 			/^\/dms-mockup-build\nBuild the mockup “Shop admin” \(shop-admin\) into real pages/,
 		);
 		expect(message("en", resolve)).toMatch(
-			/^\/dms-mockup\nResolve the open comments of page home of the mockup “Shop admin” \(shop-admin\), and only that page\./,
+			/^\/dms-mockup\nResolve the open comments of the mockup “Shop admin” \(shop-admin\)\./,
 		);
 		expect(message("fr", build)).toMatch(
 			/^\/dms-mockup-build\nConstruis la maquette « Shop admin » \(shop-admin\) en vraies pages/,
 		);
 		expect(message("fr", resolve)).toMatch(
-			/^\/dms-mockup\nRésous les commentaires ouverts de la page home de la maquette « Shop admin » \(shop-admin\), et de cette page seulement\./,
+			/^\/dms-mockup\nRésous les commentaires ouverts de la maquette « Shop admin » \(shop-admin\)\./,
 		);
 	});
 
@@ -63,18 +62,16 @@ describe("how a mockup request names its mockup", () => {
 describe("the request that resolves a mockup's comments", () => {
 	it("leads with the dms-mockup skill line and states the whole procedure, in every locale (fails when the skill line is dropped or a step is lost)", () => {
 		for (const locale of ["en", "fr"] as const) {
-			for (const request of RESOLVE_REQUESTS) {
-				const text = message(locale, request);
-				expect(text.startsWith("/dms-mockup\n")).toBe(true);
-				expect(text).toContain("spec.json");
-				const steps = [
-					"mockup_annotations",
-					"mockup_patch_spec",
-					"mockup_resolve_annotation",
-				].map((tool) => text.indexOf(tool));
-				expect(steps.every((index) => index >= 0)).toBe(true);
-				expect([...steps].sort((a, b) => a - b)).toEqual(steps);
-			}
+			const text = message(locale, RESOLVE_REQUEST);
+			expect(text.startsWith("/dms-mockup\n")).toBe(true);
+			expect(text).toContain("spec.json");
+			const steps = [
+				"mockup_annotations",
+				"mockup_patch_spec",
+				"mockup_resolve_annotation",
+			].map((tool) => text.indexOf(tool));
+			expect(steps.every((index) => index >= 0)).toBe(true);
+			expect([...steps].sort((a, b) => a - b)).toEqual(steps);
 		}
 	});
 });
@@ -122,8 +119,9 @@ describe("the skill every mockup request leads with", () => {
 				expect(message(locale, request).split("\n")[0]).toBe(
 					"/dms-mockup-build",
 				);
-			for (const request of RESOLVE_REQUESTS)
-				expect(message(locale, request).split("\n")[0]).toBe("/dms-mockup");
+			expect(message(locale, RESOLVE_REQUEST).split("\n")[0]).toBe(
+				"/dms-mockup",
+			);
 		}
 	});
 });

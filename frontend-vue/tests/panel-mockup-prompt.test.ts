@@ -271,29 +271,26 @@ describe("building a mockup", () => {
 });
 
 describe("resolving the comments of a mockup", () => {
-	it("takes the mockup and the optional page from the event (fails when the source is refused, the page dropped or read as a block prompt)", () => {
+	it("takes the mockup from the event, sent from the overview or from a page (fails when the source is refused or read as a block prompt)", () => {
 		const onPrompt = vi.fn<(prompt: MockupAssistantPrompt) => void>();
 		const stop = installAssistantPromptListener(onPrompt);
-		const whole = dispatch({ prompt: "bikes", source: "resolve-comments" });
-		const onePage = dispatch({
+		const fromOverview = dispatch({
+			prompt: "bikes",
+			source: "resolve-comments",
+		});
+		const fromPage = dispatch({
 			prompt: "bikes",
 			source: "resolve-comments",
 			page: "home",
 		});
-		const blankPage = dispatch({
-			prompt: "bikes",
-			source: "resolve-comments",
-			page: "",
-		});
 		stop();
-		expect([whole, onePage, blankPage].map((e) => e.defaultPrevented)).toEqual([
+		expect([fromOverview, fromPage].map((e) => e.defaultPrevented)).toEqual([
 			true,
 			true,
-			false,
 		]);
 		expect(onPrompt.mock.calls).toEqual([
 			[{ prompt: "bikes", source: "resolve-comments" }],
-			[{ prompt: "bikes", source: "resolve-comments", page: "home" }],
+			[{ prompt: "bikes", source: "resolve-comments" }],
 		]);
 	});
 });
@@ -322,23 +319,24 @@ describe("resolving the comments of a mockup, in the chat", () => {
 		expect(panel.find<HTMLTextAreaElement>("textarea").element.value).toBe("");
 	});
 
-	it("limits the request, and the listing, to the page when one is given (fails when the page is dropped)", async () => {
+	it("asks for the open comments of every page when the editor names the page on screen (fails when that page limits the request or the listing)", async () => {
 		const harness = createHarness();
 		await openPanel(harness);
-		harness.session.intents.push({
-			kind: "resolve-comments",
-			mockup: "bikes",
-			page: "home",
-		});
+		const stop = installAssistantPromptListener((prompt) =>
+			harness.session.intents.push(intentOfPrompt(prompt)),
+		);
+		dispatch({ prompt: "bikes", source: "resolve-comments", page: "home" });
+		stop();
 		await flushPromises();
 		const requests = sentOfType(harness, "user_message");
 		expect(requests).toHaveLength(1);
 		expect(requests[0].content).toContain(
-			"open comments of page home of the mockup “bikes”, and only that page",
+			"Resolve the open comments of the mockup “bikes”.",
 		);
 		expect(requests[0].content).toContain(
-			'mockup_annotations (status "open", page "home")',
+			'mockup_annotations (status "open").',
 		);
+		expect(requests[0].content).not.toContain("home");
 	});
 
 	it("carries the mockup's title from a build or a resolve detail, and still takes one without (fails when the title is dropped or required)", () => {
@@ -372,7 +370,6 @@ describe("resolving the comments of a mockup, in the chat", () => {
 				kind: "resolve-comments",
 				mockup: "shop-admin",
 				title: "Shop admin",
-				page: "home",
 			},
 			{ kind: "resolve-comments", mockup: "shop-admin" },
 		]);
@@ -382,13 +379,6 @@ describe("resolving the comments of a mockup, in the chat", () => {
 		expect(
 			intentOfPrompt({ prompt: "bikes", source: "resolve-comments" }),
 		).toEqual({ kind: "resolve-comments", mockup: "bikes" });
-		expect(
-			intentOfPrompt({
-				prompt: "bikes",
-				source: "resolve-comments",
-				page: "home",
-			}),
-		).toEqual({ kind: "resolve-comments", mockup: "bikes", page: "home" });
 		expect(intentOfPrompt({ prompt: "bikes", source: "build" })).toEqual({
 			kind: "build",
 			mockup: "bikes",

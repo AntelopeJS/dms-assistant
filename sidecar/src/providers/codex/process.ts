@@ -22,7 +22,7 @@ import {
   CODEX_SURVIVED_STOP_MESSAGE,
   PROCESS_QUERY_BY_PLATFORM,
 } from "../../constants/codex.js";
-import { PLATFORM_LINUX } from "../../constants/native-binary.js";
+import { PLATFORM_LINUX } from "../../constants/platform.js";
 import { agentEnvironment } from "../../agent/project-secrets.js";
 import { codexHomeFor, prepareHome, removeHome, trackRelease } from "./home.js";
 import {

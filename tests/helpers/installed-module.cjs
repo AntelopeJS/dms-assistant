@@ -12,7 +12,6 @@ const CoreOutputSchema = z.object({
     output: z.unknown(),
   }),
 });
-const ManifestSchema = z.object({ packageManager: z.string().optional() });
 const ROOT = path.resolve(__dirname, "..", "..");
 const BUILTINS = new Set(builtinModules);
 const SPECIFIER =
@@ -71,12 +70,11 @@ async function moduleCacheInstallCommand(folder) {
 }
 
 /**
- * Packs this module as the release publishes it, with `npm pack`, and
- * installs the tarball the way the module cache does: extracted into a folder
- * of its own, then installed there as the root project, production
- * dependencies only, with the package manager its `packageManager` names.
- * Throws when the tarball does not name the root's `packageManager`, which
- * would send the install down another package manager's path.
+ * Packs this module as the release does, with `pnpm pack`, and installs the
+ * tarball the way the module cache does: extracted into a folder of its own,
+ * then installed there as the root project, production dependencies only.
+ * `pnpm pack` drops `packageManager`, so the module cache installs with npm.
+ * Throws when it would run another package manager.
  *
  * @returns {Promise<{ scratch: string; folder: string }>}
  */
@@ -85,26 +83,17 @@ async function installAsTheModuleCache() {
     path.join(tmpdir(), "dms-assistant-installed-"),
   );
   try {
-    const packed = run(`npm pack --pack-destination "${scratch}"`, ROOT)
-      .trim()
-      .split("\n")
-      .at(-1)
-      ?.trim();
-    if (packed === undefined) throw new Error("npm pack printed no tarball");
-    run(`tar -xzf "${path.resolve(scratch, packed)}"`, scratch);
-    const folder = path.join(scratch, "package");
-    const [shipped, own] = await Promise.all(
-      [folder, ROOT].map(async (dir) =>
-        ManifestSchema.parse(
-          JSON.parse(await readFile(path.join(dir, "package.json"), "utf8")),
-        ),
-      ),
+    run(`pnpm pack --pack-destination "${scratch}"`, ROOT);
+    const tarball = (await readdir(scratch)).find((name) =>
+      name.endsWith(".tgz"),
     );
-    if (shipped.packageManager !== own.packageManager)
-      throw new Error(
-        `the tarball names packageManager ${shipped.packageManager}, not ${own.packageManager}`,
-      );
-    run(await moduleCacheInstallCommand(folder), folder);
+    if (tarball === undefined) throw new Error("pnpm pack wrote no tarball");
+    run(`tar -xzf "${path.join(scratch, tarball)}"`, scratch);
+    const folder = path.join(scratch, "package");
+    const install = await moduleCacheInstallCommand(folder);
+    if (!install.startsWith("npm "))
+      throw new Error(`the module cache installs with "${install}", not npm`);
+    run(install, folder);
     return { scratch, folder };
   } catch (error) {
     await rm(scratch, { recursive: true, force: true });
@@ -176,4 +165,22 @@ async function unresolvedImports(folder, builtDirs) {
   return [...new Set(missing)];
 }
 
-module.exports = { installAsTheModuleCache, unresolvedImports };
+/**
+ * @param {string} folder
+ * @returns {Promise<string[]>}
+ */
+async function claudeBinaries(folder) {
+  const entries = await readdir(path.join(folder, "node_modules"), {
+    recursive: true,
+    withFileTypes: true,
+  });
+  return entries
+    .filter((entry) => entry.isFile() && /^claude(\.exe)?$/.test(entry.name))
+    .map((entry) => path.join(entry.parentPath, entry.name));
+}
+
+module.exports = {
+  claudeBinaries,
+  installAsTheModuleCache,
+  unresolvedImports,
+};

@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { query, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { toolReachOf } from "../../src/providers/claude/tool-reach.js";
-import { resolveClaudeBinary } from "../../src/providers/claude/resolve-binary.js";
 
 const INIT_TIMEOUT_MS = 30_000;
 
@@ -28,7 +27,6 @@ async function announcedTools(home: string): Promise<string[]> {
       cwd: home,
       settingSources: [],
       permissionMode: "auto",
-      pathToClaudeCodeExecutable: resolveClaudeBinary(),
       canUseTool: () =>
         Promise.resolve({ behavior: "deny", message: "coverage check" }),
       env: { PATH: process.env.PATH, HOME: home },

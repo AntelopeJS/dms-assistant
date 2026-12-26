@@ -73,7 +73,6 @@ import {
 } from "./config.js";
 import { createInputQueue } from "./input-queue.js";
 import { createModelTrack } from "./model-fallback.js";
-import { resolveClaudeBinary } from "./resolve-binary.js";
 import { sessionClaudeEnv } from "./session-env.js";
 import { buildSafeModeHooks, type SdkHooks } from "./safe-mode.js";
 import {
@@ -113,7 +112,6 @@ interface PromptOptions {
   thinking: ThinkingConfig;
   model: string;
   effort?: ClaudeEffort;
-  pathToClaudeCodeExecutable?: string;
   canUseTool?: CanUseTool;
   mcpServers?: Record<string, McpServerConfig>;
   disallowedTools?: string[];
@@ -138,7 +136,7 @@ interface PromptOptionsInput {
 }
 
 function buildBasePromptOptions(input: PromptOptionsInput): PromptOptions {
-  const base: PromptOptions = {
+  return {
     systemPrompt: {
       type: SYSTEM_PROMPT_PRESET_TYPE,
       preset: SYSTEM_PROMPT_PRESET_NAME,
@@ -155,9 +153,6 @@ function buildBasePromptOptions(input: PromptOptionsInput): PromptOptions {
     abortController: input.abortController,
     env: input.env,
   };
-  const claudeBinary = resolveClaudeBinary();
-  if (claudeBinary === undefined) return base;
-  return { ...base, pathToClaudeCodeExecutable: claudeBinary };
 }
 
 /**

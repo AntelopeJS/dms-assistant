@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
-import { PLATFORM_WINDOWS } from "../constants/native-binary.js";
+import { PLATFORM_WINDOWS } from "../constants/platform.js";
 import type { ToolItem, ToolItemOf } from "../protocol/tool-items.js";
 
 /**

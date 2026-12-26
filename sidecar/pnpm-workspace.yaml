@@ -9,5 +9,4 @@ overrides:
   "@antelopejs/dms>@antelopejs/interface-dms": "~0.22.0"
   "@antelopejs/dms>@antelopejs/interface-dms-builder": "~0.8.2"
 allowBuilds:
-  "@anthropic-ai/claude-code": false
   esbuild: false

@@ -13,7 +13,6 @@ import type {
   SessionOptions,
   SessionOptionsBuilder,
 } from "./session-options.js";
-import { resolveClaudeBinary } from "./resolve-binary.js";
 import { sessionClaudeEnv } from "./session-env.js";
 import { SDK_SESSION_SETTINGS } from "./session-settings.js";
 
@@ -77,8 +76,5 @@ export const buildAnalystSessionOptions: SessionOptionsBuilder = async (
     abortController,
     env: await sessionClaudeEnv(config.stateDir, ctx),
   };
-  const claudeBinary = resolveClaudeBinary();
-  return claudeBinary === undefined
-    ? options
-    : { ...options, pathToClaudeCodeExecutable: claudeBinary };
+  return options;
 };

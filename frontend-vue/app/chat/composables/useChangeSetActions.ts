@@ -20,15 +20,20 @@ interface UndoConflict {
 	files: string[];
 }
 
-interface UndoPreview {
-	conflicts?: UndoConflict[];
+interface UndoOverlaps {
+	alone: string[];
+	withLater: string[];
 }
 
-/** An undo waiting on the user: later sets touch the same files. */
-export interface PendingUndo {
+interface UndoPreview {
+	conflicts: UndoConflict[];
+	overlaps: UndoOverlaps;
+}
+
+/** An undo waiting on the user: later sets touch the same files, or later lines overlap. */
+export interface PendingUndo extends UndoPreview {
 	changeSetId: string;
 	number: number;
-	conflicts: UndoConflict[];
 }
 
 export interface UseChangeSetActionsOptions {
@@ -43,7 +48,10 @@ export interface UseChangeSetActionsResult {
 	pendingUndo: Ref<PendingUndo | null>;
 	undo: (changeSetId: string) => Promise<void>;
 	redo: (changeSetId: string) => void;
-	/** Answers the conflict question: with the later sets, or this one alone. */
+	/**
+	 * Answers the question: with the later sets, or this one alone. It lets the
+	 * undo drop the overlapping lines the question named for that choice.
+	 */
 	confirmUndo: (includeLater: boolean) => void;
 	cancelUndo: () => void;
 }
@@ -56,8 +64,9 @@ function undoPreviewPath(changeSetId: string): string {
 
 /**
  * Undo and Redo from the chat's change set cards. Undo first asks the backend
- * which later sets touch the same files, and lets the user choose when some
- * do, since undoing one alone may leave code that does not compile.
+ * which later sets touch the same files and which later lines overlap, and lets
+ * the user choose when some do: undoing one alone may leave code that does not
+ * compile, and overlapping lines are lost.
  */
 export function useChangeSetActions(
 	options: UseChangeSetActionsOptions,
@@ -81,15 +90,15 @@ export function useChangeSetActions(
 	const act = (
 		changeSetId: string,
 		action: "undo" | "redo",
-		includeLater = false,
+		choice: Pick<ChangeSetActionMessage, "includeLater" | "dropOverlaps"> = {},
 	): void => {
 		const message: ChangeSetActionMessage = {
 			type: CLIENT_MESSAGE_TYPES.CHANGE_SET_ACTION,
 			conversationId: options.activeId.value,
 			changeSetId,
 			action,
+			...choice,
 		};
-		if (includeLater) message.includeLater = true;
 		const isSent = options.send(message);
 		if (!isSent) return;
 		stateAtAction.set(changeSetId, changeSetOf(changeSetId)?.state);
@@ -104,26 +113,29 @@ export function useChangeSetActions(
 		settled.forEach((id) => setBusy(id, false));
 	});
 
-	const conflictsOf = async (changeSetId: string): Promise<UndoConflict[]> => {
-		if (options.api === null) return [];
+	const previewOf = async (
+		changeSetId: string,
+	): Promise<UndoPreview | null> => {
+		if (options.api === null) return null;
 		try {
-			const preview = await options.api.get<UndoPreview>(
-				undoPreviewPath(changeSetId),
-			);
-			return preview.conflicts ?? [];
+			return await options.api.get<UndoPreview>(undoPreviewPath(changeSetId));
 		} catch {
-			return [];
+			return null;
 		}
 	};
 
 	const undo = async (changeSetId: string): Promise<void> => {
-		const conflicts = await conflictsOf(changeSetId);
-		if (conflicts.length === 0) {
+		const preview = await previewOf(changeSetId);
+		if (
+			preview === null ||
+			(preview.conflicts.length === 0 && preview.overlaps.alone.length === 0)
+		) {
 			act(changeSetId, "undo");
 			return;
 		}
 		const number = changeSetOf(changeSetId)?.number ?? 0;
-		pendingUndo.value = { changeSetId, number, conflicts };
+		const { conflicts, overlaps } = preview;
+		pendingUndo.value = { changeSetId, number, conflicts, overlaps };
 	};
 
 	return {
@@ -134,7 +146,13 @@ export function useChangeSetActions(
 		confirmUndo: (includeLater) => {
 			const pending = pendingUndo.value;
 			pendingUndo.value = null;
-			if (pending !== null) act(pending.changeSetId, "undo", includeLater);
+			if (pending === null) return;
+			const { alone, withLater } = pending.overlaps;
+			const dropped = includeLater ? withLater : alone;
+			act(pending.changeSetId, "undo", {
+				...(includeLater && { includeLater }),
+				...(dropped.length > 0 && { dropOverlaps: true }),
+			});
 		},
 		cancelUndo: () => {
 			pendingUndo.value = null;

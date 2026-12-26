@@ -288,11 +288,15 @@ void test("stamps Undo and Redo with the signed-in user", async () => {
   answer("POST", "/changes/set-1/undo", 200, { undone: ["set-1", "set-2"] });
   answer("POST", "/changes/set-1/redo", 200, { redone: ["set-1"] });
   const changes = new harness.routes.AIChangesController();
-  const undone = await changes.undo("set-1", OWNER, { includeLater: true });
+  const undone = await changes.undo("set-1", OWNER, {
+    includeLater: true,
+    dropOverlaps: true,
+  });
   await changes.redo("set-1", { ...OWNER, name: "" });
   assert.deepEqual(undone, { undone: ["set-1", "set-2"] });
   assert.deepEqual(sidecar.requests[0].body, {
     includeLater: true,
+    dropOverlaps: true,
     actor: { userId: OWNER._id, name: "Camille Laurent" },
   });
   assert.deepEqual(sidecar.requests[1].body, {
@@ -300,9 +304,33 @@ void test("stamps Undo and Redo with the signed-in user", async () => {
   });
 });
 
+void test("words an Undo or a Redo that later lines overlap in the reader's language, the Undo under the choice that drops them (fails a route that relays the sidecar's English)", async () => {
+  reset();
+  const refusal = { message: "Later changes overlap change set #1 in a.ts." };
+  answer("POST", "/changes/set-1/undo", 422, refusal);
+  answer("POST", "/changes/set-1/redo", 422, refusal);
+  const changes = new harness.routes.AIChangesController();
+  const undone = await changes.undo("set-1", OWNER, {});
+  const redone = await changes.redo("set-1", OWNER);
+  assert.equal(undone.getStatus(), 422);
+  assert.deepEqual(bodyOf(z.json(), undone), {
+    field: "dropOverlaps",
+    message: "$dms_assistant.errors.undo_overlaps",
+  });
+  assert.equal(redone.getStatus(), 422);
+  assert.deepEqual(bodyOf(z.json(), redone), {
+    message: "$dms_assistant.errors.redo_overlaps",
+  });
+});
+
 void test("asks the chat's Undo preview for the signed-in user (fails a preview that names no viewer)", async () => {
   reset();
-  const preview = { changeSetId: "set-1", files: ["a.ts"], conflicts: [] };
+  const preview = {
+    changeSetId: "set-1",
+    files: ["a.ts"],
+    conflicts: [],
+    overlaps: { alone: [], withLater: [] },
+  };
   answer("GET", "/changes/set-1/undo-preview", 200, preview);
   const answered = await new harness.routes.AIChangesController().undoPreview(
     "set-1",
@@ -338,6 +366,7 @@ void test("asks Undo's confirmation with the later change sets it collides with"
     conflicts: [
       { changeSetId: "set-2", number: 14, title: "Top", files: ["a.ts"] },
     ],
+    overlaps: { alone: ["a.ts"], withLater: [] },
   });
   const dialog = await new harness.routes.AIChangesController().undoConfirm(
     "set-1",
@@ -348,13 +377,20 @@ void test("asks Undo's confirmation with the later change sets it collides with"
     dialog.description,
     "$dms_assistant.changes_table.undo_confirm.description_conflict",
   );
-  assert.deepEqual(dialog.params, { count: 2, conflicts: 1 });
+  assert.deepEqual(dialog.params, {
+    count: 2,
+    conflicts: 1,
+    overlaps: "a.ts",
+  });
   assert.deepEqual(dialog.impact, [
     { icon: "i-ph-warning", label: "#14 · Top", count: 1 },
   ]);
   assert.deepEqual(
-    dialog.fields.map((field) => field.id),
-    ["includeLater"],
+    dialog.fields.map((field) => [field.id, field.defaultValue]),
+    [
+      ["includeLater", true],
+      ["dropOverlaps", false],
+    ],
   );
 });
 

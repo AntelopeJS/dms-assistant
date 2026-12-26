@@ -155,7 +155,12 @@
 				"conflict_title": "Later change sets touch the same files",
 				"conflict_text": "Undoing change set {number} alone may leave code that doesn't compile. These later sets changed the same files:",
 				"undo_together": "Undo them together",
-				"undo_only": "Undo this one only"
+				"undo_only": "Undo this one only",
+				"overlap_title": "Later lines overlap this change set",
+				"overlap_text": "Undoing change set {number} drops the later lines that overlap its own, in:",
+				"overlap_only": "“Undo this one only” drops the later lines that overlap its own, in:",
+				"overlap_together": "“Undo them together” drops the later lines that overlap theirs, in:",
+				"undo_drop": "Undo and drop those lines"
 			},
 			"notice": {
 				"autofix_title": "Auto-fix turn {attempt} of {max}.",

@@ -12,81 +12,24 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import {
-  ChangeSetActionError,
-  type Checkpoints,
-  checkpointExcludes,
-  createCheckpoints,
-  type TurnChangeMeta,
-} from "../../src/checkpoints/checkpoints.js";
+import { ChangeSetActionError } from "../../src/checkpoints/checkpoints.js";
 import { createShadowGit } from "../../src/checkpoints/shadow-git.js";
-import { createChangeSetStore } from "../../src/state/change-sets.js";
-import type { ChangeSetActor } from "../../src/state/types.js";
+import {
+  CAMILLE,
+  DANA,
+  idOf,
+  meta,
+  openProject,
+  type Project,
+  read,
+  RETENTION_DAYS,
+  turn,
+} from "../helpers/checkpoint-project.js";
 
-const STATE_SEGMENTS = ["node_modules", ".cache", "dms-assistant"];
-const RETENTION_DAYS = 30;
 const MS_PER_DAY = 86_400_000;
 const StoredChangeSets = z.looseObject({
   changeSets: z.array(z.looseObject({ createdAtMs: z.number() })),
 });
-
-const CAMILLE = { userId: "u-camille", name: "Camille" };
-const DANA = { userId: "u-dana", name: "Dana" };
-
-function meta(title: string, asker: ChangeSetActor = CAMILLE): TurnChangeMeta {
-  return {
-    conversationId: "conv-1",
-    title,
-    agent: "claude",
-    scope: "vibe",
-    isAutoFix: false,
-    asker,
-    approvalsNeeded: 1,
-    builderOps: 0,
-    typecheck: "skipped",
-  };
-}
-
-interface Project {
-  root: string;
-  stateDir: string;
-  checkpoints: Checkpoints;
-}
-
-async function openProject(root: string): Promise<Project> {
-  const stateDir = join(root, ...STATE_SEGMENTS);
-  const checkpoints = createCheckpoints({
-    git: createShadowGit({
-      gitDir: join(stateDir, "checkpoints.git"),
-      workTree: root,
-      extraExcludes: checkpointExcludes(stateDir, root),
-    }),
-    store: createChangeSetStore(join(stateDir, "change-sets.json")),
-  });
-  await checkpoints.start(RETENTION_DAYS);
-  return { root, stateDir, checkpoints };
-}
-
-async function turn(
-  project: Project,
-  title: string,
-  edit: () => Promise<void>,
-  asker?: ChangeSetActor,
-) {
-  const checkpoint = project.checkpoints.beginTurn("conv-1");
-  await checkpoint.ready();
-  await edit();
-  return checkpoint.finish(meta(title, asker));
-}
-
-const read = (root: string, file: string) => readFile(join(root, file), "utf8");
-
-function idOf(record: { id: string } | null | undefined): string {
-  if (record === null || record === undefined) {
-    throw new Error("expected a change set record");
-  }
-  return record.id;
-}
 
 function registerIsolationCases(getProject: () => Project): void {
   it("flags a change set whose turn overlapped another running one", async () => {
@@ -304,6 +247,36 @@ function registerLinkedFolderCases(getProject: () => Project): void {
   });
 }
 
+describe("the shadow repository", () => {
+  it("deletes no file through a folder replaced by a link since the snapshot (fails a write that trusts the snapshot's folders)", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dms-assistant-shadow-"));
+    const outside = await mkdtemp(join(tmpdir(), "dms-assistant-outside-"));
+    const git = createShadowGit({
+      gitDir: join(root, "node_modules", "checkpoints.git"),
+      workTree: root,
+      extraExcludes: ["node_modules"],
+    });
+    await mkdir(join(root, "x"));
+    await writeFile(join(root, "x", "f"), "added\n");
+    await writeFile(join(root, "g"), "added\n");
+    await writeFile(join(outside, "f"), "kept\n");
+    await git.init();
+    await git.snapshot();
+    await rm(join(root, "x"), { recursive: true });
+    await symlink(outside, join(root, "x"));
+    await git.write(
+      new Map([
+        ["x/f", undefined],
+        ["g", undefined],
+      ]),
+    );
+    expect(await read(outside, "f")).toBe("kept\n");
+    expect(existsSync(join(root, "g"))).toBe(false);
+    await rm(root, { recursive: true });
+    await rm(outside, { recursive: true });
+  });
+});
+
 describe("checkpoints", () => {
   let root: string;
   let project: Project;
@@ -407,7 +380,10 @@ describe("checkpoints", () => {
     await turn(project, "Unrelated", async () => {
       await writeFile(join(root, "c.ts"), "c\n");
     });
-    const preview = project.checkpoints.undoPreview(idOf(first), () => true);
+    const preview = await project.checkpoints.undoPreview(
+      idOf(first),
+      () => true,
+    );
     expect(preview.conflicts).toEqual([
       { changeSetId: second?.id, number: 2, title: "Second", files: ["a.ts"] },
     ]);

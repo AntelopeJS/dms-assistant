@@ -155,7 +155,12 @@
 				"conflict_title": "Des lots de modifications plus récents touchent les mêmes fichiers",
 				"conflict_text": "Annuler seul le lot de modifications {number} peut laisser du code qui ne compile pas. Ces lots plus récents ont modifié les mêmes fichiers :",
 				"undo_together": "Les annuler ensemble",
-				"undo_only": "Annuler seulement celui-ci"
+				"undo_only": "Annuler seulement celui-ci",
+				"overlap_title": "Des lignes plus récentes chevauchent ce lot de modifications",
+				"overlap_text": "Annuler le lot de modifications {number} supprime les lignes plus récentes qui chevauchent les siennes, dans :",
+				"overlap_only": "« Annuler seulement celui-ci » supprime les lignes plus récentes qui chevauchent les siennes, dans :",
+				"overlap_together": "« Les annuler ensemble » supprime les lignes plus récentes qui chevauchent les leurs, dans :",
+				"undo_drop": "Annuler et supprimer ces lignes"
 			},
 			"notice": {
 				"autofix_title": "Correction automatique, tour {attempt} sur {max}.",

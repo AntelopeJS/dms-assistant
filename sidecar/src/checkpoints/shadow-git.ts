@@ -1,7 +1,8 @@
 import { execFile } from "node:child_process";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { z } from "zod";
 import {
   AFTER_REF_SUFFIX,
   BEFORE_REF_SUFFIX,
@@ -17,11 +18,34 @@ import {
 } from "../constants/checkpoints.js";
 import { writeTarget } from "../agent/write-target.js";
 import type { ChangeSetFile } from "../state/types.js";
+import { type ConflictMarkers, settleConflicts } from "./merge-lines.js";
 
 const execFileAsync = promisify(execFile);
 const NUL = "\0";
 const TAB = "\t";
 const EXCLUDE_FILE_SEGMENTS = ["info", "exclude"];
+const BYTES_AS_TEXT = "latin1";
+/** Ends every file during a merge: git takes a last line without one for another line, and adds one before a conflict marker. */
+const ADDED_LINE_END = "\n";
+const COLLISION_FREE_MARKER_SIZE = 97;
+const OURS_LABEL = "now";
+const BASE_LABEL = "from";
+const THEIRS_LABEL = "to";
+const MERGE_MARKERS: ConflictMarkers = {
+  ours: `${"<".repeat(COLLISION_FREE_MARKER_SIZE)} ${OURS_LABEL}`,
+  base: `${"|".repeat(COLLISION_FREE_MARKER_SIZE)} ${BASE_LABEL}`,
+  separator: "=".repeat(COLLISION_FREE_MARKER_SIZE),
+  theirs: `${">".repeat(COLLISION_FREE_MARKER_SIZE)} ${THEIRS_LABEL}`,
+};
+const MAX_MERGE_CONFLICTS = 127;
+const BINARY_MERGE_EXIT = 255;
+const ConflictedMergeSchema = z.object({
+  code: z.number().max(MAX_MERGE_CONFLICTS),
+  stdout: z.string(),
+});
+const BinaryMergeSchema = z.object({ code: z.literal(BINARY_MERGE_EXIT) });
+const REGULAR_FILE_MODE_PREFIX = "100";
+const REMOVED_ENTRY = `0 ${"0".repeat(40)}`;
 /**
  * Global options on every call: pathspecs are literal file names, never globs,
  * and a path is never quoted or escaped in the output.
@@ -51,6 +75,23 @@ interface FileDiff {
   isBinary: boolean;
 }
 
+/** What a tree holds at a path: git's file mode and the id of the content. */
+export interface TreeFile {
+  mode: string;
+  blob: string;
+}
+
+interface MergeInput {
+  ours: TreeFile;
+  base: TreeFile;
+  theirs: TreeFile;
+}
+
+interface MergedFile {
+  file: TreeFile;
+  overlaps: boolean;
+}
+
 /**
  * A git repository of its own that snapshots the project's work tree. It never
  * touches the project's `.git`: every call runs with GIT_DIR, GIT_WORK_TREE and
@@ -63,12 +104,21 @@ export interface ShadowGit {
   snapshot(): Promise<string>;
   changedFiles(before: string, after: string): Promise<ChangeSetFile[]>;
   fileDiff(before: string, after: string, file: string): Promise<FileDiff>;
+  /** What `tree` holds at each of `paths`, those it lacks left out. */
+  filesIn(tree: string, paths: string[]): Promise<Map<string, TreeFile>>;
+  /** The files `to` holds under another path than `from`: the old path of each, then the new one. */
+  renames(from: string, to: string): Promise<Map<string, string>>;
   /**
-   * Puts `files` back as they are in `tree`, deleting those it lacks. A file it
-   * lacks whose folder is now reached through a link is no longer the one the
-   * record names, so it stays.
+   * Makes the change from `base` to `theirs` on `ours`, and stores the result.
+   * `overlaps` says that lines of `ours` were dropped for those of `theirs`.
    */
-  restore(tree: string, files: string[]): Promise<void>;
+  merge(input: MergeInput): Promise<MergedFile>;
+  /**
+   * Writes files in the work tree, and deletes those given as undefined. A file
+   * to delete whose folder is now reached through a link is no longer the one
+   * the record names, so it stays.
+   */
+  write(files: ReadonlyMap<string, TreeFile | undefined>): Promise<void>;
   keep(id: string, before: string, after: string): Promise<void>;
   drop(id: string): Promise<void>;
   prune(): Promise<void>;
@@ -83,18 +133,27 @@ function gitEnv(options: ShadowGitOptions): NodeJS.ProcessEnv {
   };
 }
 
-async function git(options: ShadowGitOptions, args: string[]): Promise<string> {
-  const { stdout } = await execFileAsync(
-    GIT_COMMAND,
-    [...GIT_GLOBAL_ARGS, ...args],
-    {
-      cwd: options.workTree,
-      env: gitEnv(options),
-      timeout: GIT_TIMEOUT_MS,
-      maxBuffer: GIT_MAX_BUFFER_BYTES,
-      encoding: "utf8",
-    },
-  );
+interface GitCall {
+  input?: string;
+  encoding?: BufferEncoding;
+}
+
+async function git(
+  options: ShadowGitOptions,
+  args: string[],
+  { input, encoding = "utf8" }: GitCall = {},
+): Promise<string> {
+  const running = execFileAsync(GIT_COMMAND, [...GIT_GLOBAL_ARGS, ...args], {
+    cwd: options.workTree,
+    env: gitEnv(options),
+    timeout: GIT_TIMEOUT_MS,
+    maxBuffer: GIT_MAX_BUFFER_BYTES,
+    encoding,
+  });
+  if (input !== undefined) {
+    running.child.stdin?.on("error", () => undefined).end(input);
+  }
+  const { stdout } = await running;
   return stdout;
 }
 
@@ -202,25 +261,127 @@ function chunks(items: string[]): string[][] {
   return out;
 }
 
-async function filesInTree(
+async function filesIn(
   options: ShadowGitOptions,
   tree: string,
-  files: string[],
-): Promise<Set<string>> {
-  const present = new Set<string>();
-  for (const batch of chunks(files)) {
+  paths: string[],
+): Promise<Map<string, TreeFile>> {
+  const asked = new Set(paths);
+  const present = new Map<string, TreeFile>();
+  for (const batch of chunks(paths)) {
     const listed = await git(options, [
       "ls-tree",
       "-r",
       "-z",
-      "--name-only",
       tree,
       "--",
       ...batch,
     ]);
-    for (const name of listed.split(NUL)) if (name) present.add(name);
+    for (const entry of listed.split(NUL)) {
+      const [meta = "", file = ""] = entry.split(TAB);
+      const [mode = "", , blob = ""] = meta.split(" ");
+      if (asked.has(file)) present.set(file, { mode, blob });
+    }
   }
   return present;
+}
+
+async function renames(
+  options: ShadowGitOptions,
+  from: string,
+  to: string,
+): Promise<Map<string, string>> {
+  const output = await git(options, [
+    "diff-tree",
+    "-r",
+    "-z",
+    "--find-renames",
+    "--diff-filter=R",
+    "--name-status",
+    from,
+    to,
+  ]);
+  const parts = output.split(NUL);
+  const moved = new Map<string, string>();
+  for (let i = 0; i + 2 < parts.length; i += 3) {
+    moved.set(parts[i + 1] ?? "", parts[i + 2] ?? "");
+  }
+  return moved;
+}
+
+async function mergeAsText(
+  options: ShadowGitOptions,
+  files: string[],
+): Promise<string | undefined> {
+  const labels = [OURS_LABEL, BASE_LABEL, THEIRS_LABEL];
+  const args = [
+    "merge-file",
+    "-p",
+    "--diff3",
+    `--marker-size=${COLLISION_FREE_MARKER_SIZE}`,
+    ...labels.flatMap((label) => ["-L", label]),
+    ...files,
+  ];
+  try {
+    return await git(options, args, { encoding: BYTES_AS_TEXT });
+  } catch (err) {
+    const conflicted = ConflictedMergeSchema.safeParse(err);
+    if (conflicted.success) return conflicted.data.stdout;
+    if (BinaryMergeSchema.safeParse(err).success) return undefined;
+    throw err;
+  }
+}
+
+function isRegular(file: TreeFile): boolean {
+  return file.mode.startsWith(REGULAR_FILE_MODE_PREFIX);
+}
+
+async function mergeIn(
+  options: ShadowGitOptions,
+  folder: string,
+  { ours, base, theirs }: MergeInput,
+): Promise<MergedFile> {
+  const paths = ["ours", "base", "theirs"].map((name) =>
+    path.join(folder, name),
+  );
+  const contents = await Promise.all(
+    [ours, base, theirs].map(({ blob }) =>
+      git(options, ["cat-file", "blob", blob], { encoding: BYTES_AS_TEXT }),
+    ),
+  );
+  await Promise.all(
+    paths.map((file, i) =>
+      writeFile(file, `${contents[i] ?? ""}${ADDED_LINE_END}`, BYTES_AS_TEXT),
+    ),
+  );
+  const merged = await mergeAsText(options, paths);
+  if (merged === undefined) return { file: theirs, overlaps: true };
+  const { text, overlaps } = settleConflicts(merged, MERGE_MARKERS);
+  const result = path.join(folder, "merged");
+  await writeFile(result, text.slice(0, -ADDED_LINE_END.length), BYTES_AS_TEXT);
+  const blob = await git(options, [
+    "hash-object",
+    "-w",
+    "--no-filters",
+    result,
+  ]);
+  const mode = ours.mode === base.mode ? theirs.mode : ours.mode;
+  return { file: { mode, blob: blob.trim() }, overlaps };
+}
+
+async function merge(
+  options: ShadowGitOptions,
+  input: MergeInput,
+): Promise<MergedFile> {
+  if (![input.ours, input.base, input.theirs].every(isRegular)) {
+    return { file: input.theirs, overlaps: true };
+  }
+  const folder = await mkdtemp(path.join(options.gitDir, "merge-"));
+  try {
+    return await mergeIn(options, folder, input);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 }
 
 /** Whether no folder on the way to `file` in the work tree is a link. */
@@ -233,23 +394,31 @@ function isInRealFolder(options: ShadowGitOptions, file: string): boolean {
   );
 }
 
-async function restore(
+async function write(
   options: ShadowGitOptions,
-  tree: string,
-  files: string[],
+  files: ReadonlyMap<string, TreeFile | undefined>,
 ): Promise<void> {
-  const present = await filesInTree(options, tree, files);
-  for (const batch of chunks([...present])) {
-    await git(options, ["checkout", tree, "--", ...batch]);
-  }
-  const absent = files.filter(
-    (file) => !present.has(file) && isInRealFolder(options, file),
+  const gone = [...files].flatMap(([file, content]) =>
+    content === undefined ? [file] : [],
   );
+  const kept = [...files].flatMap(([file, content]) =>
+    content === undefined ? [] : [{ file, ...content }],
+  );
+  const entries = [
+    ...gone.map((file) => `${REMOVED_ENTRY}${TAB}${file}${NUL}`),
+    ...kept.map(({ file, mode, blob }) => `${mode} ${blob}${TAB}${file}${NUL}`),
+  ];
+  await git(options, ["update-index", "-z", "--index-info"], {
+    input: entries.join(""),
+  });
   await Promise.all(
-    absent.map((file) =>
-      rm(path.join(options.workTree, file), { force: true }),
-    ),
+    gone
+      .filter((file) => isInRealFolder(options, file))
+      .map((file) => rm(path.join(options.workTree, file), { force: true })),
   );
+  await git(options, ["checkout-index", "--force", "-z", "--stdin"], {
+    input: kept.map(({ file }) => `${file}${NUL}`).join(""),
+  });
 }
 
 function refOf(id: string, suffix: string): string {
@@ -263,7 +432,10 @@ export function createShadowGit(options: ShadowGitOptions): ShadowGit {
     snapshot: () => snapshot(options),
     changedFiles: (before, after) => changedFiles(options, before, after),
     fileDiff: (before, after, file) => fileDiff(options, before, after, file),
-    restore: (tree, files) => restore(options, tree, files),
+    filesIn: (tree, paths) => filesIn(options, tree, paths),
+    renames: (from, to) => renames(options, from, to),
+    merge: (input) => merge(options, input),
+    write: (files) => write(options, files),
     async keep(id, before, after) {
       await git(options, ["update-ref", refOf(id, BEFORE_REF_SUFFIX), before]);
       await git(options, ["update-ref", refOf(id, AFTER_REF_SUFFIX), after]);

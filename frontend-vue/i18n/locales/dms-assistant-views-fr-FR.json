@@ -87,7 +87,7 @@
 				"approvals": "Validations",
 				"approvals_value": "{needed} requise(s) · {ops} opérations Builder",
 				"checks": "Vérifications",
-				"undo_note": "Annuler restaure ce fichier tel qu'au point de restauration et recharge la page. | Annuler restaure ces {count} fichiers tels qu'au point de restauration et recharge la page.",
+				"undo_note": "Annuler retire ce lot de ce fichier, garde les lignes écrites depuis et recharge la page. | Annuler retire ce lot de ces {count} fichiers, garde les lignes écrites depuis et recharge la page.",
 				"redo_note": "Rétablir remet ce fichier tel que l'assistant l'avait laissé. | Rétablir remet ces {count} fichiers tels que l'assistant les avait laissés.",
 				"empty_title": "Aucune modification pour l'instant",
 				"empty_description": "Quand l'assistant modifie une page ou un fichier, le lot de modifications arrive ici avec son diff et une annulation.",
@@ -111,7 +111,7 @@
 			},
 			"toast": {
 				"undone": "Annulé · point de restauration #{number} restauré",
-				"undone_description": "La page se recharge avec les fichiers tels qu'ils étaient. | {count} lots ont été annulés ; la page se recharge avec les fichiers tels qu'ils étaient.",
+				"undone_description": "La page se recharge sans ses modifications. | {count} lots ont été annulés ; la page se recharge sans leurs modifications.",
 				"redone": "Lot #{number} appliqué à nouveau"
 			},
 			"activity": {

@@ -1,4 +1,7 @@
-import type { CanUseTool } from "@anthropic-ai/claude-agent-sdk";
+import type {
+  CanUseTool,
+  Options as SessionOptions,
+} from "@anthropic-ai/claude-agent-sdk";
 import type { ProviderSessionContext } from "../../agent/provider.js";
 import {
   SDK_INCLUDE_PARTIAL_MESSAGES,
@@ -9,10 +12,7 @@ import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
 import { ANALYST_SYSTEM_PROMPT } from "../../prompts/analyst.js";
 import { toolItemOfInput } from "../tool-items.js";
 import { resolveModelOptions } from "./config.js";
-import type {
-  SessionOptions,
-  SessionOptionsBuilder,
-} from "./session-options.js";
+import type { SessionOptionsBuilder } from "./session-options.js";
 import { sessionClaudeEnv } from "./session-env.js";
 import { SDK_SESSION_SETTINGS } from "./session-settings.js";
 

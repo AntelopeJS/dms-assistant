@@ -1,4 +1,4 @@
-import { MODULE_ID, ROUTE_PREFIX } from "./module";
+import { ROUTE_PREFIX } from "./module";
 
 export const AI_MODULE_ICON = "i-ph-sparkle";
 export const AI_MODULE_LANDING_PAGE = "settings";
@@ -20,8 +20,6 @@ export const PAGE_ORDER = {
 
 /** The period selector of the Activity page, which its audit log follows. */
 export const ACTIVITY_PERIOD_SCOPE = "ai-activity";
-/** Shared by the module's period selectors: the period follows the owner. */
-export const PERIOD_REMEMBER_KEY = MODULE_ID;
 
 /** Rows a page of the audit log holds, and each "Load more" adds. */
 export const ACTIVITY_PAGE_SIZE = 25;

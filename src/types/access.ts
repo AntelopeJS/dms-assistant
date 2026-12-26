@@ -1,10 +1,10 @@
-import type { DmsAiRead } from "../dms-ai";
+import type { AiReadMode } from "@antelopejs/interface-dms/ai";
 import type { AccessSubscription } from "../constants/production";
 
 /** What `GET /ai/access` answers: what the signed-in user's assistant may do, and on whose subscription. */
 export type AssistantAccess = {
-  /** What the assistant may read of the data. */
-  read: DmsAiRead;
+  /** What the assistant may read of the DMS: nothing, the structure of its data, or the data. */
+  read: AiReadMode;
   /** Whether it may act on the user's behalf. */
   act: boolean;
   subscription: AccessSubscription;

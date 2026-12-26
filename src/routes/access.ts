@@ -5,15 +5,12 @@ import {
   HTTPResult,
   type RequestContext,
 } from "@antelopejs/interface-api";
+import type { MemberAiState } from "@antelopejs/interface-dms/ai";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { authorizeAssistantUser } from "../assistant/permission";
 import { ROUTE_PREFIX } from "../constants/module";
-import {
-  type MemberAiState,
-  readMemberState,
-  readMyAgentsPath,
-} from "../dms-ai";
+import { readMemberState, readMyAgentsPath } from "../dms-ai";
 import { isDevelopment } from "../runtime-mode";
 import type { AssistantAccess, AssistantStatus } from "../types";
 import { readStatus } from "./status";

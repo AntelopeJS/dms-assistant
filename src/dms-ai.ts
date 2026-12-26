@@ -1,6 +1,5 @@
 import {
   type AiConfig,
-  type AiReadMode,
   GetAiConfig,
   GetMemberAiCredential,
   GetMemberAiState,
@@ -9,17 +8,9 @@ import {
   MY_AI_AGENTS_PATH,
 } from "@antelopejs/interface-dms/ai";
 
-/** What the assistant may read of the DMS: nothing, the structure of its data, or the data. */
-export type DmsAiRead = AiReadMode;
-
-export type { MemberAiCredential, MemberAiState };
-
-/** The AI settings of the DMS project. */
-export type DmsAiConfig = AiConfig;
-
 /** What this module asks of `@antelopejs/interface-dms/ai`; tests replace it. */
 export interface DmsAiPort {
-  getConfig(): Promise<DmsAiConfig>;
+  getConfig(): Promise<AiConfig>;
   getMemberCredential(
     userId: string,
     tenantId: string,
@@ -44,7 +35,7 @@ export function setDmsAiPort(replacement: DmsAiPort | undefined): void {
 }
 
 /** The DMS's AI settings. */
-export function readDmsAiConfig(): Promise<DmsAiConfig> {
+export function readDmsAiConfig(): Promise<AiConfig> {
   return port.getConfig();
 }
 

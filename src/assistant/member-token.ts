@@ -1,4 +1,5 @@
 import type { RequestContext } from "@antelopejs/interface-api";
+import type { MemberAiCredential } from "@antelopejs/interface-dms/ai";
 import {
   type IssuedMemberToken,
   issueMemberToken,
@@ -7,11 +8,7 @@ import {
 } from "@antelopejs/interface-dms/auth";
 import { z } from "zod";
 import { isDevelopment } from "../runtime-mode";
-import {
-  type MemberAiCredential,
-  readDmsAiConfig,
-  readMemberCredential,
-} from "../dms-ai";
+import { readDmsAiConfig, readMemberCredential } from "../dms-ai";
 import {
   ANALYST_TOKEN_CLIENT,
   ANALYST_TOKEN_REFRESH_LEAD_MS,

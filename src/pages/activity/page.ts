@@ -5,13 +5,13 @@ import { pageToolbar } from "@antelopejs/interface-dms/base/page-toolbar";
 import type { TableViewTab } from "@antelopejs/interface-dms/base/table-view/options";
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { I18N_SECTIONS } from "../../constants/i18n";
+import { MODULE_ID } from "../../constants/module";
 import {
   ACTIVITY_PAGE_SIZE,
   ACTIVITY_PERIOD_SCOPE,
   PAGE_IDS,
   PAGE_ORDER,
   PAGE_ROUTES,
-  PERIOD_REMEMBER_KEY,
 } from "../../constants/pages";
 import { ACTIVITY_CATEGORIES, i18nKey } from "../../vocabulary";
 import {
@@ -78,7 +78,7 @@ export class AIActivityPage extends PageController(
     live: false,
     period: {
       id: ACTIVITY_PERIOD_SCOPE,
-      rememberKey: PERIOD_REMEMBER_KEY,
+      rememberKey: MODULE_ID,
       defaultPreset: "all",
       presets: ["last-24h", "last-7-days", "last-30-days", "all"],
       comparisons: ["none"],

@@ -2,6 +2,47 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.12.0
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.11.0...v0.12.0)
+
+### 🚀 Enhancements
+
+- Run on dms 0.33.0 and interface-dms 0.23.0 ([#358](https://github.com/AntelopeJS/dms-assistant/pull/358))
+
+### 🩹 Fixes
+
+- **deps:** Update claude code and agent sdk ([#350](https://github.com/AntelopeJS/dms-assistant/pull/350))
+- **deps:** Update claude code and agent sdk ([#353](https://github.com/AntelopeJS/dms-assistant/pull/353))
+- **deps:** Update claude code and agent sdk ([#354](https://github.com/AntelopeJS/dms-assistant/pull/354))
+- **deps:** Update claude code and agent sdk ([#355](https://github.com/AntelopeJS/dms-assistant/pull/355))
+- **deps:** Install one copy of the Claude Code binary ([#343](https://github.com/AntelopeJS/dms-assistant/pull/343))
+- **frontend-vue:** Say what the AI received on the Only you see this card ([#347](https://github.com/AntelopeJS/dms-assistant/pull/347))
+- **frontend-vue:** Resolve with AI covers the open comments of every page ([#348](https://github.com/AntelopeJS/dms-assistant/pull/348))
+- Make approvals, Auto review and open chat streams more precise ([#357](https://github.com/AntelopeJS/dms-assistant/pull/357))
+- **sidecar:** Undoing a change set keeps the lines written after it ([#349](https://github.com/AntelopeJS/dms-assistant/pull/349))
+- **sidecar:** Name in Analyst's prompt the fields a strict DMS answers ([#351](https://github.com/AntelopeJS/dms-assistant/pull/351))
+
+### 💅 Refactors
+
+- Import each name from the module that declares it ([#345](https://github.com/AntelopeJS/dms-assistant/pull/345))
+
+### 📖 Documentation
+
+- Rewrite the assistant's guide from 14 pages to 8 ([#344](https://github.com/AntelopeJS/dms-assistant/pull/344))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#352](https://github.com/AntelopeJS/dms-assistant/pull/352))
+
+#### ⚠️ Breaking Changes
+
+- Run on dms 0.33.0 and interface-dms 0.23.0 ([#358](https://github.com/AntelopeJS/dms-assistant/pull/358))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.11.0
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.10.6...v0.11.0)

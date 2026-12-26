@@ -6,6 +6,16 @@
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.11.0...v0.12.0)
 
+### Upgrade notes
+
+- **Upgrade together with the DMS:** move `@antelopejs/core` to 1.27, `@antelopejs/dms` to 0.33, `@antelopejs/dms-frontend` to 0.15 and `@antelopejs/api` to 1.10 with this module and your other DMS modules. Core refuses a mix of old and new ones. A project still on dms 0.32 must stay on dms-assistant 0.11 ([#358](https://github.com/AntelopeJS/dms-assistant/pull/358)).
+- **Follow "Before you upgrade" of the [DMS 0.33.0 release](https://github.com/AntelopeJS/dms/releases/tag/v0.33.0) first.** The assistant's own configuration does not change.
+- **Page checks that submit forms:** in Code mode, the assistant can check a page by submitting its forms, with the DMS tool `page_verify_submit`. This writes real records and asks for no confirmation, as `page_verify` with `submit: true` did on DMS 0.32 ([#358](https://github.com/AntelopeJS/dms-assistant/pull/358)).
+- **Auto review asks about more commands:** one with a variable or the output of another command in a path, such as `cat "$PWD/a.ts"`, or with a wildcard that matches a file that always asks, such as `ls *.json` beside `package.json`. [How Auto review reads a command](https://dms.antelopejs.com/docs/modules/assistant/settings#how-auto-review-reads-a-command) lists the cases ([#357](https://github.com/AntelopeJS/dms-assistant/pull/357)).
+- **Links count as the file they reach:** a read through a link that leaves the project asks, a dependency in the root `node_modules` of a monorepo included ([#357](https://github.com/AntelopeJS/dms-assistant/pull/357)).
+- **Gemini CLI, GitHub Copilot CLI and OpenCode:** a read or a search that names a `.env` file is refused, and an approval covers one call only ([#357](https://github.com/AntelopeJS/dms-assistant/pull/357)).
+- **Undo and Redo keep the lines written after the change set.** `POST /ai/changes/:id/undo` and `/ai/changes/:id/redo` answer `422` and change nothing when later lines overlap. Send `{ "dropOverlaps": true }` to undo and drop those lines ([#349](https://github.com/AntelopeJS/dms-assistant/pull/349)).
+
 ### 🚀 Enhancements
 
 - Run on dms 0.33.0 and interface-dms 0.23.0 ([#358](https://github.com/AntelopeJS/dms-assistant/pull/358))

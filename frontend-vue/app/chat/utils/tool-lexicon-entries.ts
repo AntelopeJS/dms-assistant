@@ -377,6 +377,11 @@ const BUILDER_TOOLS = {
 /** Tools of the DMS's own development MCP server. */
 const DMS_TOOLS = {
 	page_verify: readOnly("verify_page", ICONS.CHECK, firstOf("page")),
+	page_verify_submit: changing(
+		"verify_page_submit",
+		ICONS.CHECK,
+		firstOf("page"),
+	),
 	design_get: readOnly("read_design", ICONS.DESIGN, firstOf("mockup")),
 	design_update: changing(
 		"update_design",

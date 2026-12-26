@@ -129,12 +129,12 @@ This package requires Node.js `>=24`.
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
 | `@antelopejs/agent-skills`                  | `~0.13.0` | `0.13.0`    |
-| `@antelopejs/dms`                           | `~0.32.0` | `0.32.1`    |
-| `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.0`     |
-| `@antelopejs/interface-core`                | `~0.5.5`  | `0.5.5`     |
+| `@antelopejs/dms`                           | `~0.33.0` | `0.33.0`    |
+| `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.1`     |
+| `@antelopejs/interface-core`                | `~0.5.6`  | `0.5.6`     |
 | `@antelopejs/interface-database-decorators` | `~0.6.0`  | `0.6.0`     |
-| `@antelopejs/interface-dms`                 | `~0.22.0` | `0.22.0`    |
-| `@antelopejs/interface-dms-builder`         | `~0.8.2`  | `0.8.3`     |
+| `@antelopejs/interface-dms`                 | `~0.23.0` | `0.23.0`    |
+| `@antelopejs/interface-dms-builder`         | `~0.9.0`  | `0.9.0`     |
 
 <!-- antelopejs-docs-compat:end -->
 

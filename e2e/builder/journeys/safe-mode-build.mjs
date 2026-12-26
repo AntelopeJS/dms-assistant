@@ -73,7 +73,6 @@ export const { journeys, integrationJourneys } = byRunner(
 
         const resource = await mcp.call("builder_create_resource", {
           name: "bikes",
-          displayName: "Bikes",
           fields: [
             { name: "label", dataType: { $dataType: "string" } },
             { name: "rented", dataType: { $dataType: "boolean" } },

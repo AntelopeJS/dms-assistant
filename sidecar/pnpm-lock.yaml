@@ -6,9 +6,9 @@ settings:
 
 overrides:
   '@antelopejs/interface-redis': ~0.1.0
-  '@antelopejs/interface-core': ~0.5.5
-  '@antelopejs/dms>@antelopejs/interface-dms': ~0.22.0
-  '@antelopejs/dms>@antelopejs/interface-dms-builder': ~0.8.2
+  '@antelopejs/interface-core': ~0.5.6
+  '@antelopejs/dms>@antelopejs/interface-dms': ~0.23.0
+  '@antelopejs/dms>@antelopejs/interface-dms-builder': ~0.9.0
 
 importers:
 
@@ -28,8 +28,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@antelopejs/interface-dms-builder':
-        specifier: ~0.8.2
-        version: 0.8.3(@antelopejs/interface-core@0.5.5)
+        specifier: ~0.9.0
+        version: 0.9.0(@antelopejs/interface-core@0.5.6)
       '@antelopejs/tooling-configs':
         specifier: ~0.12.0
         version: 0.12.2(knip@6.56.2)
@@ -60,13 +60,15 @@ importers:
 
 packages:
 
-  '@antelopejs/interface-core@0.5.5':
-    resolution: {integrity: sha512-khzVzBLunqGrLZh9A76NEq5kkUKcCbdvvknd8n2aBuTCaoYOLmUCAOegEchUHom705Fpq+I77WAI6wuJLBbDFg==}
+  '@antelopejs/interface-core@0.5.6':
+    resolution: {integrity: sha512-8AENwEI6bNuakjwOBZ/kPtE5DV5moPs7LXiencNY/UKnhi0ZPWQIlSUHfc4phNVHIA+4uH5R1FVPIcS7uf0rJg==}
+    engines: {node: '>=24'}
 
-  '@antelopejs/interface-dms-builder@0.8.3':
-    resolution: {integrity: sha512-mkE4ArRpq1gBab8HxJu4hU71kdn0sUvVs3rLCT6H4LE1NiCu7HhzsTCWE6r6lM6lykm+nBcLkh505+9IcVe0OQ==}
+  '@antelopejs/interface-dms-builder@0.9.0':
+    resolution: {integrity: sha512-FdVAMcZFX2cu0asAVOUpXbhNXrAV0PmHPiGoHWl7mVGH6ySdRl8uzge920IM++DSCXcElqceKfAW2ekqgOdsZA==}
+    engines: {node: '>=24'}
     peerDependencies:
-      '@antelopejs/interface-core': ~0.5.5
+      '@antelopejs/interface-core': ~0.5.6
 
   '@antelopejs/tooling-configs@0.12.2':
     resolution: {integrity: sha512-CutgzDAAFqZZF/5TgdActYSPyui4GY3VzHodPvooaTOHfowL5573mR1Ok4NXF6J3hZc2e92iP1ppDDY1kw8Wew==}
@@ -1737,13 +1739,13 @@ packages:
 
 snapshots:
 
-  '@antelopejs/interface-core@0.5.5':
+  '@antelopejs/interface-core@0.5.6':
     dependencies:
       reflect-metadata: 0.2.2
 
-  '@antelopejs/interface-dms-builder@0.8.3(@antelopejs/interface-core@0.5.5)':
+  '@antelopejs/interface-dms-builder@0.9.0(@antelopejs/interface-core@0.5.6)':
     dependencies:
-      '@antelopejs/interface-core': 0.5.5
+      '@antelopejs/interface-core': 0.5.6
 
   '@antelopejs/tooling-configs@0.12.2(knip@6.56.2)':
     dependencies:

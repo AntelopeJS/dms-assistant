@@ -76,4 +76,7 @@ export const MOCKUP_WRITE_GROUP_FIELD = "writeGroup";
 
 export const PAGE_VERIFY_TOOL_NAME = "page_verify";
 
+/** Runs the page check with the writes of the page let through. */
+export const PAGE_VERIFY_SUBMIT_TOOL_NAME = "page_verify_submit";
+
 export const SIDECAR_DEVELOPMENT_FLAG = "--development";

@@ -11,6 +11,7 @@ function mcp(tool: string, args: JsonObject = {}): ToolItem {
 
 describe("the tool lexicon names the design and mockup tools", () => {
 	it.each([
+		["page_verify_submit", "verify_page_submit", false],
 		["design_get", "read_design", true],
 		["design_update", "update_design", false],
 		["builder_create_frontend_layer", "create_frontend_layer", false],

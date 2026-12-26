@@ -23,6 +23,7 @@ describe("the kind of a DMS MCP tool", () => {
     "mockup_link_component",
     "design_update",
     "builder_create_frontend_layer",
+    "page_verify_submit",
   ])("counts %s, a listed tool, as a change", (name) => {
     expect(isMutatingBuilderItem(callOf(dms(name)))).toBe(true);
     expect(permissionKindOf(callOf(dms(name)))).toBe("builder");
@@ -55,6 +56,7 @@ describe("the kind of a DMS MCP tool", () => {
 describe("the tools that read the running app", () => {
   it.each([
     dms("page_verify"),
+    dms("page_verify_submit"),
     dms("mockup_verify"),
     dms("builder_map_resources"),
     `${MCP_TOOL_NAME_PREFIX}navigate_to_page`,

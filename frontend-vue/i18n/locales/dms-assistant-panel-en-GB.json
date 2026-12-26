@@ -529,7 +529,8 @@
 			"write_mockup": "Write the mockup",
 			"read_mockup_build": "Read the mockup's build",
 			"report_mockup_build": "Report the build's progress",
-			"verify_page": "Verifying the page"
+			"verify_page": "Verifying the page",
+			"verify_page_submit": "Verifying the page and submitting its forms"
 		}
 	}
 }

@@ -6,11 +6,14 @@ import {
   type PermissionBus,
 } from "../../src/agent/permission-bus.js";
 import { createPermissionRuleStore } from "../../src/agent/permission-rules.js";
+import { ACP_REQUEST_PERMISSION_METHOD } from "../../src/constants/acp.js";
 import {
   CODEX_COMMAND_APPROVAL_METHOD,
   CODEX_FILE_CHANGE_APPROVAL_METHOD,
 } from "../../src/constants/codex.js";
 import { DEFAULT_SETTINGS } from "../../src/constants/settings.js";
+import { createAcpAdapter } from "../../src/providers/acp/adapter.js";
+import { createAcpPermissionHandler } from "../../src/providers/acp/permissions.js";
 import { resolvePermissionMode } from "../../src/providers/claude/config.js";
 import {
   buildSafeModeHooks,
@@ -55,7 +58,7 @@ function askingBus(project: Project, standing: Standing): Asked {
   let prompted = 0;
   const rules = createPermissionRuleStore();
   if (standing !== "none") {
-    rules.add(CONVERSATION, { kind: "directory", value: "." });
+    rules.add(CONVERSATION, { kind: "directory", value: "." }, project.root);
   }
   const bus: PermissionBus = createPermissionBus({
     getPolicy: () => ({
@@ -200,6 +203,65 @@ export async function rewrittenGlob(
   call: ClaudeCall,
 ): Promise<string | undefined> {
   return (await readHooks(call)).updatedGlob;
+}
+
+const ACP_OPTIONS = {
+  allow_once: "once",
+  allow_always: "always",
+  reject_once: "reject",
+} as const;
+
+/** What an ACP agent says of the call it asks about. */
+export interface AcpRequest {
+  kind: "read" | "search";
+  title: string;
+  rawInput: CallArgs;
+  locations: readonly string[];
+}
+
+/**
+ * What an ACP session does with one permission request: the real adapter and handler over the real
+ * permission bus. An answer that grants the agent the call for good is `silent`, whoever gave it.
+ */
+export async function acpVerdict(options: {
+  project: Project;
+  mode: ChatMode;
+  request: AcpRequest;
+}): Promise<Verdict> {
+  const { project, mode, request } = options;
+  const settings = turnSettings(mode, "vibe");
+  const asked = askingBus(project, "none");
+  const adapter = createAcpAdapter();
+  const handler = createAcpPermissionHandler({
+    conversationId: CONVERSATION,
+    permissionBus: asked.bus,
+    getSettings: () => settings,
+    hostProjectRoot: project.root,
+    moduleRoots: [],
+    nameCall: ({ toolCall }) => adapter.nameCall(toolCall).call,
+  });
+  const response = await handler.handle({
+    id: 0,
+    method: ACP_REQUEST_PERMISSION_METHOD,
+    params: {
+      sessionId: CONVERSATION,
+      toolCall: {
+        toolCallId: CALL,
+        kind: request.kind,
+        title: request.title,
+        rawInput: request.rawInput,
+        locations: request.locations.map((path) => ({ path })),
+      },
+      options: Object.entries(ACP_OPTIONS).map(([kind, optionId]) => ({
+        kind,
+        optionId,
+        name: kind,
+      })),
+    },
+  });
+  if (asked.prompts() > 0) return "asks";
+  const answer = JSON.stringify(response);
+  return answer.includes(`"${ACP_OPTIONS.reject_once}"`) ? "refused" : "silent";
 }
 
 /** One file Codex's patch touches. */

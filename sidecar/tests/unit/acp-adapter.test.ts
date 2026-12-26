@@ -285,6 +285,7 @@ describe("ACP adapter calls named by a permission request", () => {
     expect(named.events).toEqual([]);
     expect(named.call).toEqual({
       callId: "c1",
+      readTargets: [],
       toolName: "acp_file_change",
       args: {
         changes: [{ path: "/p/.env", kind: "edit", newText: "x" }],

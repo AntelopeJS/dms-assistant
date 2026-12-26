@@ -11,7 +11,7 @@ import type {
   QuestionRequest,
 } from "../../agent/question-bus.js";
 import { isLiveReadItem, isMutatingItem } from "../../agent/item-kinds.js";
-import type { ToolDecision } from "../../agent/provider.js";
+import type { ToolCallHooks, ToolDecision } from "../../agent/provider.js";
 import {
   CODEX_APPROVAL_DECISIONS,
   CODEX_COMMAND_APPROVAL_METHOD,
@@ -78,7 +78,7 @@ export interface CodexPermissionDeps {
   beforeMutation?: () => Promise<void>;
   /** Awaited before a tool that reads the running app, after `beforeMutation`. */
   beforeLiveRead?: () => Promise<void>;
-  isHeldCall?: (call: McpToolItem) => boolean;
+  isHeldCall?: ToolCallHooks["isHeldCall"];
   isMemberConfirmed?: (toolName: string) => boolean;
   /** Analyst refuses every request; absent, the session is Builder's. */
   profile?: AssistantMode;
@@ -196,8 +196,8 @@ async function answerElicitation(
     console.warn(`${CODEX_LOG_PREFIX} ${verdict.reason}`);
     return DECLINED_ELICITATION;
   }
-  const { decision, item } = verdict;
-  if (asksPerson(item, deps.getSettings(), deps.isHeldCall)) {
+  const { callId, decision, item } = verdict;
+  if (asksPerson(callId, item, deps.getSettings(), deps.isHeldCall)) {
     return askBeforeMcpCall(deps, decision, item);
   }
   if (deps.isMemberConfirmed?.(decision.toolName) !== true) {
@@ -257,22 +257,26 @@ function subjectDescriber(
 
 /**
  * The verdict on one elicitation: an Analyst session runs only its own tools,
- * a Builder session every tool the chat auto-allows.
+ * a Builder session every tool the chat auto-allows. A call answers one consent.
  */
 function judgeElicitation(
   deps: CodexPermissionDeps,
   request: JsonRpcServerRequest,
   isCancelled: boolean,
+  answered: Set<string>,
 ): ElicitationVerdict {
   if (isCancelled) {
     return { action: "decline", reason: INTERRUPTED_ELICITATION_REASON };
   }
   const params = mcpElicitationParamsSchema.safeParse(request.params);
-  return decideElicitation(
+  const verdict = decideElicitation(
     params.data,
     deps.getPendingMcpCalls(),
+    answered,
     deps.profile === "analyst" ? isAnalystToolName : undefined,
   );
+  if (verdict.callId !== undefined) answered.add(verdict.callId);
+  return verdict;
 }
 
 /**
@@ -294,6 +298,7 @@ export function createCodexPermissionHandler(
 ): CodexPermissionHandler {
   let denials = 0;
   let cancelled = false;
+  const answeredMcpCalls = new Set<string>();
   const patchRoots: EditRoots = {
     hostProjectRoot: deps.hostProjectRoot,
     roots: resolveReadRoots(deps.hostProjectRoot, deps.moduleRoots),
@@ -345,7 +350,7 @@ export function createCodexPermissionHandler(
       if (request.method === CODEX_MCP_ELICITATION_METHOD) {
         return answerElicitation(
           deps,
-          judgeElicitation(deps, request, cancelled),
+          judgeElicitation(deps, request, cancelled, answeredMcpCalls),
         );
       }
       if (request.method === CODEX_USER_INPUT_METHOD) {

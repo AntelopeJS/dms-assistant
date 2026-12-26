@@ -34,7 +34,7 @@ Run it when a change touches any file in the coverage record below. A changed ru
 | `Sequential.cfg` | 3 turns, 2 files, 2 tasks queued | One turn at a time, and the owner clicks only when nothing waits on the lock. Only the logic of Undo and Redo is left. |
 | `ChangeSets.cfg` | 2 turns, 2 files, 2 tasks queued | What the code allows: two chats run turns at once, and Undo or Redo may land while a turn runs or while other tasks wait. |
 
-A pass covers these bounds, not every project. Edits only add lines; the model has no edit that removes another set's line, no failed snapshot, no retention prune, and no Builder operation. The model has one person, who may use every conversation, as on the Changes page (`POST /ai/changes/:id/undo`). An undo over the chat socket takes only the later sets of conversations its sender may use; `formal-chat-ownership` checks that.
+A pass covers these bounds, not every project. Edits only add lines; the model has no edit that removes another set's line, no failed snapshot, no retention prune, no Builder operation, and no link: `restore` deletes no file through a folder that became a link. The model has one person, who may use every conversation, as on the Changes page (`POST /ai/changes/:id/undo`). An undo over the chat socket takes only the later sets of conversations its sender may use; `formal-chat-ownership` checks that.
 
 ## The rules
 
@@ -90,9 +90,9 @@ git diff --stat b122d6a2 -- sidecar/src/checkpoints sidecar/src/server/change-se
 | --- | --- |
 | `BeginTurn` | `beginTurn`, `markOverlaps` (sidecar/src/checkpoints/checkpoints.ts:197-226), called from `beginTurn` in sidecar/src/server/turns.ts:281 |
 | `Edit` | a mutating tool after `TurnCheckpoint.ready()` |
-| `Finish`, `TakeAfter` | `finish`, `recordTurn`, `buildRecord` (checkpoints.ts:154-195, 216), `changedFiles` (sidecar/src/checkpoints/shadow-git.ts:157) |
-| `TakeBefore` | the `before` snapshot in `beginTurn`, `snapshot` (shadow-git.ts:123) |
+| `Finish`, `TakeAfter` | `finish`, `recordTurn`, `buildRecord` (checkpoints.ts:154-195, 216), `changedFiles` (sidecar/src/checkpoints/shadow-git.ts:162) |
+| `TakeBefore` | the `before` snapshot in `beginTurn`, `snapshot` (shadow-git.ts:128) |
 | `RunLock`, `queue` | `serialize` (checkpoints.ts:130) |
 | `RequestUndo` | `undo` up to `serialize` (checkpoints.ts:318-325), `handleChangeSetAction` (sidecar/src/server/change-set-actions.ts) |
-| `RunUndo`, `Refuse`, `Later`, `Desc`, `Restore`, `UndoAll` | `undo`'s serialized task: `requireRecord`, `requireState`, `laterConflicts`, the restore loop (checkpoints.ts:325-339), `markState` (checkpoints.ts:292), `restore` (shadow-git.ts:221) |
+| `RunUndo`, `Refuse`, `Later`, `Desc`, `Restore`, `UndoAll` | `undo`'s serialized task: `requireRecord`, `requireState`, `laterConflicts`, the restore loop (checkpoints.ts:325-339), `markState` (checkpoints.ts:292), `restore` (shadow-git.ts:236) |
 | `RequestRedo`, `RunRedo`, `Refuse` | `redo` (checkpoints.ts:341-353) |

@@ -5,8 +5,7 @@ import type {
 	ConversationMessage,
 	ToolCallMessage,
 } from "../types/conversation";
-import type { ChangeSetSummary, WireAttachment } from "../types/protocol";
-import type { PendingAttachment } from "../utils/attachments";
+import type { ChangeSetSummary } from "../types/protocol";
 import {
 	buildAssistantMessage,
 	buildDataResultMessage,
@@ -336,22 +335,11 @@ function applySnapshot(state: ConversationState, event: SnapshotEvent): void {
 	state.isTurnInFlight.value = false;
 }
 
-function toPendingAttachment(wire: WireAttachment): PendingAttachment {
-	return {
-		id: newUuid(),
-		name: wire.name,
-		mimeType: wire.mimeType,
-		size: wire.size,
-		data: wire.data,
-		dataUrl: `data:${wire.mimeType};base64,${wire.data}`,
-	};
-}
-
 function applyQueue(state: ConversationState, event: QueueStateEvent): void {
 	state.queued.value = (event.items ?? []).map((item) => ({
 		id: item.id,
 		content: item.content,
-		attachments: (item.attachments ?? []).map(toPendingAttachment),
+		attachments: item.attachments ?? [],
 	}));
 }
 

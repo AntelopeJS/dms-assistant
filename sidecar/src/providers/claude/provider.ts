@@ -21,10 +21,8 @@ import type {
   ProviderSessionContext,
   TurnInput,
 } from "../../agent/provider.js";
-import {
-  asksBeforeBlockRemoval,
-  isMutatingBuilderItem,
-} from "../../agent/item-kinds.js";
+import { isMutatingBuilderItem } from "../../agent/item-kinds.js";
+import { asksPerson } from "../../agent/approval-decisions.js";
 import {
   isAutoAllowedRead,
   resolveReadRoots,
@@ -36,7 +34,6 @@ import {
   type SessionControls,
 } from "../../agent/session.js";
 import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
-import type { McpToolItem } from "../../agent/tool-items.js";
 import {
   IDLE_PROCESS_RELEASE_MS,
   TURN_IDLE_TIMEOUT_MS,
@@ -50,7 +47,10 @@ import {
 import { SDK_PERMISSION_BEHAVIOR } from "../../constants/permissions.js";
 import type { ToolItem } from "../../protocol/tool-items.js";
 import type { AiMcpServer } from "../../mcp/types.js";
-import { resolveSkillSources } from "../../skills/resolve-sources.js";
+import {
+  resolveSkillSources,
+  skillReadRoots,
+} from "../../skills/resolve-sources.js";
 import type { AssistantMode } from "../../state/assistant-mode.js";
 import type { TurnSettings } from "../../state/settings-types.js";
 import { buildAnalystSessionOptions } from "./analyst-options.js";
@@ -245,13 +245,6 @@ function allowAutomatically(
   return Promise.resolve(buildAllowResult(input));
 }
 
-function asksPerson(deps: CanUseToolDeps, item: McpToolItem): boolean {
-  return (
-    asksBeforeBlockRemoval(item, deps.getSettings()) ||
-    deps.ctx.isHeldCall?.(item) === true
-  );
-}
-
 function buildCanUseTool(deps: CanUseToolDeps): CanUseTool {
   const { ctx } = deps;
   return (toolName, input, options) => {
@@ -260,7 +253,7 @@ function buildCanUseTool(deps: CanUseToolDeps): CanUseTool {
     if (
       item.type === "mcp_tool" &&
       isFirstPartyMcpTool(toolName) &&
-      !asksPerson(deps, item)
+      !asksPerson(callId, item, deps.getSettings(), ctx.isHeldCall)
     ) {
       ctx.onToolAnnounced?.(callId, item);
       return allowAutomatically(deps, { toolName, item }, input, callId);
@@ -407,7 +400,7 @@ async function buildSessionOptions(
   );
   const readRoots = resolveReadRoots(ctx.hostProjectRoot, [
     ...config.moduleRoots,
-    ...skillSources.map((s) => s.dir),
+    ...(await skillReadRoots(skillSources)),
   ]);
   return buildPromptOptions({
     systemPrompt: await buildProjectSystemPrompt(ctx.hostProjectRoot),

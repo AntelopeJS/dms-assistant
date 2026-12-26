@@ -118,6 +118,27 @@ describe("the conversation folds the redesign's events", () => {
 			generationMode: "vibe",
 		});
 	});
+
+	it("says which follow-up the full queue did not take, and keeps the queue the server holds (fails a schema that knows no such notice, or needs the bytes of a queued file)", () => {
+		const b = createEventBus(CONVERSATION_ID);
+		const conversation = useConversation(b.options);
+		const file = { name: "a.png", mimeType: "image/png", size: 3 };
+		b.receive({
+			type: "notice",
+			notice: { kind: "queue_full", summary: "and the footer", timestampMs: 5 },
+		});
+		b.receive({
+			type: "queue_state",
+			items: [{ id: "q1", content: "see it", attachments: [file] }],
+		});
+		expect(conversation.messages.value[0]).toMatchObject({
+			role: "notice",
+			notice: { kind: "queue_full", summary: "and the footer" },
+		});
+		expect(conversation.queued.value).toEqual([
+			{ id: "q1", content: "see it", attachments: [file] },
+		]);
+	});
 });
 
 describe("the conversation rebuilds its transcript from a snapshot", () => {

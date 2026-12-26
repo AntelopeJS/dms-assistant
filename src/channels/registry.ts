@@ -1,4 +1,4 @@
-import type { ChannelBridge } from "./bridge";
+import type { ChannelActor, ChannelBridge } from "./bridge";
 
 const bridges = new Map<string, ChannelBridge>();
 const pendingSockets = new Map<string, number>();
@@ -6,7 +6,7 @@ const pendingSockets = new Map<string, number>();
 function openSocketsOf(userId: string): number {
   let count = pendingSockets.get(userId) ?? 0;
   for (const bridge of bridges.values()) {
-    if (bridge.userId === userId) count += 1;
+    if (bridge.actor.userId === userId) count += 1;
   }
   return count;
 }
@@ -33,13 +33,14 @@ export function forgetBridge(bridge: ChannelBridge): void {
   bridges.delete(bridge.id);
 }
 
-/** A bridge only answers to the user who opened it; anyone else gets none. */
+/** A bridge only answers to the user who opened it, in the tenant they opened it for; anyone else gets none. */
 export function findOwnedBridge(
   connectionId: string,
-  userId: string,
+  { userId, tenantId }: Pick<ChannelActor, "userId" | "tenantId">,
 ): ChannelBridge | undefined {
   const bridge = bridges.get(connectionId);
-  return bridge?.userId === userId ? bridge : undefined;
+  if (bridge?.actor.userId !== userId) return undefined;
+  return bridge.actor.tenantId === tenantId ? bridge : undefined;
 }
 
 /** Ends every stream and closes every sidecar socket this instance opened. */

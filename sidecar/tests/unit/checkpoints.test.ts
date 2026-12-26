@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -276,6 +283,27 @@ function registerErasureCases(getProject: () => Project): void {
   });
 }
 
+function registerLinkedFolderCases(getProject: () => Project): void {
+  it("deletes an added link and leaves a file that a folder turned into a link leads to (fails an undo that deletes through the link)", async () => {
+    const project = getProject();
+    const { root } = project;
+    const record = await turn(project, "Add", async () => {
+      await mkdir(join(root, "x"));
+      await writeFile(join(root, "x", "f"), "added\n");
+      await symlink("a.ts", join(root, "link.ts"));
+    });
+    const outside = await mkdtemp(join(tmpdir(), "dms-assistant-outside-"));
+    await writeFile(join(outside, "f"), "kept\n");
+    await rm(join(root, "x"), { recursive: true });
+    await symlink(outside, join(root, "x"));
+    await project.checkpoints.undo(idOf(record), () => false);
+    expect(await read(outside, "f")).toBe("kept\n");
+    expect(existsSync(join(root, "link.ts"))).toBe(false);
+    expect(await read(root, "a.ts")).toBe("one\ntwo\nthree\n");
+    await rm(outside, { recursive: true });
+  });
+}
+
 describe("checkpoints", () => {
   let root: string;
   let project: Project;
@@ -389,6 +417,7 @@ describe("checkpoints", () => {
     expect(await read(root, "c.ts")).toBe("c\n");
   });
 
+  registerLinkedFolderCases(() => project);
   registerIsolationCases(() => project);
   registerConcurrentActionCases(() => project);
   registerErasureCases(() => project);

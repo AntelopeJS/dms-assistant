@@ -172,7 +172,8 @@ async function until(read, label) {
  */
 async function openChat(actor) {
   const { ctx, output, capture, leave } = fakeContext();
-  assert.equal(await openChannel(ctx, actor), undefined);
+  const rights = { read: async () => actor, intervalMs: TURN_TIMEOUT_MS };
+  assert.equal(await openChannel(ctx, actor, rights), undefined);
   capture();
   const ready = await until(() => parseEvents(output.text)[0], "the stream");
   assert.equal(ready.name, "ready");
@@ -183,7 +184,7 @@ async function openChat(actor) {
     async send(frame) {
       const result = await postChannelMessage(
         connectionId,
-        actor.userId,
+        actor,
         Buffer.from(JSON.stringify(frame)),
       );
       assert.equal(result.getStatus(), CHANNEL_STATUS.ACCEPTED);

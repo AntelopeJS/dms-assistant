@@ -126,7 +126,7 @@ const INLINE_MARKUP_SCRIPTS: Call[] = [
     `node -e "require('fs').writeFileSync('.dms/scratch/logo.svg', '${SVG_MARKUP}')"`,
   ),
   bash(
-    "node -e \"const s = `<svg xmlns='http://www.w3.org/2000/svg'><path d='M0 0L9 9' /></svg >`; require('fs').writeFileSync('public/logo.svg', s)\"",
+    "node -e \"const s = \\`<svg xmlns='http://www.w3.org/2000/svg'><path d='M0 0L9 9' /></svg >\\`; require('fs').writeFileSync('public/logo.svg', s)\"",
   ),
   bash(
     `node -e "fetch('https://fonts.googleapis.com/css2?family=Inter').then((r) => r.text())"`,
@@ -197,6 +197,8 @@ const DEPENDENCY_FILES: Call[] = [
   write(join(ROOT, "package.json")),
   write("src/../PACKAGE.JSON"),
   write(join(ROOT, "pnpm-lock.yaml")),
+  write(join(ROOT, ".pnp.cjs")),
+  write(join(ROOT, "apps", "a", ".Yarn", "Releases", "yarn-4.9.1.cjs")),
 ];
 
 const LEFT_TO_THE_CLI: Call[] = [

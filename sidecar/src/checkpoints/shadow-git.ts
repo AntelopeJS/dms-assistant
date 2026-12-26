@@ -15,6 +15,7 @@ import {
   GIT_STATUS_BY_LETTER,
   GIT_TIMEOUT_MS,
 } from "../constants/checkpoints.js";
+import { writeTarget } from "../agent/write-target.js";
 import type { ChangeSetFile } from "../state/types.js";
 
 const execFileAsync = promisify(execFile);
@@ -62,7 +63,11 @@ export interface ShadowGit {
   snapshot(): Promise<string>;
   changedFiles(before: string, after: string): Promise<ChangeSetFile[]>;
   fileDiff(before: string, after: string, file: string): Promise<FileDiff>;
-  /** Puts `files` back as they are in `tree`, deleting those it lacks. */
+  /**
+   * Puts `files` back as they are in `tree`, deleting those it lacks. A file it
+   * lacks whose folder is now reached through a link is no longer the one the
+   * record names, so it stays.
+   */
   restore(tree: string, files: string[]): Promise<void>;
   keep(id: string, before: string, after: string): Promise<void>;
   drop(id: string): Promise<void>;
@@ -218,6 +223,16 @@ async function filesInTree(
   return present;
 }
 
+/** Whether no folder on the way to `file` in the work tree is a link. */
+function isInRealFolder(options: ShadowGitOptions, file: string): boolean {
+  const root = writeTarget(options.workTree, options.workTree);
+  const folder = path.dirname(file);
+  return (
+    root !== undefined &&
+    writeTarget(folder, root) === path.resolve(root, folder)
+  );
+}
+
 async function restore(
   options: ShadowGitOptions,
   tree: string,
@@ -227,7 +242,9 @@ async function restore(
   for (const batch of chunks([...present])) {
     await git(options, ["checkout", tree, "--", ...batch]);
   }
-  const absent = files.filter((file) => !present.has(file));
+  const absent = files.filter(
+    (file) => !present.has(file) && isInRealFolder(options, file),
+  );
   await Promise.all(
     absent.map((file) =>
       rm(path.join(options.workTree, file), { force: true }),

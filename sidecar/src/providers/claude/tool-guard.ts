@@ -1,25 +1,27 @@
 import type { PermissionMode } from "@anthropic-ai/claude-agent-sdk";
 import { homedir } from "node:os";
-import { isAbsolute, join, relative } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import {
+  isAssistantStateOfCommand,
   isDependencyFile,
   isGitHookFile,
+  isGuardedFolder,
   isProjectConfigFile,
 } from "../../agent/always-ask-files.js";
+import { namedPaths, namesPackageTool } from "../../agent/command-analysis.js";
 import {
-  leavesCwd,
-  namedPaths,
-  namesPackageTool,
-} from "../../agent/command-analysis.js";
-import { readStringArg, resolveInProject } from "../../agent/edit-targets.js";
+  type CommandPath,
+  readCommandPaths,
+} from "../../agent/command-paths.js";
+import { readStringArg } from "../../agent/edit-targets.js";
 import { isAlwaysAsk } from "../../agent/permission-preview.js";
-import { isSecretFile } from "../../agent/project-secrets.js";
 import {
-  asTheCliReadsIt,
-  isAutoAllowedRead,
-  isPathInsideRoots,
-} from "../../agent/read-access.js";
+  globReachesSecretFile,
+  isSecretFile,
+} from "../../agent/project-secrets.js";
+import { asTheCliReadsIt, isAutoAllowedRead } from "../../agent/read-access.js";
 import type { ItemArgs } from "../../agent/tool-items.js";
+import { openedTarget, writesUnder } from "../../agent/write-target.js";
 import { effectiveGenerationMode } from "../../builder/capability.js";
 import { isAutoAllowedMcpTool } from "../../constants/mcp.js";
 import type { TurnSettings } from "../../state/settings-types.js";
@@ -37,6 +39,8 @@ export interface GuardScope {
   /** Where read-only file tools run unasked. The safe-mode hook adds the session's `tool-results` folder. */
   readRoots: string[];
   hostProjectRoot: string;
+  /** The folder the session's shell is in, which a `cd` of an earlier call may have changed. */
+  shellFolder: string;
   settings: TurnSettings;
 }
 
@@ -57,8 +61,7 @@ const never: CallRule = () => false;
 const isPlanFile: CallRule = (call) => {
   const filePath = readStringArg(call.args, "file_path");
   if (filePath === undefined || !isAbsolute(filePath)) return false;
-  const inside = relative(PLANS_DIRECTORY, filePath);
-  return inside.length > 0 && !inside.startsWith("..") && !isAbsolute(inside);
+  return writesUnder(filePath, PLANS_DIRECTORY, [PLANS_DIRECTORY]);
 };
 
 const isReadInsideRoots: CallRule = (call, scope) =>
@@ -85,27 +88,44 @@ const isGuardedFile = (path: string): boolean =>
   isDependencyFile(path) ||
   isGitHookFile(path) ||
   isProjectConfigFile(path) ||
+  isAssistantStateOfCommand(path) ||
   isSecretFile(path);
 
-const isReviewablePath = (path: string, scope: GuardScope): boolean => {
+const isReviewablePath = (
+  { path, cwd }: CommandPath,
+  scope: GuardScope,
+): boolean => {
   if (OTHER_USER_HOME.test(path)) return false;
-  const resolved = resolveInProject(
-    scope.hostProjectRoot,
-    asTheCliReadsIt(path),
-  );
-  if (isGuardedFile(resolved)) return false;
-  return (
-    !leavesCwd(path) ||
-    isPathInsideRoots(path, scope.readRoots, scope.hostProjectRoot)
+  const read = asTheCliReadsIt(path);
+  const targets = new Set([resolve(cwd, read), openedTarget(read, cwd)]);
+  return [...targets].every(
+    (target) =>
+      target !== undefined &&
+      !isGuardedFile(target) &&
+      writesUnder(target, cwd, scope.readRoots),
   );
 };
+
+const reachesGuardedFiles = ({ path, cwd }: CommandPath): boolean =>
+  !/\s/.test(path) &&
+  (globReachesSecretFile(path) ||
+    isGuardedFolder(resolve(cwd, asTheCliReadsIt(path))));
 
 const isReviewableCommand: CallRule = (call, scope) => {
   const item = toolItemOf(call.toolName, call.args);
   if (item.type !== "command" || namesPackageTool(item.command)) return false;
+  const folders = [...new Set([scope.hostProjectRoot, scope.shellFolder])];
+  const reading = readCommandPaths(item.command, folders);
+  if (reading === undefined || namesPackageTool(reading.words.join(" "))) {
+    return false;
+  }
+  const texts = [...new Set(namedPaths(item.command))].flatMap((path) =>
+    folders.map((cwd) => ({ path, cwd })),
+  );
   return (
     isNotAlwaysAsk(call, scope) &&
-    namedPaths(item.command).every((path) => isReviewablePath(path, scope))
+    !reading.paths.some(reachesGuardedFiles) &&
+    [...texts, ...reading.paths].every((path) => isReviewablePath(path, scope))
   );
 };
 
@@ -214,11 +234,11 @@ export function runsInSafeScope(call: GuardedCall, scope: GuardScope): boolean {
  * rules and Plan only's read-only commands approve calls without ever asking
  * `canUseTool`, so the PreToolUse hook hands these to it: every command
  * outside auto, and in auto every command but a shell command that names no
- * package tool, no dependency, git hook, configuration or secret file and no
- * path outside the read roots; the always-ask set outside plan; a read
- * outside the read roots in auto and plan (whose classifier approves
- * read-only calls); and any name the table does not classify, a tool the CLI
- * adds included.
+ * package tool, no dependency, git hook, configuration, assistant state or secret file, no path
+ * outside the read roots and no word it cannot read with certainty; the
+ * always-ask set outside plan; a read outside the read roots in auto and plan
+ * (whose classifier approves read-only calls); and any name the table does not
+ * classify, a tool the CLI adds included.
  */
 export function isHostDecided(
   call: GuardedCall,

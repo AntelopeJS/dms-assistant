@@ -20,6 +20,13 @@ const OWNER = "owner-1";
 const INTRUDER = "owner-2";
 /** Pinned here rather than read from the build: it is the sidecar's contract too. */
 const SIDECAR_SOCKET_PATH = "/ws";
+/** @type {import("../../dist/assistant/permission.js").AssistantRights} */
+const ANALYST_RIGHTS = { isOwner: false, modes: ["analyst"] };
+/**
+ * Rights that stay as `actorOf` opens a stream with them, for tests of anything else.
+ * @type {import("../../dist/channels/rights-watch.js").RightsSource}
+ */
+const STEADY_RIGHTS = { read: async () => ANALYST_RIGHTS, intervalMs: 60_000 };
 const WAIT_TIMEOUT_MS = 2_000;
 const WAIT_STEP_MS = 10;
 const ACTOR_FRAME_TYPE = "actor";
@@ -39,7 +46,12 @@ const byText = (a, b) => a.localeCompare(b);
  * @param {string} userId
  */
 function actorOf(userId) {
-  return { userId, name: `Name of ${userId}` };
+  return {
+    userId,
+    name: `Name of ${userId}`,
+    tenantId: "default",
+    ...ANALYST_RIGHTS,
+  };
 }
 
 /**
@@ -210,12 +222,14 @@ function parseEvents(text) {
  * @param {FakeSidecar} sidecar
  * @param {string} [userId]
  * @param {import("../../dist/assistant/member-token.js").MemberCredentials} [credentials]
+ * @param {{ actor?: Partial<import("../../dist/channels/bridge.js").ChannelActor>; rights?: import("../../dist/channels/rights-watch.js").RightsSource }} [options]
  */
-async function openOn(sidecar, userId = OWNER, credentials) {
+async function openOn(sidecar, userId = OWNER, credentials, options = {}) {
   const context = fakeContext();
   const result = await openChannel(
     context.ctx,
-    actorOf(userId),
+    { ...actorOf(userId), ...options.actor },
+    options.rights ?? STEADY_RIGHTS,
     sidecar.connect,
     credentials,
   );
@@ -232,15 +246,22 @@ async function openOn(sidecar, userId = OWNER, credentials) {
  * @param {string} connectionId
  * @param {string} body
  * @param {string} [userId]
+ * @param {Partial<import("../../dist/channels/bridge.js").ChannelActor>} [poster]
  */
-function post(connectionId, body, userId = OWNER) {
-  return postChannelMessage(connectionId, userId, Buffer.from(body));
+function post(connectionId, body, userId = OWNER, poster = {}) {
+  return postChannelMessage(
+    connectionId,
+    { ...actorOf(userId), ...poster },
+    Buffer.from(body),
+  );
 }
 
 module.exports = {
+  ANALYST_RIGHTS,
   OWNER,
   INTRUDER,
   SIDECAR_SOCKET_PATH,
+  STEADY_RIGHTS,
   actorOf,
   byText,
   closeEverything,

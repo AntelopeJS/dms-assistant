@@ -1,9 +1,9 @@
 import type { ACTIVITY_KINDS } from "../constants/run-status";
-import type { PendingAttachment } from "../utils/attachments";
 import type { JsonValue } from "./json";
 import type {
 	AllowedBy,
 	AssistantMode,
+	AttachmentMeta,
 	Notice,
 	ProviderName,
 	QuestionAnswerRecord,
@@ -154,7 +154,7 @@ export type ConversationMessage =
 export interface QueuedMessage {
 	id: string;
 	content: string;
-	attachments: PendingAttachment[];
+	attachments: AttachmentMeta[];
 }
 
 export interface ConversationSummary {

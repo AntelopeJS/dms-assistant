@@ -1,22 +1,30 @@
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import { SECRET_FILE_GLOBS } from "../../agent/secret-file-globs.js";
 
-/**
- * The characters a secret file name's distinguishing character is taken
- * from. Claude Code's permission rules read a `[!...]` class as a plain
- * class, so each one is spelled out as the class of every other character.
- */
-const FILE_NAME_CHARACTERS =
-  "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._+@~,=#%&-";
-
+const FIRST_CHARACTER = 0x0001;
+const LAST_CHARACTER = 0xffff;
 const NEGATED_CLASS = /\[!([^\]]*)\]/g;
 
+function characterRange(first: number, last: number): string {
+  return first > last
+    ? ""
+    : `${String.fromCharCode(first)}-${String.fromCharCode(last)}`;
+}
+
+/**
+ * `glob` with each `[!...]` class, which Claude Code's permission rules read as
+ * a plain class, spelled out as the ranges of every other character.
+ */
 function withoutNegatedClasses(glob: string): string {
   return glob.replace(NEGATED_CLASS, (_, excluded: string) => {
-    const kept = FILE_NAME_CHARACTERS.split("").filter(
-      (character) => !excluded.includes(character),
+    const codes = excluded
+      .split("")
+      .map((character) => character.charCodeAt(0))
+      .sort((a, b) => a - b);
+    const ranges = [...codes, LAST_CHARACTER + 1].map((code, index) =>
+      characterRange((codes[index - 1] ?? FIRST_CHARACTER - 1) + 1, code - 1),
     );
-    return `[${kept.join("")}]`;
+    return `[${ranges.join("")}]`;
   });
 }
 

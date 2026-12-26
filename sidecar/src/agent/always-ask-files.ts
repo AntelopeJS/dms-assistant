@@ -1,17 +1,33 @@
 import { basename } from "node:path";
 import {
+  ASSISTANT_STATE_PATH,
+  ASSISTANT_WORK_FOLDERS,
   DEPENDENCY_FILE_NAMES,
+  DEPENDENCY_PATHS,
   GIT_HOOK_PATHS,
   MODULE_CONFIG_FILE_PATTERN,
   PROJECT_CONFIG_FILE_NAME,
   PROJECT_STATE_PATH,
   SCOPED_MODULE_CONFIG_PREFIX,
 } from "../constants/permissions.js";
+import { machineConfigDir } from "../state/machine-config-dir.js";
+import { isWithinDirectory } from "./edit-targets.js";
 import { writeTarget } from "./write-target.js";
 
 const ANY_TRAILING_SEGMENTS = "**";
 
-const GIT_HOOK_PATTERNS = GIT_HOOK_PATHS.map((path) => path.split("/"));
+const patternsOf = (paths: readonly string[]): string[][] =>
+  paths.map((path) => path.split("/"));
+
+const GIT_HOOK_PATTERNS = patternsOf(GIT_HOOK_PATHS);
+const DEPENDENCY_PATTERNS = patternsOf(DEPENDENCY_PATHS);
+const ASSISTANT_STATE_PATTERN = ASSISTANT_STATE_PATH.split("/");
+const ASSISTANT_WORK_PATTERNS = patternsOf(
+  ASSISTANT_WORK_FOLDERS.flatMap((folder) => [
+    folder,
+    `${folder}/${ANY_TRAILING_SEGMENTS}`,
+  ]),
+);
 
 function pathSegments(path: string): string[] {
   return path
@@ -57,22 +73,106 @@ function matchesPathEnding(
 }
 
 /**
+ * Whether a write to `path`, resolved, touches a file `isNamed` tells by its
+ * path: the path's own name, or the place its links lead to. A path whose links
+ * cannot be followed counts as one.
+ */
+function leadsTo(path: string, isNamed: (path: string) => boolean): boolean {
+  if (isNamed(path)) return true;
+  const target = writeTarget(path, process.cwd());
+  return target === undefined || isNamed(target);
+}
+
+function matchesAny(
+  path: string,
+  patterns: ReadonlyArray<readonly string[]>,
+): boolean {
+  const segments = pathSegments(path);
+  return patterns.some((pattern) => matchesPathEnding(segments, pattern));
+}
+
+function namesGitHook(path: string): boolean {
+  return matchesAny(path, GIT_HOOK_PATTERNS);
+}
+
+/**
  * Whether `path`, resolved, is a file that makes git run code (see
- * GIT_HOOK_PATHS). Matched anywhere on disk, case-insensitively.
+ * GIT_HOOK_PATHS), by its own name or through a link. Matched anywhere on disk,
+ * case-insensitively. A path whose links cannot be followed counts as one.
  */
 export function isGitHookFile(path: string): boolean {
-  const segments = pathSegments(path);
-  return GIT_HOOK_PATTERNS.some((pattern) =>
-    matchesPathEnding(segments, pattern),
+  return leadsTo(path, namesGitHook);
+}
+
+function namesDependencyFile(path: string): boolean {
+  return (
+    DEPENDENCY_FILE_NAMES.has(basename(path).toLowerCase()) ||
+    matchesAny(path, DEPENDENCY_PATTERNS)
   );
 }
 
 /**
- * Whether `path`, resolved, is a dependency file by its name, anywhere on disk,
- * case-insensitively.
+ * Whether `path`, resolved, is a dependency file by its own name or through a
+ * link, anywhere on disk, case-insensitively. A path whose links cannot be
+ * followed counts as one.
  */
 export function isDependencyFile(path: string): boolean {
-  return DEPENDENCY_FILE_NAMES.has(basename(path).toLowerCase());
+  return leadsTo(path, namesDependencyFile);
+}
+
+function namesAssistantState(path: string): boolean {
+  return (
+    matchesAny(path, [ASSISTANT_STATE_PATTERN]) ||
+    isWithinDirectory(machineConfigDir(), path)
+  );
+}
+
+/**
+ * Whether `path`, resolved, is a file the assistant keeps its own settings and
+ * state in, by its own name or through a link: in a project, or in the folder
+ * it keeps for the machine. A path whose links cannot be followed counts as one.
+ */
+export function isAssistantStateFile(path: string): boolean {
+  return leadsTo(path, namesAssistantState);
+}
+
+/**
+ * Whether a command that names `path`, resolved, reaches the assistant's own
+ * state: {@link isAssistantStateFile}, without the skills and the attached
+ * files the agent works with.
+ */
+export function isAssistantStateOfCommand(path: string): boolean {
+  return leadsTo(
+    path,
+    (named) =>
+      namesAssistantState(named) && !matchesAny(named, ASSISTANT_WORK_PATTERNS),
+  );
+}
+
+const GUARDED_FOLDERS = patternsOf([
+  ...GIT_HOOK_PATHS,
+  ...DEPENDENCY_PATHS,
+  PROJECT_STATE_PATH,
+  ASSISTANT_STATE_PATH,
+])
+  .filter((parts) => parts.at(-1) === ANY_TRAILING_SEGMENTS)
+  .map((parts) => parts.slice(0, -1));
+
+function namesGuardedFolder(path: string): boolean {
+  const segments = pathSegments(path);
+  return (
+    GUARDED_FOLDERS.some((folder) => endsWith(segments, folder)) ||
+    segments.at(-1)?.startsWith(SCOPED_MODULE_CONFIG_PREFIX) === true
+  );
+}
+
+/**
+ * Whether `path`, resolved, is a folder whose files always ask, such as `.git`,
+ * by its own name or through a link. A command that copies, moves or enters one
+ * reaches those files without naming them.
+ */
+export function isGuardedFolder(path: string): boolean {
+  return leadsTo(path, namesGuardedFolder);
 }
 
 const PROJECT_STATE_PATTERN = PROJECT_STATE_PATH.split("/");
@@ -100,7 +200,5 @@ function namesProjectConfig(path: string): boolean {
  * counts as one.
  */
 export function isProjectConfigFile(path: string): boolean {
-  if (namesProjectConfig(path)) return true;
-  const target = writeTarget(path, process.cwd());
-  return target === undefined || namesProjectConfig(target);
+  return leadsTo(path, namesProjectConfig);
 }

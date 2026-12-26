@@ -168,6 +168,8 @@
 				"question_skipped": "You let the assistant decide “{header}”.",
 				"auto_unavailable_title": "Auto review isn't available here.",
 				"auto_unavailable_text": "{model}, this plan or a setting doesn't allow it. This chat asks first instead.",
+				"queue_full_title": "The queue is full.",
+				"queue_full_text": "“{summary}” was not queued. Wait for a queued message to run or remove one, then send it again.",
 				"model_fallback_title": "Switched to {model}.",
 				"model_fallback_text": "The requested model, {requested}, was refused (unknown, or no access on this plan). This answer comes from {model}, the default model."
 			},

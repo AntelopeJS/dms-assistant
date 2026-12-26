@@ -8,6 +8,7 @@ import { LOAD_SKILL_TOOL_NAME } from "../constants/skills.js";
 import {
   BUILDER_BLOCK_REMOVAL_TOOL_NAMES,
   BUILDER_DESTRUCTIVE_TOOL_NAMES,
+  BUILDER_HELD_TOOL_NAMES,
   BUILDER_MUTATING_TOOL_NAMES,
   BUILDER_READ_TOOL_NAMES,
   LIVE_READ_TOOL_NAMES,
@@ -70,6 +71,13 @@ function isBuilderItem(item: ToolItem): boolean {
 /** Calls of a Builder tool that change the project, the unlisted DMS tools included. */
 export function isMutatingBuilderItem(item: ToolItem): boolean {
   return isListedMutatingBuilderTool(item) || isUnlistedDmsTool(item);
+}
+
+const isListedHeldTool = callsOneOf(BUILDER_HELD_TOOL_NAMES);
+
+/** Calls the DMS may hold until someone confirms them, those of a tool the lists do not name included. */
+export function mayBeHeld(item: ToolItem): boolean {
+  return isListedHeldTool(item) || isUnlistedDmsTool(item);
 }
 
 /** Calls that move or remove a block of a page. */

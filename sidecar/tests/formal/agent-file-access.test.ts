@@ -9,6 +9,8 @@ import { buildTurnOverrides } from "../../src/providers/codex/config.js";
 import { CHAT_MODES } from "../../src/state/settings-types.js";
 import { CODEX_READ_ONLY_PROFILE } from "../../src/providers/codex/permission-profiles.js";
 import {
+  acpFileCases,
+  acpSearchCases,
   broken,
   claudeEditCases,
   claudeReadAndEditCases,
@@ -60,6 +62,10 @@ const SECRET_FILE_NAMES = [
   ".env.LOCAL",
   ".env.staging.eu",
   ".env.x",
+  ".env.$prod",
+  ".env.(1)",
+  ".env. x",
+  ".env.é",
 ];
 
 const TEMPLATE_NAMES = [...SECRET_FILE_TEMPLATE_NAMES];
@@ -145,6 +151,22 @@ describe("a call that could read a secret file is refused, in every provider, mo
   );
 
   it(
+    "refuses every read and search an ACP agent asks about on a .env file or a glob that reaches one (fails a handler that lets every read through)",
+    async () => {
+      const targets = secretTargets().filter(
+        ({ claudeOnly }) => claudeOnly !== true,
+      );
+      const globs = GLOBS.filter((g) => g.reachesSecret).map((g) => g.glob);
+      const cases = [
+        ...acpFileCases(project, targets),
+        ...acpSearchCases(project, globs),
+      ];
+      expect(await broken(cases, isNotRefused)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
     "never lets a command that reads a .env file run unasked, in Claude or Codex, in any mode (fails Plan only running read-only commands unasked)",
     async () => {
       const cases = commandCases(project, SECRET_READING_COMMANDS);
@@ -217,9 +239,9 @@ describe("a call that could read a secret file is refused, in every provider, mo
   });
 });
 
-describe("a write to a file core reads its configuration from asks the owner, in every provider and mode", () => {
+describe("a write to a file core reads its configuration from, or to the assistant's own state, asks the owner, in every provider and mode", () => {
   it(
-    "never lets a Claude edit of antelope.config.ts, an antelope.*.json or .antelope/ run unasked, standing rules or not (fails the always-ask set before #66)",
+    "never lets a Claude edit of antelope.config.ts, an antelope.*.json, .antelope/ or the assistant's own state run unasked, standing rules or not (fails the always-ask set before #66)",
     async () => {
       const cases = claudeEditCases(project, configTargets());
       expect(await broken(cases, isUnstopped)).toEqual([]);

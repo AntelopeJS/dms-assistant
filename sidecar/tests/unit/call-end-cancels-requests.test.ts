@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { requestFor } from "../helpers/tool-items.js";
+import { createHeldCalls } from "../../src/agent/held-calls.js";
 import type { PermissionBus } from "../../src/agent/permission-bus.js";
 import {
   createQuestionBus,
@@ -61,7 +62,7 @@ function buildHarness(): Harness {
       appendMessage: () => {},
     },
     callAudit: { lookup: () => undefined },
-    heldCalls: { observe: () => {} },
+    heldCalls: createHeldCalls(),
     chatSocketRegistry: { send },
     liveTurns: { append: () => {}, end: () => {} },
     editTracker: { record: () => {} },

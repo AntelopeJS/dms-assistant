@@ -5,7 +5,6 @@ import {
   HTTPResult,
   Parameter,
   Post,
-  RawBody,
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
@@ -14,13 +13,16 @@ import {
   analystCredentials,
   requestSessionId,
 } from "../assistant/member-token";
-import { authorizeAssistantUser } from "../assistant/permission";
+import {
+  authorizeAssistantUser,
+  currentAssistantRights,
+} from "../assistant/permission";
 import { openChannel, postChannelMessage } from "../channels/channel-service";
-import { MessageBudget } from "../channels/message-budget";
+import { withPostedMessage } from "../channels/message-budget";
 import {
   CHANNEL_EVENTS_ROUTE,
-  CHANNEL_MESSAGE_MAX_BYTES,
   CHANNEL_MESSAGES_ROUTE,
+  CHANNEL_RIGHTS_CHECK_INTERVAL_MS,
   CHANNEL_ROUTE_PREFIX,
   CONNECTION_ID_PARAM,
 } from "../constants/channels";
@@ -33,7 +35,7 @@ import { actorName } from "./actor";
  * relays HTTP, while the sidecar keeps its loopback bind and its WebSocket
  * protocol. Open to every signed-in user holding the assistant permission in
  * their tenant; each stream names that user, their tenant and the modes they
- * may run to the sidecar.
+ * may run to the sidecar, and ends once that is no longer so.
  */
 export class AIChannelController extends Controller(CHANNEL_ROUTE_PREFIX) {
   @Get(CHANNEL_EVENTS_ROUTE)
@@ -41,18 +43,25 @@ export class AIChannelController extends Controller(CHANNEL_ROUTE_PREFIX) {
     @Context() ctx: RequestContext,
     @AuthUser() user: User,
   ): Promise<HTTPResult | undefined> {
-    const { tenantId, modes } = await authorizeAssistantUser(ctx, user);
+    const { tenantId, isOwner, modes } = await authorizeAssistantUser(
+      ctx,
+      user,
+    );
     if (modes.includes("builder")) void ensureReloadHost();
     const actor = {
       userId: user._id,
       name: actorName(user),
       tenantId,
-      isOwner: user.owner === true,
+      isOwner,
       modes,
     };
     return openChannel(
       ctx,
       actor,
+      {
+        read: () => currentAssistantRights(user._id, tenantId),
+        intervalMs: CHANNEL_RIGHTS_CHECK_INTERVAL_MS,
+      },
       undefined,
       analystCredentials(actor, requestSessionId(ctx)),
     );
@@ -62,11 +71,15 @@ export class AIChannelController extends Controller(CHANNEL_ROUTE_PREFIX) {
   async messages(
     @Context() ctx: RequestContext,
     @Parameter(CONNECTION_ID_PARAM, "param") connectionId: string,
-    @MessageBudget() _budget: void,
-    @RawBody(CHANNEL_MESSAGE_MAX_BYTES) body: Buffer,
     @AuthUser() user: User,
   ): Promise<HTTPResult> {
-    await authorizeAssistantUser(ctx, user);
-    return postChannelMessage(connectionId, user._id, body);
+    const { tenantId, isOwner, modes } = await authorizeAssistantUser(
+      ctx,
+      user,
+    );
+    const poster = { userId: user._id, tenantId, isOwner, modes };
+    return withPostedMessage(ctx, user._id, (message) =>
+      postChannelMessage(connectionId, poster, message),
+    );
   }
 }

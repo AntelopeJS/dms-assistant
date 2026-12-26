@@ -3593,7 +3593,7 @@
           "ruleOptions": [
             {
               "kind": "command",
-              "value": "/usr/bin/zsh -lc"
+              "value": "sed -n"
             }
           ]
         },
@@ -3734,7 +3734,7 @@
           "ruleOptions": [
             {
               "kind": "command",
-              "value": "/usr/bin/zsh -lc"
+              "value": "touch created-by-agent.txt"
             }
           ]
         }
@@ -3790,7 +3790,7 @@
           "ruleOptions": [
             {
               "kind": "command",
-              "value": "/usr/bin/zsh -lc"
+              "value": "touch created-by-agent.txt"
             }
           ]
         }

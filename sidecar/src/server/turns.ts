@@ -231,7 +231,8 @@ function buildRunnerContext(
       if (!turn.isEnding) await services.reloadHold.hold(conversationId);
     },
     beforeLiveRead: () => services.reloadHold.releaseAll(),
-    isHeldCall: (call) => services.heldCalls.isHeld(conversationId, call),
+    isHeldCall: (callId, call) =>
+      !services.heldCalls.letsThrough(conversationId, callId, call),
     isMemberConfirmed: (toolName) =>
       services.dataToolMirrors.of(conversationId).isMemberConfirmed(toolName),
     onTokenUsage: (usage) => addTurnUsage(services, conversationId, usage),

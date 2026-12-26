@@ -41,8 +41,18 @@ describe("the Read rules that keep secret files out of a skill's @ references", 
     ".env.e",
     ".env.examples",
     ".env.sampled",
+    ".env.$prod",
+    ".env.(1)",
+    ".env. x",
+    ".env.é",
+    ".env.日本",
+    ".env.🔑",
+    ".env.\u0001",
+    ".env.\uffff",
+    ".env.[a]",
+    ".env.ex$",
     join("apps", "site", ".env.development"),
-  ])("deny %s", (file) => {
+  ])("deny %j (fails a class that lists the characters it keeps)", (file) => {
     expect(isDenied(join(ROOT, file))).toBe(true);
   });
 

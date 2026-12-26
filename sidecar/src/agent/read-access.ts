@@ -2,6 +2,7 @@ import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { PLATFORM_WINDOWS } from "../constants/platform.js";
 import type { ToolItem, ToolItemOf } from "../protocol/tool-items.js";
+import { writesUnder } from "./write-target.js";
 
 /**
  * The roots under which read-only file tools are auto-allowed: the host project
@@ -119,10 +120,10 @@ export function isAutoAllowedRead(
 
 /**
  * Whether `path`, read as the CLI reads it and resolved against `cwd`, lies
- * under one of `roots`. A blank path means `cwd`; a path with a segment padded
- * with white space is never inside.
+ * under one of `roots`, as written and where its links lead. A blank path means
+ * `cwd`; a path with a segment padded with white space is never inside.
  */
-export function isPathInsideRoots(
+function isPathInsideRoots(
   path: string,
   roots: readonly string[],
   cwd: string,
@@ -130,5 +131,8 @@ export function isPathInsideRoots(
   const read = asTheCliReadsIt(path);
   if (hasPaddedSegment(read)) return false;
   const target = resolve(read.length === 0 ? cwd : resolve(cwd, read));
-  return roots.some((root) => isWithin(root, target));
+  return (
+    roots.some((root) => isWithin(root, target)) &&
+    writesUnder(target, cwd, roots)
+  );
 }

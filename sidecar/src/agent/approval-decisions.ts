@@ -8,6 +8,7 @@ import type {
 import { asksBeforeBlockRemoval, editedPaths } from "./item-kinds.js";
 import { isAlwaysAsk } from "./permission-preview.js";
 import { reachesSecretFile } from "./project-secrets.js";
+import type { ToolCallHooks } from "./provider.js";
 import type { McpToolItem } from "./tool-items.js";
 import { writesUnder } from "./write-target.js";
 
@@ -86,7 +87,8 @@ async function writesSecretFile(
 
 /**
  * Whether the subject asks the person in every mode, as on Claude's Accept
- * edits: a file that makes git run code, a project config file, and a
+ * edits: a file that makes git run code, a project config file, a
+ * file of the assistant's own state, and a
  * dependency file while that ask is on.
  */
 function asksInEveryMode(
@@ -165,9 +167,13 @@ export async function decideEscalation(
  * confirms it.
  */
 export function asksPerson(
+  callId: string,
   item: McpToolItem,
   settings: Pick<TurnSettings, "alwaysAskBlockRemoval">,
-  isHeldCall?: (call: McpToolItem) => boolean,
+  isHeldCall: ToolCallHooks["isHeldCall"],
 ): boolean {
-  return asksBeforeBlockRemoval(item, settings) || isHeldCall?.(item) === true;
+  return (
+    asksBeforeBlockRemoval(item, settings) ||
+    isHeldCall?.(callId, item) === true
+  );
 }

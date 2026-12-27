@@ -9,8 +9,6 @@ import {
   diffFromArgs,
   queryActivity,
 } from "../audit/activity-query.js";
-import { defaultModeOf } from "../agent/effective-mode.js";
-import { getBuilderAvailable } from "../builder/capability.js";
 import {
   CHANGE_SET_ERRORS,
   ChangeSetActionError,
@@ -28,18 +26,14 @@ import {
 } from "../metrics/aggregate.js";
 import { KPI_METRICS, type KpiMetric } from "../metrics/types.js";
 import type { CodexModelOption } from "../providers/codex/model-catalog.js";
-import { getProviderStatuses } from "../providers/registry.js";
 import { buildSkillCatalog } from "../skills/build-catalog.js";
 import { enrichSkills, skillConflicts } from "../skills/skill-usage.js";
 import type { SkillSource } from "../skills/types.js";
 import type { ConversationStore } from "../state/conversations.js";
 import type { SettingsStore } from "../state/settings-store.js";
-import { readSidecarVersion } from "../state/sidecar-version.js";
 import type { ChangeSetRecord } from "../state/types.js";
 import { handleChangeSetAction } from "./change-set-actions.js";
 import type { ProductionProfile } from "../state/production-profile.js";
-import { accessStatusOf } from "./access-status.js";
-import { type ViewerActivity, viewerActivity } from "./chat-events.js";
 import type { SettingsApplier } from "./http.js";
 import { readBody, sendJson } from "./http-io.js";
 import {
@@ -56,6 +50,7 @@ import {
 } from "./user-data-routes.js";
 import { conversationRefusal } from "./message-gate.js";
 import type { SidecarServices } from "./services.js";
+import { busyRoute, statusRoute } from "./status-routes.js";
 
 const DEFAULT_TOP_LIMIT = 5;
 const DEFAULT_USAGE_DAYS = 14;
@@ -147,52 +142,6 @@ function metricSources(deps: ApiDeps): MetricSources {
     changeSets: changeSets(deps),
     entries: deps.conversationStore.entries(),
   };
-}
-
-const NO_ACTIVITY: ViewerActivity = {
-  workingConversations: 0,
-  pendingApprovals: 0,
-  pendingQuestions: 0,
-};
-
-function statusOf(activity: ViewerActivity) {
-  if (activity.pendingApprovals + activity.pendingQuestions > 0) {
-    return "waiting";
-  }
-  return activity.workingConversations > 0 ? "working" : "ready";
-}
-
-/**
- * The assistant's status. Its counts and its `status` cover the conversations
- * the `viewer` query parameter's person may see, as their conversation list
- * does; a request naming nobody is read as a connection that named no actor.
- */
-async function statusRoute(
-  res: ServerResponse,
-  deps: ApiDeps,
-  match: RouteMatch,
-) {
-  const services = deps.services();
-  const settings = deps.settingsStore.get();
-  const activity =
-    services === undefined
-      ? NO_ACTIVITY
-      : viewerActivity(services, optionalParam(match.query, "viewer") ?? null);
-  sendJson(res, HTTP_STATUS.OK, {
-    status: statusOf(activity),
-    provider: settings.provider,
-    providers: getProviderStatuses({
-      hostProjectRoot: deps.hostProjectRoot,
-    }),
-    builderAvailable: getBuilderAvailable(),
-    mode: defaultModeOf(settings),
-    generationMode: settings.generationMode,
-    ...activity,
-    access: accessStatusOf(deps.profile, deps.hostProjectRoot),
-    port: deps.port,
-    version: await readSidecarVersion(),
-    checkpointsAvailable: services?.checkpoints.isAvailable() ?? false,
-  });
 }
 
 function isKpiMetric(value: string): value is KpiMetric {
@@ -415,7 +364,13 @@ export const API_ROUTES: readonly ApiRoute[] = [
   {
     method: "GET",
     pattern: /^\/status$/,
-    handle: (_q, res, deps, m) => statusRoute(res, deps, m),
+    handle: (_q, res, deps, m) =>
+      statusRoute(res, deps, optionalParam(m.query, VIEWER_PARAM) ?? null),
+  },
+  {
+    method: "GET",
+    pattern: /^\/busy$/,
+    handle: (_q, res, deps) => busyRoute(res, deps.services()),
   },
   {
     method: "GET",

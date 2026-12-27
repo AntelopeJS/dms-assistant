@@ -4,6 +4,7 @@ import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import { Hook, RegisterHook } from "@antelopejs/interface-dms/hooks";
 import { AddFrontendModule } from "@antelopejs/interface-dms/page";
 import { construct as constructBuilder } from "./builder";
+import { drainBridges } from "./channels/drain";
 import { closeAllBridges } from "./channels/registry";
 import { type AIConfig, getConfig, resolveConfig, setConfig } from "./config";
 import { SIDECAR_LOG_PREFIX } from "./constants/sidecar";
@@ -93,6 +94,11 @@ export async function start() {
   void spawnSidecar(launch).catch((err: unknown) => {
     Logging.Error(`${SIDECAR_LOG_PREFIX} spawn failed:`, err);
   });
+}
+
+/** Runs before the core stops the modules, on a restart as on a production deploy. */
+export async function drain(): Promise<void> {
+  await drainBridges();
 }
 
 /**

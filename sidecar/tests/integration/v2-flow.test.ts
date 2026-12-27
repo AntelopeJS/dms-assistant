@@ -85,6 +85,13 @@ async function json<Schema extends z.ZodType>(
   return schema.parse(await response.json());
 }
 
+async function isBusy(harness: WsHarness): Promise<boolean> {
+  const response = await callApi(harness.port, "/busy");
+  return (await json(response, z.object({ isBusy: z.boolean() }))).isBusy;
+}
+
+const POLL_OPTIONS = { timeout: WAIT_TIMEOUT_MS };
+
 let session: Session | undefined;
 
 function registerChangeSetUndoCase(): void {
@@ -103,6 +110,7 @@ function registerChangeSetUndoCase(): void {
       const prompt = await collector.next(
         (e) => e.type === "permission_request",
       );
+      expect(await isBusy(harness)).toBe(true);
       expect(prompt).toMatchObject({ kind: "edit", alwaysAsk: false });
       expect((prompt.ruleOptions ?? []).map((r) => r.kind)).toEqual([
         "file",
@@ -199,6 +207,7 @@ function registerChangeSetUndoCase(): void {
         status: "ready",
         checkpointsAvailable: true,
       });
+      await expect.poll(() => isBusy(harness), POLL_OPTIONS).toBe(false);
     },
     TEST_TIMEOUT_MS,
   );

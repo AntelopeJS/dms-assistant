@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import os from "node:os";
 import type {
   CanUseTool,
@@ -317,6 +318,7 @@ function buildUserMessage(content: TurnContent): SDKUserMessage {
     message: { role: "user", content },
     parent_tool_use_id: null,
     session_id: "",
+    uuid: randomUUID(),
   };
 }
 

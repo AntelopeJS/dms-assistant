@@ -227,6 +227,21 @@ describe("claude adapter: how a turn ends", () => {
     });
   });
 
+  it("does not end the user's turn with the one the CLI ran by itself (fails a result read without its origin, which shifts every later answer by one question)", () => {
+    const ownTurn = success({ origin: { kind: "task-notification" } });
+    const failedOwnTurn = failure({ origin: { kind: "task-notification" } });
+    expect(eventsOf(ownTurn)).toEqual([]);
+    expect(eventsOf(failedOwnTurn)).toEqual([]);
+  });
+
+  it("ends the user's turn with the CLI's own when it answered the user there (fails an origin read alone, which leaves the turn open for ever)", () => {
+    const answered = success({
+      origin: { kind: "task-notification" },
+      user_message_uuid: IDENTITY.uuid,
+    });
+    expect(eventsOf(answered)).toEqual([{ type: "done" }]);
+  });
+
   it("does not report a turn the user stopped as a failure", () => {
     const stopped = failure({
       terminal_reason: "aborted_streaming",

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type {
   Query,
   SDKMessage,
@@ -64,7 +65,7 @@ async function retryOnDefaultModel(backend: StreamBackend): Promise<boolean> {
   }
   model.refused = live.settings.claudeModel;
   model.announceFrom = model.refused;
-  backend.queue.push(lastTurn);
+  backend.queue.push({ ...lastTurn, uuid: randomUUID() });
   return true;
 }
 

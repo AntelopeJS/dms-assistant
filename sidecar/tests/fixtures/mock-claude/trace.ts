@@ -29,6 +29,7 @@ interface TraceEntry {
   disallowedTools?: string[];
   resume?: string;
   sessionId?: string;
+  messageId?: string;
   allowedTools?: string[];
   settings?: Options["settings"];
   settingSources?: Options["settingSources"];

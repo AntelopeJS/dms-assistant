@@ -264,6 +264,7 @@ const TRACED_CLAUDE_ENTRY = z.object({
   disallowedTools: z.array(z.string()).optional(),
   resume: z.string().optional(),
   sessionId: z.string().optional(),
+  messageId: z.string().optional(),
   allowedTools: z.array(z.string()).optional(),
   settingSources: z.array(z.string()).optional(),
   strictMcpConfig: z.boolean().optional(),

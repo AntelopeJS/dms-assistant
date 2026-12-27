@@ -77,14 +77,27 @@ function failureEvent(result: SDKResultMessage): RunnerError {
 }
 
 /**
+ * Whether a result ends a turn the CLI started itself, to report a background
+ * command or sub-agent that finished. When the user's message arrived during
+ * that turn, the CLI answers it there and names it in the result.
+ */
+function endsOwnTurn(result: SDKResultMessage): boolean {
+  return (
+    result.origin?.kind === "task-notification" &&
+    result.user_message_uuid === undefined
+  );
+}
+
+/**
  * The terminal events of a turn result: `done`, preceded by the reason when the
  * turn failed. A failed turn often has no streamed text at all — an API error,
  * a usage limit, a prompt too long for the context — so without the error the
  * chat would end the run with no answer and no explanation. A turn the user
- * stopped is reported as an error by the SDK, but is not one.
+ * stopped is reported as an error by the SDK, but is not one. The end of a turn
+ * the CLI started itself gives none: the user's own turn is still to come.
  */
 export function resultEvents(message: SDKMessage): RunnerEvent[] {
-  if (message.type !== "result") return [];
+  if (message.type !== "result" || endsOwnTurn(message)) return [];
   if (!isFailure(message)) return [{ type: "done" }];
   return [failureEvent(message), { type: "done" }];
 }

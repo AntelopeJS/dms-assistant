@@ -209,8 +209,9 @@ async function* createMessageStream(
     yield* replayOnce(entries, args, interrupted);
     return;
   }
-  for await (const _turn of args.prompt) {
+  for await (const turn of args.prompt) {
     if (closed.isClosed) return;
+    appendTrace({ kind: "turn", messageId: turn.uuid });
     yield* replayOnce(entries, args, interrupted);
   }
 }

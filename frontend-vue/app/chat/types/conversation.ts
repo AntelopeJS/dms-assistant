@@ -70,6 +70,8 @@ export interface ErrorMessage {
 	isRetryable: boolean;
 	/** True when only this tab knows of it: a retry resends locally. */
 	isLocal?: boolean;
+	/** Set when an Undo or Redo of this change set was refused: no turn stopped. */
+	changeSetId?: string;
 	timestampMs: number;
 }
 

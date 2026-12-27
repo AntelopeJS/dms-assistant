@@ -84,6 +84,29 @@ describe("the conversation folds the redesign's events", () => {
 		});
 	});
 
+	it("keeps the turn running when an Undo or Redo is refused, and offers no retry (fails a refusal folded as a stopped turn)", () => {
+		const b = createEventBus(CONVERSATION_ID);
+		const conversation = useConversation(b.options);
+		b.receive({
+			type: "run_progress",
+			activity: "thinking",
+			elapsedMs: 1,
+			idleMs: 1,
+		});
+		b.receive({
+			type: "run_error",
+			error:
+				"Later changes overlap change set #14 in a.ts. Nothing was redone.",
+			changeSetId: "cs-14",
+		});
+		expect(conversation.isRunning.value).toBe(true);
+		expect(conversation.messages.value.at(-1)).toMatchObject({
+			role: "error",
+			isRetryable: false,
+			changeSetId: "cs-14",
+		});
+	});
+
 	it("keeps notices, the token count and the chat's mode", () => {
 		const b = createEventBus(CONVERSATION_ID);
 		const conversation = useConversation(b.options);

@@ -61,6 +61,7 @@ const RUN_ERROR_SCHEMA = z.object({
 	error: z.string(),
 	isRetryable: z.boolean().optional(),
 	code: z.string().optional(),
+	changeSetId: z.string().optional(),
 });
 
 const RUN_PROGRESS_SCHEMA = z.object({
@@ -221,6 +222,11 @@ function endTool(state: ConversationState, event: ToolEndEvent): void {
 }
 
 function failRun(state: ConversationState, event: RunErrorEvent): void {
+	if (event.changeSetId !== undefined) {
+		const error = buildErrorMessage(event.error, false);
+		appendMessage(state, { ...error, changeSetId: event.changeSetId });
+		return;
+	}
 	endTurn(state);
 	const error = buildErrorMessage(event.error, event.isRetryable ?? true);
 	const contentKey =

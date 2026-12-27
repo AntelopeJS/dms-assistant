@@ -201,6 +201,7 @@
 			"errors": {
 				"turn_title": "Le tour s'est arrêté.",
 				"local_title": "Non envoyé.",
+				"change_set_title": "Annulation ou rétablissement non effectué.",
 				"retry_turn": "Relancer le tour",
 				"copy_details": "Copier les détails",
 				"not_sent": "Votre message n'a pas été envoyé : l'assistant n'est pas connecté. Reconnectez-vous, puis réessayez.",

@@ -525,6 +525,7 @@ const handleChangeSet = on(
         type: EVENT_TYPES.RUN_ERROR,
         conversationId: msg.conversationId ?? "",
         error: err instanceof Error ? err.message : String(err),
+        changeSetId: msg.changeSetId,
       });
     });
   },

@@ -201,6 +201,7 @@
 			"errors": {
 				"turn_title": "The turn stopped.",
 				"local_title": "Not sent.",
+				"change_set_title": "Undo or Redo not done.",
 				"retry_turn": "Retry turn",
 				"copy_details": "Copy details",
 				"not_sent": "Your message was not sent: the assistant is not connected. Reconnect, then retry.",

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   type CallEnd,
   type HeldCalls,
@@ -70,6 +71,41 @@ const OUTCOME_BY_DECISION: Partial<
 };
 
 const STOPPED_RESULT = "stopped";
+
+/** An image block as Claude hands it over, then as MCP defines it, which Codex passes on. */
+const ImageBlockSchema = z.union([
+  z
+    .object({
+      type: z.literal("image"),
+      source: z.object({
+        type: z.literal("base64"),
+        media_type: z.string(),
+        data: z.string(),
+      }),
+    })
+    .transform(({ source }) => ({
+      mimeType: source.media_type,
+      data: source.data,
+    })),
+  z.object({
+    type: z.literal("image"),
+    mimeType: z.string(),
+    data: z.string(),
+  }),
+]);
+
+const StoredBlocksSchema = z.array(
+  z.union([
+    ImageBlockSchema.transform(({ mimeType, data }) => ({
+      type: "image",
+      mimeType,
+      bytes: Buffer.byteLength(data, "base64"),
+    })),
+    z.unknown(),
+  ]),
+);
+
+const BlocksHolderSchema = z.object({ content: StoredBlocksSchema });
 
 function defaultAllowedBy(item: ToolItem): AllowedBy {
   return (
@@ -175,6 +211,18 @@ function trackEnd(
 }
 
 /**
+ * A call's result with each image reduced to its type and decoded size: the
+ * chat never draws the image, and its base64 would bloat the transcript store
+ * and every event that carries the result.
+ */
+function withoutImageBytes({ result }: Pick<RunnerToolResult, "result">) {
+  const blocks = StoredBlocksSchema.safeParse(result);
+  if (blocks.success) return blocks.data;
+  const holder = BlocksHolderSchema.safeParse(result);
+  return holder.success ? Object.assign({}, result, holder.data) : result;
+}
+
+/**
  * Ends a call: works out its outcome and how it was allowed, persists both on
  * the stored result (and the way it was allowed on the stored call), and
  * answers the event the chat is sent.
@@ -191,6 +239,7 @@ export function endToolCall(
   const allowedBy = decision?.allowedBy ?? defaultAllowedBy(item);
   trackEnd(services, conversationId, ev, item, end);
   const status = ev.isError ? STATUS.ERROR : STATUS.SUCCESS;
+  const result = withoutImageBytes(ev);
   services.conversationStore.patchMessages(
     conversationId,
     (m) => m.role === "tool_use" && m.callId === ev.callId,
@@ -198,7 +247,7 @@ export function endToolCall(
   );
   services.conversationStore.appendMessage(conversationId, {
     role: "tool_result",
-    content: JSON.stringify(ev.result ?? null),
+    content: JSON.stringify(result ?? null),
     callId: ev.callId,
     status,
     outcome,
@@ -210,7 +259,7 @@ export function endToolCall(
     conversationId,
     callId: ev.callId,
     status,
-    result: ev.result,
+    result,
     outcome,
     allowedBy,
   };

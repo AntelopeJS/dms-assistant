@@ -39,6 +39,8 @@ EMAIL="builder-test-$SUFFIX@playground.test"
 # Letters and digits, then one of each class the DMS's password policy asks for.
 PASSWORD="$(openssl rand -base64 18 | tr -dc 'A-Za-z0-9' | head -c 18)A1@"
 TOKEN=$(openssl rand -hex 24)
+# The DMS stores the digest of an invitation's token and looks it up by it.
+TOKEN_DIGEST=$(printf %s "$TOKEN" | openssl dgst -sha256 -r | cut -d' ' -f1)
 
 mongosh --quiet "$DB" --eval "
 db['dms-tenant__user_invites'].insertOne({
@@ -49,10 +51,9 @@ db['dms-tenant__user_invites'].insertOne({
 	lastname: 'Test',
 	roles_ids: [],
 	language: 'en',
-	token: '$TOKEN',
+	token: '$TOKEN_DIGEST',
 	asTenantOwner: true,
 	expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-	skipEmailValidation: true,
 	invitedBy: null,
 	extensions: null,
 	_instance: '$TENANT',

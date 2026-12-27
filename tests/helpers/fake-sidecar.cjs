@@ -12,7 +12,9 @@ const { z } = require("zod");
  * crash and answers with a respawn. `FAKE_SIDECAR_MODE=crash` exits
  * with a failure before it claims the lock, as a sidecar whose build is
  * missing does; `silent` stays up and never claims it, leaving its pid in `silent.pid`
- * for the test to stop.
+ * for the test to stop; `late` does the same until a `claim-lock` file appears,
+ * then claims it, as a sidecar on a slow machine does; `slow` claims it half a
+ * second after its start. Every start adds its pid to `started.pids`.
  */
 const LOCK_PATH = path.join(
   process.cwd(),
@@ -29,7 +31,10 @@ const VERSION = "0.0.0";
 const IGNORES_SHUTDOWN = process.env.FAKE_SIDECAR_IGNORE_SHUTDOWN === "1";
 const MODE = process.env.FAKE_SIDECAR_MODE;
 const KEEP_ALIVE_MS = 60_000;
+const SLOW_CLAIM_MS = 500;
 const SILENT_PID_PATH = path.join(process.cwd(), "silent.pid");
+const STARTED_PIDS_PATH = path.join(process.cwd(), "started.pids");
+const CLAIM_PATH = path.join(process.cwd(), "claim-lock");
 
 const LockSchema = z.object({ pid: z.number() });
 const AddressSchema = z.object({ port: z.number() });
@@ -72,14 +77,26 @@ const server = http.createServer((req, res) => {
   res.setHeader("content-type", "application/json");
   res.end(JSON.stringify({ ok: true, version: VERSION, buildId }));
 });
-if (MODE === "crash") process.exit(1);
-if (MODE === "silent") {
-  fs.writeFileSync(SILENT_PID_PATH, String(process.pid));
-  setInterval(() => undefined, KEEP_ALIVE_MS);
-} else {
+function listen() {
   server.listen(0, "127.0.0.1", () =>
     writeLock(AddressSchema.parse(server.address()).port),
   );
+}
+
+fs.appendFileSync(STARTED_PIDS_PATH, `${process.pid}\n`);
+if (MODE === "crash") process.exit(1);
+if (MODE === "silent" || MODE === "late") {
+  fs.writeFileSync(SILENT_PID_PATH, String(process.pid));
+  setInterval(() => undefined, KEEP_ALIVE_MS);
+} else {
+  setTimeout(listen, MODE === "slow" ? SLOW_CLAIM_MS : 0);
+}
+if (MODE === "late") {
+  const poll = setInterval(() => {
+    if (!fs.existsSync(CLAIM_PATH)) return;
+    clearInterval(poll);
+    listen();
+  }, STOP_POLL_MS);
 }
 
 for (const signal of SHUTDOWN_SIGNALS) {

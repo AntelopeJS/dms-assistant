@@ -98,9 +98,9 @@ function ensureRunning(state: OwnerState): Promise<void> {
 }
 
 async function restart(state: OwnerState): Promise<void> {
+  while (state.inFlight !== null) await state.inFlight;
   const launch = state.launch;
   if (launch === null) return;
-  await state.inFlight;
   state.hasGivenUp = false;
   state.respawnTracker = createRespawnTracker();
   state.inFlight = replaceSidecar(state, launch).finally(() => {

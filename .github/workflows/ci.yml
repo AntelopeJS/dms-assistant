@@ -249,13 +249,15 @@ jobs:
             ~/.cache/dms-e2e/frontend
           key: dms-e2e-frontend-${{ github.sha }}
           restore-keys: dms-e2e-frontend-
-      - name: Install Chromium and its system packages
+      # Apt runs only for a library the runner image lacks: its mirror can
+      # stall for minutes.
+      - name: Install Chromium and the system packages it misses
         run: |
-          if timeout 240 pnpm exec playwright install --with-deps --only-shell chromium; then
-            exit 0
-          fi
-          echo "::warning::Chromium's system packages did not install: installing the browser alone"
           pnpm exec playwright install --only-shell chromium
+          browser=$(find ~/.cache/ms-playwright -name chrome-headless-shell -type f)
+          if ldd "$browser" | grep 'not found'; then
+            timeout 240 pnpm exec playwright install-deps chromium
+          fi
       - run: pnpm e2e:build
       - run: echo "DMS_E2E_PREBUILT=1" >> "$GITHUB_ENV"
       # The `dev` suite's journeys that run a real Codex turn join it only

@@ -342,10 +342,11 @@ function applyBackendSettings(
   settings: TurnSettings,
 ): void {
   backend.live.settings = settings;
-  if (backend.isReleased) return;
   const { model, effort } = resolveModelOptions(settings);
-  if (backend.model.refused !== model) {
-    backend.model.refused = null;
+  const isRefused = backend.model.refused === model;
+  if (!isRefused) backend.model.refused = null;
+  if (backend.isReleased) return;
+  if (!isRefused) {
     void backend.output.setModel(model).catch(() => undefined);
   }
   void backend.output

@@ -20,6 +20,7 @@ interface TraceEntry {
   name?: string;
   input?: ToolArgs;
   model?: string;
+  effort?: Options["effort"];
   decidedBy?: DecidingLayer;
   isAllowed?: boolean;
   permissionMode?: PermissionMode;
@@ -68,6 +69,8 @@ export function traceOptions(options: Options | undefined): void {
   appendTrace({
     kind: "session",
     permissionMode: options.permissionMode,
+    model: options.model,
+    effort: options.effort,
     plugins: options.plugins,
     skills: options.skills,
     mcpServers: Object.fromEntries(

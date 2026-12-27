@@ -279,6 +279,8 @@ const TRACED_CLAUDE_ENTRY = z.object({
     })
     .optional(),
   permissionMode: z.string().optional(),
+  model: z.string().optional(),
+  effort: z.string().optional(),
   tools: z.array(z.string()).optional(),
   systemPrompt: z
     .union([z.string(), z.looseObject({ type: z.string() })])

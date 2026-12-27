@@ -101,15 +101,18 @@ function dayKey(ts: number): string {
   return new Date(ts).toISOString().slice(0, DAY_KEY_LENGTH);
 }
 
-/**
- * Inclusive list of UTC day keys ("YYYY-MM-DD") spanning [fromMs, toMs],
- * capped so a huge range never produces an unbounded array.
- */
+/** How many days each bucket of [fromMs, toMs] covers, so a huge range never makes more than MAX_BUCKETS. */
+function daysPerBucket(fromMs: number, toMs: number): number {
+  const startDay = Math.floor(fromMs / MS_PER_DAY);
+  const endDay = Math.floor(toMs / MS_PER_DAY);
+  return Math.max(1, Math.ceil((endDay - startDay + 1) / MAX_BUCKETS));
+}
+
+/** The first UTC day ("YYYY-MM-DD") of each bucket spanning [fromMs, toMs]. */
 function dayBuckets(fromMs: number, toMs: number): string[] {
   const startDay = Math.floor(fromMs / MS_PER_DAY);
   const endDay = Math.floor(toMs / MS_PER_DAY);
-  const span = Math.max(0, endDay - startDay);
-  const step = span >= MAX_BUCKETS ? Math.ceil((span + 1) / MAX_BUCKETS) : 1;
+  const step = daysPerBucket(fromMs, toMs);
   const keys: string[] = [];
   for (let day = startDay; day <= endDay; day += step) {
     keys.push(dayKey(day * MS_PER_DAY));
@@ -122,13 +125,13 @@ function dailySums(
   fromMs: number,
   toMs: number,
 ): number[] {
-  const buckets = dayBuckets(fromMs, toMs);
-  const index = new Map(buckets.map((key, i) => [key, i]));
-  const sums = buckets.map(() => 0);
+  const startDay = Math.floor(fromMs / MS_PER_DAY);
+  const step = daysPerBucket(fromMs, toMs);
+  const sums = dayBuckets(fromMs, toMs).map(() => 0);
   for (const [ts, amount] of points) {
     if (!inRange(ts, fromMs, toMs)) continue;
-    const i = index.get(dayKey(ts));
-    if (i !== undefined) sums[i] = (sums[i] ?? 0) + amount;
+    const i = Math.floor((Math.floor(ts / MS_PER_DAY) - startDay) / step);
+    sums[i] = (sums[i] ?? 0) + amount;
   }
   return sums;
 }

@@ -374,6 +374,37 @@ describe("a running turn reads the same live, after a re-attach and after a relo
 		expect(transcriptOrder(conversation)).toEqual(EXPECTED_ORDER);
 	});
 
+	it("keeps the failed attempt when a re-attach replays its retry (fails a replay that cuts back to the request)", () => {
+		const b = createEventBus(CONVERSATION_ID);
+		const conversation = useConversation(b.options);
+		b.receive({
+			type: "conversation_snapshot",
+			messages: [
+				{ role: "user", content: "go", timestampMs: 1 },
+				{ role: "assistant", content: "First attempt.", timestampMs: 2 },
+				{
+					role: "error",
+					content: "Overloaded",
+					isRetryable: true,
+					timestampMs: 3,
+				},
+				{ role: "assistant", content: "Second", timestampMs: 4 },
+			],
+		});
+		b.receive({ type: "run_resumed" });
+		b.receive({ type: "assistant_message_chunk", text: "Second attempt." });
+		expect(
+			conversation.messages.value.map((msg) =>
+				"content" in msg ? `${msg.role}:${msg.content}` : msg.role,
+			),
+		).toEqual([
+			"user:go",
+			"assistant:First attempt.",
+			"error:Overloaded",
+			"assistant:Second attempt.",
+		]);
+	});
+
 	it("does not append the replayed turn to its stored part on re-attach", () => {
 		const b = createEventBus(CONVERSATION_ID);
 		const conversation = useConversation(b.options);

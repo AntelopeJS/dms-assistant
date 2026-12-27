@@ -252,7 +252,8 @@ function isOutOfTurn(msg: ConversationMessage): boolean {
 }
 
 /**
- * The transcript up to where the running turn began. A re-attach sends the
+ * The transcript up to where the running turn began: its request, or the
+ * error of the attempt a retry runs again. A re-attach sends the
  * stored transcript, then `run_resumed` and every event of the running turn
  * from its start: the turn's stored part makes way for that replay, or its
  * texts would be appended twice.
@@ -260,7 +261,10 @@ function isOutOfTurn(msg: ConversationMessage): boolean {
 function withoutRunningTurn(
 	list: ConversationMessage[],
 ): ConversationMessage[] {
-	const start = lastIndexWhere(list, isTurnStart);
+	const start = lastIndexWhere(
+		list,
+		(msg) => isTurnStart(msg) || msg.role === MESSAGE_ROLES.ERROR,
+	);
 	return [
 		...list.slice(0, start + 1),
 		...list.slice(start + 1).filter(isOutOfTurn),

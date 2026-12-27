@@ -12,6 +12,10 @@ function isObject(value: unknown): value is object {
   return typeof value === "object" && value !== null;
 }
 
+function isBigInt(value: unknown): value is bigint {
+  return typeof value === "bigint";
+}
+
 /** Whatever `toString()` the value carries: its own, or Object's. */
 interface Stringable {
   toString(): string;
@@ -44,7 +48,7 @@ function sanitizeArgs(args: Log["args"]): BufferedLog["args"] {
   for (const arg of args) {
     if (arg instanceof Error) sanitized.push(summarizeError(arg));
     else if (isObject(arg)) sanitized.push(sanitizeObject(arg));
-    else sanitized.push(arg);
+    else sanitized.push(isBigInt(arg) ? String(arg) : arg);
   }
   return sanitized;
 }

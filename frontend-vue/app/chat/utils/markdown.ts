@@ -51,10 +51,12 @@ const LINE_BREAK = "\n";
 
 /**
  * The parser shared by every renderer: no raw HTML, safe links opening in a
- * new tab, images shown as links. `breaks` alone differs between them.
+ * new tab, images shown as links, and a bare name such as `README.md` left as
+ * text. `breaks` alone differs between them.
  */
 function createParser(breaks: boolean): MarkdownIt {
 	const parser = new MarkdownIt({ html: false, linkify: true, breaks });
+	parser.linkify.set({ fuzzyLink: false });
 	parser.validateLink = (url) => SAFE_URL.test(url.trim());
 	parser.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
 		tokens[idx].attrSet("target", LINK_TARGET);

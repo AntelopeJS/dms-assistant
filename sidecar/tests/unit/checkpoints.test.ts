@@ -247,6 +247,22 @@ function registerLinkedFolderCases(getProject: () => Project): void {
   });
 }
 
+function registerGitOutputCases(getProject: () => Project): void {
+  it.each(["index.lock", "config.lock"])(
+    "records the turns of a sidecar started after a git that was killed left its %s (fails when the lock stays)",
+    async (lock) => {
+      const { root, stateDir } = getProject();
+      await writeFile(join(stateDir, "checkpoints.git", lock), "");
+      const restarted = await openProject(root);
+      const record = await turn(restarted, "Edit", () =>
+        writeFile(join(root, "a.ts"), "changed\n"),
+      );
+      expect(record?.files.map((file) => file.path)).toEqual(["a.ts"]);
+      await restarted.checkpoints.flush();
+    },
+  );
+}
+
 describe("the shadow repository", () => {
   it("deletes no file through a folder replaced by a link since the snapshot (fails a write that trusts the snapshot's folders)", async () => {
     const root = await mkdtemp(join(tmpdir(), "dms-assistant-shadow-"));
@@ -397,4 +413,5 @@ describe("checkpoints", () => {
   registerIsolationCases(() => project);
   registerConcurrentActionCases(() => project);
   registerErasureCases(() => project);
+  registerGitOutputCases(() => project);
 });

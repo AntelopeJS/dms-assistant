@@ -24,6 +24,8 @@ const execFileAsync = promisify(execFile);
 const NUL = "\0";
 const TAB = "\t";
 const EXCLUDE_FILE_SEGMENTS = ["info", "exclude"];
+/** What a git killed in the middle of a write leaves behind, and every later git refuses to pass. */
+const LEFTOVER_LOCKS = ["index.lock", "config.lock"];
 const BYTES_AS_TEXT = "latin1";
 /** Ends every file during a merge: git takes a last line without one for another line, and adds one before a conflict marker. */
 const ADDED_LINE_END = "\n";
@@ -175,6 +177,9 @@ function excludeLines(options: ShadowGitOptions): string {
 
 async function init(options: ShadowGitOptions): Promise<void> {
   await mkdir(options.gitDir, { recursive: true });
+  for (const lock of LEFTOVER_LOCKS) {
+    await rm(path.join(options.gitDir, lock), { force: true });
+  }
   await git(options, ["init", "--quiet"]);
   for (const [key, value] of REPO_CONFIG) {
     await git(options, ["config", key, value]);

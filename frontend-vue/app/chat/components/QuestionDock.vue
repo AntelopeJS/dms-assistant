@@ -113,7 +113,9 @@ function finishOrNext(): void {
 }
 
 function next(): void {
-	if (canAdvance.value) finishOrNext();
+	if (!canAdvance.value) return;
+	skipped.value = setAt(skipped.value, page.value, false);
+	finishOrNext();
 }
 
 function skip(): void {

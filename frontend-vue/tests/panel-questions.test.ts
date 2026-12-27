@@ -175,6 +175,23 @@ describe("questions, queue and modes", () => {
 		);
 	});
 
+	it("answers a skipped question that the user went back to and confirmed with Next (fails a skip that sticks)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, QUESTIONS);
+		await nextTick();
+		const dock = panel.find(".cb-ask");
+		await buttonWithText(dock, "Skip, you decide").trigger("click");
+		await dock.findAll(".cb-ask__page")[0].trigger("click");
+		await buttonWithText(dock.find(".cb-ask__foot"), "Next").trigger("click");
+		await buttonWithText(dock.find(".cb-ask__foot"), "Send answers").trigger(
+			"click",
+		);
+		expect(sentOfType(harness, "question_response")[0]).toMatchObject({
+			answers: ["Finance › Overdue invoices", "Days overdue"],
+		});
+	});
+
 	it("edits, reorders and clears the queue", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);

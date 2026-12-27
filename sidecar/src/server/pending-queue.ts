@@ -20,7 +20,7 @@ export interface PendingQueueStore {
    */
   enqueue: (
     conversationId: string,
-    item: QueuedItemType,
+    item: QueuedFollowUp,
     userId: string,
   ) => boolean;
   cancel: (conversationId: string, id: string) => void;
@@ -32,7 +32,7 @@ export interface PendingQueueStore {
   ) => "updated" | "gone" | "full";
   /** Moves a not-yet-started item to `toIndex` (clamped). */
   move: (conversationId: string, id: string, toIndex: number) => boolean;
-  shift: (conversationId: string) => QueuedItemType | null;
+  shift: (conversationId: string) => QueuedFollowUp | null;
   get: (conversationId: string) => QueuedItemType[];
   clear: (conversationId: string) => void;
   /**
@@ -49,8 +49,14 @@ export interface PendingQueueStore {
   isDraining: () => boolean;
 }
 
+/**
+ * A follow-up, and whether its sender's chat already shows it: a message sent
+ * as an immediate one, which waits here only because a turn was still ending.
+ */
+export type QueuedFollowUp = QueuedItemType & { isShown?: true };
+
 interface QueueEntry {
-  item: QueuedItemType;
+  item: QueuedFollowUp;
   userId: string;
   bytes: number;
 }
@@ -139,7 +145,9 @@ export function createPendingQueueStore(
       return head?.item ?? null;
     },
     get: (conversationId) =>
-      (byConversation.get(conversationId) ?? []).map((entry) => entry.item),
+      (byConversation.get(conversationId) ?? []).map(
+        ({ item: { isShown: _isShown, ...item } }) => item,
+      ),
     clear: (conversationId) => {
       byConversation.delete(conversationId);
     },

@@ -12,6 +12,7 @@ import type {
 } from "../protocol/messages.js";
 import { truncateTitle } from "../state/conversations.js";
 import type { StoredMessage } from "../state/types.js";
+import type { QueuedFollowUp } from "./pending-queue.js";
 import type { ConnectionContext, SidecarServices } from "./services.js";
 import { runTurnWithHealing } from "./turns.js";
 
@@ -127,7 +128,7 @@ async function drainConversation(
     try {
       broadcastQueueState(ctx, conversationId);
       persistUserMessage(ctx, conversationId, next);
-      sendUserEcho(ctx, conversationId, next);
+      if (next.isShown !== true) sendUserEcho(ctx, conversationId, next);
       await runUserTurn(ctx, conversationId, next);
     } catch (err) {
       logFailure(
@@ -184,7 +185,7 @@ export function refuseFollowUp(
 export function queueFollowUp(
   ctx: ConnectionContext,
   conversationId: string,
-  item: QueuedItemType,
+  item: QueuedFollowUp,
 ): void {
   const userId = ctx.actor?.userId ?? UNNAMED_USER;
   if (!ctx.pendingQueue.enqueue(conversationId, item, userId)) {
@@ -194,17 +195,18 @@ export function queueFollowUp(
 }
 
 /**
- * Queues a follow-up. `attachments` is set rather than spread: a queued message
- * without any has no `attachments` key, which is what the queue's readers
- * expect.
+ * Queues a message its sender's chat already shows. `attachments` is set
+ * rather than spread: a queued message without any has no `attachments` key,
+ * which is what the queue's readers expect.
  */
 export function enqueueUserMessage(
   ctx: ConnectionContext,
   msg: UserMessageMsgType,
 ): void {
-  const queued: QueuedItemType = {
+  const queued: QueuedFollowUp = {
     id: randomUUID(),
     content: msg.content,
+    isShown: true,
   };
   if (msg.attachments && msg.attachments.length > 0) {
     queued.attachments = msg.attachments;

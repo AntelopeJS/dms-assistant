@@ -155,23 +155,27 @@ export function buildAssistantRunner(
     runtime,
     ANALYST_PROFILE,
   );
+  const isMemberSubscription =
+    options.productionProfile?.subscription === "member";
   const analystReason = (name: ProviderName): string | undefined =>
     providerTier(name) === "native"
-      ? unavailableReason(name)
-      : ANALYST_NATIVE_ONLY_REASON;
-  const analyst =
-    options.productionProfile?.subscription === "member"
-      ? createMemberRunner({
-          factories: pickNative(analystFactories),
-          settings,
-          unavailableReason: analystReason,
-          onCredential: (conversationId, credential) => {
-            if (credential.provider === "codex") {
-              memberCodexTokens.set(conversationId, credential);
-            }
-          },
+      ? providerUnavailableReason(name, {
+          hostProjectRoot: options.hostProjectRoot,
+          isMemberSubscription,
         })
-      : createSwitchingRunner(analystFactories, settings, analystReason);
+      : ANALYST_NATIVE_ONLY_REASON;
+  const analyst = isMemberSubscription
+    ? createMemberRunner({
+        factories: pickNative(analystFactories),
+        settings,
+        unavailableReason: analystReason,
+        onCredential: (conversationId, credential) => {
+          if (credential.provider === "codex") {
+            memberCodexTokens.set(conversationId, credential);
+          }
+        },
+      })
+    : createSwitchingRunner(analystFactories, settings, analystReason);
   return createAssistantRunner({
     runners: { builder, analyst },
     modeOf: (conversationId) =>

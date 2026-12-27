@@ -47,5 +47,5 @@ if (replay.error) {
 }
 if (replay.status !== 0) {
   process.stderr.write(`${replay.stdout}${replay.stderr}`);
-  process.exit(EXIT.changed);
+  process.exit(/FAIL|AssertionError|expected/.test(replay.stdout + replay.stderr) ? EXIT.changed : EXIT.tool);
 }

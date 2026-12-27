@@ -73,7 +73,7 @@ Read each TLC result with the pstack `/statechart` skill, on a copy of the `.tla
 - Sync commit: `ad5c6f8`. To see whether the model needs another look:
 
 ```sh
-git diff --stat ad5c6f8 -- sidecar/src/state/conversations.ts sidecar/src/state/store.ts sidecar/src/server/routing.ts sidecar/src/server/turns.ts sidecar/src/server/conversation-runs.ts
+git diff --stat ad5c6f8 -- sidecar/src/state/conversations.ts sidecar/src/state/store.ts sidecar/src/server/routing.ts sidecar/src/server/message-gate.ts sidecar/src/server/forget-conversation.ts sidecar/src/server/turns.ts sidecar/src/server/conversation-runs.ts
 ```
 
 Move the sync commit forward only after you confirm the model describes the code at the new commit.
@@ -82,7 +82,7 @@ Move the sync commit forward only after you confirm the model describes the code
 
 | Model action | Code |
 | --- | --- |
-| `Admit`, `Claim`, `Visible`, `Admissible` | `runUserMessage`, `admit`, `refusalOf`, `noteAsker` (sidecar/src/server/routing.ts); `claimConversation`, `ensureConversation`, `isVisibleTo`, `closureOf` (sidecar/src/state/conversations.ts) |
+| `Admit`, `Claim`, `Visible`, `Admissible` | `runUserMessage`, `noteAsker` (sidecar/src/server/routing.ts); `admit`, `refusalOf` (sidecar/src/server/message-gate.ts); `claimConversation`, `ensureConversation`, `isVisibleTo`, `closureOf` (sidecar/src/state/conversations.ts) |
 | `Begin`, `AutoFixBegin`, `TurnWrite` | `streamTurn`, `assertOpen` (sidecar/src/server/turns.ts); `appendToConversation`, `saveSession` (conversations.ts) |
-| `Delete` | `handleDeleteConversation`, `forgetConversation`, `discardSessions` (routing.ts, services.ts); `deleteConversation` (conversations.ts) |
+| `Delete` | `handleDeleteConversation` (routing.ts); `forgetConversation` (sidecar/src/server/forget-conversation.ts); `discardSessions` (sidecar/src/server/services.ts); `deleteConversation` (conversations.ts) |
 | `Restart` | `loadCacheFromDisk`, `snapshotState` (conversations.ts); `persistState`, `readStateFile` (sidecar/src/state/store.ts) |

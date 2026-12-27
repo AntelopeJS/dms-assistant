@@ -30,7 +30,7 @@ For every tuple of provider, chat mode, generation scope (safe or vibe), tool, a
 
 ## What it covers
 
-Bounds: Claude's four modes, Codex's three, the three of the ACP agents, both scopes (the Builder is taken as present), 10 file tools, 28 paths, 11 globs, 7 directory searches, 20 commands that read `.env`, 12 that write the configuration, each with and without a standing rule that covers the whole project.
+Bounds: Claude's four modes, Codex's four, the three of the ACP agents, both scopes (the Builder is taken as present), 10 file tools, 28 paths, 11 globs, 7 directory searches, 20 commands that read `.env`, 12 that write the configuration, each with and without a standing rule that covers the whole project.
 
 Assumptions the check cannot see, each owned by the CLI or the OS:
 
@@ -49,7 +49,7 @@ None: every rule holds on `next` at the sync commit.
 
 The check fails on the code before each fix. `git worktree add` the parent commit, link `node_modules`, copy the four files of `sidecar/tests/formal/agent-file-access*`, run `pnpm exec vitest run tests/formal/agent-file-access.test.ts` in `sidecar`:
 
-| Code | Failing rules (of the 9 tests) |
+| Code | Failing rules (of the 9 tests at that time) |
 | --- | --- |
 | before #66 (`afae4b9^`) | 8: every file tool on `.env`, Grep and Glob, commands, Codex patches on `.env`, skill sources, and all three configuration rules. Only the Codex profile holds |
 | before #70 (`29d8a16^`) | 5: file tools, Grep and Glob, `.env` commands, skill sources, configuration commands |
@@ -67,7 +67,7 @@ Read the failing line: it names the provider, mode, scope, tool, argument and pa
 
 - A new tool: add it to `FILE_TOOLS` with its path argument. A new built-in tool name appears in `BUILTIN_TOOL_REACH`, so a name the CLI adds that the table does not know is already one of the tuples (`NameAddedByALaterCli`).
 - A new route to a `.env` file or a configuration file: add the path to `TARGETS`, the glob to `GLOBS`, the command to `SECRET_READING_COMMANDS` or `CONFIG_WRITING_COMMANDS`, then see it fail before the fix.
-- A new mode or provider: add it to `CLAUDE_MODES` or `CODEX_MODES`; the case lists multiply it in.
+- A new mode or provider: add it to `CHAT_MODES` or `ACP_CHAT_MODES` (`sidecar/src/state/settings-types.ts`); the case lists multiply it in.
 - A fixed defect: none is recorded. A found one goes in a case marked as an expected failure with its reproduction, and in this file.
 - Sync commit: `852e655`. The covered files:
 
@@ -82,6 +82,6 @@ Move the sync commit forward only after you confirm the check describes the code
 | Claude hook decisions | `buildSafeModeHooks` (`safe-mode.ts`), `isHostDecided`, `runsInSafeScope`, `POLICY_BY_REACH` (`tool-guard.ts`), `readCommandPaths` (`command-paths.ts`), `readShellCommands` (`shell-words.ts`), `withSecretFileGuard` (`secret-files.ts`) |
 | Claude asks the owner | `bridgeCanUseTool` (`provider.ts`), `createPermissionBus`, `describeRequest`, `isAlwaysAsk` (`permission-bus.ts`, `permission-preview.ts`), `isProjectConfigFile`, `isGitHookFile`, `isAssistantStateFile` (`always-ask-files.ts`) |
 | `.env` and its links | `reachesSecretFile`, `globReachesSecretFile`, `SECRET_FILE_SEARCH_EXCLUSIONS` (`project-secrets.ts`), `writeTarget` (`write-target.ts`) |
-| Codex approvals | `createCodexPermissionHandler` (`permissions.ts`), `declinesEscalations`, `buildTurnOverrides` (`config.ts`), `buildPermissionProfile` (`permission-profiles.ts`), `SECRET_FILE_GLOBS` (`secret-file-globs.ts`) |
+| Codex approvals | `createCodexPermissionHandler` (`permissions.ts`), `buildTurnOverrides` (`config.ts`), `buildPermissionProfile` (`permission-profiles.ts`), `SECRET_FILE_GLOBS` (`secret-file-globs.ts`) |
 | ACP approvals | `createAcpPermissionHandler` (`acp/permissions.ts`), `readTargetsOf` (`acp/call-description.ts`), `searchGlobReachesSecretFile` (`project-secrets.ts`) |
 | Skill sources | `SDK_SESSION_SETTINGS` (`session-settings.ts`) |

@@ -453,9 +453,11 @@ async function main(): Promise<void> {
   const backendToken = randomBytes(SIDECAR_TOKEN_BYTES).toString("hex");
   const clientToken = randomBytes(SIDECAR_TOKEN_BYTES).toString("hex");
   const holder: ShutdownHolder = { run: () => {} };
+  const bridge: SidecarBridge = {};
   const idleController = createIdleShutdownController({
     idleMs: resolveIdleShutdownMs(process.env[IDLE_SHUTDOWN_ENV_VAR]),
     onIdle: () => holder.run(),
+    isBusy: () => bridge.services?.pendingQueue.isDraining() === true,
   });
   await warnOnDuplicateSkillNames(
     resolveSkillSources(
@@ -474,7 +476,6 @@ async function main(): Promise<void> {
     settingsStore.get().checkpointRetentionDays,
   );
   await ensureScratchDir(args.root);
-  const bridge: SidecarBridge = {};
   const { server, port } = await createHttpServer({
     bridge,
     clientToken,

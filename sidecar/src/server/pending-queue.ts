@@ -43,6 +43,10 @@ export interface PendingQueueStore {
    */
   tryStartDrain: (conversationId: string) => boolean;
   endDrain: (conversationId: string) => void;
+  /** Resolves once no drain of the conversation is active. */
+  whenDrained: (conversationId: string) => Promise<void>;
+  /** Whether a turn, its safety net or a queue runs in any conversation. */
+  isDraining: () => boolean;
 }
 
 interface QueueEntry {
@@ -147,5 +151,6 @@ export function createPendingQueueStore(
     endDrain: (conversationId) => {
       draining.delete(conversationId);
     },
+    isDraining: () => draining.size > 0,
   };
 }

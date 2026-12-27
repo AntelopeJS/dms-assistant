@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -108,6 +108,31 @@ describe("scanImports", () => {
     const result = await scanImports(harness.dir);
     const importers = result.importersByFile.get(target) ?? [];
     expect(importers).toContain(importer);
+  });
+
+  it("resolves an import to a file the walk does not list as one (fails a scan that trusts its own listing for a link, a file outside the project or one in an ignored folder)", async () => {
+    const project = join(harness.dir, "project");
+    const shared = await writeNested(harness.dir, "shared/format.ts", "");
+    const built = await writeNested(project, "dist/client.js", "");
+    await writeNested(project, "lib/real.ts", "");
+    const link = join(project, "lib/linked.ts");
+    await symlink(join(project, "lib/real.ts"), link, "file");
+    const broken = join(project, "lib/broken.ts");
+    await symlink(join(project, "lib/gone.ts"), broken, "file");
+    const page = await writeNested(
+      project,
+      "pages/Home.ts",
+      [
+        'import { a } from "../../shared/format";',
+        'import { b } from "../dist/client.js";',
+        'import { c } from "../lib/linked";',
+        'import { d } from "../lib/broken";',
+      ].join("\n"),
+    );
+    const { importersByFile } = await scanImports(project);
+    expect([...importersByFile]).toEqual(
+      [shared, built, link].map((file) => [file, [page]]),
+    );
   });
 
   it.each([

@@ -10,13 +10,15 @@ import {
 
 /**
  * The names the Codex adapter gives the calls it reports: Codex's own item
- * types, and the plan it updates during a turn. MCP calls keep the
- * `mcp__<server>__<tool>` name every provider gives them.
+ * types, the plan it updates during a turn and the one it proposes in Plan
+ * only. MCP calls keep the `mcp__<server>__<tool>` name every provider gives
+ * them.
  */
 export const CODEX_TOOL_NAMES = {
   COMMAND: "commandExecution",
   FILE_CHANGE: "fileChange",
   PLAN: "turnPlan",
+  PROPOSED_PLAN: "proposedPlan",
 } as const;
 
 const TODO_STATUS_BY_PLAN_STATUS = new Map<string, string>([
@@ -81,6 +83,8 @@ export function codexToolItem(
       return { type: "file_change", changes: fileChanges(parsed) };
     case CODEX_TOOL_NAMES.PLAN:
       return { type: "todo", todos: planTodos(parsed) };
+    case CODEX_TOOL_NAMES.PROPOSED_PLAN:
+      return { type: "plan", plan: textArg(parsed, "plan") };
     default:
       return undefined;
   }

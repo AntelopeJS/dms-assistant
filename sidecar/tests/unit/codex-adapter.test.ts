@@ -127,7 +127,7 @@ describe("what a turn's own thread reports, and a sub-agent's", () => {
     params: { turn: { status: "completed" } },
   };
 
-  it("shows the plan of Plan only after the message that introduces it (fails an adapter that drops the plan item, and one that shows it as it completes)", () => {
+  it("ends a Plan only turn with its plan, as the item of the plan card (fails an adapter that drops the plan, shows it as text, or shows it before the message that introduces it)", () => {
     const adapter = createCodexAdapter();
     const events = [
       textItem("plan", "# The plan"),
@@ -137,7 +137,11 @@ describe("what a turn's own thread reports, and a sub-agent's", () => {
     ].flatMap((notification) => adapter.handle(notification));
     expect(events).toEqual([
       { type: "assistant_text", text: "Here is my proposal." },
-      { type: "assistant_text", text: "# The plan" },
+      expect.objectContaining({
+        type: "tool_use",
+        item: { type: "plan", plan: "# The plan" },
+      }),
+      expect.objectContaining({ type: "tool_result", isError: false }),
       { type: "done" },
       { type: "done" },
     ]);

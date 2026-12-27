@@ -106,6 +106,8 @@ type CommandExecutionItem = z.infer<typeof commandExecutionItemSchema>;
 type FileChangeItem = z.infer<typeof fileChangeItemSchema>;
 type McpToolCallItem = z.infer<typeof mcpToolCallItemSchema>;
 type TurnCompletedParams = z.infer<typeof turnCompletedParamsSchema>;
+type AgentMessageItem = z.infer<typeof agentMessageItemSchema>;
+type PlanItem = z.infer<typeof planItemSchema>;
 type StartedItem = z.infer<typeof startedParamsSchema>["item"];
 type CompletedItem = z.infer<typeof completedParamsSchema>["item"];
 
@@ -214,6 +216,15 @@ function planUpdatedEvents(
   ];
 }
 
+/** The plan as the call the chat draws as its card. */
+function proposedPlanEvents(item: PlanItem | undefined): RunnerEvent[] {
+  if (item === undefined || item.text === "") return [];
+  return [
+    toolUse(item.id, CODEX_TOOL_NAMES.PROPOSED_PLAN, { plan: item.text }),
+    toolResult(item.id, null, false),
+  ];
+}
+
 function activityEvents(method: string): RunnerEvent[] {
   const kind = CODEX_ACTIVITY_BY_METHOD.get(method);
   if (kind === undefined) return [];
@@ -228,8 +239,9 @@ function agentMessageDeltaEvents(
   return [{ type: "assistant_text_delta", text: delta }];
 }
 
-function textEvents(text: string): RunnerEvent[] {
-  return text === "" ? [] : [{ type: "assistant_text", text }];
+function completeAgentMessage(item: AgentMessageItem): RunnerEvent[] {
+  if (item.text === "") return [];
+  return [{ type: "assistant_text", text: item.text }];
 }
 
 function turnEndEvents({ turn }: TurnCompletedParams): RunnerEvent[] {
@@ -298,7 +310,7 @@ export function createCodexAdapter(): CodexAdapter {
   const { openCallIds, open, close, closeMatching } = createCallTracker();
   const changesByItemId = new Map<string, CodexFileChange[]>();
   const mcpCallsById = new Map<string, CodexMcpCall>();
-  let planForTurnEnd = "";
+  let proposedPlan: PlanItem | undefined;
 
   function startCommand(item: CommandExecutionItem): RunnerEvent[] {
     return [open(item.id, CODEX_TOOL_NAMES.COMMAND, { command: item.command })];
@@ -371,17 +383,17 @@ export function createCodexAdapter(): CodexAdapter {
       case "mcpToolCall":
         return completeMcpToolCall(item);
       case "agentMessage":
-        return textEvents(item.text);
+        return completeAgentMessage(item);
       case "plan":
-        planForTurnEnd = item.text;
+        proposedPlan = item;
         return [];
     }
   }
 
   function handleTurnCompleted(params: TurnCompletedParams): RunnerEvent[] {
     mcpCallsById.clear();
-    const plan = textEvents(planForTurnEnd);
-    planForTurnEnd = "";
+    const plan = proposedPlanEvents(proposedPlan);
+    proposedPlan = undefined;
     const orphans = [...openCallIds]
       .flatMap((callId) => close(callId, INTERRUPTED_RESULT, true))
       .map((event) => ({ ...event, isStopped: true }));

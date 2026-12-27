@@ -114,10 +114,13 @@ function handleReady(state: ClientState, event: StreamEvent): void {
 	state.connectionId = readConnectionId(event.data);
 	resetBackoff(state.backoff);
 	setStatus(state, CHANNEL_STATUS_CONNECTED);
-	const unsent = state.queue;
+	const { queue: unsent, isDraining } = state;
 	state.queue = [];
+	state.isDraining = true;
 	state.options.onReady?.();
-	state.queue.push(...unsent);
+	state.isDraining = isDraining;
+	const said = new Set(state.queue.map(({ type }) => type));
+	state.queue.push(...unsent.filter(({ type }) => !said.has(type)));
 	void drain(state);
 }
 

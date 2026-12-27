@@ -199,11 +199,13 @@ describe("channel client, when a post fails", () => {
 		},
 	);
 
-	it("sends a refused message again after what the caller says on each connection (fails a client whose message reaches the sidecar before the tab's page)", async () => {
+	it("sends a refused message again after what the caller says on each connection, whose newer word replaces an unsent one (fails a client that puts the tab back on the page or conversation it left)", async () => {
 		vi.useFakeTimers();
 		const post = vi.fn<PostMessage>(async () => undefined);
 		const { client, harness } = startClient(post);
-		harness.ready.mockImplementation(() => client.send(probe(0)));
+		let page = 1;
+		const report = () => client.send({ ...probe(page), type: "page" });
+		harness.ready.mockImplementation(report);
 		await vi.advanceTimersByTimeAsync(0);
 		harness.streams[0]?.emit("ready", READY);
 		await vi.advanceTimersByTimeAsync(0);
@@ -211,13 +213,16 @@ describe("channel client, when a post fails", () => {
 			Object.assign(new Error("post failed"), { statusCode: 429 }),
 		);
 		client.send(probe(1));
+		report();
+		await vi.advanceTimersByTimeAsync(0);
+		page = 2;
 		await vi.advanceTimersByTimeAsync(CHANNEL_RECONNECT_DELAYS_MS[0]);
 		harness.streams[1]?.emit("ready", READY);
 		await vi.advanceTimersByTimeAsync(0);
 		expect(harness.posts.map((sent) => sent.body)).toEqual([
-			probe(0),
+			{ type: "page", n: 1 },
 			probe(1),
-			probe(0),
+			{ type: "page", n: 2 },
 			probe(1),
 		]);
 		client.stop();

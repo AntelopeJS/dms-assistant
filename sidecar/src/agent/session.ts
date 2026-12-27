@@ -66,6 +66,8 @@ interface SessionState extends SessionDeps {
   disposal: Promise<void> | null;
   tail: Promise<void>;
   activeTurns: number;
+  /** The user stopped the turn being handed to the backend. */
+  isStopRequested: boolean;
   interruptTimer: ReturnType<typeof setTimeout> | null;
   idleTimer: ReturnType<typeof setTimeout> | null;
   abortOutcome: RunnerEvent | null;
@@ -169,11 +171,13 @@ function armIdleRelease(state: SessionState): void {
  * `done` event, ending the turn loop (see readTurn) without disposing the
  * session — so the conversation stays warm. If the backend ignores the interrupt
  * (or the turn is mid-tool and won't settle), a fallback hard-aborts after a
- * grace window so Stop can never silently hang.
+ * grace window so Stop can never silently hang. A backend still taking the turn
+ * has nothing to interrupt yet, so runTurn repeats the interrupt once it has it.
  */
 function interrupt(state: SessionState): void {
   if (isDisposed(state)) return;
   if (state.activeTurns === 0) return;
+  state.isStopRequested = true;
   state.controls.interrupt();
   clearInterruptFallback(state);
   state.interruptTimer = setTimeout(() => {
@@ -298,9 +302,11 @@ async function* runTurn(
   timeoutMs: number,
 ): AsyncIterable<RunnerEvent> {
   state.activeTurns += 1;
+  state.isStopRequested = false;
   clearIdleRelease(state);
   try {
     await state.controls.submitTurn(input);
+    if (state.isStopRequested) state.controls.interrupt();
     yield* readArmedTurn(state, timeoutMs);
   } finally {
     state.activeTurns -= 1;
@@ -345,6 +351,7 @@ export function createAgentSession(deps: SessionDeps): AgentSession {
     disposal: null,
     tail: Promise.resolve(),
     activeTurns: 0,
+    isStopRequested: false,
     interruptTimer: null,
     idleTimer: null,
     abortOutcome: null,

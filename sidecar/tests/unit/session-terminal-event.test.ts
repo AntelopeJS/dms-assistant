@@ -170,6 +170,34 @@ describe("every turn ends with a terminal event", () => {
     await running;
   });
 
+  it("repeats a stop pressed while the backend takes the turn (fails a stop the backend gets before it has a turn to stop)", async () => {
+    const calls: string[] = [];
+    let handOver = (): void => {};
+    const taken = new Promise<void>((resolve) => {
+      handOver = resolve;
+    });
+    const session = createAgentSession({
+      events: { next: async () => ({ value: { type: "done" }, done: false }) },
+      controls: {
+        submitTurn: async () => {
+          await taken;
+          calls.push("submitted");
+        },
+        interrupt: () => calls.push("interrupt"),
+        close: () => Promise.resolve(),
+      },
+      abortController: new AbortController(),
+      onDisposed: () => {},
+    });
+    const running = drain(session, []);
+    await Promise.resolve();
+    session.interrupt();
+    handOver();
+    await running;
+    await drain(session, []);
+    expect(calls).toEqual(["interrupt", "submitted", "interrupt", "submitted"]);
+  });
+
   it("ends a stop the provider ignored as done, not as an error", async () => {
     vi.useFakeTimers();
     const { session, abortController } = buildSession([], false);

@@ -181,6 +181,7 @@ async function submitTurn(
   backend: CodexBackend,
   input: TurnInput,
 ): Promise<void> {
+  backend.turnId = null;
   assertSafeModeSkillAvailable(backend);
   await syncDmsAccess(backend);
   backend.resumeApprovals();
@@ -206,7 +207,11 @@ async function submitTurn(
   if (systemPrompt !== null && systemPrompt !== backend.sentSystemPrompt) {
     turn.additionalContext = buildSystemPromptContext(systemPrompt);
   }
-  await backend.process.client.request(CODEX_TURN_START_METHOD, turn);
+  const started = await backend.process.client.request(
+    CODEX_TURN_START_METHOD,
+    turn,
+  );
+  backend.turnId = turnIdOf(started) ?? backend.turnId;
   backend.sentSystemPrompt = systemPrompt;
 }
 
@@ -223,8 +228,9 @@ function systemPromptOf(backend: CodexBackend): Promise<string | null> {
  * Interrupts the running turn. It is a request, not a notification: sent as a
  * notification it is dropped and the turn runs to completion. The server also
  * rejects a call without turnId, so the id of the running turn is tracked from
- * turn/started. The request may fail because the turn finished on its own
- * between the stop and this call, which is ignored.
+ * the answer to turn/start and from turn/started. The request may fail because the turn finished on its own
+ * between the stop and this call, which is ignored. A command the user approved
+ * outlives the turn that ran it, so the thread's commands are ended after it.
  */
 function interruptTurn(backend: CodexBackend): void {
   if (backend.turnId === null) return;
@@ -259,10 +265,9 @@ function trackTurnId(
   notification: JsonRpcNotification,
 ): void {
   if (notification.method !== CODEX_TURN_STARTED_NOTIFICATION) return;
-  const params = turnStartedSchema.safeParse(notification.params);
-  if (!params.success) return;
-  if (backendRef.current === null) return;
-  backendRef.current.turnId = params.data.turn.id;
+  const turnId = turnIdOf(notification.params);
+  if (turnId === undefined || backendRef.current === null) return;
+  backendRef.current.turnId = turnId;
 }
 
 function announceToolCall(ctx: ProviderSessionContext, event: RunnerEvent) {

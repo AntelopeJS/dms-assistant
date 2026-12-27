@@ -246,6 +246,24 @@ describe("the approvals dock, from the keyboard", () => {
 	);
 
 	it.each([
+		["Enter", "allow_rule"],
+		["n", "deny"],
+	])(
+		"answers with %s while the rule just picked has the focus (fails a dock that takes a radio for a text field)",
+		async (key, decision) => {
+			const harness = createHarness();
+			const panel = await openPanel(harness);
+			deliver(harness, DIFF_REQUEST);
+			await flushPromises();
+			const rule = panel.findAll(".scope-opt input")[1];
+			focusOn(rule?.element);
+			await rule?.setValue(true);
+			pressLikeBrowser(panel.find(".scope-opt input:focus").element, key);
+			expect(decisionsOf(harness)).toEqual([decision]);
+		},
+	);
+
+	it.each([
 		["Enter", "allow_once"],
 		["n", "deny"],
 	])(

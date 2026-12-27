@@ -29,7 +29,7 @@ export function approvalKeyAction(
 }
 
 const TEXT_TARGET_SELECTOR =
-	"input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+	"input:not([type='radio']), textarea, select, [contenteditable]:not([contenteditable='false'])";
 
 /** Whether the element takes typed text, so the dock's letter keys stay text. */
 export function isTextTarget(target: EventTarget | null): boolean {

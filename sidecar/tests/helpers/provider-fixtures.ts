@@ -95,6 +95,8 @@ const codexFixture: ProviderFixture = {
     delete process.env.MOCK_CODEX_SCRIPT;
     delete process.env.MOCK_CODEX_TRACE;
     delete process.env.MOCK_CODEX_ON_SIGTERM;
+    delete process.env.MOCK_CODEX_DELAY_MS;
+    delete process.env.MOCK_CODEX_RESUMED_MODEL;
     delete process.env.MOCK_CODEX_FAIL_METHOD;
     delete process.env.MOCK_CODEX_GRANDCHILD_PID_FILE;
     delete process.env.MOCK_CODEX_ENV_DUMP_FILE;

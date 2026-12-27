@@ -29,6 +29,8 @@ export interface AgentSession {
   sendTurn(input: TurnInput, timeoutMs: number): AsyncIterable<RunnerEvent>;
   applySettings(settings: TurnSettings): void;
   interrupt(): void;
+  /** Whether no turn runs, nor waits for one that does. */
+  isIdle(): boolean;
   /**
    * Ends a running turn with `reason`, or with the session-closed one, and
    * resolves once the backend has released everything and that turn has ended.
@@ -117,6 +119,10 @@ function abortWith(state: SessionState, outcome: RunnerEvent): void {
   state.abortController.abort();
 }
 
+/**
+ * The disposal is recorded before the backend closes: closing can end its
+ * process, whose death disposes the session again.
+ */
 function disposeSession(
   state: SessionState,
   reason: RunnerError = SESSION_CLOSED_OUTCOME,
@@ -124,11 +130,13 @@ function disposeSession(
   if (state.disposal !== null) return state.disposal;
   clearInterruptFallback(state);
   clearIdleRelease(state);
-  const released = state.controls.close();
-  const disposal = Promise.all([released, whenTurnsSettled(state)]).then(
-    () => undefined,
-  );
+  let settle = (): void => {};
+  const disposal = new Promise<void>((resolve) => {
+    settle = resolve;
+  });
   state.disposal = disposal;
+  const released = state.controls.close();
+  void Promise.all([released, whenTurnsSettled(state)]).then(settle);
   abortWith(state, reason);
   state.onDisposed(disposal);
   return disposal;
@@ -362,6 +370,7 @@ export function createAgentSession(deps: SessionDeps): AgentSession {
     sendTurn: (input, timeoutMs) => sendTurn(state, input, timeoutMs),
     applySettings: (settings) => applySettings(state, settings),
     interrupt: () => interrupt(state),
+    isIdle: () => state.activeTurns === 0,
     dispose: (reason) => disposeSession(state, reason),
   };
 }

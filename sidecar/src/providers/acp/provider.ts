@@ -8,7 +8,7 @@ import type {
 } from "../../agent/provider.js";
 import { isLiveReadItem } from "../../agent/item-kinds.js";
 import type { RunnerEvent } from "../../agent/runner-events.js";
-import { createAgentSession } from "../../agent/session.js";
+import { type AgentSession, createAgentSession } from "../../agent/session.js";
 import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
 import { TURN_IDLE_TIMEOUT_MS } from "../../constants/agent.js";
 import { ACP_AGENTS, type AcpAgentName } from "../../constants/acp-agents.js";
@@ -82,6 +82,10 @@ interface AcpBackend {
 
 interface BackendRef {
   current: AcpBackend | null;
+}
+
+interface SessionRef {
+  current: AgentSession | null;
 }
 
 /**
@@ -376,6 +380,7 @@ async function createProviderSession(
   const adapter = createAcpAdapter();
   const state: OpenState = { sessionId: null, isTurnRunning: false };
   const backendRef: BackendRef = { current: null };
+  const sessionRef: SessionRef = { current: null };
   const push = (events: readonly RunnerEvent[]): void => {
     for (const event of events) stream.push(event);
   };
@@ -399,7 +404,11 @@ async function createProviderSession(
   const opened = await openAgent(options, ctx, {
     onNotification: updateHandler(ctx, state, adapter, push),
     onServerRequest: (request) => permissions.handle(request),
-    onAbort: (reason) => stream.fail(reason),
+    onAbort: (reason) => {
+      stream.fail(reason);
+      const session = sessionRef.current;
+      if (session?.isIdle() === true) void session.dispose();
+    },
   });
   state.sessionId = opened.sessionId;
   ctx.onSessionSaved?.(opened.sessionId);
@@ -423,7 +432,7 @@ async function createProviderSession(
   abortController.signal.addEventListener("abort", () => {
     stream.fail(new Error(ACP_TURN_ABORTED_MESSAGE));
   });
-  const session = createAgentSession({
+  const session: AgentSession = createAgentSession({
     events: stream.iterator,
     controls: {
       submitTurn: (input) => submitTurn(options, ctx, backend, input),
@@ -441,11 +450,13 @@ async function createProviderSession(
     },
     abortController,
     onDisposed: (disposal) => {
-      forgetLiveSession(providerSession);
+      forgetLiveSession(session);
       ctx.onDisposed(disposal);
     },
   });
-  const providerSession: ProviderSession = {
+  sessionRef.current = session;
+  trackLiveSession(session);
+  return {
     runTurn: (input, settings) => {
       backend.live.settings = settings;
       return session.sendTurn(input, resolveTimeoutMs(options));
@@ -456,16 +467,13 @@ async function createProviderSession(
       backend.live.settings = settings;
     },
   };
-  return providerSession;
 }
 
 export function createAcpProvider(options: AcpProviderOptions): AgentProvider {
   return {
-    createSession: async (ctx) => {
+    createSession: (ctx) => {
       makeRoomForSession();
-      const session = await createProviderSession(options, ctx);
-      trackLiveSession(session);
-      return session;
+      return createProviderSession(options, ctx);
     },
   };
 }

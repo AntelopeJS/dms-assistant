@@ -458,7 +458,7 @@ async function openCodexProcess(
 async function createProviderSession(
   options: CodexProviderOptions,
   ctx: ProviderSessionContext,
-  live: Map<string, ProviderSession>,
+  live: Map<string, AgentSession>,
 ): Promise<ProviderSession> {
   const stream = createRunnerEventStream();
   const adapter = createCodexAdapter();
@@ -498,7 +498,11 @@ async function createProviderSession(
         }
       },
       onServerRequest: (request) => permissions.handle(request),
-      onAbort: (reason) => stream.fail(reason),
+      onAbort: (reason) => {
+        stream.fail(reason);
+        const session = sessionRef.current;
+        if (session?.isIdle() === true) void session.dispose();
+      },
     });
 
   const backend: CodexBackend = {
@@ -544,8 +548,9 @@ async function createProviderSession(
   });
 
   sessionRef.current = session;
+  live.set(ctx.conversationId, session);
 
-  const providerSession: ProviderSession = {
+  return {
     runTurn: (input, settings) => {
       backend.live.settings = settings;
       return session.sendTurn(input, resolveTimeoutMs(options));
@@ -556,32 +561,29 @@ async function createProviderSession(
       backend.live.settings = settings;
     },
   };
-  return providerSession;
 }
 
 /**
- * Oldest-first eviction: each live conversation holds its own app-server process.
+ * Oldest-first eviction: each live conversation holds its own app-server
+ * process. A conversation whose turn runs keeps its own, whoever asks for one.
  */
-function evictOverflow(live: Map<string, ProviderSession>): void {
-  while (live.size >= CODEX_MAX_LIVE_SESSIONS) {
-    const oldest = live.keys().next();
-    if (oldest.done === true) return;
-    const session = live.get(oldest.value);
-    live.delete(oldest.value);
-    if (session !== undefined) void session.dispose();
+function evictOverflow(live: Map<string, AgentSession>): void {
+  for (const [conversationId, session] of live) {
+    if (live.size < CODEX_MAX_LIVE_SESSIONS) return;
+    if (!session.isIdle()) continue;
+    live.delete(conversationId);
+    void session.dispose();
   }
 }
 
 export function createCodexProvider(
   options: CodexProviderOptions,
 ): AgentProvider {
-  const live = new Map<string, ProviderSession>();
+  const live = new Map<string, AgentSession>();
   return {
-    createSession: async (ctx) => {
+    createSession: (ctx) => {
       evictOverflow(live);
-      const session = await createProviderSession(options, ctx, live);
-      live.set(ctx.conversationId, session);
-      return session;
+      return createProviderSession(options, ctx, live);
     },
   };
 }

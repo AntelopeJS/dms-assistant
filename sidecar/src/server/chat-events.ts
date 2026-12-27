@@ -20,6 +20,7 @@ import { getProviderStatuses } from "../providers/registry.js";
 import { toolItemOf } from "../providers/tool-items.js";
 import type { ConversationStore } from "../state/conversations.js";
 import type {
+  ChangeSetRecord,
   Notice,
   StoredConversationSummary,
   StoredMessage,
@@ -95,12 +96,10 @@ export function buildSnapshotEvent(
  * undone sets touched: a chat whose every change was undone reads so in the
  * history rather than "no changes".
  */
-function fileCounts(services: SidecarServices, conversationId: string) {
+function fileCounts(changeSets: readonly ChangeSetRecord[]) {
   const applied = new Set<string>();
   const undone = new Set<string>();
-  for (const changeSet of services.checkpoints.forConversation(
-    conversationId,
-  )) {
+  for (const changeSet of changeSets) {
     const paths = changeSet.state === "applied" ? applied : undone;
     for (const file of changeSet.files) paths.add(file.path);
   }
@@ -111,11 +110,12 @@ function fileCounts(services: SidecarServices, conversationId: string) {
 function enrichSummary(
   services: SidecarServices,
   summary: StoredConversationSummary,
+  changeSets: readonly ChangeSetRecord[],
 ): ConversationSummaryType {
   const { id } = summary;
   return {
     ...summary,
-    ...fileCounts(services, id),
+    ...fileCounts(changeSets),
     isRunning: services.turns.isRunning(id),
     pendingApprovals: services.permissionBus.countPending(id),
     pendingQuestions: services.questionBus.countPending(id),
@@ -128,9 +128,18 @@ function listConversations(
   services: SidecarServices,
   viewerId: string | null,
 ): ConversationSummaryType[] {
+  const changeSets = new Map<string, ChangeSetRecord[]>();
+  for (const changeSet of services.checkpoints.all()) {
+    const own = changeSets.get(changeSet.conversationId);
+    if (own === undefined)
+      changeSets.set(changeSet.conversationId, [changeSet]);
+    else own.push(changeSet);
+  }
   return services.conversationStore
     .list(viewerId)
-    .map((summary) => enrichSummary(services, summary));
+    .map((summary) =>
+      enrichSummary(services, summary, changeSets.get(summary.id) ?? []),
+    );
 }
 
 /** What the assistant is doing in the conversations a viewer may see. */

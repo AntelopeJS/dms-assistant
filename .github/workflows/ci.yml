@@ -311,8 +311,8 @@ jobs:
           retention-days: 7
 
   # The journeys that open no tab, as node:test files. A shard runs every nth
-  # journey of its suite. In the merge queue a failed one runs once more, as
-  # the shared workflow's test steps do.
+  # journey of its suite, and once more when it fails in the merge queue, as
+  # the shared workflow does.
   integration:
     name: integration (${{ matrix.suite }} ${{ matrix.shard }})
     needs: select

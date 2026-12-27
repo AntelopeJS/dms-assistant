@@ -62,8 +62,8 @@ export interface AcpAdapter {
     call: AnnouncedCall;
   };
   /**
-   * The turn is over: every call still running ends as stopped, and the
-   * calls the adapter holds are dropped.
+   * The turn is over: the agent's last text is complete, every call still
+   * running ends as stopped, and the calls the adapter holds are dropped.
    */
   finishTurn(): RunnerEvent[];
   /** Whether the conversation was compacted since this was last asked, so the agent has lost the project prompt. */
@@ -158,6 +158,18 @@ function composing(record: CallRecord): RunnerEvent {
 export function createAcpAdapter(): AcpAdapter {
   const calls = new Map<string, TrackedCall>();
   let isCompacted = false;
+  let answer = "";
+
+  function takeAnswer(): RunnerEvent[] {
+    const text = answer;
+    answer = "";
+    return text === "" ? [] : [{ type: "assistant_text", text }];
+  }
+
+  function afterAnswer(events: RunnerEvent[]): RunnerEvent[] {
+    const isCallShown = events.some((event) => event.type === "tool_use");
+    return isCallShown ? [...takeAnswer(), ...events] : events;
+  }
 
   function track(fields: ToolCallFields, floor: CallPhase): Step {
     const known = calls.get(fields.toolCallId);
@@ -183,13 +195,14 @@ export function createAcpAdapter(): AcpAdapter {
     handleUpdate(update) {
       switch (update.kind) {
         case "message":
+          answer += update.text;
           return update.text === ""
             ? []
             : [{ type: "assistant_text_delta", text: update.text }];
         case "thought":
           return [{ type: "activity", kind: "thinking" }];
         case "tool":
-          return track(update.call, "pending").events;
+          return afterAnswer(track(update.call, "pending").events);
         case "compaction":
           if (update.status === "completed") isCompacted = true;
           return update.status === "in_progress"
@@ -203,7 +216,7 @@ export function createAcpAdapter(): AcpAdapter {
       const step = track(fields, "announced");
       const { record } = step.next;
       return {
-        events: step.events,
+        events: afterAnswer(step.events),
         call: {
           callId: record.id,
           readTargets: readTargetsOf(record),
@@ -216,7 +229,7 @@ export function createAcpAdapter(): AcpAdapter {
         call.phase === "announced" ? [stoppedResult(call.record)] : [],
       );
       calls.clear();
-      return stopped;
+      return [...takeAnswer(), ...stopped];
     },
     takeCompaction() {
       const wasCompacted = isCompacted;

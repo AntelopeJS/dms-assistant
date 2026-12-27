@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type WebSocket from "ws";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
 import { MAX_QUEUED_MESSAGES } from "../../src/protocol/messages.js";
@@ -178,11 +178,14 @@ describe.each(PROVIDER_FIXTURES)(
         ).toHaveLength(1);
 
         approve(client, permission);
-        const echo = await collector.next(
-          (e) =>
-            e.type === "user_message_echo" && e.content === "stray immediate",
-        );
-        expect(echo.content).toBe("stray immediate");
+        const { conversationStore } = harness;
+        await vi.waitFor(() => {
+          const asked = conversationStore
+            .get(CONVERSATION_ID)
+            ?.messages.filter((message) => message.role === "user")
+            .map((message) => message.content);
+          expect(asked).toEqual(["go", "stray immediate"]);
+        }, WAIT_TIMEOUT_MS);
       },
       TEST_TIMEOUT_MS,
     );

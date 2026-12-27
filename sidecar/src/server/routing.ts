@@ -56,6 +56,7 @@ import {
   refuseFollowUp,
   runExclusive,
   runUserTurn,
+  sendUserEcho,
 } from "./conversation-runs.js";
 
 export type { ConnectionContext } from "./services.js";
@@ -233,15 +234,16 @@ async function showTabPage(ctx: ConnectionContext): Promise<void> {
  */
 const runUserMessage = onConversation(
   MESSAGE_TYPES.USER_MESSAGE,
-  async (_s, msg, ctx) => {
+  async (socket, msg, ctx) => {
     noteAsker(ctx, msg.conversationId);
     if (!ctx.pendingQueue.tryStartDrain(msg.conversationId)) {
-      enqueueUserMessage(ctx, msg);
+      enqueueUserMessage(ctx, msg, socket);
       void ensureDraining(ctx, msg.conversationId);
       return;
     }
     await runExclusive(ctx, msg.conversationId, async () => {
       persistUserMessage(ctx, msg.conversationId, msg);
+      sendUserEcho(ctx, msg.conversationId, msg, socket);
       await showTabPage(ctx);
       await runUserTurn(ctx, msg.conversationId, msg);
     });

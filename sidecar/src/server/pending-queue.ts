@@ -4,6 +4,7 @@ import {
 } from "../constants/attachments.js";
 import type { QueuedItemType } from "../protocol/messages.js";
 import { MAX_QUEUED_MESSAGES } from "../protocol/messages.js";
+import type { SocketSender } from "./host-socket-registry.js";
 
 /** What the queues of every conversation may hold together. */
 export interface QueueLimits {
@@ -50,10 +51,10 @@ export interface PendingQueueStore {
 }
 
 /**
- * A follow-up, and whether its sender's chat already shows it: a message sent
- * as an immediate one, which waits here only because a turn was still ending.
+ * A follow-up, and the chat that already shows it: that of the sender of an
+ * immediate message, which waits here only because a turn was still ending.
  */
-export type QueuedFollowUp = QueuedItemType & { isShown?: true };
+export type QueuedFollowUp = QueuedItemType & { shownBy?: SocketSender };
 
 interface QueueEntry {
   item: QueuedFollowUp;
@@ -146,7 +147,7 @@ export function createPendingQueueStore(
     },
     get: (conversationId) =>
       (byConversation.get(conversationId) ?? []).map(
-        ({ item: { isShown: _isShown, ...item } }) => item,
+        ({ item: { shownBy: _shownBy, ...item } }) => item,
       ),
     clear: (conversationId) => {
       byConversation.delete(conversationId);

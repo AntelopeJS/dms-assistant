@@ -283,6 +283,18 @@ describe("the approvals dock, from the keyboard", () => {
 		},
 	);
 
+	it("answers the next request by key after one answered with the mouse (fails a dock that loses the focus with the button clicked)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, DIFF_REQUEST);
+		deliver(harness, COMMAND_REQUEST);
+		await flushPromises();
+		focusOn(panel.find(".perm__allow").element).click();
+		await flushPromises();
+		pressLikeBrowser(document.activeElement ?? document.body, "n");
+		expect(decisionsOf(harness)).toEqual(["allow_once", "deny"]);
+	});
+
 	it("answers nothing from under the history, which keeps the focus on the dock while it lists no chat (fails a dock whose keys work unseen)", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);

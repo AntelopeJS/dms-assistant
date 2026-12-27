@@ -100,6 +100,12 @@ function focusRequest(requestId: string): void {
 	void takeFocus();
 }
 
+/** The button clicked goes with its card: the keys must reach the next one. */
+function answerRequest(requestId: string, answer: PermissionAnswer): void {
+	emit("answer", requestId, answer);
+	void takeFocus();
+}
+
 function move(step: number): void {
 	const next = stepIndex(focusedIndex.value, step, props.requests.length);
 	focusedId.value = props.requests[next]?.requestId ?? null;
@@ -193,7 +199,7 @@ defineExpose({ focusRequest });
 				:request="request"
 				:is-focused="request.requestId === focused?.requestId"
 				@focus="focusRequest(request.requestId)"
-				@answer="(answer) => emit('answer', request.requestId, answer)"
+				@answer="(answer) => answerRequest(request.requestId, answer)"
 				@handle="(handle) => setCardHandle(request.requestId, handle)"
 			/>
 			<div class="cb-approve__foot">

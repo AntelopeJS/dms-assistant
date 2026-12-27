@@ -199,6 +199,30 @@ describe("channel client, when a post fails", () => {
 		},
 	);
 
+	it("sends a refused message again after what the caller says on each connection (fails a client whose message reaches the sidecar before the tab's page)", async () => {
+		vi.useFakeTimers();
+		const post = vi.fn<PostMessage>(async () => undefined);
+		const { client, harness } = startClient(post);
+		harness.ready.mockImplementation(() => client.send(probe(0)));
+		await vi.advanceTimersByTimeAsync(0);
+		harness.streams[0]?.emit("ready", READY);
+		await vi.advanceTimersByTimeAsync(0);
+		post.mockRejectedValueOnce(
+			Object.assign(new Error("post failed"), { statusCode: 429 }),
+		);
+		client.send(probe(1));
+		await vi.advanceTimersByTimeAsync(CHANNEL_RECONNECT_DELAYS_MS[0]);
+		harness.streams[1]?.emit("ready", READY);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(harness.posts.map((sent) => sent.body)).toEqual([
+			probe(0),
+			probe(1),
+			probe(0),
+			probe(1),
+		]);
+		client.stop();
+	});
+
 	it("keeps the new stream when a post to the connection it replaced fails late (fails if any failed post restarts the current stream)", async () => {
 		let failPost: (error: Error) => void = () => undefined;
 		const post = vi.fn<PostMessage>(

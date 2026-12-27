@@ -34,6 +34,12 @@ export interface ActiveTurn {
   isEnding: boolean;
 }
 
+/** How the latest turn of a conversation went: no error while it runs, or when it worked. */
+interface TurnOutcome {
+  error?: string;
+  order: number;
+}
+
 interface BeginTurnOptions {
   conversationId: string;
   request: string;
@@ -55,7 +61,7 @@ export interface TurnRegistry {
   stopAutoFix(conversationId: string): void;
   isAutoFixStopped(conversationId: string): boolean;
   resetAutoFix(conversationId: string): void;
-  /** The newest failure among `conversationIds`, or none when none of them failed. */
+  /** What the newest turn among `conversationIds` failed with, or none when it did not fail. */
   lastError(conversationIds: Iterable<string>): string | undefined;
   recordError(conversationId: string, message: string): void;
 }
@@ -63,8 +69,8 @@ export interface TurnRegistry {
 export function createTurnRegistry(): TurnRegistry {
   const turns = new Map<string, ActiveTurn>();
   const autoFixStopped = new Set<string>();
-  let errorCount = 0;
-  const errors = new Map<string, { message: string; order: number }>();
+  let turnCount = 0;
+  const outcomes = new Map<string, TurnOutcome>();
   return {
     begin(options) {
       const turn: ActiveTurn = {
@@ -77,6 +83,8 @@ export function createTurnRegistry(): TurnRegistry {
         isEnding: false,
       };
       turns.set(options.conversationId, turn);
+      turnCount += 1;
+      outcomes.set(options.conversationId, { order: turnCount });
       return turn;
     },
     get: (conversationId) => turns.get(conversationId),
@@ -94,21 +102,21 @@ export function createTurnRegistry(): TurnRegistry {
       autoFixStopped.delete(conversationId);
     },
     lastError: (conversationIds) => {
-      let newest: { message: string; order: number } | undefined;
+      let newest: TurnOutcome | undefined;
       for (const id of conversationIds) {
-        const error = errors.get(id);
+        const outcome = outcomes.get(id);
         if (
-          error !== undefined &&
-          (newest === undefined || error.order > newest.order)
+          outcome !== undefined &&
+          (newest === undefined || outcome.order > newest.order)
         ) {
-          newest = error;
+          newest = outcome;
         }
       }
-      return newest?.message;
+      return newest?.error;
     },
     recordError: (conversationId, message) => {
-      errorCount += 1;
-      errors.set(conversationId, { message, order: errorCount });
+      turnCount += 1;
+      outcomes.set(conversationId, { error: message, order: turnCount });
     },
   };
 }

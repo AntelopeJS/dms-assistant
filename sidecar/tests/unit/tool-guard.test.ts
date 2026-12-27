@@ -6,6 +6,7 @@ import type { ToolArgs } from "../../src/agent/edit-targets.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { DMS_MCP_TOOL_NAME_PREFIX } from "../../src/constants/mcp.js";
 import { buildSafeModeHooks } from "../../src/providers/claude/safe-mode.js";
+import { claudePlansDirectory } from "../../src/providers/claude/session-env.js";
 import { isFirstPartyMcpTool } from "../../src/providers/claude/tool-guard.js";
 import type {
   AppSettings,
@@ -245,6 +246,7 @@ async function decide(
     }),
     readRoots: [ROOT],
     hostProjectRoot: ROOT,
+    plansDirectory: claudePlansDirectory({}),
   });
   const [matcher] = hooks.PreToolUse ?? [];
   const hookInput: PreToolUseHookInput = {

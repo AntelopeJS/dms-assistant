@@ -1,9 +1,20 @@
 import type { PreToolUseHookInput } from "@anthropic-ai/claude-agent-sdk";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
+import { DEFAULT_SETTINGS } from "../../src/constants/settings.js";
+import { claudePlansDirectory } from "../../src/providers/claude/session-env.js";
+import { useClaudeTurnRunner } from "../helpers/claude-turn-runner.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
 describe("plan mode in MCP mode", () => {
@@ -18,6 +29,7 @@ describe("plan mode in MCP mode", () => {
       getSettings: () => ({ ...TURN_SETTINGS, generationMode: "safe" }),
       readRoots: ["/project"],
       hostProjectRoot: "/project",
+      plansDirectory: claudePlansDirectory({}),
     });
     const [matcher] = hooks.PreToolUse ?? [];
     const input: PreToolUseHookInput = {
@@ -67,5 +79,46 @@ describe("plan mode in MCP mode", () => {
     vi.unstubAllEnvs();
     vi.resetModules();
     await rm(home, { recursive: true });
+  });
+});
+
+describe("plan mode in MCP mode with CLAUDE_CONFIG_DIR set", () => {
+  const { runTurn, projectDir } = useClaudeTurnRunner();
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("lets a write into that folder's plans through, and no other (fails a plans folder fixed under the home, and one that opens the whole folder or both)", async () => {
+    const configDir = join(projectDir(), "claude-config");
+    vi.stubEnv("CLAUDE_CONFIG_DIR", configDir);
+    await mkdir(join(configDir, "plans"), { recursive: true });
+    await symlink(projectDir(), join(configDir, "plans", "out"));
+    setBuilderAvailable(true);
+    const files = [
+      join(configDir, "plans", "p.md"),
+      join(configDir, "settings.json"),
+      join(configDir, "plans", "..", ".credentials.json"),
+      join(configDir, "plans", "out", "p.md"),
+      join(configDir, "plans-of-others", "p.md"),
+      join(homedir(), ".claude", "plans", "p.md"),
+      join(projectDir(), "src", "index.ts"),
+    ];
+    const turn = await runTurn(
+      files.map((file, index) => ({
+        id: `call-${index}`,
+        name: "Write",
+        input: { file_path: file, content: "# Plan" },
+      })),
+      {
+        settings: {
+          generationMode: "safe",
+          defaultModes: { ...DEFAULT_SETTINGS.defaultModes, claude: "plan" },
+        },
+      },
+    );
+    const refusedByMcpMode = turn.decisions
+      .filter((decision) => decision.allowedBy === "blocked")
+      .map((decision) => decision.callId);
+    expect(refusedByMcpMode).toEqual(
+      files.slice(1).map((_file, index) => `call-${index + 1}`),
+    );
   });
 });

@@ -1,6 +1,5 @@
 import type { PermissionMode } from "@anthropic-ai/claude-agent-sdk";
-import { homedir } from "node:os";
-import { isAbsolute, join, resolve } from "node:path";
+import { isAbsolute, resolve } from "node:path";
 import {
   isAssistantStateOfCommand,
   isDependencyFile,
@@ -39,6 +38,8 @@ export interface GuardScope {
   /** Where read-only file tools run unasked. The safe-mode hook adds the session's `tool-results` folder. */
   readRoots: string[];
   hostProjectRoot: string;
+  /** Where the session's CLI writes its plan file, the one file Safe scope lets it edit. */
+  plansDirectory: string;
   /** The folder the session's shell is in, which a `cd` of an earlier call may have changed. */
   shellFolder: string;
   settings: TurnSettings;
@@ -53,15 +54,13 @@ interface ReachPolicy {
   isLeftToPlan: CallRule;
 }
 
-const PLANS_DIRECTORY = join(homedir(), ".claude", "plans");
-
 const always: CallRule = () => true;
 const never: CallRule = () => false;
 
-const isPlanFile: CallRule = (call) => {
+const isPlanFile: CallRule = (call, { plansDirectory }) => {
   const filePath = readStringArg(call.args, "file_path");
   if (filePath === undefined || !isAbsolute(filePath)) return false;
-  return writesUnder(filePath, PLANS_DIRECTORY, [PLANS_DIRECTORY]);
+  return writesUnder(filePath, plansDirectory, [plansDirectory]);
 };
 
 const isReadInsideRoots: CallRule = (call, scope) =>

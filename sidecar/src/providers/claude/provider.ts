@@ -75,7 +75,7 @@ import {
 } from "./config.js";
 import { createInputQueue } from "./input-queue.js";
 import { createModelTrack } from "./model-fallback.js";
-import { sessionClaudeEnv } from "./session-env.js";
+import { claudePlansDirectory, sessionClaudeEnv } from "./session-env.js";
 import { buildSafeModeHooks, type SdkHooks } from "./safe-mode.js";
 import {
   createWriteGroups,
@@ -406,12 +406,14 @@ async function buildSessionOptions(
     ...config.moduleRoots,
     ...(await skillReadRoots(skillSources)),
   ]);
+  const env = await sessionClaudeEnv(config.stateDir, ctx);
   return buildPromptOptions({
     systemPrompt: await buildProjectSystemPrompt(ctx.hostProjectRoot),
     hooks: buildSafeModeHooks({
       getSettings: () => live.settings,
       readRoots,
       hostProjectRoot: ctx.hostProjectRoot,
+      plansDirectory: claudePlansDirectory(env),
       onToolDecision: ctx.onToolDecision,
       beforeMutation: ctx.beforeMutation,
       beforeLiveRead: ctx.beforeLiveRead,
@@ -423,7 +425,7 @@ async function buildSessionOptions(
     abortController,
     skillLoadout: await buildSkillLoadout(skillSources, ctx.hostProjectRoot),
     hostProjectRoot: ctx.hostProjectRoot,
-    env: await sessionClaudeEnv(config.stateDir, ctx),
+    env,
   });
 }
 

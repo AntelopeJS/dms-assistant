@@ -6,6 +6,7 @@ import {
   sessionToolResultsRoot,
 } from "../../src/agent/read-access.js";
 import { buildSafeModeHooks } from "../../src/providers/claude/safe-mode.js";
+import { claudePlansDirectory } from "../../src/providers/claude/session-env.js";
 import { toolItemOfInput } from "../../src/providers/tool-items.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
@@ -61,6 +62,7 @@ describe("reading a saved tool result", () => {
       getSettings: () => TURN_SETTINGS,
       readRoots,
       hostProjectRoot: PROJECT,
+      plansDirectory: claudePlansDirectory({}),
     });
     const [matcher] = hooks.PreToolUse ?? [];
     const input: PreToolUseHookInput = {

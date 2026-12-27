@@ -192,11 +192,8 @@ interface IncrementalState {
 	env: MarkdownEnv;
 }
 
-function renderBlock(
-	block: TopLevelBlock,
-	state: IncrementalState,
-): DocumentFragment {
-	return sanitize(md.renderer.render(block.tokens, md.options, state.env));
+function renderBlock(block: TopLevelBlock, env: MarkdownEnv): DocumentFragment {
+	return sanitize(md.renderer.render(block.tokens, md.options, env));
 }
 
 function renderIncrement(
@@ -209,13 +206,16 @@ function renderIncrement(
 		state.env = {};
 	}
 	const rest = text.slice(state.settledSource.length);
-	const blocks = splitTopLevelBlocks(md.parse(rest, state.env));
+	const env: MarkdownEnv = { references: { ...state.env.references } };
+	const blocks = splitTopLevelBlocks(md.parse(rest, env));
 	const open = blocks.pop();
 	if (open === undefined)
 		return { settled: [...state.settled], open: sanitize("") };
-	for (const block of blocks) state.settled.push(renderBlock(block, state));
-	state.settledSource += rest.slice(0, lineOffset(rest, open.startLine));
-	return { settled: [...state.settled], open: renderBlock(open, state) };
+	const settledText = rest.slice(0, lineOffset(rest, open.startLine));
+	if (settledText !== "") md.parse(settledText, state.env);
+	for (const block of blocks) state.settled.push(renderBlock(block, env));
+	state.settledSource += settledText;
+	return { settled: [...state.settled], open: renderBlock(open, env) };
 }
 
 /**

@@ -244,6 +244,13 @@ describe("a streaming answer renders incrementally", () => {
 		});
 	}
 
+	it("links a reference by its whole address, not the part that had streamed when it was first seen (fails a parse that keeps a partial definition)", () => {
+		const text =
+			"[docs]: https://example.com/guide/page\n\nRead [docs] first.\n\nEnd.";
+		const { settled, open } = streamInChunks(text, 1);
+		expect(serialized(...settled, open)).toBe(serialized(renderMarkdown(text)));
+	});
+
 	it("renders each settled block once, however many chunks follow it", () => {
 		const incremental = createIncrementalMarkdown();
 		const first = incremental.render("Settled paragraph.\n\nOpen");

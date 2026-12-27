@@ -12,12 +12,6 @@ export interface ScanResult {
 
 export interface ImportsScanner {
   scan(rootDir: string): Promise<ScanResult>;
-  invalidate(): void;
-}
-
-interface ScannerCache {
-  rootDir: string;
-  result: ScanResult;
 }
 
 const IGNORE_DIR_SET: ReadonlySet<string> = new Set(SCAN_IGNORE_DIRS);
@@ -158,19 +152,4 @@ export async function scanImports(rootDir: string): Promise<ScanResult> {
     await indexFileImports(file, importersByFile);
   }
   return { importersByFile };
-}
-
-export function createImportsScanner(): ImportsScanner {
-  let cache: ScannerCache | null = null;
-  return {
-    scan: async (rootDir) => {
-      if (cache !== null && cache.rootDir === rootDir) return cache.result;
-      const result = await scanImports(rootDir);
-      cache = { rootDir, result };
-      return result;
-    },
-    invalidate: () => {
-      cache = null;
-    },
-  };
 }

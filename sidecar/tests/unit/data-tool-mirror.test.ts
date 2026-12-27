@@ -92,7 +92,6 @@ function depsWith(dataTools: DataToolMirror): AiMcpServerDeps {
     },
     scanner: {
       scan: async () => ({ importersByFile: new Map() }),
-      invalidate: () => {},
     },
     hostProjectRoot: "/tmp/host",
     dmsData: fakeDms([]).client,

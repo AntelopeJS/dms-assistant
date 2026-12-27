@@ -28,7 +28,7 @@ import { ensureScratchDir } from "./host/scratch-dir.js";
 import { createLogsClient } from "./logs/logs-client.js";
 import type { McpHttpRegistry } from "./mcp/http-binding.js";
 import { createMcpHttpRegistry } from "./mcp/http-binding.js";
-import { createImportsScanner } from "./pages/imports-scanner.js";
+import { scanImports } from "./pages/imports-scanner.js";
 import { createPageFilepathResolver } from "./pages/page-filepath.js";
 import { createRegistryClient } from "./pages/registry-client.js";
 import { reapOrphanProviders } from "./providers/registry.js";
@@ -387,7 +387,6 @@ function buildWsStack({
     backendBaseUrl: args.backendUrl,
     token: backendToken,
   });
-  const scanner = createImportsScanner();
   const hostSocketRegistry = createHostSocketRegistry();
   const navigationCompleter = createNavigationCompleter();
   return attachWsServer(server, {
@@ -399,7 +398,7 @@ function buildWsStack({
     settingsStore,
     mcpDeps: {
       registry,
-      scanner,
+      scanner: { scan: scanImports },
       hostProjectRoot: args.root,
       dmsData: createDmsDataClient({ backendBaseUrl: args.backendUrl }),
     },

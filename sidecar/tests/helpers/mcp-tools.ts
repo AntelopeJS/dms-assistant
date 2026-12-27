@@ -20,7 +20,6 @@ export function buildDeps(): AiMcpServerDeps {
     },
     scanner: {
       scan: async () => ({ importersByFile: new Map() }),
-      invalidate: () => {},
     },
     hostProjectRoot: "/tmp/host",
     dmsData: INERT_DMS_DATA,

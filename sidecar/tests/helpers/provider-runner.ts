@@ -32,7 +32,6 @@ export function buildInertStaticMcpDeps(
     },
     scanner: {
       scan: async () => ({ importersByFile: new Map() }),
-      invalidate: () => {},
     },
     dmsData: INERT_DMS_DATA,
     hostProjectRoot,

@@ -51,7 +51,6 @@ function buildContext(directory: string) {
     },
     scanner: {
       scan: async () => ({ importersByFile: new Map() }),
-      invalidate: () => {},
     },
     hostProjectRoot: directory,
     dmsData: INERT_DMS_DATA,

@@ -63,7 +63,6 @@ async function startTestServer(): Promise<ServerHandle> {
     registry,
     scanner: {
       scan: async () => ({ importersByFile: new Map() }),
-      invalidate: () => {},
     },
     hostProjectRoot: TEST_HOST_ROOT,
     dmsData: INERT_DMS_DATA,

@@ -125,7 +125,8 @@ export interface ShadowGit {
    */
   write(files: ReadonlyMap<string, TreeFile | undefined>): Promise<void>;
   keep(id: string, before: string, after: string): Promise<void>;
-  drop(id: string): Promise<void>;
+  /** Lets go of the trees kept for `ids`; one git cannot let go of does not stop the others. */
+  drop(ids: readonly string[]): Promise<void>;
   prune(): Promise<void>;
 }
 
@@ -469,12 +470,17 @@ export function createShadowGit(options: ShadowGitOptions): ShadowGit {
       await git(options, ["update-ref", refOf(id, BEFORE_REF_SUFFIX), before]);
       await git(options, ["update-ref", refOf(id, AFTER_REF_SUFFIX), after]);
     },
-    async drop(id) {
-      for (const suffix of [BEFORE_REF_SUFFIX, AFTER_REF_SUFFIX]) {
-        await git(options, ["update-ref", "-d", refOf(id, suffix)]).catch(
-          () => undefined,
-        );
-      }
+    async drop(ids) {
+      const deletions = ids.flatMap((id) =>
+        [BEFORE_REF_SUFFIX, AFTER_REF_SUFFIX].map(
+          (suffix) => `delete ${refOf(id, suffix)}\n`,
+        ),
+      );
+      const run = (lines: string[]) =>
+        git(options, ["update-ref", "--stdin"], { input: lines.join("") });
+      await run(deletions).catch(async () => {
+        for (const line of deletions) await run([line]).catch(() => undefined);
+      });
     },
     async prune() {
       await git(options, ["gc", "--prune=now", "--quiet"]);

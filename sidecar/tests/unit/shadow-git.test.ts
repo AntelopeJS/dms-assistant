@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -33,5 +34,35 @@ describe("the shadow repository", () => {
     expect(existsSync(join(root, "g"))).toBe(false);
     await rm(root, { recursive: true });
     await rm(outside, { recursive: true });
+  });
+
+  it("lets go of the trees of every id it is given and of no other (fails when a tree already gone, or one git holds locked, stops the rest)", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dms-assistant-shadow-"));
+    const gitDir = join(root, "node_modules", "checkpoints.git");
+    const refsDir = join(gitDir, "refs", "dms-assistant");
+    const git = createShadowGit({
+      gitDir,
+      workTree: root,
+      extraExcludes: ["node_modules"],
+    });
+    await git.init();
+    const tree = await git.snapshot();
+    for (const id of ["gone", "locked", "last", "kept"]) {
+      await git.keep(id, tree, tree);
+    }
+    await rm(join(refsDir, "gone", "before"));
+    await writeFile(join(refsDir, "locked", "before.lock"), "");
+    await git.drop(["gone", "locked", "last"]);
+    const refs = execFileSync(
+      "git",
+      ["--git-dir", gitDir, "for-each-ref", "--format=%(refname)"],
+      { encoding: "utf8" },
+    );
+    expect(refs.trim().split("\n")).toEqual([
+      "refs/dms-assistant/kept/after",
+      "refs/dms-assistant/kept/before",
+      "refs/dms-assistant/locked/before",
+    ]);
+    await rm(root, { recursive: true });
   });
 });

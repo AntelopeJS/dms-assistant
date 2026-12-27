@@ -202,6 +202,24 @@ describe("activity log", () => {
     ).toBe(2);
     expect(page.results[0]).not.toHaveProperty("args");
   });
+
+  it("counts the lines of the row's own file (fails a row that takes the first file whose path ends its target)", () => {
+    const changeSet: ChangeSetRecord = {
+      ...CHANGE_SET,
+      files: [
+        { path: "a.ts", status: "modified", added: 90, removed: 80 },
+        ...CHANGE_SET.files,
+      ],
+    };
+    const [edit] = buildActivityRecords({
+      entries: [ENTRY],
+      changeSets: [changeSet],
+      pending: [],
+      running: new Set(),
+      hostProjectRoot: ROOT,
+    }).filter((r) => r.tool === "edit_file");
+    expect(edit).toMatchObject({ target: "src/a.ts", added: 3, removed: 1 });
+  });
 });
 
 describe("changed category", () => {

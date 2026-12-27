@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isAbsolute } from "node:path";
 import {
   isMutatingBuilderItem,
   isReadOnlyItem,
@@ -171,7 +172,12 @@ function lineCounts(
   record: ActivityRecord,
   changeSet: ChangeSetRecord | undefined,
 ) {
-  const file = changeSet?.files.find((f) => record.target.endsWith(f.path));
+  const { target } = record;
+  const file = changeSet?.files.find(
+    (f) =>
+      target === f.path ||
+      (isAbsolute(target) && target.endsWith(`/${f.path}`)),
+  );
   if (file === undefined) return {};
   return { added: file.added, removed: file.removed };
 }

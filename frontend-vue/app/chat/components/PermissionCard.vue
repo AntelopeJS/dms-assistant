@@ -125,6 +125,11 @@ function allow(): void {
 	);
 }
 
+/** A deletion takes a click on its button: no key hint offers another way. */
+function allowByKey(): void {
+	if (!isDestructive.value) allow();
+}
+
 function deny(): void {
 	emit("answer", { decision: "deny" });
 }
@@ -135,7 +140,7 @@ function sendSuggestion(): void {
 	emit("answer", { decision: "deny", feedback: value });
 }
 
-onMounted(() => emit("handle", { allow, deny }));
+onMounted(() => emit("handle", { allow: allowByKey, deny }));
 onBeforeUnmount(() => emit("handle", null));
 </script>
 

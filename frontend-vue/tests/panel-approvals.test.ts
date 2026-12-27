@@ -436,6 +436,25 @@ describe("the approvals dock, held calls and the rules of the chat", () => {
 		});
 	});
 
+	it("deletes on a click, not on ↵, when no name is asked for (fails a card whose hidden shortcut confirms a deletion)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, {
+			...DELETE_REQUEST,
+			preview: {
+				type: "destructive",
+				operation: "builder_delete_page",
+				target: "/orders",
+				consequence: "removes_code",
+			},
+		});
+		await flushPromises();
+		pressLikeBrowser(panel.find(".cb-approve").element, "Enter");
+		expect(decisionsOf(harness)).toEqual([]);
+		await buttonWithText(panel.find(".perm"), "Delete").trigger("click");
+		expect(decisionsOf(harness)).toEqual(["allow_once"]);
+	});
+
 	it("turns an expired request into a card that asks again", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);

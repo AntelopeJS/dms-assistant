@@ -210,6 +210,7 @@ function buildRunnerContext(
     getCurrentPage: () => pageOf(services, conversationId),
     memberCredential: memberCredentialOf(services, conversationId),
     attachments: request.attachments,
+    isStopped: () => services.turns.get(conversationId)?.isStopped === true,
     includePageContext: request.includePageContext,
     focusBlock: request.focusBlock,
     permissionBus: services.permissionBus,

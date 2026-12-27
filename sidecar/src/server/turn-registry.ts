@@ -32,6 +32,8 @@ export interface ActiveTurn {
   usage: TokenUsage;
   /** The turn is finishing: a hook that settles from now on takes no reload hold. */
   isEnding: boolean;
+  /** The user stopped the turn, possibly before the agent had it. */
+  isStopped: boolean;
 }
 
 /** How the latest turn of a conversation went: no error while it runs, or when it worked. */
@@ -81,6 +83,7 @@ export function createTurnRegistry(): TurnRegistry {
         builderOps: 0,
         usage: EMPTY_TOKEN_USAGE,
         isEnding: false,
+        isStopped: false,
       };
       turns.set(options.conversationId, turn);
       turnCount += 1;

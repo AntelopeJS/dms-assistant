@@ -139,4 +139,43 @@ describe("runner teardown", () => {
     expect(disposal.isSettled()).toBe(true);
     expect(String(await turn)).toContain(RUNNER_CLOSED_MESSAGE);
   });
+
+  it("runs no turn the user stopped while its session was opening (fails a Stop that only reaches an open session)", async () => {
+    const opening = defer();
+    let turns = 0;
+    const runner = createAgentRunner({
+      createSession: async () => {
+        await opening.promise;
+        return {
+          runTurn: async function* () {
+            turns += 1;
+            yield { type: "done" };
+          },
+          interrupt: () => {},
+          dispose: () => Promise.resolve(),
+        };
+      },
+    });
+    let isStopped = false;
+    const run = async () => {
+      const events: string[] = [];
+      for await (const event of runner.start("hello", {
+        conversationId: "conv-a",
+        hostProjectRoot: "/tmp",
+        getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
+        isStopped: () => isStopped,
+      })) {
+        events.push(event.type);
+      }
+      return events;
+    };
+    const stopped = run();
+    isStopped = true;
+    opening.resolve();
+    expect(await stopped).toEqual(["done"]);
+    expect(turns).toBe(0);
+    isStopped = false;
+    await run();
+    expect(turns).toBe(1);
+  });
 });

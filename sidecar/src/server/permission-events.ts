@@ -165,6 +165,8 @@ export function interruptConversation(
   services: SidecarServices,
   conversationId: string,
 ): void {
+  const turn = services.turns.get(conversationId);
+  if (turn !== undefined) turn.isStopped = true;
   cancelTurnRequests(services, conversationId);
   services.runner.interruptSession(conversationId);
 }

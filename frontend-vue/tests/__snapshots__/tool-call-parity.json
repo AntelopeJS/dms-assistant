@@ -397,7 +397,7 @@
 				"callId": "toolu_049",
 				"verb": "dms_assistant.tools.find_pages",
 				"icon": "i-ph-magnifying-glass",
-				"target": "TopListCard",
+				"target": "",
 				"isReadOnly": true,
 				"isSteps": false
 			},
@@ -1323,7 +1323,7 @@
 				"verb": "dms_assistant.tools.find_pages",
 				"icon": "i-ph-magnifying-glass",
 				"card": {
-					"title": "dms_assistant.tools.find_pages TopListCard",
+					"title": "dms_assistant.tools.find_pages",
 					"sub": "",
 					"onceLabel": "dms_assistant.panel.approvals.once_time",
 					"allowLabel": "dms_assistant.panel.approvals.allow",

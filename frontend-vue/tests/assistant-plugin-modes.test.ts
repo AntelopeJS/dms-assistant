@@ -14,7 +14,7 @@ import {
 	type AssistantSession,
 } from "../app/runtime/assistant-session";
 import type { SidecarInfoPayload } from "../app/runtime/sidecar-status";
-import { createSidePanel } from "./support/panel-harness";
+import { createSidePanel, type SidecarEvent } from "./support/panel-harness";
 import { siteLayoutOf } from "./support/plugin-context";
 
 const SIDECAR_INFO_PATH = "/ai/sidecar-info";
@@ -30,7 +30,7 @@ interface Started {
 	paletteItemIds: () => string[];
 	panel: ReturnType<typeof createSidePanel>;
 	/** Sends one sidecar frame on the tab's stream. */
-	frame: (msg: object) => void;
+	frame: (msg: SidecarEvent) => void;
 	session: () => AssistantSession | null;
 }
 

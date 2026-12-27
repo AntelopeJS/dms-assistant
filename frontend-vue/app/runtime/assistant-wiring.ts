@@ -2,6 +2,7 @@ import type { DmsAppContext, useDmsRouter } from "#dms/frontend-module";
 import { type App, computed, ref, type ShallowRef } from "vue";
 import type { ChatI18n } from "../chat/composables/useChatI18n";
 import type { CurrentPage } from "../chat/types/conversation";
+import type { JsonValue } from "../chat/types/json";
 import type { AssistantMode } from "../chat/types/protocol";
 import type { ConnectController } from "../onboarding/controller";
 import { startOnboarding } from "../onboarding/install";
@@ -150,7 +151,7 @@ function installToasts(
 		pendingApprovals: session.pendingApprovals,
 		t: i18n.t,
 		toast: (input) => void toaster.add(input),
-		readSettings: () => session.api.get<unknown>(SETTINGS_API_PATH),
+		readSettings: () => session.api.get<JsonValue>(SETTINGS_API_PATH),
 		reviewApprovals: (conversationId) => {
 			if (conversationId !== undefined)
 				return session.openConversation(conversationId);

@@ -164,7 +164,9 @@ describe("questions, queue and modes", () => {
 		expect(sentOfType(harness, "queue_update")).toEqual([]);
 		expect(sentOfType(harness, "interrupt_turn")).toEqual([]);
 	});
+});
 
+describe("a question left unanswered or skipped", () => {
 	it("says that a message typed during a question is queued, not taken as its answer (fails a placeholder that invites a reply)", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);
@@ -207,7 +209,9 @@ describe("questions, queue and modes", () => {
 		expect(sentOfType(harness, "question_response")).toEqual([]);
 		expect(dock.text()).toContain("Question 1 of 2");
 	});
+});
 
+describe("the queue and the modes", () => {
 	it("edits, reorders and clears the queue", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);

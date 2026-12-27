@@ -15,6 +15,7 @@ import {
 	sentOfType,
 	unmountPanel,
 } from "./support/panel-harness";
+import type { JsonValue } from "../app/chat/types/json";
 import { CHANGE_SET, DIFF_REQUEST } from "./support/panel-fixtures";
 
 beforeEach(() => {
@@ -233,7 +234,7 @@ describe("the change set a turn ends with", () => {
 
 	it("names the conversation of the card in an undo whose preview answers after a switch (fails an undo that reads the active conversation late)", async () => {
 		const harness = createHarness();
-		let answer: (preview: unknown) => void = () => undefined;
+		let answer: (preview: JsonValue) => void = () => undefined;
 		vi.mocked(harness.api.get).mockReturnValueOnce(
 			new Promise((resolve) => (answer = resolve)),
 		);
@@ -253,7 +254,9 @@ describe("the change set a turn ends with", () => {
 			},
 		]);
 	});
+});
 
+describe("an undo that touches later change sets", () => {
 	it("asks before undoing a set later ones build on", async () => {
 		const harness = createHarness();
 		vi.mocked(harness.api.get).mockResolvedValueOnce({

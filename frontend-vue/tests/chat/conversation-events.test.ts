@@ -106,7 +106,9 @@ describe("the conversation folds the redesign's events", () => {
 			changeSetId: "cs-14",
 		});
 	});
+});
 
+describe("the conversation keeps what the sidecar says beside the transcript", () => {
 	it("keeps notices, the token count and the chat's mode", () => {
 		const b = createEventBus(CONVERSATION_ID);
 		const conversation = useConversation(b.options);
@@ -404,7 +406,9 @@ describe("a running turn reads the same live, after a re-attach and after a relo
 			"assistant:Second attempt.",
 		]);
 	});
+});
 
+describe("a replayed turn adds nothing to what the chat already holds", () => {
 	it("does not append the replayed turn to its stored part on re-attach", () => {
 		const b = createEventBus(CONVERSATION_ID);
 		const conversation = useConversation(b.options);

@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 /** The notifier over a stream, a closed panel and a backend whose settings answer `settings`. */
-function notifier(settings: object = {}) {
+function notifier(settings: { notifyRequests?: boolean } = {}) {
 	const hub = createChatTransport({
 		send: () => true,
 		reconnect: () => undefined,

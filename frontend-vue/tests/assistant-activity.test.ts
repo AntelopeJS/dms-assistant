@@ -161,7 +161,9 @@ describe("assistant activity, from the status and the stream's lists", () => {
 		expect(activity.pendingQuestions.value).toBe(1);
 		activity.stop();
 	});
+});
 
+describe("assistant activity, while no list arrives", () => {
 	it("takes the counts from the status while a connected stream has sent no list (fails if a bare connection silences the poll)", async () => {
 		const { chat, emit, announce } = fakeChat();
 		const { data, activity } = activityOver(chat);

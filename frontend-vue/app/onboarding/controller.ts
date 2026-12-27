@@ -8,7 +8,7 @@ import {
 	shallowRef,
 	watch,
 } from "vue";
-import { type OnboardingApi, RefusalSchema } from "./api";
+import { type OnboardingApi, ProblemSchema } from "./api";
 import {
 	type ClaudeTokenCheck,
 	loginOf,
@@ -108,13 +108,6 @@ function followCodexSignIn(model: CodexPollModel): () => void {
 	};
 }
 
-/** What a failed request says to the user: the backend's message when it answered one. */
-function problemOf(error: unknown): string {
-	const refusal = RefusalSchema.safeParse(error);
-	if (refusal.success) return refusal.data.data.message;
-	return error instanceof Error ? error.message : String(error);
-}
-
 export function createConnect(deps: ConnectDeps): ConnectController {
 	const { api, served } = deps;
 	const state = shallowRef<OnboardingState | null>(served ?? null);
@@ -154,7 +147,7 @@ export function createConnect(deps: ConnectDeps): ConnectController {
 				state.value = await api.setProvider(provider);
 			}
 		} catch (error) {
-			problem.value = problemOf(error);
+			problem.value = ProblemSchema.parse(error);
 			return;
 		}
 		send({ type: "signed-in", provider });
@@ -164,7 +157,7 @@ export function createConnect(deps: ConnectDeps): ConnectController {
 		try {
 			state.value = await api.readState();
 		} catch (error) {
-			problem.value = problemOf(error);
+			problem.value = ProblemSchema.parse(error);
 			return;
 		}
 		if (loginOf(state.value, provider).status === "signed-in") {
@@ -176,7 +169,7 @@ export function createConnect(deps: ConnectDeps): ConnectController {
 		try {
 			state.value = await api.checkAcp(provider);
 		} catch (error) {
-			problem.value = problemOf(error);
+			problem.value = ProblemSchema.parse(error);
 			return false;
 		}
 		if (loginOf(state.value, provider).status !== "signed-in") return false;
@@ -216,7 +209,7 @@ export function createConnect(deps: ConnectDeps): ConnectController {
 			try {
 				await api.finishCodexSignIn(url);
 			} catch (error) {
-				return problemOf(error);
+				return ProblemSchema.parse(error);
 			}
 			await confirmLogin("codex");
 			return null;

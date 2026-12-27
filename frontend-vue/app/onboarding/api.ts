@@ -79,10 +79,18 @@ const RefusedTokenSchema = z.object({
 		.catch("unreachable"),
 });
 
-/** The message a refused request carries, as the backend answers `{ message }`. */
-export const RefusalSchema = z.object({
-	data: z.object({ message: z.string() }),
-});
+/** What a failed request says to the user: the backend's message when it answered one. */
+export const ProblemSchema = z.union([
+	z.pipe(
+		z.object({ data: z.object({ message: z.string() }) }),
+		z.transform((refusal) => refusal.data.message),
+	),
+	z.pipe(
+		z.instanceof(Error),
+		z.transform((error) => error.message),
+	),
+	z.pipe(z.unknown(), z.transform(String)),
+]);
 
 /** The backend's onboarding state, or an error naming what it answered instead. */
 export function parseOnboardingState(value: WireValue): OnboardingState {

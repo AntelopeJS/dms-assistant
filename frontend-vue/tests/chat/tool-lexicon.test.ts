@@ -337,7 +337,9 @@ describe("the tool lexicon draws MCP and generic tools by name", () => {
 		expect(toolVerb(description, echo)).toBe("dms_assistant.tools.verify_page");
 		expect(description.target).toBe("/rentals");
 	});
+});
 
+describe("the tool lexicon draws a tool it does not know", () => {
 	it("falls back to a readable form of a MCP tool it does not know", () => {
 		const description = describeTool({
 			type: "mcp_tool",

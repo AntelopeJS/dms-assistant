@@ -220,10 +220,9 @@ function noteAsker(ctx: ConnectionContext, conversationId: string): void {
  */
 async function showTabPage(ctx: ConnectionContext): Promise<void> {
   const viewer = viewerOf(ctx);
-  const { tabPage } = ctx;
-  if (tabPage === undefined) return;
-  if (ctx.hostState.getCurrentPage(viewer).path === tabPage.path) return;
-  await ctx.hostState.setCurrentPage(viewer, tabPage);
+  if (ctx.tabPage === undefined) return;
+  if (ctx.hostState.getCurrentPage(viewer).path === ctx.tabPage.path) return;
+  await ctx.hostState.setCurrentPage(viewer, ctx.tabPage);
 }
 
 /**

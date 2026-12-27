@@ -1,6 +1,7 @@
 import { type Ref, watch } from "vue";
 import * as z from "zod/mini";
 import type { Translate } from "../chat/composables/useChatI18n";
+import type { JsonValue } from "../chat/types/json";
 import type { ChatTransport } from "./chat-transport";
 import { TOAST_DURATION_MS } from "./constants";
 import type { TypedMessage } from "./typed-message";
@@ -53,7 +54,7 @@ export interface AssistantNotificationsOptions {
 	t: Translate;
 	toast: (input: ToastInput) => void;
 	/** Reads the backend's settings, whose `notifyRequests` turns the request toasts off. */
-	readSettings: () => Promise<unknown>;
+	readSettings: () => Promise<JsonValue>;
 	reviewApprovals: (conversationId?: string) => void;
 	undoChangeSet: (changeSet: NotifiedChangeSet) => void;
 	reviewChangeSet: (changeSetId: string) => void;

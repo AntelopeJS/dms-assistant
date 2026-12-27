@@ -491,6 +491,13 @@ void test("reports the assistant offline, with the process state, when it does n
   assert.equal(body.hasGivenUp, false);
 });
 
+void test("answers 503 to a restart that brought no sidecar back (fails a restart that reports the offline status as a success)", async () => {
+  reset();
+  sidecar.isDown = true;
+  const result = await new harness.routes.AIStatusController().restart(OWNER);
+  assert.equal(result.getStatus(), 503);
+});
+
 void test("asks the sidecar for the status of the signed-in owner on every route that reads it, so the panel's counts match the owner's own conversation list", async () => {
   reset();
   answer("GET", "/status", 200, {

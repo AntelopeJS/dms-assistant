@@ -113,6 +113,7 @@ export class AIStatusController extends Controller(ROUTE_PREFIX) {
     } catch {
       return assistantUnavailable();
     }
+    if (!isSidecarRunning()) return assistantUnavailable();
     return fresh(await readStatus(user));
   }
 }

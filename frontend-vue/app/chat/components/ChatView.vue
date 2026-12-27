@@ -42,9 +42,11 @@ import {
 	CHANGE_SET_QUERY_KEY,
 	CHANGES_PAGE_PATH,
 	CLIENT_MESSAGE_TYPES,
+	RUN_ERROR_CODES,
 	SERVER_EVENT_TYPES,
 	SETTINGS_PAGE_PATH,
 } from "../constants/protocol";
+import { MESSAGE_ROLES } from "../constants/conversation";
 import type { ConversationSummary, CurrentPage } from "../types/conversation";
 import type { ExpiredRequest } from "../types/permission";
 import type { AssistantMode, UserTurnExtras } from "../types/protocol";
@@ -121,6 +123,10 @@ const NAVIGATION_TARGETS = {
 } as const;
 
 const CONVERSATION_CLOSED_SCHEMA = z.object({ message: z.string().optional() });
+const CONVERSATION_REFUSED_SCHEMA = z.object({
+	code: z.literal(RUN_ERROR_CODES.CONVERSATION_REFUSED),
+	error: z.string(),
+});
 
 const activeId = ref(resolveConversationId());
 const channel = useChatChannel({
@@ -484,6 +490,24 @@ function leaveClosedConversation(envelope: WireEnvelope): void {
 }
 
 channel.onMessage(leaveClosedConversation);
+
+/**
+ * The conversation this browser kept belongs to someone else, such as the
+ * person who signed in before: every message to it would be refused. The one
+ * that was, right before the error, goes back to the composer.
+ */
+function leaveRefusedConversation(envelope: WireEnvelope): void {
+	if (envelope.type !== SERVER_EVENT_TYPES.RUN_ERROR) return;
+	if (envelope.conversationId !== activeId.value) return;
+	const refusal = parseEvent(CONVERSATION_REFUSED_SCHEMA, envelope);
+	if (refusal === null) return;
+	const beforeError = conversation.messages.value.at(-2);
+	newConversation();
+	closedNotice.value = refusal.error;
+	if (beforeError?.role === MESSAGE_ROLES.USER) setDraft(beforeError.content);
+}
+
+channel.onMessage(leaveRefusedConversation);
 
 /**
  * The DMS mounts the panel open on a reload, often before the tab's stream

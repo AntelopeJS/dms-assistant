@@ -60,7 +60,7 @@ describe("a chat request on another person's conversation", () => {
   });
 
   it.each(FOREIGN_REQUESTS)(
-    "refuses $type like a message (fails a handler that skips the ownership check)",
+    "refuses $type like a message, with the code that makes the chat leave (fails a handler that skips the ownership check, or a refusal without its code)",
     async (request) => {
       CLAUDE_FIXTURE.use("plain");
       const running = await startWsHarness({ provider: CLAUDE_FIXTURE.name });
@@ -84,7 +84,7 @@ describe("a chat request on another person's conversation", () => {
         ...request,
         conversationId: CAMILLE_CONVERSATION,
       });
-      await refused;
+      expect((await refused).code).toBe("conversation_refused");
       expect(running.conversationStore.get(CAMILLE_CONVERSATION)).toEqual(
         before,
       );

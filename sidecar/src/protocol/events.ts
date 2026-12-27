@@ -109,7 +109,7 @@ const RunErrorEvent = z.object({
   conversationId: z.string(),
   error: z.string(),
   isRetryable: z.boolean().optional(),
-  /** Set when the turn was refused rather than failed: the chat words it itself. */
+  /** Set when the request was refused rather than failed, see `TURN_ERROR_CODES`. */
   code: z.enum(TURN_ERROR_CODES).optional(),
   /** Set when an undo or redo of this change set was refused: no turn stopped. */
   changeSetId: z.string().optional(),

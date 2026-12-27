@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { STATE_INITIAL } from "../../src/constants/state.js";
 import { createConversationStore } from "../../src/state/conversations.js";
 import { createStore } from "../../src/state/store.js";
+import type { StoredState } from "../../src/state/types.js";
 
 const TMP_PREFIX = "dms-assistant-state-";
 const STATE_FILE = "state.json";
@@ -186,6 +187,49 @@ describe("state file writing", () => {
     });
     expect((await stat(filePath)).mode).toBe(mode);
     expect((await readdir(dir)).sort()).toEqual(["same-file.json", STATE_FILE]);
+  });
+});
+
+describe("saving a large history", () => {
+  const CONVERSATIONS = 300;
+  let dir: string;
+  let filePath: string;
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), TMP_PREFIX));
+    filePath = join(dir, STATE_FILE);
+  });
+
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  function history(content: string): StoredState {
+    const conversations: StoredState["conversations"] = {};
+    for (let index = 0; index < CONVERSATIONS; index += 1) {
+      conversations[`conv-${index}`] = {
+        messages: [{ role: "user", content, timestampMs: 1 }],
+        createdAtMs: 1,
+        updatedAtMs: 2,
+      };
+    }
+    return { conversations, deleted: { "conv-gone": 3 } };
+  }
+
+  it("lets other work run between conversations (fails when the whole history is turned into text at once)", async () => {
+    const store = createStore({ filePath });
+    let turns = 0;
+    let isSaving = true;
+    const count = (): void => {
+      turns += 1;
+      if (isSaving) setImmediate(count);
+    };
+    store.write(history("hi"));
+    setImmediate(count);
+    await store.flush();
+    isSaving = false;
+    expect(turns).toBeGreaterThan(CONVERSATIONS / 2);
+    expect(await createStore({ filePath }).read()).toEqual(history("hi"));
   });
 });
 

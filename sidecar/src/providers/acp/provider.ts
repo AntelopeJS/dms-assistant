@@ -449,6 +449,7 @@ async function createProviderSession(
       },
     },
     abortController,
+    isWaitingForUser: ctx.isWaitingForUser,
     onDisposed: (disposal) => {
       forgetLiveSession(session);
       ctx.onDisposed(disposal);

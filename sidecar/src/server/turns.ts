@@ -232,6 +232,9 @@ function buildRunnerContext(
       if (!turn.isEnding) await services.reloadHold.hold(conversationId);
     },
     beforeLiveRead: () => services.reloadHold.releaseAll(),
+    isWaitingForUser: () =>
+      services.permissionBus.countPending(conversationId) > 0 ||
+      services.questionBus.countPending(conversationId) > 0,
     isHeldCall: (callId, call) =>
       !services.heldCalls.letsThrough(conversationId, callId, call),
     isMemberConfirmed: (toolName) =>

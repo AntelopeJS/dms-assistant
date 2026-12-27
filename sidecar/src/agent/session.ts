@@ -55,6 +55,8 @@ export interface SessionDeps {
   events: AsyncIterator<RunnerEvent, void>;
   controls: SessionControls;
   abortController: AbortController;
+  /** Whether a tool waits for the user, whose time the tool cap leaves out. */
+  isWaitingForUser?: () => boolean;
   /** Absent: the backend keeps everything until the session is disposed. */
   idleRelease?: IdleRelease;
   /**
@@ -208,6 +210,12 @@ function armTurnTimeout(state: SessionState, timeoutMs: number): TurnTimeout {
   const arm = (delayMs: number, outcome: RunnerEvent): void => {
     timer = setTimeout(() => abortWith(state, outcome), delayMs);
   };
+  const armToolCap = (): void => {
+    timer = setTimeout(() => {
+      if (state.isWaitingForUser?.() === true) armToolCap();
+      else abortWith(state, toolOutcome);
+    }, TOOL_EXECUTION_CAP_MS);
+  };
   arm(timeoutMs, idleOutcome);
   return {
     clear: () => clearTimeout(timer),
@@ -217,7 +225,7 @@ function armTurnTimeout(state: SessionState, timeoutMs: number): TurnTimeout {
     },
     suspend: () => {
       clearTimeout(timer);
-      arm(TOOL_EXECUTION_CAP_MS, toolOutcome);
+      armToolCap();
     },
   };
 }

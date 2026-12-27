@@ -48,6 +48,11 @@ export interface ToolCallHooks {
    */
   beforeLiveRead?: () => Promise<void>;
   /**
+   * Whether an approval or a question of the conversation waits for the user:
+   * the time they take does not count against the tool that asked.
+   */
+  isWaitingForUser?: () => boolean;
+  /**
    * Whether the DMS MCP holds a call to this call's tool in the conversation
    * until someone confirms it, or may be about to: the DMS may run this one, so
    * the person is asked first. A call it answers false for counts as running.

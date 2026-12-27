@@ -541,6 +541,7 @@ async function createProviderSession(
       },
     },
     abortController,
+    isWaitingForUser: ctx.isWaitingForUser,
     onDisposed: (disposal) => {
       live.delete(ctx.conversationId);
       ctx.onDisposed(disposal);

@@ -192,6 +192,7 @@ function createSession(
     onAutoRefused: ctx.onAutoRefused,
     savedSessionId: ctx.savedSessionId,
     onSessionSaved: ctx.onSessionSaved,
+    isWaitingForUser: ctx.isWaitingForUser,
     onDisposed: (disposal) => {
       manager.sessions.delete(ctx.conversationId);
       manager.credentialKeys.delete(ctx.conversationId);

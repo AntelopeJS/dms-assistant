@@ -467,6 +467,7 @@ async function createProviderSession(
       events: toRunnerEvents(backend, ctx),
       controls: buildSessionControls(backend),
       abortController,
+      isWaitingForUser: ctx.isWaitingForUser,
       onDisposed: ctx.onDisposed,
       idleRelease: {
         afterMs: IDLE_PROCESS_RELEASE_MS,

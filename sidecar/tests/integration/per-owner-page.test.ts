@@ -89,6 +89,45 @@ describe("the page a turn sees", () => {
   );
 
   it(
+    "is that of the tab the person asked from, not of the tab they opened last (fails the last page anyone's tab reported)",
+    async () => {
+      CLAUDE_FIXTURE.use("plain");
+      harness = await startWsHarness({ provider: CLAUDE_FIXTURE.name });
+      const { runner } = requireValue(harness.bridge.services);
+      const start = vi.spyOn(runner, "start");
+      const orders = await tabOn(harness, CAMILLE, "/orders");
+      await tabOn(harness, CAMILLE, "/customers");
+      await askOn(orders, CAMILLE_CONVERSATION);
+      expect(start.mock.calls[0]?.[1].getCurrentPage().path).toBe("/orders");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "stays out of a retry when the request was sent without it (fails a retry that sends the page back)",
+    async () => {
+      CLAUDE_FIXTURE.use("plain");
+      harness = await startWsHarness({ provider: CLAUDE_FIXTURE.name });
+      const { runner } = requireValue(harness.bridge.services);
+      const start = vi.spyOn(runner, "start");
+      const { socket, frames } = await tabOn(harness, CAMILLE, "/orders");
+      const conversationId = CAMILLE_CONVERSATION;
+      sendHello(socket, conversationId);
+      sendWire(socket, {
+        type: "user_message",
+        conversationId,
+        content: "go",
+        includePageContext: false,
+      });
+      await frames.next((msg) => msg.type === "run_done");
+      sendWire(socket, { type: "retry_turn", conversationId });
+      await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(2), WAIT_MS);
+      expect(start.mock.calls[1]?.[1].includePageContext).toBe(false);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
     "waits for the conversation owner's host, not another person's on the same page (fails a navigation keyed by path alone or by no one)",
     async () => {
       CLAUDE_FIXTURE.use("plain");

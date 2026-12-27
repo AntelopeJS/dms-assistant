@@ -214,6 +214,18 @@ function noteAsker(ctx: ConnectionContext, conversationId: string): void {
 }
 
 /**
+ * The user asked from this tab: its page is the one they mean, whichever of
+ * their tabs reported last.
+ */
+async function showTabPage(ctx: ConnectionContext): Promise<void> {
+  const viewer = viewerOf(ctx);
+  const { tabPage } = ctx;
+  if (tabPage === undefined) return;
+  if (ctx.hostState.getCurrentPage(viewer).path === tabPage.path) return;
+  await ctx.hostState.setCurrentPage(viewer, tabPage);
+}
+
+/**
  * If a drain is already active (the client sent an immediate message while the
  * server still considers a run in flight), the message is folded into the queue
  * so the one active drain runs it — preserving ordering and the single-writer
@@ -371,6 +383,7 @@ const handleSetConversationMode = onConversation(
 const handleHostStateUpdate = on(
   MESSAGE_TYPES.HOST_STATE_UPDATE,
   async (_s, msg, ctx) => {
+    ctx.tabPage = msg.currentPage;
     await ctx.hostState.setCurrentPage(viewerOf(ctx), msg.currentPage);
   },
 );

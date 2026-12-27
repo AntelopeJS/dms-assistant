@@ -107,6 +107,23 @@ describe("questions, queue and modes", () => {
 		expect(sentOfType(harness, "question_response")).toEqual([]);
 	});
 
+	it("leaves Enter on the focused Skip button to the button (fails a dock that sends the suggested answer)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, {
+			...QUESTIONS,
+			questions: QUESTIONS.questions.slice(0, 1),
+		});
+		await nextTick();
+		const skip = buttonWithText(panel.find(".cb-ask"), "Skip, you decide");
+		keydown(skip.element, "Enter");
+		expect(sentOfType(harness, "question_response")).toEqual([]);
+		await skip.trigger("click");
+		expect(sentOfType(harness, "question_response")[0]).toMatchObject({
+			skipped: [true],
+		});
+	});
+
 	it("edits, reorders and clears the queue", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);

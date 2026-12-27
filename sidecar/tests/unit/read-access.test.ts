@@ -1,10 +1,13 @@
-import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   isAutoAllowedRead as isItemAutoAllowedRead,
   resolveReadRoots,
 } from "../../src/agent/read-access.js";
 import { toolItemOfInput } from "../../src/providers/tool-items.js";
+import { skillReadRoots } from "../../src/skills/resolve-sources.js";
 
 /** Whether the call `toolName` makes with `input` reads unasked, as the provider would ask. */
 function isAutoAllowedRead(
@@ -135,6 +138,63 @@ describe("isAutoAllowedRead", () => {
         CWD,
       ),
     ).toBe(false);
+  });
+});
+
+describe("isAutoAllowedRead through links", () => {
+  let base: string;
+  let project: string;
+
+  beforeEach(async () => {
+    base = await mkdtemp(join(tmpdir(), "dms-assistant-read-"));
+    project = join(base, "project");
+    await mkdir(join(project, "src"), { recursive: true });
+    await mkdir(join(base, "outside"));
+  });
+
+  afterEach(async () => {
+    await rm(base, { recursive: true, force: true });
+  });
+
+  it("asks when a link in a root leads out of every root, and not when it leads into one (fails a check of the path as written)", async () => {
+    await symlink(join(base, "outside"), join(project, "out"));
+    await symlink(join(project, "src"), join(project, "in"));
+    await symlink(project, join(base, "alias"));
+    const reads = (path: string, root = project) =>
+      isAutoAllowedRead("Read", { file_path: path }, [root], root);
+    expect(reads(join(project, "out", "notes.txt"))).toBe(false);
+    expect(
+      isAutoAllowedRead(
+        "Grep",
+        { pattern: "x", path: join(project, "out") },
+        [project],
+        project,
+      ),
+    ).toBe(false);
+    expect(reads(join(project, "in", "a.ts"))).toBe(true);
+    const alias = join(base, "alias");
+    expect(reads(join(alias, "src", "a.ts"), alias)).toBe(true);
+  });
+
+  it("reads a machine-local skill whose folder is a link, and no other link beside it (fails roots that hold the skills folder alone)", async () => {
+    const skills = join(base, "skills");
+    const shared = join(base, "shared", "notes");
+    await mkdir(shared, { recursive: true });
+    await mkdir(skills);
+    await writeFile(
+      join(shared, "SKILL.md"),
+      "---\nname: notes\ndescription: d\n---\nbody\n",
+    );
+    await symlink(shared, join(skills, "notes"));
+    await symlink(join(base, "outside"), join(skills, "other"));
+    const roots = resolveReadRoots(
+      project,
+      await skillReadRoots([{ module: "local", dir: skills }]),
+    );
+    const reads = (path: string) =>
+      isAutoAllowedRead("Read", { file_path: path }, roots, project);
+    expect(reads(join(skills, "notes", "SKILL.md"))).toBe(true);
+    expect(reads(join(skills, "other", "a.txt"))).toBe(false);
   });
 });
 

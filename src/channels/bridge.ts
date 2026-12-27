@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import WebSocket from "ws";
 import { z } from "zod";
 import type { MemberCredentials } from "../assistant/member-token";
+import type { AssistantRights } from "../assistant/permission";
 import {
   ACTOR_FRAME_TYPE,
   BRIDGE_CLOSE_CODE,
@@ -10,8 +11,8 @@ import {
   MEMBER_TOKEN_FRAME_TYPE,
 } from "../constants/channels";
 import { rawDataToText } from "../lifecycle/raw-data";
-import type { AssistantMode } from "../constants/assistant";
 import { type CredentialRelay, relayCredentials } from "./credential-relay";
+import { type RightsSource, watchRights } from "./rights-watch";
 import type { SseStream } from "./sse-stream";
 
 const EMPTY_PAYLOAD = "{}";
@@ -28,14 +29,11 @@ const BACKEND_SPELLINGS = BACKEND_FRAME_TYPES.map((type) => Buffer.from(type));
 const UNICODE_ESCAPE = Buffer.from("\\u");
 
 /** Who a bridge acts for: the signed-in user the sidecar records. */
-export interface ChannelActor {
+export interface ChannelActor extends AssistantRights {
   userId: string;
   /** Display name stamped on what the user asks for and undoes. */
   name: string;
   tenantId: string;
-  isOwner: boolean;
-  /** The assistant modes this user may run. */
-  modes: AssistantMode[];
 }
 
 const TypedFrameSchema = z.object({ type: z.unknown() });
@@ -44,7 +42,13 @@ const BackendFrameTypeSchema = z.enum(BACKEND_FRAME_TYPES);
 /** The sidecar socket behind one browser stream: what a posted message is addressed to. */
 export interface ChannelBridge {
   id: string;
-  userId: string;
+  actor: ChannelActor;
+  /**
+   * Holds the bridge to what its user may do now, nothing when they may no
+   * longer chat. When that is not what it was opened with, tells the sidecar,
+   * ends the stream and returns false: the next stream opens with the new rights.
+   */
+  confirmRights: (rights: AssistantRights | undefined) => boolean;
   /** Writes one client message to the sidecar; false once the socket is gone. */
   forward: (message: Buffer) => Promise<boolean>;
   /** Ends the stream and closes its socket. */
@@ -55,6 +59,8 @@ export interface BridgeOptions {
   actor: ChannelActor;
   /** The member tokens the stream's Analyst turns read data with; none, no token is sent. */
   credentials?: MemberCredentials;
+  /** Where the user's rights are read again while the stream is open. */
+  rights: RightsSource;
   socket: WebSocket;
   stream: SseStream;
   /** Runs before anything can close the bridge, then `onClosed` exactly once. */
@@ -100,6 +106,16 @@ function actorFrame(actor: ChannelActor): string {
   });
 }
 
+const NO_RIGHTS: AssistantRights = { isOwner: false, modes: [] };
+
+function haveSameRights(a: AssistantRights, b: AssistantRights): boolean {
+  return (
+    a.isOwner === b.isOwner &&
+    a.modes.length === b.modes.length &&
+    a.modes.every((mode) => b.modes.includes(mode))
+  );
+}
+
 function forwardTo(socket: WebSocket, message: Buffer): Promise<boolean> {
   if (socket.readyState !== WebSocket.OPEN) return Promise.resolve(false);
   if (isBackendFrame(message)) return Promise.resolve(true);
@@ -135,14 +151,18 @@ function relayFrames(
  * the stream's first event carries the connection id messages are posted to.
  * The stream and the socket live and die together: the browser leaving closes
  * the socket, and the socket closing sends `sidecar_down` then ends the stream.
+ * They also end when the user's rights are no longer those they were opened with.
  */
 export function openBridge(options: BridgeOptions): ChannelBridge {
   const { socket, stream } = options;
+  const { actor } = options;
   const credentials = relayCredentials(socket, options.credentials);
   let isOpen = true;
+  let stopWatching = (): void => undefined;
   function teardown(): void {
     if (!isOpen) return;
     isOpen = false;
+    stopWatching();
     credentials.close();
     stream.close();
     socket.close(BRIDGE_CLOSE_CODE);
@@ -150,7 +170,13 @@ export function openBridge(options: BridgeOptions): ChannelBridge {
   }
   const bridge: ChannelBridge = {
     id: randomUUID(),
-    userId: options.actor.userId,
+    actor,
+    confirmRights: (rights = NO_RIGHTS) => {
+      if (haveSameRights(actor, rights)) return true;
+      if (isOpen) socket.send(actorFrame({ ...actor, ...rights }));
+      teardown();
+      return false;
+    },
     forward: async (message) => {
       if (isBackendFrame(message)) return true;
       await credentials.beforeForward(message);
@@ -167,8 +193,9 @@ export function openBridge(options: BridgeOptions): ChannelBridge {
   });
   stream.onClose(teardown);
   relayFrames(socket, stream, credentials);
-  socket.send(actorFrame(options.actor));
+  socket.send(actorFrame(actor));
   credentials.start();
+  stopWatching = watchRights(bridge, options.rights);
   stream.send(
     CHANNEL_EVENTS.READY,
     JSON.stringify({ connectionId: bridge.id }),

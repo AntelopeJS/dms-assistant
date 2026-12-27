@@ -190,7 +190,7 @@ function addRule(
   const offered = pending.request.ruleOptions;
   if (rule === undefined || !offered.some((o) => isSameRule(o, rule))) return;
   const { conversationId } = pending.request;
-  state.rules.add(conversationId, rule);
+  state.rules.add(conversationId, rule, state.getPolicy().hostProjectRoot);
   state.onRulesChanged?.(conversationId, state.rules.list(conversationId));
 }
 

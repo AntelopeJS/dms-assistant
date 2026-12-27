@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type WebSocket from "ws";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
+import { MAX_QUEUED_MESSAGES } from "../../src/protocol/messages.js";
 import { PROVIDER_FIXTURES } from "../helpers/provider-fixtures.js";
 import {
   createCollector,
@@ -16,6 +17,7 @@ import {
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 
 const CONVERSATION_ID = "conv-queue-1";
+const ATTACHED_DATA = "QUJDREVGR0g=";
 const WAIT_TIMEOUT_MS = 20_000;
 const TEST_TIMEOUT_MS = 30_000;
 
@@ -115,6 +117,43 @@ describe.each(PROVIDER_FIXTURES)(
         await collector.next(
           (e) => e.type === "queue_state" && queueSize(e) === 0,
         );
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "tells the chat which follow-up a full queue did not take, and lists attachments without their bytes (fails a queue that drops it silently, or sends each file back on every change)",
+      async () => {
+        fixture.use("permission");
+        harness = await startWsHarness({ provider: fixture.name });
+        client = await openChat(harness.port);
+        const { collector } = await startPausedTurn(client);
+        const file = { name: "a.png", mimeType: "image/png", size: 3 };
+        sendWire(client, {
+          type: "queue_enqueue",
+          conversationId: CONVERSATION_ID,
+          item: {
+            id: "file",
+            content: "see it",
+            attachments: [{ ...file, data: ATTACHED_DATA }],
+          },
+        });
+        for (let i = 1; i <= MAX_QUEUED_MESSAGES; i += 1) {
+          enqueue(client, `q${i}`, `follow-up ${i}`);
+        }
+        const notice = await collector.next((e) => e.type === "notice");
+        expect(notice.notice).toMatchObject({
+          kind: "queue_full",
+          summary: `follow-up ${MAX_QUEUED_MESSAGES}`,
+        });
+        const last = await collector.next(
+          (e) =>
+            e.type === "queue_state" &&
+            collector.events.indexOf(e) > collector.events.indexOf(notice),
+        );
+        expect(queueSize(last)).toBe(MAX_QUEUED_MESSAGES);
+        expect(last.items?.[0]).toMatchObject({ attachments: [file] });
+        expect(JSON.stringify(collector.events)).not.toContain(ATTACHED_DATA);
       },
       TEST_TIMEOUT_MS,
     );

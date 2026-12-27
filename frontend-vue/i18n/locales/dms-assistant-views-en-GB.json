@@ -87,7 +87,7 @@
 				"approvals": "Approvals",
 				"approvals_value": "{needed} needed · {ops} Builder ops",
 				"checks": "Checks",
-				"undo_note": "Undo restores this file to the checkpoint and reloads the page. | Undo restores these {count} files to the checkpoint and reloads the page.",
+				"undo_note": "Undo takes this change set out of this file, keeps the lines written since and reloads the page. | Undo takes this change set out of these {count} files, keeps the lines written since and reloads the page.",
 				"redo_note": "Redo puts this file back as the assistant left it. | Redo puts these {count} files back as the assistant left them.",
 				"empty_title": "No changes yet",
 				"empty_description": "When the assistant edits a page or a file, the change set lands here with its diff and an undo.",
@@ -111,7 +111,7 @@
 			},
 			"toast": {
 				"undone": "Undone · checkpoint #{number} restored",
-				"undone_description": "The page reloads with the files as they were. | {count} change sets were undone; the page reloads with the files as they were.",
+				"undone_description": "The page reloads without its changes. | {count} change sets were undone; the page reloads without their changes.",
 				"redone": "Change set #{number} applied again"
 			},
 			"activity": {

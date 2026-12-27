@@ -1,0 +1,187 @@
+const assert = require("node:assert/strict");
+const { afterEach, test } = require("node:test");
+const decorators = require("@antelopejs/interface-database-decorators");
+const { UserModel } = require("@antelopejs/interface-dms/auth/db");
+const {
+  ANALYST_RIGHTS,
+  OWNER,
+  closeEverything,
+  delay,
+  dist,
+  openOn,
+  parseEvents,
+  post,
+  startSidecar,
+  waitFor,
+} = require("./helpers/channels.cjs");
+const { installRequireMocks } = require("./helpers/require-mocks.cjs");
+
+/** @typedef {import("../dist/assistant/permission.js").AssistantRights} AssistantRights */
+
+/** @type {AssistantRights} */
+const BUILDER_RIGHTS = { isOwner: true, modes: ["builder", "analyst"] };
+const MESSAGE = '{"type":"set_settings","mode":"auto"}';
+const CHECK_MS = 20;
+const SEVERAL_CHECKS_MS = 100;
+
+afterEach(closeEverything);
+
+void test("refuses a message once its user lost the owner flag, and ends the stream opened with it (fails a bridge that keeps the rights it was opened with)", async () => {
+  const sidecar = await startSidecar();
+  const opened = await openOn(sidecar, OWNER, undefined, {
+    actor: BUILDER_RIGHTS,
+  });
+  const before = await post(
+    opened.connectionId,
+    MESSAGE,
+    OWNER,
+    BUILDER_RIGHTS,
+  );
+  assert.equal(before.getStatus(), 204);
+  const after = await post(opened.connectionId, MESSAGE, OWNER, ANALYST_RIGHTS);
+  assert.equal(after.getStatus(), 404);
+  await waitFor(() => sidecar.closed === 1, "the socket to close");
+  await waitFor(() => opened.output.ended, "the stream to end");
+  assert.deepEqual(sidecar.received, [MESSAGE]);
+  assert.deepEqual(
+    sidecar.actors.map(({ isOwner, modes }) => ({ isOwner, modes })),
+    [BUILDER_RIGHTS, ANALYST_RIGHTS],
+  );
+});
+
+void test("answers a message authorized in another tenant as an unknown connection, and leaves the stream open (fails a bridge found by its user alone)", async () => {
+  const sidecar = await startSidecar();
+  const { connectionId } = await openOn(sidecar, OWNER, undefined, {
+    actor: { tenantId: "tenant-a" },
+  });
+  const other = await post(connectionId, MESSAGE, OWNER, {
+    tenantId: "tenant-b",
+  });
+  assert.equal(other.getStatus(), 404);
+  const own = await post(connectionId, MESSAGE, OWNER, {
+    tenantId: "tenant-a",
+  });
+  assert.equal(own.getStatus(), 204);
+  await waitFor(
+    () => sidecar.received.length === 1,
+    "the tenant's own message",
+  );
+});
+
+void test("ends an idle stream whose user lost the assistant permission, and tells the sidecar they have no mode left (fails a stream checked only when a message is posted)", async () => {
+  const sidecar = await startSidecar();
+  /** @type {AssistantRights | undefined} */
+  let rights = ANALYST_RIGHTS;
+  const opened = await openOn(sidecar, OWNER, undefined, {
+    rights: { read: async () => rights, intervalMs: CHECK_MS },
+  });
+  await delay(SEVERAL_CHECKS_MS);
+  assert.equal(opened.output.ended, false);
+  rights = undefined;
+  await waitFor(() => opened.output.ended, "the stream to end");
+  await waitFor(() => sidecar.closed === 1, "the socket to close");
+  assert.deepEqual(
+    sidecar.actors.map(({ modes }) => modes),
+    [["analyst"], []],
+  );
+  assert.deepEqual(
+    parseEvents(opened.output.text).map(({ name }) => name),
+    ["ready"],
+  );
+});
+
+void test("ends a stream whose user's rights cannot be read, without telling the sidecar they changed (fails a check that takes a failure for a yes, or for a revocation)", async () => {
+  const sidecar = await startSidecar();
+  const opened = await openOn(sidecar, OWNER, undefined, {
+    rights: {
+      read: () => Promise.reject(new Error("the database is away")),
+      intervalMs: CHECK_MS,
+    },
+  });
+  await waitFor(() => opened.output.ended, "the stream to end");
+  await waitFor(() => sidecar.closed === 1, "the socket to close");
+  assert.equal(sidecar.actors.length, 1);
+});
+
+void test("stops checking the rights of a stream its browser left (fails a timer that outlives the stream)", async () => {
+  const sidecar = await startSidecar();
+  let reads = 0;
+  const opened = await openOn(sidecar, OWNER, undefined, {
+    rights: {
+      read: async () => {
+        reads += 1;
+        return ANALYST_RIGHTS;
+      },
+      intervalMs: CHECK_MS,
+    },
+  });
+  await waitFor(() => reads > 0, "a first check");
+  opened.leave();
+  await waitFor(() => sidecar.closed === 1, "the socket to close");
+  const readsAtTheEnd = reads;
+  await delay(SEVERAL_CHECKS_MS);
+  assert.equal(reads, readsAtTheEnd);
+});
+
+/**
+ * The rights read from a DMS that holds `state`, in development.
+ * @param {{ user?: { _id: string; owner?: boolean }; isAllowed?: boolean; permissions?: string[] }} state
+ */
+async function rightsIn({ user, isAllowed = true, permissions = [] }) {
+  const file = dist("assistant/permission.js");
+  const restoreRequire = installRequireMocks(
+    new Map([
+      ["../runtime-mode", { isDevelopment: async () => true }],
+      [
+        "@antelopejs/interface-database-decorators",
+        {
+          ...decorators,
+          /** @param {unknown} model */
+          GetModel: (model) =>
+            model === UserModel
+              ? { get: async () => user }
+              : { getByUser: async () => ({ roleIds: ["r"] }) },
+        },
+      ],
+      [
+        "@antelopejs/interface-dms/tenant-access",
+        { CheckTenantAccess: async () => ({ allowed: isAllowed }) },
+      ],
+      [
+        "@antelopejs/interface-dms/permissions",
+        {
+          GetEffectiveUserPermissions: async () => new Set(permissions),
+          /** @param {Set<string>} held @param {string} id */
+          HasPermission: async (held, id) => held.has(id),
+        },
+      ],
+    ]),
+  );
+  try {
+    delete require.cache[file];
+    const {
+      currentAssistantRights,
+    } = require("../dist/assistant/permission.js");
+    return await currentAssistantRights("user-1", "tenant-a");
+  } finally {
+    restoreRequire();
+    delete require.cache[file];
+  }
+}
+
+void test("reads no right for an account, a tenant access or a permission that is gone, and the owner flag as it is now (fails a read that skips one of the three)", async () => {
+  const { ASSISTANT_PERMISSION_ID } = require("../dist/constants/assistant.js");
+  const permissions = [ASSISTANT_PERMISSION_ID];
+  const user = { _id: "user-1" };
+  assert.deepEqual(await rightsIn({ user, permissions }), ANALYST_RIGHTS);
+  assert.deepEqual(
+    await rightsIn({ user: { ...user, owner: true }, permissions }),
+    BUILDER_RIGHTS,
+  );
+  assert.equal(await rightsIn({ permissions }), undefined);
+  assert.equal(
+    await rightsIn({ user, permissions, isAllowed: false }),
+    undefined,
+  );
+  assert.equal(await rightsIn({ user }), undefined);
+});

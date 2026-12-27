@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import type { PermissionOutcome } from "../../src/agent/permission-bus.js";
+import { createHeldCalls } from "../../src/agent/held-calls.js";
 import type { ToolDecision } from "../../src/agent/provider.js";
 import { createAcpAdapter } from "../../src/providers/acp/adapter.js";
 import { createAcpPermissionHandler } from "../../src/providers/acp/permissions.js";
@@ -94,6 +95,7 @@ export function buildAcpHandler(
   const cancelConversation = vi.spyOn(bus, "cancelConversation");
   const decisions: ToolDecision[] = [];
   const adapter = createAcpAdapter();
+  const heldCalls = createHeldCalls();
   const handler = createAcpPermissionHandler({
     conversationId: ACP_CONVERSATION,
     permissionBus: bus,
@@ -106,6 +108,8 @@ export function buildAcpHandler(
       order.push("checkpoint");
       return Promise.resolve();
     },
+    isHeldCall: (callId, call) =>
+      !heldCalls.letsThrough(ACP_CONVERSATION, callId, call),
   });
   return {
     handler,

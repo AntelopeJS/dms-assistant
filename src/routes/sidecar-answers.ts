@@ -84,6 +84,10 @@ export const UNDO_PREVIEW_ANSWER: z.ZodType<UndoPreview> = z.looseObject({
       files: z.array(z.string()),
     }),
   ),
+  overlaps: z.looseObject({
+    alone: z.array(z.string()),
+    withLater: z.array(z.string()),
+  }),
 });
 
 export const SETTINGS_ANSWER: z.ZodType<Record<string, JsonBody>> = z.record(

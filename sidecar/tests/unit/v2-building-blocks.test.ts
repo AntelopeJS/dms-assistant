@@ -63,15 +63,15 @@ describe("pending queue", () => {
   it("rewrites and moves a follow-up", () => {
     const queue = createPendingQueueStore();
     for (const id of ["a", "b", "c"])
-      queue.enqueue(CONVERSATION_ID, { id, content: id });
-    expect(queue.update(CONVERSATION_ID, "b", "B")).toBe(true);
+      queue.enqueue(CONVERSATION_ID, { id, content: id }, "u-1");
+    expect(queue.update(CONVERSATION_ID, "b", "B")).toBe("updated");
     expect(queue.move(CONVERSATION_ID, "a", 99)).toBe(true);
     expect(queue.get(CONVERSATION_ID).map((i) => i.content)).toEqual([
       "B",
       "c",
       "a",
     ]);
-    expect(queue.update(CONVERSATION_ID, "gone", "x")).toBe(false);
+    expect(queue.update(CONVERSATION_ID, "gone", "x")).toBe("gone");
     expect(queue.move(CONVERSATION_ID, "gone", 0)).toBe(false);
   });
 });

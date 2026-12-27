@@ -1,11 +1,23 @@
 import { lstatSync, readlinkSync, realpathSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  parse,
+  resolve,
+  sep,
+} from "node:path";
 import { z } from "zod";
 import { isWithinDirectory } from "./edit-targets.js";
 
 const MAX_LINK_HOPS = 40;
+const PARENT_SEGMENT = "..";
+const PATH_SEPARATOR = sep === "/" ? "/" : /[\\/]/;
 
-const notFoundSchema = z.object({ code: z.enum(["ENOENT", "ENOTDIR"]) });
+const notFoundSchema = z.object({
+  code: z.enum(["ENOENT", "ENOTDIR", "ENAMETOOLONG"]),
+});
 
 class UnresolvablePathError extends Error {}
 
@@ -56,6 +68,27 @@ export function writeTarget(path: string, cwd: string): string | undefined {
     if (error instanceof UnresolvablePathError) return undefined;
     throw error;
   }
+}
+
+/**
+ * Where the system opens `path`, taken from `cwd` when relative: as
+ * {@link writeTarget}, but a `..` leaves the folder a link before it leads to,
+ * not the folder that holds the link. A shell hands a path over as written.
+ */
+export function openedTarget(path: string, cwd: string): string | undefined {
+  let current: string | undefined = isAbsolute(path) ? parse(path).root : cwd;
+  for (const segment of path.split(PATH_SEPARATOR)) {
+    if (current === undefined) return undefined;
+    current =
+      segment === PARENT_SEGMENT
+        ? parentOf(writeTarget(current, cwd))
+        : join(current, segment);
+  }
+  return current === undefined ? undefined : writeTarget(current, cwd);
+}
+
+function parentOf(folder: string | undefined): string | undefined {
+  return folder === undefined ? undefined : dirname(folder);
 }
 
 /**

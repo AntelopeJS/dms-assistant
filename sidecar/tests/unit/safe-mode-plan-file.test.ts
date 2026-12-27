@@ -1,5 +1,8 @@
 import type { PreToolUseHookInput } from "@anthropic-ai/claude-agent-sdk";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
@@ -45,5 +48,24 @@ describe("plan mode in MCP mode", () => {
     expect(JSON.stringify(decision)).toContain("deny");
     const escaping = await preToolUse("~/.claude/plans/../settings.json");
     expect(JSON.stringify(escaping)).toContain("deny");
+  });
+
+  it("refuses a plan file whose link leaves the plans folder (fails a check of the path as written)", async () => {
+    const home = await mkdtemp(join(tmpdir(), "dms-assistant-home-"));
+    vi.stubEnv("HOME", home);
+    vi.resetModules();
+    const { setBuilderAvailable: setAvailable } =
+      await import("../../src/builder/capability.js");
+    setAvailable(true);
+    await mkdir(join(home, ".claude", "plans"), { recursive: true });
+    await symlink(home, join(home, ".claude", "plans", "out"));
+    expect(await preToolUse("~/.claude/plans/p.md")).toEqual({
+      continue: true,
+    });
+    const linked = await preToolUse("~/.claude/plans/out/p.md");
+    expect(JSON.stringify(linked)).toContain("deny");
+    vi.unstubAllEnvs();
+    vi.resetModules();
+    await rm(home, { recursive: true });
   });
 });

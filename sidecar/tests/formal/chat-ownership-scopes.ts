@@ -89,7 +89,7 @@ export const SCOPES: Record<
   },
   actor: {
     kind: "none",
-    why: "names the connection's actor: the DMS backend asserts identity over its own credential, not the browser",
+    why: "names the connection's actor: the DMS backend asserts identity over its own credential, not the browser, and one who lost a mode stops only what that same user asked for",
   },
   member_token: {
     kind: "none",

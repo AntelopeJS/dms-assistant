@@ -6,9 +6,6 @@ import type { LoadedSdk } from "./sdk-loader.js";
 import type { LiveSettings } from "./session-stream.js";
 import type { WriteGroups } from "./write-group.js";
 
-/** The options a session hands the SDK's `query()`. */
-export type SessionOptions = Options;
-
 /** The SDK options one kind of session opens with. */
 export type SessionOptionsBuilder = (
   config: ProviderConfig,
@@ -16,7 +13,7 @@ export type SessionOptionsBuilder = (
   live: LiveSettings,
   writeGroups: WriteGroups,
   abortController: AbortController,
-) => Promise<SessionOptions>;
+) => Promise<Options>;
 
 /** What every session of one Claude provider is built from. */
 export interface ProviderConfig {

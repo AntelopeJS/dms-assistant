@@ -49,10 +49,10 @@ export interface ToolCallHooks {
   beforeLiveRead?: () => Promise<void>;
   /**
    * Whether the DMS MCP holds a call to this call's tool in the conversation
-   * until someone confirms it: the DMS may run this one, so the person is
-   * asked first.
+   * until someone confirms it, or may be about to: the DMS may run this one, so
+   * the person is asked first. A call it answers false for counts as running.
    */
-  isHeldCall?: (call: McpToolItem) => boolean;
+  isHeldCall?: (callId: string, call: McpToolItem) => boolean;
   /**
    * Whether the DMS asks the member to confirm a call to this tool while it
    * runs (a mirrored member tool the DMS does not list as read-only): the

@@ -214,18 +214,38 @@ function readPath(call: CallRecord, input: ItemArgs): string {
   return firstText(input, PATH_KEYS) ?? call.locations[0] ?? "";
 }
 
+const TextsSchema = z.union([
+  z.string().transform((text) => [text]),
+  z.array(z.string()),
+]);
+const SEARCHED_TEXT_KEYS: ReadonlySet<string> = new Set(["pattern", "query"]);
+
+/**
+ * Every path and file-name glob a read or a search names, in its arguments or
+ * among the places it says it works in. The text a search looks for inside
+ * files is not one. Empty for a call of another kind.
+ */
+export function readTargetsOf(call: CallRecord): string[] {
+  if (call.kind !== "read" && call.kind !== "search") return [];
+  const input = itemArgs(call.rawInput ?? {});
+  const searchesText = searchScopeOf(call) === "contents";
+  const named = Object.entries(input)
+    .filter(([key]) => !searchesText || !SEARCHED_TEXT_KEYS.has(key))
+    .flatMap(([, value]) => TextsSchema.safeParse(value).data ?? []);
+  return [...call.locations, ...named].filter((text) => text !== "");
+}
+
 const FOLDER_LISTING_TITLE = /\b(ls|list|tree)\b/i;
 const NAME_SEARCH_TITLE = /\b(glob|find|file)\b/i;
 
+function searchScopeOf(call: CallRecord): "folder" | "names" | "contents" {
+  if (FOLDER_LISTING_TITLE.test(call.title)) return "folder";
+  return NAME_SEARCH_TITLE.test(call.title) ? "names" : "contents";
+}
+
 function searchArgs(call: CallRecord, input: ItemArgs): JsonValue {
-  const isFolder = FOLDER_LISTING_TITLE.test(call.title);
-  const scope = isFolder
-    ? "folder"
-    : NAME_SEARCH_TITLE.test(call.title)
-      ? "names"
-      : "contents";
   return {
-    scope,
+    scope: searchScopeOf(call),
     pattern: textArg(input, "pattern") || textArg(input, "query"),
     path: firstText(input, PATH_KEYS) ?? call.locations[0] ?? "",
   };

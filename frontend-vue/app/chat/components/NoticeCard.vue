@@ -31,6 +31,7 @@ const LOOKS: Record<Notice["kind"], NoticeLook> = {
 	question_skipped: { tone: "neutral", icon: "i-ph-arrow-bend-down-right" },
 	model_fallback: { tone: "warning", icon: "i-ph-swap" },
 	auto_unavailable: { tone: "warning", icon: "i-ph-seal-warning" },
+	queue_full: { tone: "warning", icon: "i-ph-stack" },
 };
 
 const showErrors = ref(false);
@@ -141,6 +142,14 @@ const expiredTool = computed<string>(() => {
 				{{
 					t("dms_assistant.panel.notice.auto_unavailable_text", {
 						model: notice.model,
+					})
+				}}
+			</template>
+			<template v-else-if="notice.kind === 'queue_full'">
+				<b>{{ t("dms_assistant.panel.notice.queue_full_title") }}</b>
+				{{
+					t("dms_assistant.panel.notice.queue_full_text", {
+						summary: notice.summary,
 					})
 				}}
 			</template>

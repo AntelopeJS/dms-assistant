@@ -85,19 +85,19 @@ export const { journeys, integrationJourneys } = byRunner(
         pageHas(tab, "set 1", /Add the notes files #1 · [^\n]*· \+2 −0 · MCP mode/),
         pageHas(tab, "the newest set is open", /Change set #5 · checkpoint before/i),
         pageHas(tab, "its rows", /Asked by\s*Verify Admin\s*Agent · scope\s*Claude Code · MCP mode\s*Approvals\s*0 needed · 0 Builder ops\s*Checks\s*Typecheck passed/),
-        pageHas(tab, "its diff", /src\/notes\/d\.txt new \+1\s*@@ -0,0 \+1,1 @@\s*1 \+ fourth note[\s\S]*src\/notes\/f\.txt \+1\s*@@ -1,2 \+1,3 @@[\s\S]*3 \+ third line\s*Undo restores these 2 files to the checkpoint and reloads the page\./),
+        pageHas(tab, "its diff", /src\/notes\/d\.txt new \+1\s*@@ -0,0 \+1,1 @@\s*1 \+ fourth note[\s\S]*src\/notes\/f\.txt \+1\s*@@ -1,2 \+1,3 @@[\s\S]*3 \+ third line\s*Undo takes this change set out of these 2 files, keeps the lines written since and reloads the page\./),
       ]);
       await tab.page.getByRole("button", { name: /Extend the notes/ }).first().click();
       await ctx.verify("set 3", [
         pageHas(tab, "open", /Change set #3 · checkpoint before/i),
-        pageHas(tab, "its diff", /src\/notes\/a\.txt \+1\s*@@ -1,1 \+1,2 @@\s*1 first note\s*2 \+ second line[\s\S]*src\/notes\/f\.txt \+1\s*@@ -1,1 \+1,2 @@\s*1 shared note\s*2 \+ second line\s*Undo restores these 2 files to the checkpoint and reloads the page\./),
+        pageHas(tab, "its diff", /src\/notes\/a\.txt \+1\s*@@ -1,1 \+1,2 @@\s*1 first note\s*2 \+ second line[\s\S]*src\/notes\/f\.txt \+1\s*@@ -1,1 \+1,2 @@\s*1 shared note\s*2 \+ second line\s*Undo takes this change set out of these 2 files, keeps the lines written since and reloads the page\./),
       ]);
       await tab.page.getByRole("button", { name: /Reword the second note/ }).first().click();
       await ctx.verify("set 2", [
         pageHas(tab, "its heading", /Change set #2 · checkpoint before/i),
         pageHas(tab, "its rows", /Agent · scope\s*Claude Code · Code mode\s*Approvals\s*2 needed · 0 Builder ops\s*Checks\s*Typecheck failed/),
         pageHas(tab, "the overlap warning", /May include changes from another chat/),
-        pageHas(tab, "its diff: the removed and the added lines", /src\/notes\/b\.txt \+2 −1\s*@@ -1,2 \+1,3 @@\s*1 line one\s*2 − line two\s*2 \+ line 2 reworded\s*3 \+ line three[\s\S]*src\/notes\/e\.txt new \+1\s*@@ -0,0 \+1,1 @@\s*1 \+ extra note\s*Undo restores these 2 files to the checkpoint and reloads the page\./),
+        pageHas(tab, "its diff: the removed and the added lines", /src\/notes\/b\.txt \+2 −1\s*@@ -1,2 \+1,3 @@\s*1 line one\s*2 − line two\s*2 \+ line 2 reworded\s*3 \+ line three[\s\S]*src\/notes\/e\.txt new \+1\s*@@ -0,0 \+1,1 @@\s*1 \+ extra note\s*Undo takes this change set out of these 2 files, keeps the lines written since and reloads the page\./),
       ]);
       await tab.page.getByRole("button", { name: /Add the notes files/ }).first().click();
       await ctx.verify("set 1", [
@@ -108,7 +108,7 @@ export const { journeys, integrationJourneys } = byRunner(
       await tab.page.getByRole("button", { name: /Remove the old note/ }).first().click();
       await ctx.verify("set 4, which deletes a file", [
         pageHas(tab, "its heading", /Change set #4 · checkpoint before/i),
-        pageHas(tab, "the file is labelled deleted, with the lines it lost", /src\/notes\/g\.txt deleted −2\s*@@ -1,2 \+0,0 @@\s*1 − old note\s*2 − old note again\s*Undo restores this file to the checkpoint and reloads the page\./),
+        pageHas(tab, "the file is labelled deleted, with the lines it lost", /src\/notes\/g\.txt deleted −2\s*@@ -1,2 \+0,0 @@\s*1 − old note\s*2 − old note again\s*Undo takes this change set out of this file, keeps the lines written since and reloads the page\./),
       ]);
       await tab.click({ role: "radio", name: "Code" });
       await ctx.verify("the Code scope", [pageHas(tab, "keeps set 2", /Reword the second note #2/), pageHas(tab, "drops set 1", /Add the notes files #1/, false)]);

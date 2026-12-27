@@ -9,6 +9,7 @@ import {
 } from "../constants/mcp.js";
 import type { ToolOutcome } from "../constants/audit.js";
 import { type JsonValue, JsonValueSchema } from "../protocol/json.js";
+import { mayBeHeld } from "./item-kinds.js";
 import type { RunnerToolResult } from "./runner-events.js";
 import type { McpToolItem } from "./tool-items.js";
 
@@ -45,6 +46,12 @@ interface Hold extends HeldCall {
   expiresAtMs: number;
 }
 
+/** A call let through whose end is not known yet. */
+interface RunningCall {
+  conversationId: string;
+  call: McpToolItem;
+}
+
 /**
  * The DMS MCP's calls held until someone confirms them. The DMS refuses the
  * first such call and runs an identical one repeated within its window, so
@@ -54,8 +61,30 @@ interface Hold extends HeldCall {
  * in one conversation never records, consults or releases another's hold.
  */
 export interface HeldCalls {
-  /** A call is held by its `held` outcome and released once it succeeded. */
-  observe(conversationId: string, call: McpToolItem, end: CallEnd): void;
+  /**
+   * Whether the call may run without the person's word. No, when the
+   * conversation holds a call to its tool, or when another call to a tool the
+   * DMS may hold was let through and has not ended: the DMS may be about to
+   * hold that one, and this one would confirm it.
+   */
+  letsThrough(
+    conversationId: string,
+    callId: string,
+    call: McpToolItem,
+  ): boolean;
+  /**
+   * How a call ended. It is held by its `held` outcome, and by a stop when the
+   * DMS may hold its tool, as the refusal may have been cut off. It is released
+   * once it succeeded.
+   */
+  observe(
+    conversationId: string,
+    callId: string,
+    call: McpToolItem,
+    end: CallEnd,
+  ): void;
+  /** Ends each call let through and still open as stopped: its turn is over. */
+  endTurn(conversationId: string): void;
   /**
    * Whether the call's tool has a held call pending in the conversation,
    * whatever the call's arguments: the DMS drops the arguments its tool does
@@ -194,6 +223,7 @@ function releasesHold(end: CallEnd): boolean {
  */
 export function createHeldCalls(now: () => number = Date.now): HeldCalls {
   const holdByCall = new Map<string, Hold>();
+  const running = new Map<string, RunningCall>();
   const dropExpired = (at: number): void => {
     for (const [key, hold] of holdByCall) {
       if (hold.expiresAtMs < at) holdByCall.delete(key);
@@ -214,21 +244,42 @@ export function createHeldCalls(now: () => number = Date.now): HeldCalls {
     );
     return isToolHeld ? { match: "same_tool" } : undefined;
   };
+  const observe: HeldCalls["observe"] = (conversationId, callId, call, end) => {
+    running.delete(callId);
+    if (!isDmsTool(call)) return;
+    const at = now();
+    dropExpired(at);
+    const key = callKey(conversationId, call);
+    const isHeld = end.outcome === "held";
+    if (isHeld || (end.outcome === "stopped" && mayBeHeld(call))) {
+      holdByCall.set(key, {
+        conversationId,
+        tool: call.tool,
+        preview: isHeld ? end.preview : holdByCall.get(key)?.preview,
+        expiresAtMs: at + DMS_MCP_HOLD_WINDOW_MS,
+      });
+    } else if (releasesHold(end)) {
+      holdByCall.delete(key);
+    }
+  };
   return {
-    observe(conversationId, call, end) {
-      if (!isDmsTool(call)) return;
-      const at = now();
-      dropExpired(at);
-      const key = callKey(conversationId, call);
-      if (end.outcome === "held") {
-        holdByCall.set(key, {
-          conversationId,
-          tool: call.tool,
-          preview: end.preview,
-          expiresAtMs: at + DMS_MCP_HOLD_WINDOW_MS,
-        });
-      } else if (releasesHold(end)) {
-        holdByCall.delete(key);
+    letsThrough(conversationId, callId, call) {
+      if (holdOf(conversationId, call) !== undefined) return false;
+      if (!mayBeHeld(call)) return true;
+      const isRepeat = [...running].some(
+        ([id, other]) =>
+          id !== callId &&
+          other.conversationId === conversationId &&
+          other.call.tool === call.tool,
+      );
+      if (!isRepeat) running.set(callId, { conversationId, call });
+      return !isRepeat;
+    },
+    observe,
+    endTurn(conversationId) {
+      for (const [callId, open] of Array.from(running)) {
+        if (open.conversationId !== conversationId) continue;
+        observe(conversationId, callId, open.call, { outcome: "stopped" });
       }
     },
     isHeld: (conversationId, call) =>

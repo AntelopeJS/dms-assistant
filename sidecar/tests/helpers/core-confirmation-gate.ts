@@ -1,4 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
@@ -44,3 +46,15 @@ const CoreGateModuleSchema = z.object({
 export const coreConfirmationGate = CoreGateModuleSchema.parse(
   createRequire(import.meta.url)(CORE_GATE_PATH),
 );
+
+const TOOLS_FOLDER = join(dirname(CORE_GATE_PATH), "tools");
+
+/** The tools whose calls the pinned DMS passes through that gate. */
+export const DMS_GATED_TOOLS: readonly string[] = readdirSync(TOOLS_FOLDER)
+  .filter((name) => name.endsWith(".js"))
+  .flatMap((name) => [
+    ...readFileSync(join(TOOLS_FOLDER, name), "utf8").matchAll(
+      /repeatConfirmation\.run\(\w+, "(\w+)"/g,
+    ),
+  ])
+  .flatMap((match) => match[1] ?? []);

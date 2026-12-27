@@ -4,8 +4,7 @@ type OnboardingStep = "connect-database";
 /**
  * The assistant's connect flow as another module's layer may use it, without depending on
  * dms-assistant: injected under {@link ONBOARDING_KEY} with a `null` default, which is what a
- * project without dms-assistant, or outside development, answers. dms-database hides its "Connect a
- * database" entry on `null`.
+ * project without dms-assistant answers. In production it is there too, and never available.
  */
 export interface PublicOnboarding {
 	/** The connect block exists in this tab: the assistant runs for its owner. Reactive. */
@@ -13,7 +12,7 @@ export interface PublicOnboarding {
 	/**
 	 * Goes to where the assistant's sign-in lives: the Settings page, whose connect block shows at any
 	 * time. With `connect-database`, goes to the DMS "New mockup" page instead, where a database
-	 * connects now.
+	 * connects now. Does nothing while no assistant runs in this tab.
 	 */
 	open: (step?: OnboardingStep) => void;
 }

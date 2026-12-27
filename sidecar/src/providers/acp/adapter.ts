@@ -10,6 +10,7 @@ import {
   describeCall,
   mergeCall,
   openCall,
+  readTargetsOf,
   resultOf,
 } from "./call-description.js";
 import type {
@@ -43,6 +44,8 @@ type TrackedCall = { phase: CallPhase; record: CallRecord };
 /** A call as the permission handler reads it: the name and arguments of what the agent has said of it so far. */
 export interface AnnouncedCall extends DescribedCall {
   callId: string;
+  /** Every path and file-name glob a read or a search names (see `readTargetsOf`). */
+  readTargets: readonly string[];
 }
 
 export interface AcpAdapter {
@@ -201,7 +204,11 @@ export function createAcpAdapter(): AcpAdapter {
       const { record } = step.next;
       return {
         events: step.events,
-        call: { callId: record.id, ...describeCall(record) },
+        call: {
+          callId: record.id,
+          readTargets: readTargetsOf(record),
+          ...describeCall(record),
+        },
       };
     },
     finishTurn() {

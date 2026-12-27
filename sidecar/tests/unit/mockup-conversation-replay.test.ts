@@ -1,12 +1,11 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DMS_MCP_TOOL_NAME_PREFIX } from "../../src/constants/mcp.js";
+import { DMS_MCP_TOOL_NAME_PREFIX as DMS } from "../../src/constants/mcp.js";
 import type { ScriptedCall } from "../helpers/claude-scripts.js";
 import { useClaudeTurnRunner } from "../helpers/claude-turn-runner.js";
 
 const TEST_TIMEOUT_MS = 30_000;
-const DMS = DMS_MCP_TOOL_NAME_PREFIX;
 
 const TRANSLATE_IN_TEMP = join(tmpdir(), "translate.js");
 const DICT_IN_TEMP = join(tmpdir(), "dict.js");

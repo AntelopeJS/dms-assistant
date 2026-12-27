@@ -16,6 +16,16 @@ describe("dependency detection", () => {
       "pnpm-lock.yaml",
     ],
     ["bun rm zod", "removes_dependency", "bun.lock"],
+    ["pnpm test & pnpm add zod", "adds_dependency", "pnpm-lock.yaml"],
+    ["pnpm test |& npm i zod", "adds_dependency", "package-lock.json"],
+    ["pnpm test 2>&1 & pnpm add zod", "adds_dependency", "pnpm-lock.yaml"],
+    ["(cd app; pnpm add zod)", "adds_dependency", "pnpm-lock.yaml"],
+    ["(pnpm add zod)", "adds_dependency", "pnpm-lock.yaml"],
+    ['echo "$(pnpm add zod)"', "adds_dependency", "pnpm-lock.yaml"],
+    ["echo `pnpm rm zod`", "removes_dependency", "pnpm-lock.yaml"],
+    ["{ pnpm add zod; }", "adds_dependency", "pnpm-lock.yaml"],
+    ["if true; then pnpm add zod; fi", "adds_dependency", "pnpm-lock.yaml"],
+    ["/usr/bin/zsh -lc 'pnpm add zod'", "adds_dependency", "pnpm-lock.yaml"],
   ])("%s", (command, effect, lockfile) => {
     expect(detectDependencyChange(command)).toEqual({
       effect,
@@ -23,12 +33,18 @@ describe("dependency detection", () => {
     });
   });
 
-  it.each(["pnpm install", "npm i", "pnpm test", "git add ."])(
-    "%s changes no dependency",
-    (command) => {
-      expect(detectDependencyChange(command)).toBeNull();
-    },
-  );
+  it.each([
+    "pnpm install",
+    "npm i",
+    "pnpm test",
+    "git add .",
+    "pnpm test 2>&1",
+    "pnpm test &> out.log",
+    'echo "a & pnpm add zod"',
+    "echo a \\& pnpm add zod",
+  ])("%s changes no dependency", (command) => {
+    expect(detectDependencyChange(command)).toBeNull();
+  });
 });
 
 describe("command rules", () => {
@@ -50,5 +66,69 @@ describe("command rules", () => {
     );
     expect(isCommandCovered("pnpm test; rm -rf /", ["pnpm test"])).toBe(false);
     expect(isCommandCovered("pnpm test > out", ["pnpm test"])).toBe(false);
+  });
+
+  it.each([
+    "pnpm test & other",
+    "pnpm test& other",
+    "pnpm test |& other",
+    "pnpm test 2>&1",
+    "pnpm test 2>&1 & other",
+    "pnpm test &> out",
+    "pnpm test () (other)\npnpm test",
+    "pnpm test =(other)",
+    "pnpm test ${ other }",
+    "pnpm test \\' & other \\'",
+    "pnpm test $$'\\' & other ''",
+    "pnpm test $'a\\'' & other '",
+    "pnpm test # '\npnpm test & other '",
+    `pnpm test "\${x#'"'}" & other '"'`,
+    "pnpm test 'a' & other 'b'",
+  ])(
+    "asks for what a rule on its first command does not name: %j",
+    (command) => {
+      expect(isCommandCovered(command, ["pnpm test"])).toBe(false);
+      expect(commandRulePrefix(command)).toBeNull();
+    },
+  );
+
+  it.each([
+    "pnpm test &",
+    "pnpm test & pnpm test unit",
+    'pnpm test -t "a & b (c)"',
+    "pnpm test -t 'a & b (c)'",
+    "pnpm test a\\&b",
+    "pnpm test 'end$' '(a & b)'",
+  ])("covers a command whose every part the rule names: %j", (command) => {
+    expect(isCommandCovered(command, ["pnpm test"])).toBe(true);
+  });
+
+  it("reads the script a system shell is started on", () => {
+    const shell = "/usr/bin/zsh -lc";
+    expect(commandRulePrefix(`${shell} 'pnpm test --run'`)).toBe("pnpm test");
+    expect(isCommandCovered(`${shell} "pnpm test"`, ["pnpm test"])).toBe(true);
+    expect(
+      isCommandCovered(`${shell} 'pnpm test & other'`, ["pnpm test"]),
+    ).toBe(false);
+    expect(isCommandCovered(`${shell} 'other'`, ["pnpm test"])).toBe(false);
+    expect(isCommandCovered("./bash -c 'pnpm test'", ["pnpm test"])).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    'bash -c "$SCRIPT"',
+    "./bash -c 'pnpm test'",
+    "/usr/bin/fish -lc 'pnpm test'",
+    "powershell.exe -NoProfile -Command 'pnpm test'",
+    `"C:\\Program Files\\PowerShell\\7\\pwsh.exe" -Command 'pnpm test'`,
+  ])("offers no rule on a shell whose script it cannot read: %s", (command) => {
+    expect(commandRulePrefix(command)).toBeNull();
+  });
+
+  it("offers a rule on a script file a shell runs", () => {
+    expect(commandRulePrefix("bash scripts/build.sh")).toBe(
+      "bash scripts/build.sh",
+    );
   });
 });

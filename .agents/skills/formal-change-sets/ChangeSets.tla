@@ -2,15 +2,19 @@
 (***************************************************************************)
 (* The sidecar's change sets: turns that snapshot the project before and   *)
 (* after they edit it, and the owner's Undo and Redo, all through the one  *)
-(* lock that `serialize` puts snapshots, restores and Redo on.             *)
+(* lock that `serialize` puts snapshots, Undo and Redo on.                 *)
 (*                                                                         *)
 (* A file's content is the set of change sets whose lines it holds. An     *)
-(* agent's edit adds its turn's lines; a restore puts a file back as a     *)
-(* snapshot holds it, whole (`git checkout <tree> -- <file>`).             *)
+(* agent's edit adds its turn's lines; an Undo or a Redo merges the change *)
+(* between a set's two snapshots into the file as it is, line by line.     *)
+(* Lines of two sets never overlap here: the code refuses an overlap and   *)
+(* changes nothing, as `Refuse` does.                                      *)
 (*                                                                         *)
 (* Code: sidecar/src/checkpoints/checkpoints.ts (beginTurn, recordTurn,    *)
-(* markOverlaps, laterConflicts, undo, redo, serialize) and                *)
-(* sidecar/src/checkpoints/shadow-git.ts (snapshot, changedFiles, restore).*)
+(* markOverlaps, laterConflicts, undo, redo, serialize),                   *)
+(* sidecar/src/checkpoints/steps.ts (planSteps, undoStep, redoStep) and    *)
+(* sidecar/src/checkpoints/shadow-git.ts (snapshot, changedFiles, merge,   *)
+(* write).                                                                 *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences, FiniteSets
 
@@ -106,7 +110,7 @@ Desc(S) == IF S = {} THEN <<>>
            ELSE LET m == CHOOSE y \in S : \A z \in S : num[z] <= num[y]
                 IN <<m>> \o Desc(S \ {m})
 
-(* undo(): queued on the lock; requireState, the targets, the restores   *)
+(* undo(): queued on the lock; requireState, the targets, the merges     *)
 (* and markState all run on it. The owner clicks Undo on a set the page   *)
 (* shows Applied. includeLater is the dialog's checkbox.                  *)
 RequestUndo(x, later) ==
@@ -119,7 +123,7 @@ RequestUndo(x, later) ==
     /\ UNCHANGED <<content, phase, bTree, aTree, edited, overlapped, running,
                    met, st, num, files, nextNum>>
 
-(* redo(): queued on the lock; requireState and the restore run on it.   *)
+(* redo(): queued on the lock; requireState and the merge run on it.     *)
 RequestRedo(x) ==
     /\ st[x] = "undone"
     /\ OwnerWaits => queue = <<>>
@@ -130,14 +134,19 @@ RequestRedo(x) ==
     /\ UNCHANGED <<content, phase, bTree, aTree, edited, overlapped, running,
                    met, st, num, files, nextNum>>
 
-(* shadow-git restore: each listed file back as `tree` holds it.          *)
-Restore(c, tree, fs) == [f \in Files |-> IF f \in fs THEN tree[f] ELSE c[f]]
+(* takeStep: the change from one snapshot to another, made on each listed *)
+(* file as the project holds it.                                          *)
+Merge(c, from, to, fs) ==
+    [f \in Files |-> IF f \in fs
+                     THEN (c[f] \ (from[f] \ to[f])) \cup (to[f] \ from[f])
+                     ELSE c[f]]
 RECURSIVE UndoAll(_, _)
 UndoAll(c, ts) == IF ts = <<>> THEN c
-                  ELSE UndoAll(Restore(c, bTree[Head(ts)], files[Head(ts)]),
+                  ELSE UndoAll(Merge(c, aTree[Head(ts)], bTree[Head(ts)],
+                                     files[Head(ts)]),
                                Tail(ts))
 
-(* What a restore did to the owner's lines: lines of a set left applied   *)
+(* What a merge did to the   owner's lines: lines of a set left applied   *)
 (* that it removed, lines of an undone set that it put back, and for an   *)
 (* Undo with the later sets, later applied sets sharing a file it left.   *)
 Effect(kind, c2, st2, x) ==
@@ -199,7 +208,7 @@ RunUndo(task) ==
 RunRedo(x) ==
     IF st[x] # "undone" THEN Refuse
     ELSE
-    LET c2 == Restore(content, aTree[x], files[x])
+    LET c2 == Merge(content, bTree[x], aTree[x], files[x])
         st2 == [st EXCEPT ![x] = "applied"]
     IN /\ content' = c2
        /\ st' = st2

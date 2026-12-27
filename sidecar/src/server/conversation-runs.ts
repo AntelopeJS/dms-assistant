@@ -10,9 +10,13 @@ import type {
   QueuedItemType,
   UserMessageMsgType,
 } from "../protocol/messages.js";
+import { truncateTitle } from "../state/conversations.js";
 import type { StoredMessage } from "../state/types.js";
-import type { SidecarServices } from "./services.js";
+import type { ConnectionContext, SidecarServices } from "./services.js";
 import { runTurnWithHealing } from "./turns.js";
+
+/** Whom a socket no backend named queues for: the development tooling's. */
+const UNNAMED_USER = "";
 
 export function buildQueueStateEvent(
   services: SidecarServices,
@@ -21,7 +25,10 @@ export function buildQueueStateEvent(
   return {
     type: EVENT_TYPES.QUEUE_STATE,
     conversationId,
-    items: services.pendingQueue.get(conversationId),
+    items: services.pendingQueue.get(conversationId).map((item) => ({
+      ...item,
+      attachments: toStoredAttachmentMeta(item.attachments ?? []),
+    })),
   };
 }
 
@@ -153,13 +160,46 @@ export async function ensureDraining(
   }
 }
 
+/** Tells the conversation's chats that a follow-up, or the new text of one, was not taken. */
+export function refuseFollowUp(
+  ctx: SidecarServices,
+  conversationId: string,
+  content: string,
+): void {
+  ctx.chatSocketRegistry.send(conversationId, {
+    type: EVENT_TYPES.NOTICE,
+    conversationId,
+    notice: {
+      kind: "queue_full",
+      summary: truncateTitle(content),
+      timestampMs: Date.now(),
+    },
+  });
+}
+
+/**
+ * Queues a follow-up for the socket's user, against whose share of the queues
+ * it counts, or tells the chat it was not taken.
+ */
+export function queueFollowUp(
+  ctx: ConnectionContext,
+  conversationId: string,
+  item: QueuedItemType,
+): void {
+  const userId = ctx.actor?.userId ?? UNNAMED_USER;
+  if (!ctx.pendingQueue.enqueue(conversationId, item, userId)) {
+    refuseFollowUp(ctx, conversationId, item.content);
+  }
+  broadcastQueueState(ctx, conversationId);
+}
+
 /**
  * Queues a follow-up. `attachments` is set rather than spread: a queued message
  * without any has no `attachments` key, which is what the queue's readers
  * expect.
  */
 export function enqueueUserMessage(
-  ctx: SidecarServices,
+  ctx: ConnectionContext,
   msg: UserMessageMsgType,
 ): void {
   const queued: QueuedItemType = {
@@ -171,8 +211,7 @@ export function enqueueUserMessage(
   }
   if (msg.includePageContext === false) queued.includePageContext = false;
   if (msg.focusBlock !== undefined) queued.focusBlock = msg.focusBlock;
-  ctx.pendingQueue.enqueue(msg.conversationId, queued);
-  broadcastQueueState(ctx, msg.conversationId);
+  queueFollowUp(ctx, msg.conversationId, queued);
 }
 
 /** Runs one turn under the drain lock, then whatever was queued meanwhile. */

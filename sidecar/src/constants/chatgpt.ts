@@ -1,5 +1,3 @@
-import { CODEX_CLIENT_NAME } from "./codex.js";
-
 /**
  * Sign in with ChatGPT: the user's ChatGPT plan pays for Codex, through an
  * OAuth client the sidecar registers for itself on first sign-in. Endpoints
@@ -17,10 +15,6 @@ export const CHATGPT_RESOURCE = "https://api.openai.com/v1";
  * sidecar as a "user-defined agent" bound to the user and their workspace.
  */
 export const CHATGPT_DYNAMIC_CLIENT_ID = "dynamic_agent_client";
-/**
- * Must match the app-server's clientInfo.name, which attributes requests.
- */
-export const CHATGPT_AGENT_NAME_HINT = CODEX_CLIENT_NAME;
 export const CHATGPT_PLAN_SCOPE = "chatgpt.tokens.use.direct";
 export const CHATGPT_SCOPES = [
   "openid",

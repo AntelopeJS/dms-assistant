@@ -250,12 +250,20 @@ interface AutoUnavailableNotice {
 	timestampMs: number;
 }
 
+/** The queue had no room for a follow-up, or for the new text of one. */
+interface QueueFullNotice {
+	kind: "queue_full";
+	summary: string;
+	timestampMs: number;
+}
+
 export type Notice =
 	| AutoFixNotice
 	| PermissionExpiredNotice
 	| QuestionSkippedNotice
 	| ModelFallbackNotice
-	| AutoUnavailableNotice;
+	| AutoUnavailableNotice
+	| QueueFullNotice;
 
 export interface ConversationModeState {
 	assistant: AssistantMode;
@@ -305,7 +313,7 @@ export interface SnapshotMessage {
 export interface QueuedItemWire {
 	id: string;
 	content: string;
-	attachments?: WireAttachment[];
+	attachments?: AttachmentMeta[];
 }
 
 /** The turn's page chip and mockup block: what rides along with a message. */
@@ -406,6 +414,8 @@ export interface ChangeSetActionMessage extends ConversationRequest<
 	changeSetId: string;
 	action: "undo" | "redo";
 	includeLater?: true;
+	/** Lets an undo drop later lines that overlap the undone ones. */
+	dropOverlaps?: true;
 }
 
 /** Every message the chat sends to the sidecar. */

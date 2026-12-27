@@ -25,8 +25,8 @@ Before writing any custom block, run the path *Before any custom block* of **dms
 2. **Show the page.** Look its route up with `list_pages` (the `path` field: routes come from the
    category chain and the `/modules` prefix, never from the file name) and call `navigate_to_page`
    with it. Prefer the page the user is on, reported each turn in the host-context block. For a new
-   page, register the empty `PageController`, call `list_pages` with `refresh: true`, navigate to
-   it, and only then add blocks, so the user watches it fill in.
+   page, register the empty `PageController`, call `list_pages` again, navigate to it, and only then
+   add blocks, so the user watches it fill in.
 3. **Edit.** The page reloads with the change once the backend has rebuilt it.
 4. **Typecheck.** Run `typecheck` on the module after every source edit and fix every error: a
    non-compiling edit makes the host reload fail and the page 404.

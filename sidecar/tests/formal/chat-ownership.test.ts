@@ -461,6 +461,7 @@ describe("a chat request from another person (formal target: chat requests honou
         changeSetId: first.changeSetId,
         action: "undo",
         includeLater: true,
+        dropOverlaps: true,
         conversationId: DANA_CONVERSATION,
       });
       await settle(room.dana, room.services);

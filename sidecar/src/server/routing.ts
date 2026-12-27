@@ -52,6 +52,8 @@ import {
   lastUserMessage,
   logFailure,
   persistUserMessage,
+  queueFollowUp,
+  refuseFollowUp,
   runExclusive,
   runUserTurn,
 } from "./conversation-runs.js";
@@ -254,8 +256,7 @@ const handleQueueEnqueue = onConversation(
   MESSAGE_TYPES.QUEUE_ENQUEUE,
   (_s, msg, ctx) => {
     noteAsker(ctx, msg.conversationId);
-    ctx.pendingQueue.enqueue(msg.conversationId, msg.item);
-    broadcastQueueState(ctx, msg.conversationId);
+    queueFollowUp(ctx, msg.conversationId, msg.item);
     void ensureDraining(ctx, msg.conversationId);
   },
 );
@@ -271,7 +272,10 @@ const handleQueueCancel = onConversation(
 const handleQueueUpdate = onConversation(
   MESSAGE_TYPES.QUEUE_UPDATE,
   (_s, msg, ctx) => {
-    ctx.pendingQueue.update(msg.conversationId, msg.id, msg.content);
+    const { conversationId, id, content } = msg;
+    if (ctx.pendingQueue.update(conversationId, id, content) === "full") {
+      refuseFollowUp(ctx, conversationId, content);
+    }
     broadcastQueueState(ctx, msg.conversationId);
   },
 );

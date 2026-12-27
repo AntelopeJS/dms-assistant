@@ -259,12 +259,16 @@
 		"changes_table": {
 			"undo_confirm": {
 				"title": "Undo change set #{number}?",
-				"description": "Restores the file to how it was before this change set, then reloads the page. | Restores {count} files to how they were before this change set, then reloads the page.",
-				"description_conflict": "Restores the file to how it was before this change set. A later change set touches the same file. | Restores {count} files to how they were before this change set. A later change set touches the same files.",
-				"description_conflicts": "Restores the file to how it was before this change set. {conflicts} later change sets touch the same file. | Restores {count} files to how they were before this change set. {conflicts} later change sets touch the same files.",
+				"description": "Takes this change set out of the file and keeps the lines written since, then reloads the page. | Takes this change set out of {count} files and keeps the lines written since, then reloads the page.",
+				"description_conflict": "Takes this change set out of the file. A later change set touches the same file. | Takes this change set out of {count} files. A later change set touches the same files.",
+				"description_conflicts": "Takes this change set out of the file. {conflicts} later change sets touch the same file. | Takes this change set out of {count} files. {conflicts} later change sets touch the same files.",
 				"confirm": "Undo",
 				"include_later": "Also undo the later change sets",
-				"include_later_hint": "Safe: undoing this one alone keeps their lines and may not compile."
+				"include_later_hint": "Safe: undoing this one alone keeps their lines and may not compile.",
+				"drop_overlaps": "Drop the later lines that overlap",
+				"drop_overlaps_hint": "Later lines overlap this change set in {overlaps}. Unless you drop them, nothing is undone.",
+				"drop_overlaps_hint_alone": "To undo this change set alone: later lines overlap it in {overlaps}. Unless you drop them, nothing is undone.",
+				"drop_overlaps_hint_together": "To undo the later change sets too: later lines overlap them in {overlaps}. Unless you drop them, nothing is undone."
 			}
 		},
 		"settings": {
@@ -484,7 +488,9 @@
 			"outside_owner_ui": "This route answers the assistant's own UI only: send the {header} header.",
 			"missing_token": "Missing token.",
 			"unknown_provider": "Unknown provider.",
-			"development_only": "This route answers in development only."
+			"development_only": "This route answers in development only.",
+			"undo_overlaps": "Later lines overlap, so nothing was undone.",
+			"redo_overlaps": "Later lines overlap this change set, so nothing was redone."
 		}
 	}
 }

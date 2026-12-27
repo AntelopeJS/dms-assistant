@@ -54,6 +54,7 @@ const NO_DECISION: SyncHookJSONOutput = { continue: true };
 const preToolUseInputSchema = z.object({
   session_id: z.string().catch(""),
   transcript_path: z.string().catch(""),
+  cwd: z.string().min(1).optional().catch(undefined),
   tool_name: z.string().catch(""),
   tool_use_id: z.string().catch(""),
   tool_input: z.record(z.string(), JsonValueSchema).catch({}),
@@ -71,7 +72,7 @@ function isAutoReviewOrUnstated(call: PreToolUseCall): boolean {
 
 export interface PreToolUseDeps
   extends
-    Omit<GuardScope, "settings">,
+    Omit<GuardScope, "settings" | "shellFolder">,
     Pick<
       ToolCallHooks,
       "onToolDecision" | "beforeMutation" | "beforeLiveRead"
@@ -135,6 +136,7 @@ export function buildSafeModeHooks(deps: PreToolUseDeps): SdkHooks {
     const scope: GuardScope = {
       readRoots: deps.readRoots,
       hostProjectRoot: deps.hostProjectRoot,
+      shellFolder: call.cwd ?? deps.hostProjectRoot,
       settings: deps.getSettings(),
     };
     const guarded = { toolName: call.tool_name, args: call.tool_input };

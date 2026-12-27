@@ -517,12 +517,16 @@ const HostCommandNavigateEvent = z.object({
 /**
  * Server -> chat: the conversation's server-owned follow-up queue, broadcast
  * on every queue change and on re-attach. It is the single source of truth for
- * the client's pending-queue display.
+ * the client's pending-queue display. Attachments are metadata only.
  */
 const QueueStateEvent = z.object({
   type: z.literal(EVENT_TYPES.QUEUE_STATE),
   conversationId: z.string(),
-  items: z.array(QueuedItemSchema),
+  items: z.array(
+    QueuedItemSchema.extend({
+      attachments: z.array(SnapshotAttachmentMeta).optional(),
+    }),
+  ),
 });
 
 /**

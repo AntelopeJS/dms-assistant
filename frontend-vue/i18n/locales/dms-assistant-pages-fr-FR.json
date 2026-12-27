@@ -259,12 +259,16 @@
 		"changes_table": {
 			"undo_confirm": {
 				"title": "Annuler le lot n°{number} ?",
-				"description": "Remet le fichier dans l'état d'avant ce lot, puis recharge la page. | Remet {count} fichiers dans l'état d'avant ce lot, puis recharge la page.",
-				"description_conflict": "Remet le fichier dans l'état d'avant ce lot. Un lot plus récent touche le même fichier. | Remet {count} fichiers dans l'état d'avant ce lot. Un lot plus récent touche les mêmes fichiers.",
-				"description_conflicts": "Remet le fichier dans l'état d'avant ce lot. {conflicts} lots plus récents touchent le même fichier. | Remet {count} fichiers dans l'état d'avant ce lot. {conflicts} lots plus récents touchent les mêmes fichiers.",
+				"description": "Retire ce lot du fichier en gardant les lignes écrites depuis, puis recharge la page. | Retire ce lot de {count} fichiers en gardant les lignes écrites depuis, puis recharge la page.",
+				"description_conflict": "Retire ce lot du fichier. Un lot plus récent touche le même fichier. | Retire ce lot de {count} fichiers. Un lot plus récent touche les mêmes fichiers.",
+				"description_conflicts": "Retire ce lot du fichier. {conflicts} lots plus récents touchent le même fichier. | Retire ce lot de {count} fichiers. {conflicts} lots plus récents touchent les mêmes fichiers.",
 				"confirm": "Annuler",
 				"include_later": "Annuler aussi les lots plus récents",
-				"include_later_hint": "Sans risque : annuler ce lot seul garde leurs lignes et peut ne plus compiler."
+				"include_later_hint": "Sans risque : annuler ce lot seul garde leurs lignes et peut ne plus compiler.",
+				"drop_overlaps": "Supprimer les lignes plus récentes qui se chevauchent",
+				"drop_overlaps_hint": "Des lignes plus récentes chevauchent ce lot dans {overlaps}. Si vous ne les supprimez pas, rien n'est annulé.",
+				"drop_overlaps_hint_alone": "Pour annuler ce lot seul : des lignes plus récentes le chevauchent dans {overlaps}. Si vous ne les supprimez pas, rien n'est annulé.",
+				"drop_overlaps_hint_together": "Pour annuler aussi les lots plus récents : des lignes plus récentes les chevauchent dans {overlaps}. Si vous ne les supprimez pas, rien n'est annulé."
 			}
 		},
 		"settings": {
@@ -484,7 +488,9 @@
 			"outside_owner_ui": "Cette route ne répond qu'à l'interface de l'assistant : envoyez l'en-tête {header}.",
 			"missing_token": "Jeton manquant.",
 			"unknown_provider": "Fournisseur inconnu.",
-			"development_only": "Cette route répond uniquement en développement."
+			"development_only": "Cette route répond uniquement en développement.",
+			"undo_overlaps": "Des lignes plus récentes se chevauchent : rien n'a été annulé.",
+			"redo_overlaps": "Des lignes plus récentes chevauchent ce lot : rien n'a été rétabli."
 		}
 	}
 }

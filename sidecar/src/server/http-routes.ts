@@ -116,6 +116,7 @@ const STATUS_BY_ERROR: Record<ChangeSetErrorCode, number> = {
   [CHANGE_SET_ERRORS.NOT_FOUND]: HTTP_STATUS.NOT_FOUND,
   [CHANGE_SET_ERRORS.WRONG_STATE]: HTTP_STATUS.CONFLICT,
   [CHANGE_SET_ERRORS.UNAVAILABLE]: HTTP_STATUS.CONFLICT,
+  [CHANGE_SET_ERRORS.OVERLAPS]: HTTP_STATUS.UNPROCESSABLE,
 };
 
 function changeSets(deps: ApiDeps): ChangeSetRecord[] {
@@ -316,11 +317,11 @@ function previewedBy(
     ) === null;
 }
 
-function undoPreviewRoute(
+async function undoPreviewRoute(
   res: ServerResponse,
   deps: ApiDeps,
   match: RouteMatch,
-) {
+): Promise<void> {
   const checkpoints = deps.services()?.checkpoints;
   try {
     if (checkpoints === undefined) {
@@ -332,7 +333,10 @@ function undoPreviewRoute(
     sendJson(
       res,
       HTTP_STATUS.OK,
-      checkpoints.undoPreview(match.params[0] ?? "", previewedBy(deps, match)),
+      await checkpoints.undoPreview(
+        match.params[0] ?? "",
+        previewedBy(deps, match),
+      ),
     );
   } catch (err) {
     if (!(err instanceof ChangeSetActionError)) throw err;
@@ -343,6 +347,7 @@ function undoPreviewRoute(
 const ActionBodySchema = z
   .object({
     includeLater: z.boolean().optional().catch(undefined),
+    dropOverlaps: z.boolean().optional().catch(undefined),
     actor: z
       .object({ userId: z.string(), name: z.string() })
       .optional()
@@ -371,6 +376,7 @@ function changeActionRoute(
           changeSetId: match.params[0] ?? "",
           action,
           includeLater: body.includeLater === true,
+          dropOverlaps: body.dropOverlaps === true,
         },
         { actor: body.actor, mayUse: () => true },
       );

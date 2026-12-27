@@ -21,7 +21,6 @@ import type {
 	QueuedItemWire,
 	SnapshotMessage,
 	ToolOutcome,
-	WireAttachment,
 } from "../types/protocol";
 import type { QuestionData } from "../types/question";
 import type {
@@ -330,6 +329,11 @@ export const NOTICE_SCHEMA: z.ZodType<Notice> = z.discriminatedUnion("kind", [
 		model: z.string(),
 		timestampMs: z.number(),
 	}),
+	z.object({
+		kind: z.literal("queue_full"),
+		summary: z.string(),
+		timestampMs: z.number(),
+	}),
 ]);
 
 const QUESTION_ANSWER_RECORD_SCHEMA: z.ZodType<QuestionAnswerRecord> = z.object(
@@ -350,17 +354,10 @@ const ATTACHMENT_META_SCHEMA: z.ZodType<AttachmentMeta> = z.object({
 
 export const ATTACHMENT_META_LIST_SCHEMA = z.array(ATTACHMENT_META_SCHEMA);
 
-const WIRE_ATTACHMENT_SCHEMA: z.ZodType<WireAttachment> = z.object({
-	name: z.string(),
-	mimeType: z.string(),
-	size: z.number(),
-	data: z.string(),
-});
-
 export const QUEUED_ITEM_SCHEMA: z.ZodType<QueuedItemWire> = z.object({
 	id: z.string(),
 	content: z.string(),
-	attachments: z.array(WIRE_ATTACHMENT_SCHEMA).optional(),
+	attachments: ATTACHMENT_META_LIST_SCHEMA.optional(),
 });
 
 export const SNAPSHOT_MESSAGE_SCHEMA: z.ZodType<SnapshotMessage> = z.object({

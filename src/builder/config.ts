@@ -4,15 +4,19 @@ import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 /** The external-database routes the onboarding calls. */
 export interface BuilderApiConfig {
   /**
-   * Force the builder on or off. Unset, it follows the project's development
-   * mode: on under `ajs project run` (with or without `-w`), off under
-   * `ajs project start`, which runs a build.
+   * Mounts the routes, or keeps them off. Unset, they follow the project's
+   * development mode: on under `ajs project dev` (with or without `-w`), off
+   * under `ajs project start`, which runs a build. On a started build, the
+   * operations they call also need `builder.enabled` on the `dms` entry, and
+   * owners can then rewrite the deployed sources. Nothing mounts in production
+   * while the DMS sets `ai.analyst` to `false`.
    */
   enabled?: boolean;
 }
 
 /** The module's `builder` key. */
 export interface DmsBuilderConfig {
+  /** The routes under `/api/builder/database`, which the DMS New mockup page calls to connect a database. */
   api?: BuilderApiConfig;
 }
 

@@ -70,9 +70,9 @@ The builder itself, its interface [`@antelopejs/interface-dms-builder`](https://
 
 ### Builder and Analyst
 
-Each conversation runs in one of two modes. **Builder** is everything above: it edits the project, for owners, in development only. **Analyst** answers questions about the data, reading only what the signed-in user may see, with no file, shell, web or builder tool. It runs in development, and in production for every user holding the `ai.assistant` permission, once the `dms` module's config sets `dms.ai.analyst` to `"structure"` or `"data"`. In production with `dms.ai.analyst` set to `false`, the default, the module loads nothing. `DMS_ASSISTANT=0` turns the assistant off.
+Each conversation runs in one of two modes. **Builder** is everything above: it edits the project, for owners, in development only. **Analyst** answers questions about the data, reading only what the signed-in user may see, with no file, shell, web or builder tool. It runs in development, and in production for every user holding the `ai.assistant` and `mcp.read` permissions, once the `dms` module's config sets `ai.analyst` to `"structure"` or `"data"`. In production with `ai.analyst` set to `false`, the default, the module loads nothing. `DMS_ASSISTANT=0` turns the assistant off.
 
-In production, `dms.ai.subscription` decides whose agent answers. With `"member"`, the default, each member's own Claude or Codex subscription answers, and a member who linked none gets a refusal, never the server's credential. With `"server"`, the machine's credential answers, on the agent that the `provider` key names. Production runs Claude Code or Codex only. Gemini CLI, GitHub Copilot CLI and OpenCode run in development only, on the machine's own subscription, which always answers there.
+In production, `ai.subscription`, in the same config, decides whose agent answers. With `"member"`, the default, each member's own Claude or Codex subscription answers, and a member who linked none gets a refusal, never the server's credential. With `"server"`, the machine's credential answers, on the agent that the `provider` key names. Production runs Claude Code or Codex only. Gemini CLI, GitHub Copilot CLI and OpenCode run in development only, on the machine's own subscription, which always answers there.
 
 
 ## Install
@@ -105,13 +105,13 @@ dms: {
 | Key                       | Default                     | What it does                                                                                  |
 | ------------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
 | `backendUrl`              | `http://localhost:5010`     | The origin the sidecar reaches the backend on. Point it at the origin the `api` module reserved. |
-| `builder.api.enabled`     | `true` in development only  | Turns the database connect routes on or off, whatever the mode.                                |
+| `builder.api.enabled`     | `true` in development only  | Turns the database connect routes on or off. In production, `true` mounts nothing while `ai.analyst` is `false`. |
 | `provider`                | `claude`                    | Production only. The agent under a server subscription: `claude` or `codex`. |
 | `model`                   | `claude-opus-5-5`           | Production only. The model Claude Code and Codex run on.                                       |
 | `thinking`                | `medium`                    | Production only. `off`, `low`, `medium` or `high`.                                             |
 | `unansweredRequests`      | `{ denyAfterMinutes: 5, notify: true }` | Production only. Minutes (`5`, `15` or `30`) before an unanswered request is denied, and whether a toast announces it. |
 
-In production, the Settings page shows `provider`, `model`, `thinking` and `unansweredRequests` read-only. In development, the module ignores them, and you pick the agent and the model on the Settings page. A key with a wrong value keeps its default.
+In production, the Settings page shows `provider`, `model`, `thinking` and `unansweredRequests` read-only. In development, the module ignores them, and you pick the agent and the model on the Settings page. A key with a wrong value keeps its default, except `provider` under a server subscription: any name other than `claude` or `codex` stops the module at start.
 
 Claude Code runs with its own credentials, either its login or `ANTHROPIC_API_KEY` in the backend's environment. Codex runs on your ChatGPT plan and uses no OpenAI API key. To use Codex, install `@openai/codex` at a version `peerDependencies` accepts, then press **Sign in with ChatGPT** in **Assistant** › **Settings**. On a DMS that runs on another machine, finish the sign-in with **Paste the return address**. Gemini CLI, GitHub Copilot CLI and OpenCode are CLIs you install (`@google/gemini-cli`, `@github/copilot`, `opencode-ai`) and sign in to in a terminal (`gemini`, `copilot login`, `opencode auth login`), then pick under **Coding agent**. They have no MCP mode and no Plan only, and each turn's edits are one change set you can undo.
 
@@ -140,23 +140,22 @@ This package requires Node.js `>=24`.
 
 The module needs a DMS backend in a release that implements the `@antelopejs/interface-dms` range in the table. The dashboard needs an `@antelopejs/dms-frontend` renderer in the range that `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json` declares. The `ajs dms` CLI refuses to build the module with a renderer outside that range. The database connect routes need an API provider, such as `@antelopejs/api`.
 
-## Compatibility
-
-The dashboard runs on `@antelopejs/dms-frontend` 0.11.16 or later, below 0.12.0. A project that locks `@antelopejs/dms-frontend` below 0.11.16 must raise it before it takes this release.
-
 ## Documentation
 
-- [Introduction](https://dms.antelopejs.com/docs/modules/assistant/introduction)
-- [Installation](https://dms.antelopejs.com/docs/modules/assistant/installation)
+- [Introduction and install](https://dms.antelopejs.com/docs/modules/assistant/introduction)
 - [Connect the assistant](https://dms.antelopejs.com/docs/modules/assistant/onboarding): connect Claude, Codex or another agent from the New mockup page or the Settings page
-- [Mockups](https://dms.antelopejs.com/docs/modules/assistant/mockups): draft the pages, comment on them, and build them
-- [Configuration](https://dms.antelopejs.com/docs/modules/assistant/configuration), with the agent providers, Codex, the ACP agents, MCP mode, the chat's MCP servers and remote access
-- [Usage](https://dms.antelopejs.com/docs/modules/assistant/usage/chat)
-- [Production](https://dms.antelopejs.com/docs/modules/assistant/production): the module keys, what the DMS decides, and member or server subscriptions
+- [Chat and changes](https://dms.antelopejs.com/docs/modules/assistant/chat): ask for a change, answer a request, and undo
+- [Settings and activity](https://dms.antelopejs.com/docs/modules/assistant/settings): the approval modes and the log of every call
+- [Configuration and production](https://dms.antelopejs.com/docs/modules/assistant/configuration): the module keys, the subscriptions, Codex, MCP mode and secret files
+- [Second-tier agents](https://dms.antelopejs.com/docs/modules/assistant/second-tier-agents): Gemini CLI, GitHub Copilot CLI and OpenCode
 - [Extending](https://dms.antelopejs.com/docs/modules/assistant/extending)
-- [FAQ](https://dms.antelopejs.com/docs/modules/assistant/faq)
-- [Database connection](https://dms.antelopejs.com/docs/modules/assistant/database-connection): the routes that connect an existing database
-- [Builder](https://dms.antelopejs.com/docs/interfaces/builder/introduction), in the DMS docs: the operations behind the builder tools
+- [Troubleshooting](https://dms.antelopejs.com/docs/modules/assistant/faq)
+
+In the DMS docs:
+
+- [Mockups](https://dms.antelopejs.com/docs/ai-and-claude-code/mockups): draft the pages, comment on them, and build them
+- [Connect an existing database](https://dms.antelopejs.com/docs/getting-started/existing-database)
+- [Builder interface](https://dms.antelopejs.com/docs/shipping/builder-interface): the operations behind the builder tools
 
 The guide's sources live in [`docs/`](./docs). The package ships its agent skills in [`skills/`](./skills): `dms-assistant` and `dms-assistant-code-mode`. `antelopeJs.skills` declares them. The assistant loads them into its agent beside the DMS workflow skills of `@antelopejs/dms`.
 

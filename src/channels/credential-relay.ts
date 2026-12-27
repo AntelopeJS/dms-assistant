@@ -14,7 +14,7 @@ import {
   TURN_START_FRAME_TYPES,
 } from "../constants/channels";
 import { SIDECAR_LOG_PREFIX } from "../constants/sidecar";
-import type { MemberAiCredential } from "../dms-ai";
+import type { MemberAiCredential } from "@antelopejs/interface-dms/ai";
 
 const TypedFrameSchema = z.object({ type: z.string() });
 const TURN_START_SPELLINGS = TURN_START_FRAME_TYPES.map((type) =>

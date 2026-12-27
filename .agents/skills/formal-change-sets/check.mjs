@@ -39,13 +39,7 @@ const EXIT = { changed: 1, tool: 2 };
 const CHECKS = [
   {
     config: "Sequential",
-    findings: {
-      UndoAloneKeepsLaterLines: 13,
-      RedoKeepsAppliedLines: 15,
-      RedoLeavesUndoneLinesOut: 15,
-      UndoLeavesUndoneLinesOut: 15,
-      UndoKeepsAppliedLines: 17,
-    },
+    findings: {},
   },
   {
     config: "ChangeSets",

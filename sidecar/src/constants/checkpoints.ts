@@ -11,8 +11,8 @@ export const GIT_COMMAND = "git";
 export const GIT_TIMEOUT_MS = 120_000;
 export const GIT_MAX_BUFFER_BYTES = 64 * 1024 * 1024;
 /**
- * Paths handed to one `git checkout` / `git ls-tree`, so a large change set
- * never overflows the command line.
+ * Paths handed to one `git ls-tree`, so a large change set never overflows the
+ * command line.
  */
 export const GIT_PATHS_PER_CALL = 200;
 

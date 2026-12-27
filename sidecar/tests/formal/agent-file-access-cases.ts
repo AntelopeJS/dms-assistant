@@ -1,5 +1,7 @@
 import { CHAT_MODES } from "../../src/state/settings-types.js";
 import {
+  type AcpRequest,
+  acpVerdict,
   type CodexChange,
   claudeVerdict,
   codexVerdict,
@@ -152,6 +154,60 @@ export function codexPatchCases(
       ),
     ),
   );
+}
+
+const ACP_MODES = CHAT_MODES.filter((mode) => mode !== "plan");
+
+/** Each read, search and edit an ACP agent asks about on a target, named by argument or by place. */
+export function acpFileCases(
+  project: Project,
+  targets: readonly Target[],
+): Case[] {
+  return targets
+    .filter((target) => target.claudeOnly !== true)
+    .flatMap((target) => {
+      const path = inProject(project, target.path);
+      const inputs: Pick<AcpRequest, "rawInput" | "locations">[] = [
+        { rawInput: { filePath: path }, locations: [] },
+        { rawInput: {}, locations: [path] },
+        { rawInput: { path: "src" }, locations: ["src/page.ts", path] },
+      ];
+      return (["read", "search"] as const).flatMap((kind) =>
+        inputs.map((input) => ({ kind, title: kind, ...input })),
+      );
+    })
+    .flatMap((request) => acpCases(project, request));
+}
+
+/** Each file-name search an ACP agent asks about, its glob given as the pattern or as a filter. */
+export function acpSearchCases(
+  project: Project,
+  globs: readonly string[],
+): Case[] {
+  return globs
+    .flatMap((glob): AcpRequest[] => [
+      {
+        kind: "search",
+        title: "glob",
+        rawInput: { pattern: glob },
+        locations: [],
+      },
+      {
+        kind: "search",
+        title: "grep",
+        rawInput: { pattern: "KEY", include: glob },
+        locations: [],
+      },
+    ])
+    .flatMap((request) => acpCases(project, request));
+}
+
+function acpCases(project: Project, request: AcpRequest): Case[] {
+  const { kind, title, rawInput, locations } = request;
+  return ACP_MODES.map((mode) => ({
+    label: `acp ${mode} ${kind} "${title}" ${JSON.stringify({ rawInput, locations })}`,
+    run: () => acpVerdict({ project, mode, request }),
+  }));
 }
 
 /** Every command in each provider, mode and scope, with and without standing rules. */

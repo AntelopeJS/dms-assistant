@@ -46,9 +46,15 @@ export interface UndoConflict {
   files: string[];
 }
 
+interface UndoOverlaps {
+  alone: string[];
+  withLater: string[];
+}
+
 /** What undoing a change set restores, and what it collides with. */
 export interface UndoPreview {
   changeSetId: string;
   files: string[];
   conflicts: UndoConflict[];
+  overlaps: UndoOverlaps;
 }

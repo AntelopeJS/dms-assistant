@@ -156,6 +156,14 @@ function dataOrStatus<T>(result: OpResult<T>): T | HTTPResult {
   });
 }
 
+/**
+ * The routes the DMS New mockup page calls to connect a database, for tenant owners only. None
+ * answers a row of the external database. Each calls one external-database operation of
+ * `@antelopejs/dms` and answers its `OpResult` as it is, a refusal included, unless the route
+ * says otherwise. Every route but `reload` answers `503 { code: "unavailable", message }` when
+ * `@antelopejs/dms` serves no builder operations; the next request asks it again. The routes that
+ * take a database URL answer `403` without `OWNER_UI_HEADER`.
+ */
 export class DatabaseController extends Controller(DEFAULT_ROUTE_PREFIX) {
   @Get(ROUTES.databaseConnections)
   async connections(@AuthTenantOwner() _user: User) {
@@ -174,6 +182,12 @@ export class DatabaseController extends Controller(DEFAULT_ROUTE_PREFIX) {
     return fromDms(() => RepairDatabaseConnections({ dryRun: body?.dryRun }));
   }
 
+  /**
+   * Tests a database before anything is written to the project. Answers `403` outside development
+   * and `400` for an unknown engine or a URL of another engine. When the project lacks the
+   * engine's driver, the answer carries `install`, the package and the command that adds it; the
+   * next check finds the driver without a restart.
+   */
   @Post(ROUTES.databaseConnectionsCheck)
   async checkConnection(
     @AuthTenantOwner() _user: User,
@@ -222,6 +236,7 @@ export class DatabaseController extends Controller(DEFAULT_ROUTE_PREFIX) {
     });
   }
 
+  /** Writes only code that compiles across the whole project: on `typecheck_failed`, nothing is written. */
   @Post(ROUTES.databaseMap)
   async map(
     @AuthTenantOwner() _user: User,
@@ -241,6 +256,7 @@ export class DatabaseController extends Controller(DEFAULT_ROUTE_PREFIX) {
     );
   }
 
+  /** What the connect form plans its configuration from. Answers `422 { code: "refused", message }` when the configuration cannot be read plainly. */
   @Get(ROUTES.databaseProject)
   async projectModules(@AuthTenantOwner() _user: User) {
     return fromDms(async () => dataOrStatus(await GetDatabaseProject()));
@@ -261,6 +277,7 @@ export class DatabaseController extends Controller(DEFAULT_ROUTE_PREFIX) {
     return fromDms(() => ConfigureProject(body.steps, opts));
   }
 
+  /** How one connection is wired. Answers `404` for an unknown connection and `422` for a configuration that cannot be read plainly. */
   @Get(ROUTES.databaseConnection)
   async connection(
     @AuthTenantOwner() _user: User,

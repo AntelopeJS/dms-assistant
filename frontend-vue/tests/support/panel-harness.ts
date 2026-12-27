@@ -44,14 +44,11 @@ export const CONVERSATION_ID = "conv-native-1";
 /** What the stream hands the chat: the sidecar's message, as the transport hub takes it. */
 export type SidecarEvent = Parameters<ChatTransportHub["deliver"]>[0];
 
-/** A message the panel sent through the stream. */
-export type SentMessage = TypedMessage;
-
 /** A panel mounted on a fake stream: what it sent, and handles to drive it. */
 export interface Harness {
 	session: AssistantSession;
 	hub: ChatTransportHub;
-	sent: SentMessage[];
+	sent: TypedMessage[];
 	reconnects: number;
 	sidecarStatus: Ref<SidecarStatus>;
 	setChannelStatus: (status: ChannelStatus) => void;
@@ -101,7 +98,7 @@ export function createHarness(
 	page: CurrentPage = SALES_PAGE,
 ): Harness {
 	let channelStatus: ChannelStatus = "connected";
-	const sent: SentMessage[] = [];
+	const sent: TypedMessage[] = [];
 	const hub = createChatTransport({
 		send: (msg) => {
 			if (channelStatus !== "connected") return false;
@@ -120,7 +117,10 @@ export function createHarness(
 	const lastError = ref<string | null>(null);
 	const launcherState = ref<LauncherState>("connected");
 	const api: ChatApi = {
-		get: vi.fn().mockResolvedValue({ conflicts: [] }),
+		get: vi.fn().mockResolvedValue({
+			conflicts: [],
+			overlaps: { alone: [], withLater: [] },
+		}),
 		post: vi.fn(),
 	};
 	const access = ref<AssistantAccess | null>(null);

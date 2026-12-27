@@ -11,7 +11,6 @@ import {
   CODEX_DENIAL_REMINDER_COUNT_TOKEN,
   CODEX_DENIAL_REMINDER_TEMPLATE,
   CODEX_DENIAL_REMINDER_THRESHOLD,
-  CODEX_MCP_SERVER_ID,
   CODEX_MCP_TOKEN_ENV_VAR,
   CODEX_MODEL_PROVIDER_BASE_URL,
   CODEX_MODEL_PROVIDER_ID,
@@ -22,6 +21,7 @@ import {
 import {
   DMS_MCP_HIDDEN_TOOL_NAMES,
   DMS_MCP_SERVER_KEY,
+  MCP_SERVER_KEY,
   MCP_TOOL_TIMEOUT_SEC,
 } from "../../constants/mcp.js";
 import { type DmsMcpAccess, dmsMcpLaunch } from "../../mcp/dms-server.js";
@@ -275,7 +275,7 @@ export function buildConfigToml(input: CodexConfigInput): string {
     `timeout_ms = ${CODEX_AUTH_COMMAND_TIMEOUT_MS}`,
     `refresh_interval_ms = ${CODEX_AUTH_REFRESH_INTERVAL_MS}`,
     "",
-    `[mcp_servers.${CODEX_MCP_SERVER_ID}]`,
+    `[mcp_servers.${MCP_SERVER_KEY}]`,
     `url = ${tomlString(input.mcpUrl)}`,
     `bearer_token_env_var = ${tomlString(CODEX_MCP_TOKEN_ENV_VAR)}`,
     `tool_timeout_sec = ${MCP_TOOL_TIMEOUT_SEC}`,

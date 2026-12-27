@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { PendingUndo } from "../composables/useChangeSetActions";
 import { useChatI18n } from "../composables/useChatI18n";
 
@@ -12,9 +13,23 @@ interface Emits {
 	cancel: [];
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const { t } = useChatI18n();
+
+const hasConflicts = computed(() => (props.pending?.conflicts.length ?? 0) > 0);
+
+const filesEachChoiceDrops = computed(() => {
+	if (props.pending === null) return [];
+	const { alone, withLater } = props.pending.overlaps;
+	const named = hasConflicts.value
+		? [
+				{ key: "overlap_only", files: alone },
+				{ key: "overlap_together", files: withLater },
+			]
+		: [{ key: "overlap_text", files: alone }];
+	return named.filter((entry) => entry.files.length > 0);
+});
 
 function onOpenChange(isOpen: boolean): void {
 	if (!isOpen) emit("cancel");
@@ -24,30 +39,54 @@ function onOpenChange(isOpen: boolean): void {
 <template>
 	<UModal
 		:open="pending !== null"
-		:title="t('dms_assistant.panel.change.conflict_title')"
+		:title="
+			hasConflicts
+				? t('dms_assistant.panel.change.conflict_title')
+				: t('dms_assistant.panel.change.overlap_title')
+		"
 		@update:open="onOpenChange"
 	>
 		<template #body>
-			<p class="chat-view-conflict">
-				{{
-					t("dms_assistant.panel.change.conflict_text", {
-						number: pending?.number ?? 0,
-					})
-				}}
-			</p>
-			<ul class="chat-view-conflicts">
-				<li
-					v-for="conflict in pending?.conflicts ?? []"
-					:key="conflict.changeSetId"
-				>
-					<b>#{{ conflict.number }}</b>
-					{{ conflict.title }}
-					<span>{{ conflict.files.join(", ") }}</span>
-				</li>
-			</ul>
+			<template v-if="hasConflicts">
+				<p class="chat-view-conflict">
+					{{
+						t("dms_assistant.panel.change.conflict_text", {
+							number: pending?.number ?? 0,
+						})
+					}}
+				</p>
+				<ul class="chat-view-conflicts">
+					<li
+						v-for="conflict in pending?.conflicts ?? []"
+						:key="conflict.changeSetId"
+					>
+						<b>#{{ conflict.number }}</b>
+						{{ conflict.title }}
+						<span>{{ conflict.files.join(", ") }}</span>
+					</li>
+				</ul>
+			</template>
+			<div
+				v-for="overlap in filesEachChoiceDrops"
+				:key="overlap.key"
+				class="chat-view-overlap"
+			>
+				<p class="chat-view-conflict">
+					{{
+						t(`dms_assistant.panel.change.${overlap.key}`, {
+							number: pending?.number ?? 0,
+						})
+					}}
+				</p>
+				<ul class="chat-view-conflicts">
+					<li v-for="file in overlap.files" :key="file">
+						<span>{{ file }}</span>
+					</li>
+				</ul>
+			</div>
 		</template>
 		<template #footer>
-			<div class="chat-view-conflict-foot">
+			<div v-if="hasConflicts" class="chat-view-conflict-foot">
 				<UButton
 					color="neutral"
 					variant="ghost"
@@ -58,6 +97,19 @@ function onOpenChange(isOpen: boolean): void {
 					color="secondary"
 					:label="t('dms_assistant.panel.change.undo_together')"
 					@click="emit('confirm', true)"
+				/>
+			</div>
+			<div v-else class="chat-view-conflict-foot">
+				<UButton
+					color="neutral"
+					variant="ghost"
+					:label="t('dms_assistant.common.cancel')"
+					@click="emit('cancel')"
+				/>
+				<UButton
+					color="warning"
+					:label="t('dms_assistant.panel.change.undo_drop')"
+					@click="emit('confirm', false)"
 				/>
 			</div>
 		</template>
@@ -87,6 +139,11 @@ function onOpenChange(isOpen: boolean): void {
 	font-size: var(--text-2xs);
 	color: var(--ui-text-muted);
 	overflow-wrap: anywhere;
+}
+
+.chat-view-conflicts + .chat-view-overlap,
+.chat-view-overlap + .chat-view-overlap {
+	margin-top: calc(var(--spacing) * 3.5);
 }
 
 .chat-view-conflict-foot {

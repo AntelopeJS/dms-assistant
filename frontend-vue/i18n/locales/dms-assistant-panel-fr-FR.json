@@ -156,7 +156,12 @@
 				"conflict_title": "Des lots de modifications plus récents touchent les mêmes fichiers",
 				"conflict_text": "Annuler seul le lot de modifications {number} peut laisser du code qui ne compile pas. Ces lots plus récents ont modifié les mêmes fichiers :",
 				"undo_together": "Les annuler ensemble",
-				"undo_only": "Annuler seulement celui-ci"
+				"undo_only": "Annuler seulement celui-ci",
+				"overlap_title": "Des lignes plus récentes chevauchent ce lot de modifications",
+				"overlap_text": "Annuler le lot de modifications {number} supprime les lignes plus récentes qui chevauchent les siennes, dans :",
+				"overlap_only": "« Annuler seulement celui-ci » supprime les lignes plus récentes qui chevauchent les siennes, dans :",
+				"overlap_together": "« Les annuler ensemble » supprime les lignes plus récentes qui chevauchent les leurs, dans :",
+				"undo_drop": "Annuler et supprimer ces lignes"
 			},
 			"notice": {
 				"autofix_title": "Correction automatique, tour {attempt} sur {max}.",
@@ -169,12 +174,14 @@
 				"question_skipped": "Vous avez laissé l'assistant décider pour « {header} ».",
 				"auto_unavailable_title": "La revue automatique n'est pas disponible ici.",
 				"auto_unavailable_text": "{model}, votre offre ou un réglage ne la permet pas. Dans cette conversation, l'assistant demande avant d'agir.",
+				"queue_full_title": "La file d'attente est pleine.",
+				"queue_full_text": "« {summary} » n'a pas été ajouté. Attendez qu'un message en attente s'exécute ou retirez-en un, puis renvoyez-le.",
 				"model_fallback_title": "Passage à {model}.",
 				"model_fallback_text": "Le modèle demandé, {requested}, a été refusé (inconnu, ou sans accès avec cet abonnement). Cette réponse vient de {model}, le modèle par défaut."
 			},
 			"data_result": {
 				"title": "Vous seul le voyez",
-				"hint": "L'IA n'a pas reçu cette valeur, seulement son statut et sa forme.",
+				"hint": "L'IA n'a pas reçu ce résultat, seulement une note disant qu'il vous a été envoyé.",
 				"error_title": "Le calcul a échoué."
 			},
 			"access": {
@@ -441,8 +448,7 @@
 				"message_into": "/dms-mockup-build\nConstruis la maquette {mockup} dans la page existante {page}. Mets cette page à jour ; n’en crée pas de nouvelle. Quand tu ne peux pas construire un bloc tel que la maquette l’a (un KPI qu’aucune requête ne calcule, par exemple), ne construis rien d’autre à sa place et dis-moi lequel et pourquoi. Termine ta réponse par un lien Markdown vers cette page."
 			},
 			"resolve_comments": {
-				"message": "/dms-mockup\nRésous les commentaires ouverts de la maquette {mockup}. Suis ces étapes :\n1. Liste les commentaires ouverts avec mockup_annotations (status \"open\").\n2. Chaque commentaire porte le pointeur JSON (path) et le nœud de son bloc : modifie la spec avec mockup_patch_spec à partir de ceux-ci, sans lire spec.json. Un commentaire avec une page mais sans path porte sur toute la page.\n3. Résous chaque commentaire appliqué avec mockup_resolve_annotation. Laisse ouvert un commentaire que tu ne peux pas appliquer et pose-moi ta question.\n4. Réponds brièvement : ce qui a changé, et ce qui reste ouvert avec sa question.",
-				"message_page": "/dms-mockup\nRésous les commentaires ouverts de la page {page} de la maquette {mockup}, et de cette page seulement. Suis ces étapes :\n1. Liste les commentaires ouverts de cette page avec mockup_annotations (status \"open\", page \"{page}\").\n2. Chaque commentaire porte le pointeur JSON (path) et le nœud de son bloc : modifie la spec avec mockup_patch_spec à partir de ceux-ci, sans lire spec.json. Un commentaire avec une page mais sans path porte sur toute la page.\n3. Résous chaque commentaire appliqué avec mockup_resolve_annotation. Laisse ouvert un commentaire que tu ne peux pas appliquer et pose-moi ta question.\n4. Réponds brièvement : ce qui a changé, et ce qui reste ouvert avec sa question."
+				"message": "/dms-mockup\nRésous les commentaires ouverts de la maquette {mockup}. Suis ces étapes :\n1. Liste les commentaires ouverts avec mockup_annotations (status \"open\").\n2. Chaque commentaire porte le pointeur JSON (path) et le nœud de son bloc : modifie la spec avec mockup_patch_spec à partir de ceux-ci, sans lire spec.json. Un commentaire avec une page mais sans path porte sur toute la page.\n3. Résous chaque commentaire appliqué avec mockup_resolve_annotation. Laisse ouvert un commentaire que tu ne peux pas appliquer et pose-moi ta question.\n4. Réponds brièvement : ce qui a changé, et ce qui reste ouvert avec sa question."
 			}
 		},
 		"tools": {

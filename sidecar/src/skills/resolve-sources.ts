@@ -1,4 +1,5 @@
 import path from "node:path";
+import { loadedSkills } from "./build-catalog.js";
 import type { SkillSource } from "./types.js";
 
 export const LOCAL_SKILLS_PROVENANCE = "local";
@@ -21,4 +22,17 @@ export function resolveSkillSources(
   }
   out.push({ module: LOCAL_SKILLS_PROVENANCE, dir: localDir });
   return out;
+}
+
+/**
+ * The folders the agent reads its skills from: each source, and each skill of
+ * the machine-local one, whose entries are often links to a folder elsewhere.
+ */
+export async function skillReadRoots(
+  sources: readonly SkillSource[],
+): Promise<string[]> {
+  const local = await loadedSkills(
+    sources.filter(({ module }) => module === LOCAL_SKILLS_PROVENANCE),
+  );
+  return [...sources, ...local].map(({ dir }) => dir);
 }

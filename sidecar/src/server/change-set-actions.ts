@@ -10,6 +10,8 @@ export interface ChangeSetActionRequest {
   changeSetId: string;
   action: ChangeSetAction;
   includeLater?: boolean;
+  /** Whether an undo may drop later lines that overlap the undone ones. */
+  dropOverlaps?: boolean;
 }
 
 /**
@@ -34,6 +36,7 @@ const ACTION_RUNNERS: Record<ChangeSetAction, ActionRunner> = {
       (later) =>
         request.includeLater === true && sender.mayUse(later.conversationId),
       sender.actor,
+      request.dropOverlaps === true,
     ),
   redo: (services, request, sender) =>
     services.checkpoints.redo(request.changeSetId, sender.actor),

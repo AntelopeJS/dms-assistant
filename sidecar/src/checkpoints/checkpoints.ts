@@ -156,7 +156,10 @@ const NO_OP_CHECKPOINT: TurnCheckpoint = {
   finish: () => Promise.resolve(null),
 };
 
-/** Snapshots share one shadow index, so they run one at a time. */
+/**
+ * One task at a time: snapshots share one shadow index, and an undo reads the
+ * recorded sets, so a turn's set is recorded before the next task starts.
+ */
 function serialize<T>(
   state: CheckpointsState,
   task: () => Promise<T>,
@@ -214,7 +217,7 @@ async function recordTurn(
   meta: TurnChangeMeta,
   turn: RunningTurn,
 ): Promise<ChangeSetRecord | null> {
-  const after = await serialize(state, () => state.git.snapshot());
+  const after = await state.git.snapshot();
   const files = await state.git.changedFiles(before, after);
   if (files.length === 0) return null;
   const record = buildRecord(
@@ -251,7 +254,10 @@ function beginTurn(state: CheckpointsState): TurnCheckpoint {
       ),
     finish: async (meta) => {
       try {
-        return await recordTurn(state, await before, meta, turn);
+        const tree = await before;
+        return await serialize(state, () =>
+          recordTurn(state, tree, meta, turn),
+        );
       } catch (err) {
         console.warn(
           `${CHECKPOINTS_LOG_PREFIX} snapshot failed: ${String(err)}`,

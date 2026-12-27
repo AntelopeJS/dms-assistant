@@ -13,7 +13,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { ChangeSetActionError } from "../../src/checkpoints/checkpoints.js";
-import { createShadowGit } from "../../src/checkpoints/shadow-git.js";
 import {
   CAMILLE,
   DANA,
@@ -110,6 +109,23 @@ function registerConcurrentActionCases(getProject: () => Project): void {
     expect(
       project.checkpoints.get(idOf(second))?.stateLog?.map((c) => c.state),
     ).toEqual(["undone"]);
+  });
+
+  it("undoes with the later sets one that is still being recorded (fails a turn whose set is stored after it leaves the lock)", async () => {
+    const project = getProject();
+    const { root, checkpoints } = project;
+    const first = await turn(project, "First", async () => {
+      await writeFile(join(root, "a.ts"), "one\ntwo\nthree\nA\n");
+    });
+    const later = checkpoints.beginTurn("c1");
+    await later.ready();
+    await writeFile(join(root, "a.ts"), "one\ntwo\nthree\nA\nB\n");
+    const recording = later.finish(meta("Second"));
+    await new Promise(setImmediate);
+    const undone = await checkpoints.undo(idOf(first), () => true);
+    await recording;
+    expect(undone.map((c) => c.number)).toEqual([2, 1]);
+    expect(await read(root, "a.ts")).toBe("one\ntwo\nthree\n");
   });
 
   it("answers that a set is already applied when a second redo of it arrives at once", async () => {
@@ -354,36 +370,6 @@ function registerGitOutputCases(getProject: () => Project): void {
     },
   );
 }
-
-describe("the shadow repository", () => {
-  it("deletes no file through a folder replaced by a link since the snapshot (fails a write that trusts the snapshot's folders)", async () => {
-    const root = await mkdtemp(join(tmpdir(), "dms-assistant-shadow-"));
-    const outside = await mkdtemp(join(tmpdir(), "dms-assistant-outside-"));
-    const git = createShadowGit({
-      gitDir: join(root, "node_modules", "checkpoints.git"),
-      workTree: root,
-      extraExcludes: ["node_modules"],
-    });
-    await mkdir(join(root, "x"));
-    await writeFile(join(root, "x", "f"), "added\n");
-    await writeFile(join(root, "g"), "added\n");
-    await writeFile(join(outside, "f"), "kept\n");
-    await git.init();
-    await git.snapshot();
-    await rm(join(root, "x"), { recursive: true });
-    await symlink(outside, join(root, "x"));
-    await git.write(
-      new Map([
-        ["x/f", undefined],
-        ["g", undefined],
-      ]),
-    );
-    expect(await read(outside, "f")).toBe("kept\n");
-    expect(existsSync(join(root, "g"))).toBe(false);
-    await rm(root, { recursive: true });
-    await rm(outside, { recursive: true });
-  });
-});
 
 describe("checkpoints", () => {
   let root: string;

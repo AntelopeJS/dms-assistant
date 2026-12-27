@@ -1,5 +1,6 @@
 import type { TurnCheckpoint } from "../checkpoints/checkpoints.js";
 import type { JsonValue } from "../protocol/json.js";
+import type { FocusBlockType } from "../protocol/messages.js";
 import type { ToolItem } from "../protocol/tool-items.js";
 import {
   type ChangeSetActor,
@@ -42,6 +43,12 @@ interface TurnOutcome {
   order: number;
 }
 
+/** What the user chose to send beside the text of a request. */
+interface TurnGroundingChoice {
+  includePageContext?: boolean;
+  focusBlock?: FocusBlockType;
+}
+
 interface BeginTurnOptions {
   conversationId: string;
   request: string;
@@ -49,6 +56,7 @@ interface BeginTurnOptions {
   asker?: ChangeSetActor;
   pagePath?: string;
   checkpoint: TurnCheckpoint;
+  grounding?: TurnGroundingChoice;
 }
 
 /** The running turn of each conversation, and the auto-fix stop switches. */
@@ -59,6 +67,8 @@ export interface TurnRegistry {
   isRunning(conversationId: string): boolean;
   runningCount(): number;
   runningIds(): string[];
+  /** What the conversation's latest request was sent with, for its retry. */
+  lastGrounding(conversationId: string): TurnGroundingChoice;
   /** stop_autofix: the remaining auto-fix attempts of the chat are skipped. */
   stopAutoFix(conversationId: string): void;
   isAutoFixStopped(conversationId: string): boolean;
@@ -71,6 +81,7 @@ export interface TurnRegistry {
 export function createTurnRegistry(): TurnRegistry {
   const turns = new Map<string, ActiveTurn>();
   const autoFixStopped = new Set<string>();
+  const groundings = new Map<string, TurnGroundingChoice>();
   let turnCount = 0;
   const outcomes = new Map<string, TurnOutcome>();
   return {
@@ -86,6 +97,9 @@ export function createTurnRegistry(): TurnRegistry {
         isStopped: false,
       };
       turns.set(options.conversationId, turn);
+      if (!options.isAutoFix) {
+        groundings.set(options.conversationId, options.grounding ?? {});
+      }
       turnCount += 1;
       outcomes.set(options.conversationId, { order: turnCount });
       return turn;
@@ -97,6 +111,7 @@ export function createTurnRegistry(): TurnRegistry {
     isRunning: (conversationId) => turns.has(conversationId),
     runningCount: () => turns.size,
     runningIds: () => [...turns.keys()],
+    lastGrounding: (conversationId) => groundings.get(conversationId) ?? {},
     stopAutoFix: (conversationId) => {
       autoFixStopped.add(conversationId);
     },

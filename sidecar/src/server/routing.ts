@@ -242,6 +242,7 @@ const runUserMessage = onConversation(
     }
     await runExclusive(ctx, msg.conversationId, async () => {
       persistUserMessage(ctx, msg.conversationId, msg);
+      await showTabPage(ctx);
       await runUserTurn(ctx, msg.conversationId, msg);
     });
   },
@@ -262,9 +263,13 @@ const handleRetryTurn = onConversation(
     if (lastUserMessage(ctx, msg.conversationId) !== last) return;
     if (!ctx.pendingQueue.tryStartDrain(msg.conversationId)) return;
     noteAsker(ctx, msg.conversationId);
-    await runExclusive(ctx, msg.conversationId, () =>
-      runUserTurn(ctx, msg.conversationId, { content: last.content }),
-    );
+    await runExclusive(ctx, msg.conversationId, async () => {
+      await showTabPage(ctx);
+      await runUserTurn(ctx, msg.conversationId, {
+        content: last.content,
+        ...ctx.turns.lastGrounding(msg.conversationId),
+      });
+    });
   },
 );
 

@@ -289,6 +289,10 @@ function beginTurn(services: SidecarServices, request: TurnRequest): void {
     asker: services.turnActors.get(conversationId),
     pagePath: pageOf(services, conversationId).path,
     checkpoint: services.checkpoints.beginTurn(conversationId),
+    grounding: {
+      includePageContext: request.includePageContext,
+      focusBlock: request.focusBlock,
+    },
   });
   broadcastConversationList(services);
 }

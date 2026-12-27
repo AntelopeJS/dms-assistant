@@ -65,6 +65,10 @@ export interface ChannelClient {
 
 const ReadyPayloadSchema = z.object({ connectionId: z.string() });
 
+const RefusedPostSchema = z.object({
+	statusCode: z.number().check(z.gte(400), z.lt(500)),
+});
+
 interface ClientState {
 	options: ChannelClientOptions;
 	status: ChannelStatus;
@@ -167,20 +171,30 @@ function restart(state: ClientState): void {
 	lose(state);
 }
 
+/**
+ * The backend answered that it did not take the message. Any other failure,
+ * such as a lost network, may come after it did, and a request sent twice runs
+ * twice.
+ */
+function wasRefused(error: unknown): boolean {
+	return RefusedPostSchema.safeParse(error).success;
+}
+
 async function drain(state: ClientState): Promise<void> {
 	if (state.isDraining) return;
 	state.isDraining = true;
 	while (state.connectionId !== null) {
 		const next = state.queue.shift();
 		if (next === undefined) break;
+		const connectionId = state.connectionId;
 		try {
-			await state.options.post(channelMessagesPath(state.connectionId), next);
-		} catch {
-			const unsent = state.failed.has(next)
-				? state.queue
-				: [next, ...state.queue];
+			await state.options.post(channelMessagesPath(connectionId), next);
+		} catch (error) {
+			if (!state.isStarted) break;
+			const isRetried = wasRefused(error) && !state.failed.has(next);
+			const unsent = isRetried ? [next, ...state.queue] : state.queue;
 			state.failed.add(next);
-			restart(state);
+			if (state.connectionId === connectionId) restart(state);
 			state.queue = unsent;
 		}
 	}

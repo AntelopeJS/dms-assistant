@@ -267,6 +267,7 @@ function onKeydown(event: KeyboardEvent): void {
 function onPaste(event: ClipboardEvent): void {
 	const pasted = event.clipboardData?.files;
 	if (pasted === undefined || pasted.length === 0) return;
+	if (event.clipboardData?.getData("text/plain") !== "") return;
 	event.preventDefault();
 	void files.add(pasted);
 }

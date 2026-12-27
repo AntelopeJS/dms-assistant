@@ -202,4 +202,16 @@ describe("the composer's files", () => {
 		await readsDone();
 		expect(chipNames(bar)).toEqual(["b.txt", "c.txt"]);
 	});
+
+	it("pastes cells copied from a spreadsheet as text, not as the picture that comes with them (fails a paste that takes the files first)", async () => {
+		const bar = mountBar();
+		const event = pasteInto(
+			bar,
+			[new File(["png"], "image.png", { type: "image/png" })],
+			"Name\tTotal\nAcme\t12",
+		);
+		await readsDone();
+		expect(event.defaultPrevented).toBe(false);
+		expect(chipNames(bar)).toEqual([]);
+	});
 });

@@ -18,7 +18,7 @@ The root `package.json` is the published CommonJS package, so it has no `"type":
 
 ## Versioning
 
-- The Codex CLI must be the `@openai/codex` version the sidecar's pin in `sidecar/package.json` names, or a later 0.x release.
+- The Codex CLI must be in the `@openai/codex` peer range of the root `package.json`, whose floor is `CODEX_PROTOCOL_VERSION`.
 - The ACP agents (Gemini CLI, GitHub Copilot CLI, OpenCode) are a second tier: no MCP mode, no Plan mode, and each turn's edits are recorded as one change set.
 - An unavailable provider reports an error rather than falling back to another provider.
 

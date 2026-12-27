@@ -8,7 +8,7 @@ tags: [ai, assistant, sidecar, claude-code, codex, skills]
 
 # dms-assistant
 
-An AI assistant with two modes per conversation: Builder (owners, development only) edits the project; Analyst (any user holding the `ai.assistant` and `mcp.read` permissions, development and production) answers questions about the data, reading only what that user may see, with no file, shell, web, builder or `dms` MCP tool. The backend starts a sidecar (child process, `127.0.0.1` only) that runs the agent in the project folder; the browser reaches it only through the DMS frontend server. User docs: https://dms.antelopejs.com/docs/modules/assistant (source: `docs/` of this package).
+An AI assistant with two modes per conversation: Builder (owners, development only) edits the project; Analyst (any user holding the `ai.assistant` and `mcp.read` permissions, development and production) answers questions about the data, reading only what that user may see, with no file, shell, web, builder or `dms` MCP tool. The backend starts a sidecar (child process, `127.0.0.1` only) that runs the agent in the project folder; the browser reaches it only through the DMS frontend server. User docs: https://dms.antelopejs.com/docs/modules/assistant (source: `docs/` of the GitHub repository; the npm package does not hold it).
 
 ## Setup
 

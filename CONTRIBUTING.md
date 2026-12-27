@@ -7,7 +7,7 @@ Thank you for helping improve AntelopeJS.
 - Search existing issues and discussions before opening a new one.
 - Use an issue to discuss substantial features or behavior changes first.
 - Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
-- Follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+- Follow our [Code of Conduct](https://github.com/AntelopeJS/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Development
 
@@ -44,7 +44,8 @@ the default branch.
 ## Releases
 
 Maintainers publish from GitHub Actions. Stable releases (`latest`) come from
-the default branch and prereleases (`next`) come from a branch named `next`.
+the default branch. Previews (`next`) are published on demand, from the default
+branch or a `work/*` branch.
 See the organization-wide
 [release channels](https://github.com/AntelopeJS/.github/blob/main/CONTRIBUTING.md#release-channels)
 guide for the full workflow.

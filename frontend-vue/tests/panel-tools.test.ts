@@ -219,6 +219,18 @@ describe("the change set a turn ends with", () => {
 		});
 	});
 
+	it("sends one undo for a double click (fails an Undo that waits for its preview before it counts as busy)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, { type: "change_set", changeSet: CHANGE_SET });
+		await nextTick();
+		const undo = buttonWithText(panel.find(".cb-change"), "Undo");
+		void undo.trigger("click");
+		void undo.trigger("click");
+		await flushPromises();
+		expect(sentOfType(harness, "change_set_action")).toHaveLength(1);
+	});
+
 	it("asks before undoing a set later ones build on", async () => {
 		const harness = createHarness();
 		vi.mocked(harness.api.get).mockResolvedValueOnce({

@@ -72,6 +72,7 @@ export function useChangeSetActions(
 	options: UseChangeSetActionsOptions,
 ): UseChangeSetActionsResult {
 	const busyIds = ref<ReadonlySet<string>>(new Set());
+	const previewing = new Set<string>();
 	const stateAtAction = new Map<string, string | undefined>();
 	const pendingUndo = ref<PendingUndo | null>(null);
 
@@ -125,7 +126,10 @@ export function useChangeSetActions(
 	};
 
 	const undo = async (changeSetId: string): Promise<void> => {
+		if (previewing.has(changeSetId) || busyIds.value.has(changeSetId)) return;
+		previewing.add(changeSetId);
 		const preview = await previewOf(changeSetId);
+		previewing.delete(changeSetId);
 		if (
 			preview === null ||
 			(preview.conflicts.length === 0 && preview.overlaps.alone.length === 0)

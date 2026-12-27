@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import { afterEach, describe, expect, it } from "vitest";
 import type WebSocket from "ws";
 import { z } from "zod";
@@ -12,15 +13,18 @@ import type {
   DmsListedTool,
 } from "../../src/mcp/dms-data-client.js";
 import { rawDataToText } from "../../src/server/raw-data.js";
+import { type Deferred, defer } from "../helpers/deferred.js";
 import { CODEX_FIXTURE, codexScript } from "../helpers/provider-fixtures.js";
 import {
   createCollector,
   isTerminal,
   openChat,
+  requireValue,
   sendHello,
   sendUserMessage,
   sendWire,
   startWsHarness,
+  waitForHandled,
   type WireCollector,
   type WsHarness,
 } from "../helpers/ws-harness.js";
@@ -151,13 +155,13 @@ async function startProduction(
   return harness;
 }
 
-async function connectAnalyst(port: number): Promise<Chat> {
+async function connectAnalyst(port: number, user = "ada"): Promise<Chat> {
   const client = await openChat(port);
   const collector = createCollector(client, WAIT_TIMEOUT_MS);
   sendWire(client, {
     type: "actor",
-    userId: "ada",
-    name: "ada",
+    userId: user,
+    name: user,
     tenantId: "default",
     isOwner: false,
     modes: ["analyst"],
@@ -285,6 +289,100 @@ describe("an Analyst-only user's member token in production", () => {
           callId: "call_pages",
         },
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+/** A `/dms/mcp` whose tools a conversation gets only once `listing` resolves. */
+function heldDmsData(
+  calls: RelayedCall[],
+  asked: Deferred,
+  listing: Deferred,
+): DmsDataClient {
+  return {
+    ...recordingDmsData(calls),
+    listTools: async ({ sessionId }) => {
+      if (sessionId !== RELOADED) return [LIST_PAGES];
+      asked.resolve();
+      await listing.promise;
+      return [LIST_PAGES];
+    },
+  };
+}
+
+function sendToken(client: WebSocket, token: string): void {
+  sendWire(client, {
+    type: "member_token",
+    token,
+    scope: "read",
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+  });
+}
+
+async function closeStream(chat: Chat): Promise<void> {
+  chat.client.close();
+  await once(chat.client, "close");
+}
+
+const RELOADED = "c-reloaded";
+
+describe("a page reloaded while its Analyst turn runs", () => {
+  it.each(["before", "after"] as const)(
+    "gives the turn the new page's token when it opens %s the old one closes (fails a turn that keeps the token of the closed stream, which is revoked)",
+    async (order) => {
+      const calls: RelayedCall[] = [];
+      const asked = defer();
+      const listing = defer();
+      const { port } = await startProduction(
+        calls,
+        heldDmsData(calls, asked, listing),
+      );
+      const old = await connectAnalyst(port);
+      sendToken(old.client, "dmsm_old-page");
+      sendHello(old.client, RELOADED);
+      sendUserMessage(old.client, RELOADED, "Which pages can I see?");
+      await asked.promise;
+
+      if (order === "after") await closeStream(old);
+      const reloaded = await connectAnalyst(port);
+      sendToken(reloaded.client, "dmsm_new-page");
+      sendHello(reloaded.client, RELOADED);
+      await waitForHandled(reloaded.client, reloaded.collector);
+      if (order === "before") await closeStream(old);
+      await waitForHandled(reloaded.client, reloaded.collector);
+      listing.resolve();
+
+      await reloaded.collector.next(isTerminal);
+      expect(calls.map((call) => call.token)).toEqual(["dmsm_new-page"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "leaves the turn's token alone when another person opens a page (fails a turn handed to whoever connects next)",
+    async () => {
+      const calls: RelayedCall[] = [];
+      const asked = defer();
+      const listing = defer();
+      const { port } = await startProduction(
+        calls,
+        heldDmsData(calls, asked, listing),
+      );
+      const ada = await connectAnalyst(port);
+      sendToken(ada.client, "dmsm_ada");
+      sendHello(ada.client, RELOADED);
+      sendUserMessage(ada.client, RELOADED, "Which pages can I see?");
+      await asked.promise;
+      await closeStream(ada);
+      const grace = await connectAnalyst(port, "grace");
+      sendToken(grace.client, "dmsm_grace");
+      await waitForHandled(grace.client, grace.collector);
+      const services = requireValue(harness?.bridge.services);
+      const ended = services.pendingQueue.whenDrained(RELOADED);
+      listing.resolve();
+      await ended;
+      expect(calls.map((call) => call.token)).toEqual(["dmsm_ada"]);
     },
     TEST_TIMEOUT_MS,
   );

@@ -94,6 +94,7 @@ import type {
 import { createDataToolMirrors } from "./data-tool-mirrors.js";
 import { createMcpServerCache } from "./mcp-server-cache.js";
 import { createMemberCredential } from "./member-credential.js";
+import { renewTurnCredentials } from "./turn-credentials.js";
 import { createTurnRegistry } from "./turn-registry.js";
 
 export interface AttachWsServerOptions {
@@ -156,6 +157,7 @@ function bindConnection(socket: WebSocket, config: RoutingConfig): void {
     actor: null,
     credential: createMemberCredential((frame) => socket.send(frame)),
   };
+  config.connections.add(ctx);
   config.idleController.increment();
   let isCounted = true;
   const uncount = (): void => {
@@ -175,6 +177,8 @@ function bindConnection(socket: WebSocket, config: RoutingConfig): void {
     config.hostSocketRegistry.clear(socket);
     config.chatSocketRegistry.clear(socket);
     config.reloadHold.detach(socket);
+    config.connections.delete(ctx);
+    renewTurnCredentials(config);
     uncount();
     console.log(`${WS_LOG_PREFIX} close code=${code}`);
   });
@@ -428,6 +432,7 @@ function buildServices(parts: ServiceParts): RoutingConfig {
     viewers,
     turnActors: new Map(),
     turnCredentials: new Map(),
+    connections: new Set(),
   };
 }
 

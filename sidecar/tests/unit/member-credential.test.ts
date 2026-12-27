@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMemberCredential } from "../../src/server/member-credential.js";
+import { renewTurnCredentials } from "../../src/server/turn-credentials.js";
 
 const SHORT_WAIT_MS = 20;
 
@@ -36,4 +37,40 @@ describe("a socket's member credential", () => {
     expect(credential.scope).toBe("read");
     expect(await credential.request("read-write")).toBe(false);
   });
+});
+
+describe("the credential of a turn whose page closed", () => {
+  it.each([
+    [true, ["read-write"]],
+    [false, []],
+  ])(
+    "asks the new page for a token that writes when the turn had one and still runs: %s (fails a turn that can no longer act after a reload, or an idle conversation that asks for more than it needs)",
+    (isRunning, scopes) => {
+      const ada = {
+        userId: "ada",
+        name: "Ada",
+        tenantId: "default",
+        isOwner: false,
+        modes: ["analyst" as const],
+      };
+      const closed = createMemberCredential(() => undefined);
+      closed.receive("dmsm_old", "read-write");
+      const sent: string[] = [];
+      const reloaded = createMemberCredential((frame) => sent.push(frame));
+      reloaded.receive("dmsm_new", "read");
+      const turnCredentials = new Map([["conv-a", closed]]);
+      renewTurnCredentials({
+        connections: new Set([{ actor: ada, credential: reloaded }]),
+        turnActors: new Map([["conv-a", ada]]),
+        turnCredentials,
+        turns: { isRunning: () => isRunning },
+      });
+      expect(turnCredentials.get("conv-a")).toBe(reloaded);
+      expect(sent).toEqual(
+        scopes.map((scope) =>
+          JSON.stringify({ type: "member_token_request", scope }),
+        ),
+      );
+    },
+  );
 });

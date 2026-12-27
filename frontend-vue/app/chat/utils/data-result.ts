@@ -35,7 +35,12 @@ const ENVELOPE_SCHEMA = z.looseObject({
 });
 const ERROR_SCHEMA = z.looseObject({
 	ok: z.literal(false),
-	error: z.looseObject({ code: z.string(), detail: z.string() }),
+	error: z.union([
+		z.looseObject({ code: z.string(), detail: z.string() }),
+		z
+			.looseObject({ error: z.string(), detail: z.string() })
+			.transform(({ error, detail }) => ({ code: error, detail })),
+	]),
 });
 
 const TEXT_SCHEMA = z.string();
@@ -101,7 +106,7 @@ function viewOf(result: JsonValue): DataResultView {
 /**
  * What a value the DMS addressed to the user draws as: a table for a list of
  * objects, pairs for a flat object, a figure for a scalar, an error for a
- * script's failure, and pretty JSON for the rest. Text that is not the DMS's
+ * script's failure or the DMS's refusal, and pretty JSON for the rest. Text that is not the DMS's
  * JSON is shown as it came.
  */
 export function classifyDataResult(content: string): DataResultCard {

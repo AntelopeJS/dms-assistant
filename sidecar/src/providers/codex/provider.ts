@@ -18,6 +18,7 @@ import {
   CODEX_MCP_SERVER_RELOAD_METHOD,
   CODEX_MISSING_CLI_MESSAGE,
   CODEX_MODEL_LIST_FAILED_MESSAGE,
+  CODEX_TERMINALS_CLEAN_METHOD,
   CODEX_TOKEN_USAGE_NOTIFICATION,
   CODEX_TURN_ABORTED_MESSAGE,
   CODEX_TURN_INTERRUPT_METHOD,
@@ -234,11 +235,11 @@ function systemPromptOf(backend: CodexBackend): Promise<string | null> {
  */
 function interruptTurn(backend: CodexBackend): void {
   if (backend.turnId === null) return;
-  void backend.process.client
-    .request(CODEX_TURN_INTERRUPT_METHOD, {
-      threadId: backend.threadId,
-      turnId: backend.turnId,
-    })
+  const { client } = backend.process;
+  const { threadId, turnId } = backend;
+  void client
+    .request(CODEX_TURN_INTERRUPT_METHOD, { threadId, turnId })
+    .then(() => client.request(CODEX_TERMINALS_CLEAN_METHOD, { threadId }))
     .catch(() => {});
 }
 

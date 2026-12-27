@@ -232,4 +232,20 @@ describe("the approvals dock, held calls and the rules of the chat", () => {
 			},
 		]);
 	});
+
+	it("closes the history that Review approvals opened once the request arrives (fails a history left over the card)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		harness.session.panel.close();
+		await nextTick();
+		harness.session.intents.push({ kind: "approvals" });
+		harness.session.panel.open();
+		await nextTick();
+		expect(panel.find(".cb-drawer").exists()).toBe(true);
+		deliver(harness, COMMAND_REQUEST);
+		await nextTick();
+		await nextTick();
+		expect(panel.find(".cb-drawer").exists()).toBe(false);
+		expect(panel.find(".perm").exists()).toBe(true);
+	});
 });

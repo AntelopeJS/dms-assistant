@@ -73,18 +73,16 @@ function replayLiveTurn(
 }
 
 /**
- * Replays a conversation's state to a socket. The queue state is always sent on
- * re-attach, even when empty: the queue is the server's authoritative state, so
- * an empty payload must clear any stale client mirror (e.g. follow-ups the
- * server drained while the client was disconnected).
+ * Replays a conversation's state to a socket, after its snapshot. The queue
+ * state is always sent on re-attach, even when empty: the queue is the server's
+ * authoritative state, so an empty payload must clear any stale client mirror
+ * (e.g. follow-ups the server drained while the client was disconnected).
  */
 function sendConversationState(
   socket: WebSocket,
   ctx: ConnectionContext,
   conversationId: string,
 ): void {
-  const snapshot = buildSnapshotEvent(ctx, conversationId);
-  if (snapshot !== null) send(socket, snapshot);
   replayLiveTurn(socket, ctx, conversationId);
   send(socket, buildQueueStateEvent(ctx, conversationId));
   send(socket, {
@@ -130,6 +128,8 @@ function sendSnapshotIfKnown(
     return;
   }
   if (refusalOf(ctx, msg.conversationId) !== null) return;
+  const snapshot = buildSnapshotEvent(ctx, msg.conversationId, msg.holds);
+  if (snapshot !== null) send(socket, snapshot);
   sendConversationState(socket, ctx, msg.conversationId);
 }
 

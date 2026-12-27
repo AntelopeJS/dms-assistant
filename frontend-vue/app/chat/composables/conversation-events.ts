@@ -5,7 +5,7 @@ import type {
 	ConversationMessage,
 	ToolCallMessage,
 } from "../types/conversation";
-import type { ChangeSetSummary } from "../types/protocol";
+import type { ChangeSetSummary, SnapshotMessage } from "../types/protocol";
 import {
 	buildAssistantMessage,
 	buildDataResultMessage,
@@ -88,6 +88,8 @@ type ModeWire = z.infer<typeof MODE_SCHEMA>;
 
 const SNAPSHOT_SCHEMA = z.object({
 	messages: z.array(SNAPSHOT_MESSAGE_SCHEMA).optional(),
+	digest: z.string().optional(),
+	after: z.number().optional(),
 	changeSets: z.array(CHANGE_SET_SCHEMA).optional(),
 	mode: MODE_SCHEMA.optional(),
 	totalTokens: z.number().optional(),
@@ -332,8 +334,26 @@ function rememberCallTimes(
 	}
 }
 
+/** The whole transcript of a snapshot, `null` when it follows one the chat no longer has. */
+function transcriptOf(
+	state: ConversationState,
+	event: SnapshotEvent,
+): readonly SnapshotMessage[] | null {
+	const messages = event.messages ?? [];
+	if (event.after === undefined) return messages;
+	const held = state.held?.messages ?? [];
+	if (held.length < event.after) return null;
+	return [...held.slice(0, event.after), ...messages];
+}
+
 function applySnapshot(state: ConversationState, event: SnapshotEvent): void {
-	const messages = snapshotToMessages(event.messages ?? []);
+	const transcript = transcriptOf(state, event);
+	if (transcript === null) return;
+	state.held =
+		event.digest === undefined
+			? null
+			: { messages: transcript, digest: event.digest };
+	const messages = snapshotToMessages(transcript);
 	rememberCallTimes(state, messages);
 	setMessages(state, keepUnchanged(state.messages.value, messages));
 	state.changeSets.value = byId(event.changeSets ?? []);

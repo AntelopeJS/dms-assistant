@@ -236,6 +236,10 @@ const ConversationSnapshotEvent = z.object({
   type: z.literal(EVENT_TYPES.CONVERSATION_SNAPSHOT),
   conversationId: z.string(),
   messages: z.array(ConversationSnapshotMessage),
+  /** Names the whole transcript. */
+  digest: z.string(),
+  /** How many held messages `messages` follow. */
+  after: z.number().int().nonnegative().optional(),
   changeSets: z.array(ChangeSetSummarySchema),
   mode: ConversationModeSchema,
   totalTokens: z.number(),

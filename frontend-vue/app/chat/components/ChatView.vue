@@ -125,6 +125,7 @@ const activeId = ref(resolveConversationId());
 const channel = useChatChannel({
 	transport: props.transport,
 	getConversationId: () => activeId.value,
+	getHeld: () => conversation.getHeld(),
 });
 const queueOptions = {
 	activeId,

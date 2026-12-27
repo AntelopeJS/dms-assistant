@@ -7,12 +7,18 @@ import {
 	CONNECTION_STATUSES,
 	type ConnectionStatus,
 } from "../constants/protocol";
-import type { ClientMessage, HelloMessage } from "../types/protocol";
+import type {
+	ClientMessage,
+	HeldTranscript,
+	HelloMessage,
+} from "../types/protocol";
 import { readEnvelope, type WireEnvelope } from "../utils/wire-envelope";
 
 export interface UseChatChannelOptions {
 	transport: ChatTransport;
 	getConversationId: () => string;
+	/** What the chat still has of the conversation, told on every hello. */
+	getHeld?: () => HeldTranscript | undefined;
 	/**
 	 * Follows the conversation next to the one the tab's stream shows, rather
 	 * than switching it: the command palette's answer, while the panel keeps
@@ -48,13 +54,15 @@ function setStatus(state: ChannelState, status: ConnectionStatus): void {
 }
 
 function sendHello(state: ChannelState): void {
-	const { transport, getConversationId, isFollowing } = state.options;
+	const { transport, getConversationId, getHeld, isFollowing } = state.options;
 	const hello: HelloMessage = {
 		type: CLIENT_MESSAGE_TYPES.HELLO,
 		role: CHAT_ROLE,
 		conversationId: getConversationId(),
 	};
 	if (isFollowing === true) hello.follow = true;
+	const holds = getHeld?.();
+	if (holds !== undefined) hello.holds = holds;
 	transport.send(hello);
 }
 

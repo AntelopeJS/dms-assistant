@@ -334,6 +334,14 @@ export interface HelloMessage {
 	conversationId: string;
 	/** Follows the conversation next to the one the tab's stream shows. */
 	follow?: true;
+	/** The transcript this chat still has: the sidecar sends only what follows. */
+	holds?: HeldTranscript;
+}
+
+/** A transcript by its length and the digest its snapshot came with. */
+export interface HeldTranscript {
+	count: number;
+	digest: string;
 }
 
 export interface UserTurnMessage

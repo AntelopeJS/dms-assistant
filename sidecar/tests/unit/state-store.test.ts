@@ -1,4 +1,13 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  link,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -144,6 +153,39 @@ describe("state file parsing", () => {
     expect(JSON.parse(await readFile(filePath, FILE_ENCODING))).toEqual({
       conversations: { "conv-later": unreadable, "conv-kept": renamed },
     });
+  });
+});
+
+describe("state file writing", () => {
+  let dir: string;
+  let filePath: string;
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), TMP_PREFIX));
+    filePath = join(dir, STATE_FILE);
+  });
+
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("replaces the file whole and keeps its permissions (fails a write in place, which a kill leaves half done and unreadable)", async () => {
+    const kept = { messages: [], createdAtMs: 1, updatedAtMs: 2 };
+    const before = JSON.stringify({ conversations: { "conv-1": kept } });
+    await writeFile(filePath, before, FILE_ENCODING);
+    await chmod(filePath, 0o600);
+    const { mode } = await stat(filePath);
+    const sameFile = join(dir, "same-file.json");
+    await link(filePath, sameFile);
+    const store = createStore({ filePath });
+    store.write({ conversations: { "conv-2": kept } });
+    await store.flush();
+    expect(await readFile(sameFile, FILE_ENCODING)).toBe(before);
+    expect(JSON.parse(await readFile(filePath, FILE_ENCODING))).toEqual({
+      conversations: { "conv-2": kept },
+    });
+    expect((await stat(filePath)).mode).toBe(mode);
+    expect((await readdir(dir)).sort()).toEqual(["same-file.json", STATE_FILE]);
   });
 });
 

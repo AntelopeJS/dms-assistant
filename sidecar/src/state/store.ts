@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { z } from "zod";
 import {
@@ -10,6 +10,7 @@ import {
   STATE_WRITE_REST_FACTOR,
   STATE_WRITE_REST_MAX_MS,
 } from "../constants/state.js";
+import { writeFileWhole } from "./atomic-file.js";
 import { StoredConversationSchema } from "./stored-schemas.js";
 import type { StoredState } from "./types.js";
 
@@ -44,6 +45,7 @@ interface StoreState {
   debounceMs: number;
   pending: StoredState | null;
   timer: NodeJS.Timeout | null;
+  /** The last write queued: writes run one after the other. */
   inflight: Promise<void> | null;
   restUntilMs: number;
   /** The stored conversations this version cannot read, written back as they were. */
@@ -118,7 +120,7 @@ async function persistState(
   const file: z.input<typeof StateFileSchema> = { conversations };
   if (next.deleted !== undefined) file.deleted = next.deleted;
   const json = JSON.stringify(file, null, STATE_JSON_INDENT);
-  await writeFile(state.filePath, json, STATE_FILE_ENCODING);
+  await writeFileWhole(state.filePath, json);
 }
 
 function clearTimer(state: StoreState): void {
@@ -146,13 +148,21 @@ async function drainPending(state: StoreState): Promise<void> {
     );
 }
 
+async function queueDrain(state: StoreState): Promise<void> {
+  const drain =
+    state.inflight?.then(() => drainPending(state)) ?? drainPending(state);
+  state.inflight = drain;
+  await drain;
+  if (state.inflight === drain) state.inflight = null;
+}
+
 function scheduleWrite(state: StoreState): void {
   if (state.timer !== null) return;
   const restMs = state.restUntilMs - performance.now();
   state.timer = setTimeout(
     () => {
       state.timer = null;
-      state.inflight = drainPending(state);
+      void queueDrain(state);
     },
     Math.max(state.debounceMs, restMs),
   );
@@ -165,10 +175,7 @@ function enqueueWrite(state: StoreState, next: StoredState): void {
 
 async function flushStore(state: StoreState): Promise<void> {
   clearTimer(state);
-  if (state.inflight !== null) await state.inflight;
-  state.inflight = drainPending(state);
-  await state.inflight;
-  state.inflight = null;
+  await queueDrain(state);
 }
 
 export function createStore(options: CreateStoreOptions): Store {

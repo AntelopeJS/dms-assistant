@@ -162,6 +162,25 @@ describe("the run events", () => {
 		expect(events).toHaveLength(2);
 	});
 
+	it("go on after a refused Undo in their conversation (fails when any error ends the run)", async () => {
+		const harness = createHarness();
+		await openPanel(harness);
+		handOverPrompts(harness);
+		click("resolve-comments");
+		await flushPromises();
+		harness.hub.deliver({
+			type: "run_error",
+			conversationId: startedConversation(harness),
+			error: "The assistant is working.",
+			changeSetId: "set-1",
+		});
+		expect(events.at(-1)).toEqual({
+			mockup: "bikes",
+			source: "resolve-comments",
+			running: true,
+		});
+	});
+
 	it("tell the DMS when a run errors (fails when an error leaves the run going)", async () => {
 		const harness = createHarness();
 		await openPanel(harness);

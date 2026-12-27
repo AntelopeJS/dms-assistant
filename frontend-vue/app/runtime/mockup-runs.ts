@@ -62,6 +62,9 @@ const ENDING_FRAMES = new Set(["run_done", "run_error", "conversation_closed"]);
 
 const ConversationIdSchema = z.object({ conversationId: z.string() });
 
+/** An error of Undo or Redo, which leaves the conversation's turn as it was. */
+const ChangeSetErrorSchema = z.object({ changeSetId: z.string() });
+
 const ConversationListSchema = z.object({
 	conversations: z.optional(z.array(z.unknown())),
 });
@@ -74,6 +77,12 @@ const ListedConversationSchema = z.object({
 function conversationOf(msg: TypedMessage): string | null {
 	const frame = ConversationIdSchema.safeParse(msg);
 	return frame.success ? frame.data.conversationId : null;
+}
+
+function endsRun(msg: TypedMessage): boolean {
+	return (
+		ENDING_FRAMES.has(msg.type) && !ChangeSetErrorSchema.safeParse(msg).success
+	);
 }
 
 /** Whether each conversation of a list frame runs a turn, by id. */
@@ -163,7 +172,7 @@ export function createMockupRuns(options: MockupRunsOptions): MockupRuns {
 		if (conversationId === null) return;
 		for (const run of runs.values()) {
 			if (run.conversationId !== conversationId) continue;
-			if (ENDING_FRAMES.has(msg.type)) end(run);
+			if (endsRun(msg)) end(run);
 			else if (msg.type === "run_progress") run.isConfirmed = true;
 		}
 	}

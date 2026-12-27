@@ -31,8 +31,9 @@ watchPostEffect((onCleanup) => {
 	if (!blocks.length) return;
 	const all = root.parentElement?.querySelectorAll("pre") ?? blocks;
 	const offset = [...all].indexOf(blocks[0]);
-	snippets.value = Array.from(blocks, (pre, index) => {
+	snippets.value = [...blocks].flatMap((pre, index) => {
 		const text = pre.textContent;
+		if (!text) return [];
 		const target = document.createElement("span");
 		target.className = "chat-code-actions";
 		pre.prepend(target);

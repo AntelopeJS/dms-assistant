@@ -110,6 +110,18 @@ describe("MarkdownContent", () => {
 		wrapper.unmount();
 	});
 
+	it("skips empty snippets without dropping whitespace-only code", async () => {
+		const wrapper = mountMarkdown({
+			content: "~~~\n~~~\n\n~~~\n\t\n~~~",
+			copyCode: true,
+		});
+		await nextTick();
+		const [empty, indented] = wrapper.findAll("pre");
+		expect(empty.find("button").exists()).toBe(false);
+		expect(indented.get("button").text()).toBe(COPY_CODE);
+		wrapper.unmount();
+	});
+
 	it("keeps a settled block copyable without offering the streaming tail", async () => {
 		const wrapper = mountMarkdown({
 			content: START + "x",

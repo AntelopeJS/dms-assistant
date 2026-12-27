@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { CHATGPT_CALLBACK_PATH } from "../../src/constants/chatgpt.js";
 import { writeAuthRecord } from "../../src/providers/codex/chatgpt/store.js";
 import { createHttpServer } from "../../src/server/http.js";
 import { createConversationStore } from "../../src/state/conversations.js";
@@ -184,5 +185,38 @@ describe("the onboarding routes", () => {
   it("refuses a token body without a token", async () => {
     const response = await call(running, "/onboarding/claude-token", {});
     expect(response.status).toBe(400);
+  });
+});
+
+describe("the ChatGPT sign-in the popup offers", () => {
+  it("is a new attempt once the last one was cancelled, and leaves the used one closed (fails an offer kept for its lifetime alone)", async () => {
+    const running = await start();
+    const { tokens: _tokens, ...signedOut } = signedInRecord();
+    await writeAuthRecord(signedOut);
+    const offeredState = async () => {
+      const { codexLoginUrl } = z
+        .looseObject({ codexLoginUrl: z.string() })
+        .parse(await (await call(running, "/onboarding")).json());
+      return new URL(codexLoginUrl).searchParams.get("state") ?? "";
+    };
+    const comeBack = async (state: string) => {
+      const query = new URLSearchParams({ state, error: "access_denied" });
+      const page = await realFetch(
+        `${running.base}${CHATGPT_CALLBACK_PATH}?${query.toString()}`,
+      );
+      return page.text();
+    };
+    try {
+      const used = await offeredState();
+      expect(await comeBack(used)).toContain("Sign-in cancelled");
+
+      const next = await offeredState();
+      expect(next).not.toBe(used);
+      expect(await comeBack(used)).toContain("This sign-in link has expired");
+      expect(await comeBack(next)).toContain("Sign-in cancelled");
+    } finally {
+      await signInForTests();
+      await running.close();
+    }
   });
 });

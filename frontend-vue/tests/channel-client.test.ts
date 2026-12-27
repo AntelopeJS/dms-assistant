@@ -206,6 +206,28 @@ describe("channel client, when the connection is lost or stopped", () => {
 		client.stop();
 	});
 
+	it("posts a message whose post failed again on the next connection, once (fails a client that drops it)", async () => {
+		vi.useFakeTimers();
+		const post = vi.fn(async () => {
+			throw new Error("429");
+		});
+		const { client, harness } = startClient(post);
+		await vi.advanceTimersByTimeAsync(0);
+		harness.streams[0]?.emit("ready", READY);
+		await vi.advanceTimersByTimeAsync(0);
+		client.send(probe(1));
+		await vi.advanceTimersByTimeAsync(CHANNEL_RECONNECT_DELAYS_MS[0]);
+		harness.streams[1]?.emit("ready", READY);
+		await vi.advanceTimersByTimeAsync(CHANNEL_RECONNECT_DELAYS_MS[1]);
+		harness.streams[2]?.emit("ready", READY);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(harness.posts.map((sent) => sent.body)).toEqual([
+			probe(1),
+			probe(1),
+		]);
+		client.stop();
+	});
+
 	it("says connecting while reconnectNow replaces a live stream, until the new one is ready", async () => {
 		const { client, harness } = startClient();
 		await flush();

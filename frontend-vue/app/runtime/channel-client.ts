@@ -72,6 +72,7 @@ interface ClientState {
 	stream: AbortController | null;
 	retryTimer: ReturnType<typeof setTimeout> | null;
 	queue: OutgoingMessage[];
+	failed: WeakSet<OutgoingMessage>;
 	isDraining: boolean;
 	isStarted: boolean;
 	backoff: BackoffState;
@@ -110,6 +111,7 @@ function handleReady(state: ClientState, event: StreamEvent): void {
 	resetBackoff(state.backoff);
 	setStatus(state, CHANNEL_STATUS_CONNECTED);
 	state.options.onReady?.();
+	void drain(state);
 }
 
 function handleEvent(state: ClientState, event: StreamEvent): void {
@@ -174,7 +176,12 @@ async function drain(state: ClientState): Promise<void> {
 		try {
 			await state.options.post(channelMessagesPath(state.connectionId), next);
 		} catch {
+			const unsent = state.failed.has(next)
+				? state.queue
+				: [next, ...state.queue];
+			state.failed.add(next);
 			restart(state);
+			state.queue = unsent;
 		}
 	}
 	state.isDraining = false;
@@ -237,6 +244,7 @@ export function createChannelClient(
 		stream: null,
 		retryTimer: null,
 		queue: [],
+		failed: new WeakSet(),
 		isDraining: false,
 		isStarted: false,
 		backoff: createBackoff(),

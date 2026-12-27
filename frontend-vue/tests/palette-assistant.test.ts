@@ -33,12 +33,30 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-function askFromPalette(harness: Harness, close = vi.fn()): VueWrapper {
+function askFromPalette(
+	harness: Harness,
+	close = vi.fn(),
+	provider = "claude",
+): VueWrapper {
 	answer = mount(PaletteAnswer, {
 		props: { prompt: PROMPT, close },
 		global: { provide: providedSession(harness.session), stubs: PANEL_STUBS },
 	});
+	if (harness.session.chat.getStatus() === "connected")
+		sendSettings(harness, provider);
 	return answer;
+}
+
+function sendSettings(harness: Harness, provider = "claude"): void {
+	harness.hub.deliver({
+		type: "settings_update",
+		settings: { provider },
+		builderAvailable: true,
+		providers: {
+			claude: { available: true },
+			gemini: { available: true, label: "Gemini CLI", tier: "acp" },
+		},
+	});
 }
 
 function paletteConversation(harness: Harness): string {
@@ -127,6 +145,25 @@ describe("an answer in the command palette", () => {
 		expect(harness.streamHolds).toBe(1);
 	});
 
+	it("asks a second-tier agent nothing, says why, and hands the question to the composer (fails a palette that promises read-only to an agent that writes)", async () => {
+		const harness = createHarness();
+		const close = vi.fn();
+		const view = askFromPalette(harness, close, "gemini");
+		await flushPromises();
+		expect(sentOfType(harness, "user_message")).toEqual([]);
+		expect(view.text()).toContain("Gemini CLI has no read-only mode");
+		expect(view.text()).not.toContain("Read-only answer");
+		const button = view
+			.findAll("button")
+			.find((item) => item.text() === "Continue in the assistant");
+		await button?.trigger("click");
+		expect(close).toHaveBeenCalledOnce();
+		expect(harness.session.intents.pending.value).toEqual({
+			kind: "start",
+			prompt: PROMPT,
+		});
+	});
+
 	it("waits for the stream before it asks", async () => {
 		const harness = createHarness();
 		harness.setChannelStatus("connecting");
@@ -135,6 +172,7 @@ describe("an answer in the command palette", () => {
 		expect(sentOfType(harness, "user_message")).toEqual([]);
 		harness.setChannelStatus("connected");
 		harness.hub.announceReady();
+		sendSettings(harness);
 		await flushPromises();
 		expect(sentOfType(harness, "user_message")).toHaveLength(1);
 		expect(sentOfType(harness, "hello")[0]).toMatchObject({ follow: true });

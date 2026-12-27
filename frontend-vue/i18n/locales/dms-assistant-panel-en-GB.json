@@ -436,6 +436,7 @@
 					"waiting": "The assistant is waiting for you: continue in the assistant to answer.",
 					"continue": "Continue in the assistant",
 					"close": "Close",
+					"no_read_only": "{agent} has no read-only mode, so nothing was sent. Continue in the assistant to ask it there, where it can change files.",
 					"not_running": "The assistant isn't running in this tab."
 				}
 			},

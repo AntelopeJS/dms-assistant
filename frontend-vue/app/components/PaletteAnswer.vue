@@ -5,6 +5,7 @@ import { useChatI18n } from "../chat/composables/useChatI18n";
 import { usePaletteTurn } from "../chat/composables/usePaletteTurn";
 import { useRunClock } from "../chat/composables/useRunClock";
 import { MESSAGE_ROLES } from "../chat/constants/conversation";
+import { providerDisplayName } from "../chat/utils/providers";
 import { isRunStalled } from "../chat/utils/run-status";
 import {
 	ASSISTANT_SESSION_KEY,
@@ -52,12 +53,22 @@ const isStalled = computed(
 		isRunStalled(turn.conversation.lastEventAtMs.value, nowMs.value),
 );
 const isWaiting = computed(() => turn?.isWaitingForUser.value === true);
+const refusedAgent = computed(() => {
+	if (turn === null || !turn.isRefused.value) return null;
+	const { provider, providers } = turn.settings.value;
+	return providerDisplayName(t, providers, provider);
+});
 const isStarting = computed(
 	() => turn !== null && answer.value.length === 0 && !isWaiting.value,
 );
 
 function continueInAssistant(): void {
 	if (session === null || turn === null) return;
+	if (turn.isRefused.value) {
+		props.close();
+		session.startConversation(props.prompt);
+		return;
+	}
 	turn.handOff();
 	props.close();
 	session.openConversation(turn.conversationId);
@@ -75,6 +86,16 @@ onBeforeUnmount(() => {
 	<div class="dms-assistant-palette-answer dms-assistant-chat-tokens">
 		<p v-if="turn === null" class="dms-assistant-palette-answer__note">
 			{{ t("dms_assistant.panel.palette.answer.not_running") }}
+		</p>
+		<p
+			v-else-if="refusedAgent !== null"
+			class="dms-assistant-palette-answer__note"
+		>
+			{{
+				t("dms_assistant.panel.palette.answer.no_read_only", {
+					agent: refusedAgent,
+				})
+			}}
 		</p>
 		<template v-else>
 			<p class="dms-assistant-palette-answer__mode">

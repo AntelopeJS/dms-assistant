@@ -300,6 +300,13 @@ function trySpawnChild(args: string[], logPath: string): ChildProcess | null {
   }
 }
 
+function readPort(root: string, childPid: number): number | null {
+  const lock = readLock(root);
+  if (lock?.pid !== childPid) return null;
+  Logging.Info(`${SIDECAR_LOG_PREFIX} sidecar listening on port ${lock.port}`);
+  return lock.port;
+}
+
 /**
  * Waits for the child to publish its port, and stops as soon as the child is
  * gone: a sidecar that cannot start (its build is missing) never will. Counts
@@ -314,13 +321,8 @@ async function learnPortFromLock(
     SIDECAR_SPAWN_TIMEOUT_MS / SIDECAR_LOCK_POLL_INTERVAL_MS,
   );
   for (let poll = 0; poll < polls && isProcessAlive(childPid); poll += 1) {
-    const lock = readLock(root);
-    if (lock !== null && lock.pid === childPid) {
-      Logging.Info(
-        `${SIDECAR_LOG_PREFIX} sidecar listening on port ${lock.port}`,
-      );
-      return lock.port;
-    }
+    const port = readPort(root, childPid);
+    if (port !== null) return port;
     await delay(SIDECAR_LOCK_POLL_INTERVAL_MS);
   }
   Logging.Error(`${SIDECAR_LOG_PREFIX} sidecar did not report a port in time`);
@@ -339,5 +341,6 @@ function createLaunch(opts: SpawnOptions): SidecarLaunch {
       return trySpawnChild(args, buildCachePath(root, SIDECAR_LOG_FILE_NAME));
     },
     waitForPort: (pid) => learnPortFromLock(root, pid),
+    readPort: (pid) => readPort(root, pid),
   };
 }

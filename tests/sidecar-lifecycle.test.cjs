@@ -258,6 +258,20 @@ void test("restarts asked while another one runs leave one sidecar (fails a rest
   assert.deepEqual(running, [readLock()?.pid]);
 });
 
+void test("a sidecar that claims its lock after the wait is found at the next probe (fails a launcher that reads the port once)", async () => {
+  const claimPath = path.join(root, "claim-lock");
+  await withFakeMode("late", async () => {
+    const launcher = loadLauncherGeneration();
+    await launcher.spawnSidecar({ hostProjectRoot: root });
+    assert.equal(launcher.isSidecarRunning(), false);
+    fs.writeFileSync(claimPath, "");
+    await waitFor(() => readLock() !== null, "the late lock");
+    fs.rmSync(claimPath);
+    await launcher.ensureSidecarRunning();
+    assert.equal(launcher.getSidecarPort(), readLock()?.port);
+  });
+});
+
 void test("a sidecar left by an earlier run is stopped, not reused", async () => {
   const leftoverPid = await startLeftover();
   const { lock } = await startSidecar();

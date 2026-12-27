@@ -15,6 +15,8 @@ export interface SidecarLaunch {
   buildId: string;
   spawn(): Promise<ChildProcess | null>;
   waitForPort(pid: number): Promise<number | null>;
+  /** The port the sidecar has published by now, if any. */
+  readPort(pid: number): number | null;
 }
 
 /**
@@ -90,7 +92,10 @@ function ensureRunning(state: OwnerState): Promise<void> {
   const launch = state.launch;
   if (launch === null || state.hasGivenUp) return Promise.resolve();
   if (state.inFlight !== null) return state.inFlight;
-  if (state.current?.buildId === launch.buildId) return Promise.resolve();
+  if (state.current?.buildId === launch.buildId) {
+    state.current.port ??= launch.readPort(state.current.child.pid ?? -1);
+    return Promise.resolve();
+  }
   state.inFlight = replaceSidecar(state, launch).finally(() => {
     state.inFlight = null;
   });

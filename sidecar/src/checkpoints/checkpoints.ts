@@ -432,18 +432,19 @@ async function fileDetails(
       isBinary: false,
     }));
   }
-  return Promise.all(
-    record.files.map(async (file) => {
-      const diff = await state.git
-        .fileDiff(record.beforeTree, record.afterTree, file.path)
-        .catch(() => ({ text: "", isBinary: false }));
-      return {
-        ...file,
-        hunks: parseUnifiedDiff(diff.text).hunks,
-        isBinary: diff.isBinary,
-      };
-    }),
+  const diffs = await state.git.fileDiffs(
+    record.beforeTree,
+    record.afterTree,
+    pathsOf(record),
   );
+  return record.files.map((file) => {
+    const diff = diffs.get(file.path);
+    return {
+      ...file,
+      hunks: parseUnifiedDiff(diff?.text ?? "").hunks,
+      isBinary: diff?.isBinary ?? false,
+    };
+  });
 }
 
 function eraseActor(

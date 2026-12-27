@@ -49,6 +49,7 @@ const ConflictedMergeSchema = z.object({
   stdout: z.string(),
 });
 const BinaryMergeSchema = z.object({ code: z.literal(BINARY_MERGE_EXIT) });
+const DIFF_FILE_HEADER = "diff --git ";
 const REGULAR_FILE_MODE_PREFIX = "100";
 const REMOVED_ENTRY = `0 ${"0".repeat(40)}`;
 /**
@@ -108,7 +109,12 @@ export interface ShadowGit {
   /** Stages the whole work tree and answers its tree id. */
   snapshot(): Promise<string>;
   changedFiles(before: string, after: string): Promise<ChangeSetFile[]>;
-  fileDiff(before: string, after: string, file: string): Promise<FileDiff>;
+  /** The diff of each of `files` between two trees, by path. */
+  fileDiffs(
+    before: string,
+    after: string,
+    files: readonly string[],
+  ): Promise<Map<string, FileDiff>>;
   /** What `tree` holds at each of `paths`, those it lacks left out. */
   filesIn(tree: string, paths: string[]): Promise<Map<string, TreeFile>>;
   /** The files `to` holds under another path than `from`: the old path of each, then the new one. */
@@ -262,23 +268,64 @@ async function changedFiles(
   return [...files.values()].sort((a, b) => a.path.localeCompare(b.path));
 }
 
-async function fileDiff(
+/** The diff of the whole range, or of `paths` alone; empty when git cannot answer it. */
+function diffText(
   options: ShadowGitOptions,
   before: string,
   after: string,
-  file: string,
-): Promise<FileDiff> {
-  const text = await git(options, [
+  paths: string[] = [],
+): Promise<string> {
+  return git(options, [
     "diff",
     "--no-color",
     "--no-ext-diff",
     "--no-renames",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
     before,
     after,
     "--",
-    file,
-  ]);
-  return { text, isBinary: text.includes(`\n${BINARY_DIFF_MARKER}`) };
+    ...paths,
+  ]).catch(() => "");
+}
+
+/**
+ * The parts of a diff by their `diff --git` line. A file that became a link
+ * has two parts under one line, kept together. Only a line feed ends a line
+ * here: a carriage return can stand inside a changed line.
+ */
+function partsByHeader(diff: string): Map<string, string> {
+  const parts = new Map<string, string>();
+  for (const part of `\n${diff}`.split(`\n${DIFF_FILE_HEADER}`).slice(1)) {
+    const header = part.split("\n", 1)[0] ?? "";
+    const text = `${DIFF_FILE_HEADER}${part}\n`;
+    parts.set(header, `${parts.get(header) ?? ""}${text}`);
+  }
+  return parts;
+}
+
+/**
+ * Reads the whole range in one git call. A file its diff does not name plainly
+ * is asked for alone: git quotes some paths, and a range past
+ * GIT_MAX_BUFFER_BYTES answers nothing.
+ */
+async function fileDiffs(
+  options: ShadowGitOptions,
+  before: string,
+  after: string,
+  files: readonly string[],
+): Promise<Map<string, FileDiff>> {
+  const parts = partsByHeader(await diffText(options, before, after));
+  const diffs = await Promise.all(
+    files.map(async (file): Promise<[string, FileDiff]> => {
+      const text =
+        parts.get(`a/${file} b/${file}`) ??
+        (await diffText(options, before, after, [file]));
+      const isBinary = text.includes(`\n${BINARY_DIFF_MARKER}`);
+      return [file, { text, isBinary }];
+    }),
+  );
+  return new Map(diffs);
 }
 
 function chunks(items: string[]): string[][] {
@@ -460,7 +507,8 @@ export function createShadowGit(options: ShadowGitOptions): ShadowGit {
     init: () => init(options),
     snapshot: () => snapshot(options),
     changedFiles: (before, after) => changedFiles(options, before, after),
-    fileDiff: (before, after, file) => fileDiff(options, before, after, file),
+    fileDiffs: (before, after, files) =>
+      fileDiffs(options, before, after, files),
     filesIn: (tree, paths) => filesIn(options, tree, paths),
     renames: (from, to) => renames(options, from, to),
     merge: (input) => merge(options, input),

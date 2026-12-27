@@ -1,6 +1,8 @@
 import fs from "node:fs/promises";
 import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import {
+  attachedContentNote,
+  attachedFileNote,
   joinTextSections,
   uploadsDirFor as sharedUploadsDirFor,
   writeDiskAttachment,
@@ -22,6 +24,8 @@ type ContentBlock = Exclude<TurnContent, string>[number];
 export interface BuildTurnContentOptions {
   hostProjectRoot: string;
   conversationId: string;
+  /** False for Analyst, whose agent has no tool that opens a file. */
+  canOpenFiles: boolean;
 }
 
 function isInlineImage(mimeType: string): mimeType is InlineImageMediaType {
@@ -61,8 +65,9 @@ function uploadsDirFor(opts: BuildTurnContentOptions): string {
 /**
  * Turn the user's text plus their attachments into the SDK turn content:
  * images/PDFs become inline base64 blocks (native perception); every other
- * file is written to disk and referenced by absolute path in the text. When
- * there are no attachments the original string is passed through untouched.
+ * file is written to disk and referenced by absolute path in the text, or has
+ * its content in the text when the agent cannot open files. When there are no
+ * attachments the original string is passed through untouched.
  */
 export async function buildTurnContent(
   text: string,
@@ -83,18 +88,20 @@ export async function buildTurnContent(
     }
   });
 
-  let diskPaths: string[] = [];
-  if (diskAttachments.length > 0) {
+  let notes: string[] = [];
+  if (!opts.canOpenFiles) {
+    notes = diskAttachments.map(({ att }) => attachedContentNote(att));
+  } else if (diskAttachments.length > 0) {
     const dir = uploadsDirFor(opts);
     await fs.mkdir(dir, { recursive: true });
-    diskPaths = await Promise.all(
-      diskAttachments.map(({ att, index }) =>
-        writeDiskAttachment(att, index, dir),
+    notes = await Promise.all(
+      diskAttachments.map(async ({ att, index }) =>
+        attachedFileNote(await writeDiskAttachment(att, index, dir)),
       ),
     );
   }
 
-  const combinedText = joinTextSections(text, diskPaths);
+  const combinedText = joinTextSections(text, notes);
 
   if (inlineBlocks.length === 0) return combinedText;
 

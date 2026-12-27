@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import {
+  attachedFileNote,
   joinTextSections,
   uploadsDirFor,
   writeDiskAttachment,
@@ -42,12 +43,14 @@ export async function buildPromptBlocks(
   const others = attachments.filter(
     (attachment) => !images.includes(attachment),
   );
-  const diskPaths: string[] = [];
+  const notes: string[] = [];
   if (others.length > 0) {
     const dir = uploadsDirFor(context.hostProjectRoot, context.conversationId);
     await fs.mkdir(dir, { recursive: true });
     for (const [index, attachment] of others.entries()) {
-      diskPaths.push(await writeDiskAttachment(attachment, index, dir));
+      notes.push(
+        attachedFileNote(await writeDiskAttachment(attachment, index, dir)),
+      );
     }
   }
   const lead: PromptBlock[] =
@@ -59,6 +62,6 @@ export async function buildPromptBlocks(
       data: image.data,
       mimeType: image.mimeType,
     })),
-    { type: "text", text: joinTextSections(text, diskPaths) },
+    { type: "text", text: joinTextSections(text, notes) },
   ];
 }

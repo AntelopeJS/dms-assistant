@@ -331,6 +331,7 @@ async function submitTurn(
   const content = await buildTurnContent(input.text, input.attachments, {
     hostProjectRoot: backend.hostProjectRoot,
     conversationId: backend.conversationId,
+    canOpenFiles: backend.surface !== FIXED_TOOL_SURFACE,
   });
   const message = buildUserMessage(content);
   backend.lastTurn = message;

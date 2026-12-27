@@ -197,6 +197,7 @@ async function submitTurn(
     {
       hostProjectRoot: backend.hostProjectRoot,
       conversationId: backend.conversationId,
+      canOpenFiles: backend.profile !== "analyst",
     },
   );
   const turn: v2.TurnStartParams = {

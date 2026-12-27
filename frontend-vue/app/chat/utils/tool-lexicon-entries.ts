@@ -198,14 +198,10 @@ export const ITEM_VERBS = {
 const ASSISTANT_TOOLS = {
 	get_current_page: readOnly("read_current_page", ICONS.BROWSER, none),
 	navigate_to_page: readOnly("open_page", ICONS.OPEN, firstOf("path")),
-	find_pages_using: readOnly(
-		"find_pages",
-		ICONS.SEARCH,
-		firstOf("component", "query", "name"),
-	),
+	find_pages_using: readOnly("find_pages", ICONS.SEARCH, firstOf("filepath")),
 	list_pages: readOnly("list_pages", ICONS.PAGE, none),
 	ask_user: readOnly("ask_you", ICONS.ASK, countOf("questions")),
-	load_skill: readOnly("read_skill_file", ICONS.SKILL, firstOf("file")),
+	load_skill: readOnly("read_skill_file", ICONS.SKILL, firstOf("file", "name")),
 	typecheck: readOnly("typecheck", ICONS.CHECK, none),
 	query_logs: readOnly(
 		"read_logs",

@@ -294,6 +294,19 @@ describe("the tool lexicon draws MCP and generic tools by name", () => {
 		expect(describeTool(mcp("typecheck")).isReadOnly).toBe(true);
 	});
 
+	it("names the target of the assistant's page search and skill reads by the arguments they take (fails a lexicon that reads arguments the tools never get)", () => {
+		const target = (tool: string, args: Record<string, string>) =>
+			describeTool({ type: "mcp_tool", server: "dms-assistant", tool, args })
+				.target;
+		expect(
+			target("find_pages_using", { filepath: "src/pages/orders.ts" }),
+		).toBe("src/pages/orders.ts");
+		expect(target("load_skill", { name: "dms-pages" })).toBe("dms-pages");
+		expect(
+			target("load_skill", { name: "dms-pages", file: "reference.md" }),
+		).toBe("reference.md");
+	});
+
 	it("covers every Builder tool and the assistant's own", () => {
 		const builder = [
 			"builder_catalog",

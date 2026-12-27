@@ -277,6 +277,21 @@ function registerGitOutputCases(getProject: () => Project): void {
       ["b.bin", true],
     ]);
   });
+
+  it.skipIf(process.platform === "win32")(
+    "records and undoes a file whose name holds a tab (fails when the name is cut there)",
+    async () => {
+      const project = getProject();
+      const name = "tab\there.txt";
+      await writeFile(join(project.root, name), "one\n");
+      const record = await turn(project, "Edit", () =>
+        writeFile(join(project.root, name), "two\n"),
+      );
+      expect(record?.files.map((file) => file.path)).toEqual([name]);
+      await project.checkpoints.undo(idOf(record), () => false);
+      expect(await read(project.root, name)).toBe("one\n");
+    },
+  );
 }
 
 describe("the shadow repository", () => {

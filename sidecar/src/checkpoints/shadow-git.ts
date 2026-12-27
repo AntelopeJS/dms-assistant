@@ -199,8 +199,9 @@ async function snapshot(options: ShadowGitOptions): Promise<string> {
 function parseNumstat(output: string): Map<string, ChangeSetFile> {
   const files = new Map<string, ChangeSetFile>();
   for (const record of output.split(NUL)) {
-    const [added, removed, file] = record.split(TAB);
-    if (file === undefined || file.length === 0) continue;
+    const [added, removed, ...name] = record.split(TAB);
+    const file = name.join(TAB);
+    if (file.length === 0) continue;
     files.set(file, {
       path: file,
       status: "modified",
@@ -283,7 +284,8 @@ async function filesIn(
       ...batch,
     ]);
     for (const entry of listed.split(NUL)) {
-      const [meta = "", file = ""] = entry.split(TAB);
+      const [meta = "", ...name] = entry.split(TAB);
+      const file = name.join(TAB);
       const [mode = "", , blob = ""] = meta.split(" ");
       if (asked.has(file)) present.set(file, { mode, blob });
     }

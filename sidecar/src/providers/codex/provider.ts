@@ -85,6 +85,8 @@ interface LiveSettings {
   settings: TurnSettings;
 }
 
+const threadNotificationSchema = z.object({ threadId: z.string() });
+
 const turnStartedSchema = z.object({ turn: z.object({ id: z.string() }) });
 
 const tokenUsageUpdatedSchema = z.object({
@@ -232,6 +234,24 @@ function interruptTurn(backend: CodexBackend): void {
       turnId: backend.turnId,
     })
     .catch(() => {});
+}
+
+/**
+ * Whether a notification is about the thread of a sub-agent, which the
+ * app-server reports on the connection of the conversation that started it.
+ */
+function isFromSubAgent(
+  backendRef: BackendRef,
+  notification: JsonRpcNotification,
+): boolean {
+  if (backendRef.current === null) return false;
+  const params = threadNotificationSchema.safeParse(notification.params);
+  return params.success && params.data.threadId !== backendRef.current.threadId;
+}
+
+/** The turn that a `turn/start` answer or a `turn/started` notification names. */
+function turnIdOf(message: unknown): string | undefined {
+  return turnStartedSchema.safeParse(message).data?.turn.id;
 }
 
 function trackTurnId(
@@ -461,10 +481,11 @@ async function createProviderSession(
   const { codexProcess, threadId, isSafeModeSkillIndexed, models } =
     await openCodexProcess(options, ctx, {
       onNotification: (notification) => {
-        trackTurnId(backendRef, notification);
+        const isSubAgent = isFromSubAgent(backendRef, notification);
+        if (!isSubAgent) trackTurnId(backendRef, notification);
         reportTokenUsage(ctx, notification);
         if (guard?.intercepts(notification) === true) return;
-        for (const event of adapter.handle(notification)) {
+        for (const event of adapter.handle(notification, isSubAgent)) {
           announceToolCall(ctx, event);
           stream.push(event);
         }

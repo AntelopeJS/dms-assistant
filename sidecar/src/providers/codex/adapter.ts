@@ -13,6 +13,7 @@ import { CODEX_TOOL_NAMES } from "./tool-items.js";
 const CALL_ID_INDEX_SEPARATOR = ":";
 const FAILED_ITEM_STATUSES = ["failed", "declined"];
 const INTERRUPTED_RESULT = "interrupted";
+const ITEM_METHODS = ["item/started", "item/completed"];
 
 const commandExecutionItemSchema = z.object({
   type: z.literal("commandExecution"),
@@ -56,6 +57,16 @@ const agentMessageItemSchema = z.object({
   text: z.string(),
 });
 
+/**
+ * The plan Codex proposes in its plan mode, cut out of the agent's message. It
+ * completes before the message that introduces it, so the turn's end shows it.
+ */
+const planItemSchema = z.object({
+  type: z.literal("plan"),
+  id: z.string(),
+  text: z.string(),
+});
+
 const startedParamsSchema = z.object({
   item: z.discriminatedUnion("type", [
     commandExecutionItemSchema,
@@ -70,6 +81,7 @@ const completedParamsSchema = z.object({
     fileChangeItemSchema,
     mcpToolCallItemSchema,
     agentMessageItemSchema,
+    planItemSchema,
   ]),
 });
 
@@ -93,7 +105,7 @@ const turnCompletedParamsSchema = z.object({
 type CommandExecutionItem = z.infer<typeof commandExecutionItemSchema>;
 type FileChangeItem = z.infer<typeof fileChangeItemSchema>;
 type McpToolCallItem = z.infer<typeof mcpToolCallItemSchema>;
-type AgentMessageItem = z.infer<typeof agentMessageItemSchema>;
+type TurnCompletedParams = z.infer<typeof turnCompletedParamsSchema>;
 type StartedItem = z.infer<typeof startedParamsSchema>["item"];
 type CompletedItem = z.infer<typeof completedParamsSchema>["item"];
 
@@ -115,8 +127,15 @@ export interface CodexFileChange {
 }
 
 export interface CodexAdapter {
-  /** Runner events produced by one app-server notification. */
-  handle(notification: JsonRpcNotification): RunnerEvent[];
+  /**
+   * Runner events produced by one app-server notification. A sub-agent runs on
+   * a thread of its own and reports there: its calls belong to the turn, but
+   * its text and the end of its turn do not.
+   */
+  handle(
+    notification: JsonRpcNotification,
+    isFromSubAgent?: boolean,
+  ): RunnerEvent[];
   /**
    * Paths a pending file change touches. A fileChange approval request carries
    * only an itemId, while the item/started that precedes it carries the paths,
@@ -209,9 +228,20 @@ function agentMessageDeltaEvents(
   return [{ type: "assistant_text_delta", text: delta }];
 }
 
-function completeAgentMessage(item: AgentMessageItem): RunnerEvent[] {
-  if (item.text === "") return [];
-  return [{ type: "assistant_text", text: item.text }];
+function textEvents(text: string): RunnerEvent[] {
+  return text === "" ? [] : [{ type: "assistant_text", text }];
+}
+
+function turnEndEvents({ turn }: TurnCompletedParams): RunnerEvent[] {
+  if (turn?.status !== "failed") return [{ type: "done" }];
+  const message = turn.error?.message ?? CODEX_TURN_FAILED_MESSAGE;
+  return [{ type: "error", message }, { type: "done" }];
+}
+
+/** Whether a notification reports a tool call, and not text or a turn. */
+function isCallNotification(notification: JsonRpcNotification): boolean {
+  if (!ITEM_METHODS.includes(notification.method)) return false;
+  return startedParamsSchema.safeParse(notification.params).success;
 }
 
 /** What a notification yields without touching the call ledger. */
@@ -268,6 +298,7 @@ export function createCodexAdapter(): CodexAdapter {
   const { openCallIds, open, close, closeMatching } = createCallTracker();
   const changesByItemId = new Map<string, CodexFileChange[]>();
   const mcpCallsById = new Map<string, CodexMcpCall>();
+  let planForTurnEnd = "";
 
   function startCommand(item: CommandExecutionItem): RunnerEvent[] {
     return [open(item.id, CODEX_TOOL_NAMES.COMMAND, { command: item.command })];
@@ -340,24 +371,21 @@ export function createCodexAdapter(): CodexAdapter {
       case "mcpToolCall":
         return completeMcpToolCall(item);
       case "agentMessage":
-        return completeAgentMessage(item);
+        return textEvents(item.text);
+      case "plan":
+        planForTurnEnd = item.text;
+        return [];
     }
   }
 
-  function handleTurnCompleted(
-    params: z.infer<typeof turnCompletedParamsSchema>,
-  ): RunnerEvent[] {
-    const { turn } = params;
-    const status = turn?.status ?? "completed";
+  function handleTurnCompleted(params: TurnCompletedParams): RunnerEvent[] {
     mcpCallsById.clear();
+    const plan = textEvents(planForTurnEnd);
+    planForTurnEnd = "";
     const orphans = [...openCallIds]
       .flatMap((callId) => close(callId, INTERRUPTED_RESULT, true))
       .map((event) => ({ ...event, isStopped: true }));
-    if (status === "failed") {
-      const message = turn?.error?.message ?? CODEX_TURN_FAILED_MESSAGE;
-      return [...orphans, { type: "error", message }, { type: "done" }];
-    }
-    return [...orphans, { type: "done" }];
+    return [...orphans, ...plan, ...turnEndEvents(params)];
   }
 
   return {
@@ -365,7 +393,8 @@ export function createCodexAdapter(): CodexAdapter {
       (changesByItemId.get(itemId) ?? []).map((change) => change.path),
     getChanges: (itemId) => changesByItemId.get(itemId) ?? [],
     pendingMcpCalls: () => [...mcpCallsById.values()],
-    handle(notification) {
+    handle(notification, isFromSubAgent = false) {
+      if (isFromSubAgent && !isCallNotification(notification)) return [];
       switch (notification.method) {
         case "item/started": {
           const parsed = startedParamsSchema.safeParse(notification.params);

@@ -321,6 +321,7 @@ export const CODEX_ACTIVITY_BY_METHOD = new Map<string, ActivityKind>([
   ["item/reasoning/summaryTextDelta", "thinking"],
   ["item/reasoning/summaryPartAdded", "thinking"],
   ["item/reasoning/textDelta", "thinking"],
+  ["item/plan/delta", "writing"],
   ["item/commandExecution/outputDelta", "tool"],
   ["item/fileChange/outputDelta", "tool"],
   ["error", "retrying"],

@@ -5,7 +5,6 @@ import {
   STATE_DEBOUNCE_MS,
   STATE_FILE_ENCODING,
   STATE_INITIAL,
-  STATE_JSON_INDENT,
   STATE_LOG_PREFIX,
   STATE_WRITE_REST_FACTOR,
   STATE_WRITE_REST_MAX_MS,
@@ -111,16 +110,37 @@ async function readState(state: StoreState): Promise<StoredState> {
   return read.state;
 }
 
+/**
+ * The state file's text, one conversation at a time: the writer writes each
+ * piece before it asks for the next, so the sidecar answers its sockets while a
+ * large history is saved. A conversation that changes meanwhile is written as
+ * it is at its turn, and its change queues the next save.
+ */
+function* stateFileText({
+  conversations,
+  deleted,
+}: z.input<typeof StateFileSchema>): Generator<string> {
+  yield '{"conversations": {';
+  let separator = "\n";
+  for (const [id, conversation] of Object.entries(conversations)) {
+    yield `${separator}${JSON.stringify(id)}: ${JSON.stringify(conversation)}`;
+    separator = ",\n";
+  }
+  yield "\n}";
+  if (deleted !== undefined) yield `,\n"deleted": ${JSON.stringify(deleted)}`;
+  yield "}\n";
+}
+
 async function persistState(
   state: StoreState,
   next: StoredState,
 ): Promise<void> {
   await mkdir(dirname(state.filePath), { recursive: true });
   const conversations = { ...state.unreadable, ...next.conversations };
-  const file: z.input<typeof StateFileSchema> = { conversations };
-  if (next.deleted !== undefined) file.deleted = next.deleted;
-  const json = JSON.stringify(file, null, STATE_JSON_INDENT);
-  await writeFileWhole(state.filePath, json);
+  await writeFileWhole(
+    state.filePath,
+    stateFileText({ conversations, deleted: next.deleted }),
+  );
 }
 
 function clearTimer(state: StoreState): void {

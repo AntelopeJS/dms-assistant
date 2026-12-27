@@ -36,11 +36,12 @@ async function renameOver(from: string, to: string): Promise<void> {
  * write replaces a temporary file left by a killed one. On Windows a program
  * that has the file open, such as an antivirus, refuses the rename for a
  * moment, so it is tried again for half a second. Callers write a file one
- * write at a time.
+ * write at a time. Contents given in pieces are written one piece after the
+ * other, and other work runs in between.
  */
 export async function writeFileWhole(
   file: string,
-  contents: string,
+  contents: string | Iterable<string>,
 ): Promise<void> {
   const temporary = `${file}${TEMPORARY_SUFFIX}`;
   const mode = await permissionsOf(file);

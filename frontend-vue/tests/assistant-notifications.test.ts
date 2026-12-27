@@ -51,4 +51,25 @@ describe("assistant notifications of a waiting request", () => {
 		await flushPromises();
 		expect(tab.toast).not.toHaveBeenCalled();
 	});
+
+	it("toasts a second request once, from its frame, not again from the list that counts it (fails if the count still announces the first request alone)", async () => {
+		const tab = notifier();
+		tab.pendingApprovals.value = 1;
+		await flushPromises();
+		tab.emit({ type: "permission_request", conversationId: "conv-1" });
+		tab.pendingApprovals.value = 2;
+		await flushPromises();
+		expect(tab.toast).toHaveBeenCalledTimes(2);
+	});
+
+	it("says nothing when the count falls after the panel saw it rise (fails if a count seen with the panel open is not remembered)", async () => {
+		const tab = notifier();
+		tab.isPanelOpen.value = true;
+		tab.pendingApprovals.value = 2;
+		await flushPromises();
+		tab.isPanelOpen.value = false;
+		tab.pendingApprovals.value = 1;
+		await flushPromises();
+		expect(tab.toast).not.toHaveBeenCalled();
+	});
 });

@@ -70,10 +70,10 @@ interface NotifierState {
 function approvalToast(
 	state: NotifierState,
 	title: string,
+	count: number,
 	conversationId?: string,
 ): void {
-	const { t, toast, reviewApprovals, pendingApprovals } = state.options;
-	const count = Math.max(pendingApprovals.value, 1);
+	const { t, toast, reviewApprovals } = state.options;
 	state.announcedApprovals = count;
 	void areRequestsNotified(state).then((isOn) => {
 		if (!isOn || state.options.isPanelOpen.value) return;
@@ -123,7 +123,12 @@ function onPermissionRequest(state: NotifierState, msg: TypedMessage): void {
 	const title = summary
 		? t(state, "dms_assistant.panel.toast.request_title", { summary })
 		: t(state, "dms_assistant.panel.toast.request_generic");
-	approvalToast(state, title, conversationId);
+	approvalToast(
+		state,
+		title,
+		state.options.pendingApprovals.value + 1,
+		conversationId,
+	);
 }
 
 function t(
@@ -177,7 +182,9 @@ const FRAME_HANDLERS = new Map<
 /**
  * DMS toasts for what happens while the panel is closed: a request waiting
  * for the user (when the settings read at that moment allow it) and a change set just applied,
- * with Undo. A request the stream did not carry is caught by the polled count.
+ * with Undo. A request the stream did not carry is caught by the polled count;
+ * the request a frame announced counts already when the list that follows it
+ * raises the count.
  */
 export function installAssistantNotifications(
 	options: AssistantNotificationsOptions,
@@ -192,9 +199,13 @@ export function installAssistantNotifications(
 	});
 	const stopWatching = watch(options.pendingApprovals, (count) => {
 		const isNew = count > state.announcedApprovals;
-		if (!isNew) state.announcedApprovals = count;
+		state.announcedApprovals = count;
 		if (!isNew || options.isPanelOpen.value) return;
-		approvalToast(state, t(state, "dms_assistant.panel.toast.request_generic"));
+		approvalToast(
+			state,
+			t(state, "dms_assistant.panel.toast.request_generic"),
+			count,
+		);
 	});
 	return () => {
 		stopListening();

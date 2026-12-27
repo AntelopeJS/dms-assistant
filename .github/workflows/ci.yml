@@ -185,7 +185,7 @@ jobs:
   # e2e:<suite>` script (`pnpm e2e` for `e2e`). A suite's global setup starts
   # its runs, a minute or two that each job pays. Its shards are runs of equal
   # seconds by the `test-weights.json` beside its journeys config. Give a suite
-  # another shard when one of its jobs passes about 8 minutes.
+  # another shard when one of its jobs passes about 4 minutes.
   e2e:
     name: e2e (${{ matrix.suite }} ${{ matrix.shard }}/${{ matrix.shards }})
     needs: select
@@ -195,28 +195,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        suite: [dev]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
         include:
+          - suite: dev
+            shards: 9
           - suite: e2e
             shard: 1
-            shards: 3
+            shards: 6
           - suite: e2e
             shard: 2
-            shards: 3
+            shards: 6
           - suite: e2e
             shard: 3
-            shards: 3
-          - suite: dev
-            shard: 1
-            shards: 4
-          - suite: dev
-            shard: 2
-            shards: 4
-          - suite: dev
-            shard: 3
-            shards: 4
-          - suite: dev
+            shards: 6
+          - suite: e2e
             shard: 4
-            shards: 4
+            shards: 6
+          - suite: e2e
+            shard: 5
+            shards: 6
+          - suite: e2e
+            shard: 6
+            shards: 6
           - suite: builder
             shard: 1
             shards: 1

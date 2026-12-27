@@ -22,6 +22,7 @@ describe("how often the store writes its file", () => {
   });
 
   afterEach(async () => {
+    await store.flush();
     vi.useRealTimers();
     await rm(dir, { recursive: true, force: true });
   });

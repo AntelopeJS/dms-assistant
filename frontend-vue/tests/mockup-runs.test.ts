@@ -267,6 +267,7 @@ describe("the DMS asking for the current state", () => {
 			chat: hub.transport,
 			storage: () => window.sessionStorage,
 			emit,
+			holdStream: () => () => undefined,
 		};
 		const before = createMockupRuns(options);
 		before.begin({ mockup: "bikes", source: "build" }, "conv-1");
@@ -309,10 +310,52 @@ describe("the DMS asking for the current state", () => {
 			chat: hub.transport,
 			storage: () => window.sessionStorage,
 			emit: (run) => events.push(run),
+			holdStream: () => () => undefined,
 		});
 		stops.push(runs.stop, installMockupRunAnswers(runs));
 		expect(events).toEqual([
 			{ mockup: "bikes", source: "build", running: true },
 		]);
+	});
+
+	it("holds the tab's stream open and asks for the list until it ends the runs it kept (fails if a reloaded tab with nothing else busy never hears that its run ended)", () => {
+		const sent: string[] = [];
+		const hub = createChatTransport({
+			send: (msg) => sent.push(msg.type) > 0,
+			reconnect: () => undefined,
+			getStatus: () => "connected",
+		});
+		sessionStorage.setItem(
+			"dms-assistant-mockup-runs",
+			JSON.stringify([
+				{ mockup: "bikes", source: "build", conversationId: "conv-1" },
+			]),
+		);
+		let holds = 0;
+		const runs = createMockupRuns({
+			chat: hub.transport,
+			storage: () => window.sessionStorage,
+			emit: (run) => events.push(run),
+			holdStream: () => {
+				holds += 1;
+				return () => {
+					holds -= 1;
+				};
+			},
+		});
+		stops.push(runs.stop);
+		expect(holds).toBe(1);
+		hub.announceReady();
+		expect(sent).toEqual(["list_conversations"]);
+		hub.deliver({
+			type: "conversation_list",
+			conversations: [{ id: "conv-1", isRunning: false }],
+		});
+		expect(events.at(-1)).toEqual({
+			mockup: "bikes",
+			source: "build",
+			running: false,
+		});
+		expect(holds).toBe(0);
 	});
 });

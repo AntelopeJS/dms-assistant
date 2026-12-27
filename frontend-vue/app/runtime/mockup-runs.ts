@@ -1,4 +1,5 @@
 import * as z from "zod/mini";
+import { CLIENT_MESSAGE_TYPES } from "../chat/constants/protocol";
 import {
 	MOCKUP_ASSISTANT_RUN_EVENT,
 	MOCKUP_ASSISTANT_RUN_QUERY_EVENT,
@@ -49,6 +50,8 @@ export interface MockupRunsOptions {
 	/** The tab's `sessionStorage`: a reload keeps the runs, and a closed tab drops them. */
 	storage: () => Pick<Storage, "getItem" | "setItem">;
 	emit: (run: MockupAssistantRun) => void;
+	/** Holds the tab's stream open until the returned function is called. */
+	holdStream: () => () => void;
 }
 
 function keyOf(target: MockupRunTarget): string {
@@ -92,10 +95,22 @@ function listedRunning(msg: TypedMessage): Map<string, boolean> {
  * and, since an interrupted turn may end with neither, when a conversation list shows
  * a run the stream confirmed idle or gone. The runs wait in `storage`, so a
  * reloaded page still knows them: the first list of the new stream tells which
- * are over.
+ * are over. While a run is kept, the stream is held open and each new
+ * connection asks for that list, which a tab whose panel stays closed would
+ * not get otherwise.
  */
 export function createMockupRuns(options: MockupRunsOptions): MockupRuns {
 	const runs = new Map<string, Run>();
+	let releaseStream: (() => void) | null = null;
+
+	function followRuns(): void {
+		if (runs.size > 0) {
+			releaseStream ??= options.holdStream();
+			return;
+		}
+		releaseStream?.();
+		releaseStream = null;
+	}
 
 	function readStored(): Run[] {
 		try {
@@ -123,6 +138,8 @@ export function createMockupRuns(options: MockupRunsOptions): MockupRuns {
 			options.storage().setItem(STORAGE_KEY, JSON.stringify(stored));
 		} catch {
 			return;
+		} finally {
+			followRuns();
 		}
 	}
 
@@ -152,7 +169,12 @@ export function createMockupRuns(options: MockupRunsOptions): MockupRuns {
 	}
 
 	for (const run of readStored()) runs.set(keyOf(run), run);
+	followRuns();
 	const stopListening = options.chat.onMessage(onFrame);
+	const stopAsking = options.chat.onReady(() => {
+		if (runs.size > 0)
+			options.chat.send({ type: CLIENT_MESSAGE_TYPES.LIST_CONVERSATIONS });
+	});
 
 	return {
 		begin: (target, conversationId) => {
@@ -172,7 +194,12 @@ export function createMockupRuns(options: MockupRunsOptions): MockupRuns {
 			for (const run of runs.values())
 				options.emit({ mockup: run.mockup, source: run.source, running: true });
 		},
-		stop: stopListening,
+		stop: () => {
+			stopListening();
+			stopAsking();
+			releaseStream?.();
+			releaseStream = null;
+		},
 	};
 }
 

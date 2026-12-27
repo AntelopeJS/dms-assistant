@@ -287,6 +287,7 @@ function createRuntime(
 		chat: chat.transport,
 		storage: () => window.sessionStorage,
 		emit: dispatchMockupRun,
+		holdStream: holds.hold,
 	});
 	const session = createSession({
 		api: createApi(deps.$authFetch),

@@ -51,14 +51,34 @@ const NO_BROWSER = {
 };
 
 /**
+ * @param {string | undefined} value `DMS_INTEGRATION_SHARD`: `<shard>/<shards>`, such as `2/4`, or unset for every journey
+ * @returns {(position: number) => boolean} Whether the shard runs the journey at `position` in the suite: every
+ *   `shards`th one, so each journey runs in exactly one shard
+ */
+function shardFilter(value) {
+  if (!value) return () => true;
+  const [shard, shards] = /^\d+\/\d+$/.test(value)
+    ? value.split("/").map(Number)
+    : [0, 0];
+  if (shard < 1 || shard > shards)
+    throw new Error(
+      `DMS_INTEGRATION_SHARD is <shard>/<shards>, such as 2/4, not ${value}`,
+    );
+  return (position) => position % shards === shard - 1;
+}
+
+/**
  * Starts one run of a journeys suite's playground, then runs each feature's journeys as tests, each on a fresh database
  * of that run as the Playwright suite runs it. A test fails on a failed check, on a check of the journey's
- * `knownFailures` that passes, and on an error; a known failure shows as a diagnostic.
+ * `knownFailures` that passes, and on an error; a known failure shows as a diagnostic. `DMS_INTEGRATION_SHARD` runs one
+ * shard of the suite.
  *
  * @param {RunOptions} options How `startRun` starts the suite's run
  * @param {Record<string, Journey[]>} features The journeys of each feature
  */
 export function journeySuite(options, features) {
+  const inShard = shardFilter(process.env["DMS_INTEGRATION_SHARD"]);
+  let position = 0;
   /** @type {StartedRun | undefined} */
   let started;
   before(
@@ -73,6 +93,9 @@ export function journeySuite(options, features) {
   for (const [feature, journeys] of Object.entries(features)) {
     void describe(feature, () => {
       for (const journey of journeys) {
+        const selected = inShard(position);
+        position += 1;
+        if (!selected) continue;
         void test(journey.id, { timeout: JOURNEY_TIMEOUT_MS }, async (t) => {
           assert.ok(started, "the run started");
           const result = await runJourney(

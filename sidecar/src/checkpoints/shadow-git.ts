@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
@@ -24,6 +24,9 @@ const execFileAsync = promisify(execFile);
 const NUL = "\0";
 const TAB = "\t";
 const EXCLUDE_FILE_SEGMENTS = ["info", "exclude"];
+const ATTRIBUTES_FILE_SEGMENTS = ["info", "attributes"];
+/** Wins over the project's own .gitattributes, so no line end is converted on the way in or out. */
+const KEEP_LINE_ENDS = "* -text\n";
 /** What a git killed in the middle of a write leaves behind, and every later git refuses to pass. */
 const LEFTOVER_LOCKS = ["index.lock", "config.lock"];
 const BYTES_AS_TEXT = "latin1";
@@ -131,7 +134,7 @@ function gitEnv(options: ShadowGitOptions): NodeJS.ProcessEnv {
     ...process.env,
     GIT_DIR: options.gitDir,
     GIT_WORK_TREE: options.workTree,
-    GIT_INDEX_FILE: path.join(options.gitDir, "index"),
+    GIT_INDEX_FILE: indexOf(options),
   };
 }
 
@@ -170,6 +173,24 @@ async function isInstalled(): Promise<boolean> {
   }
 }
 
+function indexOf(options: ShadowGitOptions): string {
+  return path.join(options.gitDir, "index");
+}
+
+/**
+ * Makes the repository hold every file as it is on disk. An index filled
+ * before that names the converted contents, and git reads no file again whose
+ * time and size it knows, so the index goes and the next snapshot reads all.
+ */
+async function keepLineEnds(options: ShadowGitOptions): Promise<void> {
+  const file = path.join(options.gitDir, ...ATTRIBUTES_FILE_SEGMENTS);
+  const current = await readFile(file, "utf8").catch(() => undefined);
+  if (current === KEEP_LINE_ENDS) return;
+  await rm(indexOf(options), { force: true });
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, KEEP_LINE_ENDS);
+}
+
 function excludeLines(options: ShadowGitOptions): string {
   const extra = options.extraExcludes.map((entry) => `/${entry}/`);
   return [...CHECKPOINT_EXCLUDES, ...extra, ""].join("\n");
@@ -187,6 +208,7 @@ async function init(options: ShadowGitOptions): Promise<void> {
   const excludeFile = path.join(options.gitDir, ...EXCLUDE_FILE_SEGMENTS);
   await mkdir(path.dirname(excludeFile), { recursive: true });
   await writeFile(excludeFile, excludeLines(options));
+  await keepLineEnds(options);
 }
 
 async function snapshot(options: ShadowGitOptions): Promise<string> {

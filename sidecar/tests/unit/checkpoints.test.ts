@@ -316,6 +316,29 @@ function registerGitOutputCases(getProject: () => Project): void {
     ]);
   });
 
+  it.each(["new", "made by an older version"])(
+    "keeps Windows line ends through an undo when the project's .gitattributes normalizes them, in a shadow repository %s (fails when git converts the file on its way in)",
+    async (repository) => {
+      const { root, stateDir, checkpoints } = getProject();
+      await writeFile(join(root, ".gitattributes"), "* text=auto\n");
+      await writeFile(join(root, "crlf.txt"), "one\r\ntwo\r\n");
+      if (repository !== "new") {
+        const attributes = join(stateDir, "checkpoints.git/info/attributes");
+        await rm(attributes, { force: true });
+        await checkpoints.beginTurn("conv-1").ready();
+      }
+      const project = await openProject(root);
+      const record = await turn(project, "Edit", () =>
+        writeFile(join(root, "crlf.txt"), "one\r\nTWO\r\n"),
+      );
+      expect(record?.files).toMatchObject([
+        { path: "crlf.txt", added: 1, removed: 1 },
+      ]);
+      await project.checkpoints.undo(idOf(record), () => false);
+      expect(await read(root, "crlf.txt")).toBe("one\r\ntwo\r\n");
+    },
+  );
+
   it.skipIf(process.platform === "win32")(
     "records and undoes a file whose name holds a tab (fails when the name is cut there)",
     async () => {

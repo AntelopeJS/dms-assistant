@@ -228,3 +228,21 @@ describe("ACP call to an MCP tool", () => {
     });
   });
 });
+
+describe("GitHub Copilot CLI edits", () => {
+  it("reads the file and the unified diff GitHub Copilot CLI asks with (fails a card that shows an empty change)", () => {
+    const diff = "--- a/p/a.txt\n+++ b/p/a.txt\n@@ -1 +1 @@\n-one\n+two\n";
+    expect(
+      itemOf({
+        kind: "edit",
+        title: "Update file",
+        rawInput: { fileName: "/p/a.txt", diff },
+      }),
+    ).toEqual({
+      type: "file_change",
+      changes: [
+        { path: "/p/a.txt", edit: { type: "patch", kind: "update", diff } },
+      ],
+    });
+  });
+});

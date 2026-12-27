@@ -7,7 +7,6 @@ import {
 	ref,
 	watch,
 } from "vue";
-import { z } from "zod";
 import type { ChatTransport } from "../../runtime/chat-transport";
 import type { MockupRuns } from "../../runtime/mockup-runs";
 import type {
@@ -21,6 +20,7 @@ import {
 } from "../composables/useChangeSetActions";
 import { useChatChannel } from "../composables/useChatChannel";
 import { useChatI18n } from "../composables/useChatI18n";
+import { useClosedConversation } from "../composables/useClosedConversation";
 import { useConversation } from "../composables/useConversation";
 import { useComposerLabels } from "../composables/useComposerLabels";
 import {
@@ -42,11 +42,9 @@ import {
 	CHANGE_SET_QUERY_KEY,
 	CHANGES_PAGE_PATH,
 	CLIENT_MESSAGE_TYPES,
-	RUN_ERROR_CODES,
 	SERVER_EVENT_TYPES,
 	SETTINGS_PAGE_PATH,
 } from "../constants/protocol";
-import { MESSAGE_ROLES } from "../constants/conversation";
 import type { ConversationSummary, CurrentPage } from "../types/conversation";
 import type { ExpiredRequest } from "../types/permission";
 import type { AssistantMode, UserTurnExtras } from "../types/protocol";
@@ -62,7 +60,7 @@ import {
 import { findProvider, providerDisplayName } from "../utils/providers";
 import { isRunStalled } from "../utils/run-status";
 import { latestTodos } from "../utils/todos";
-import { parseEvent, type WireEnvelope } from "../utils/wire-envelope";
+import type { WireEnvelope } from "../utils/wire-envelope";
 import AccessLine from "./AccessLine.vue";
 import ApprovalDock from "./ApprovalDock.vue";
 import ChatToast from "./ChatToast.vue";
@@ -121,12 +119,6 @@ const NAVIGATION_TARGETS = {
 	activity: ACTIVITY_PAGE_PATH,
 	settings: SETTINGS_PAGE_PATH,
 } as const;
-
-const CONVERSATION_CLOSED_SCHEMA = z.object({ message: z.string().optional() });
-const CONVERSATION_REFUSED_SCHEMA = z.object({
-	code: z.literal(RUN_ERROR_CODES.CONVERSATION_REFUSED),
-	error: z.string(),
-});
 
 const activeId = ref(resolveConversationId());
 const channel = useChatChannel({
@@ -248,8 +240,13 @@ const isEmpty = computed(
 	() => conversation.messages.value.length === 0 && !isRunning.value,
 );
 
-/** The server's reason the conversation this tab had open is closed, until the next switch. */
-const closedNotice = ref<string | null>(null);
+const { closedNotice } = useClosedConversation({
+	activeId,
+	messages: conversation.messages,
+	onMessage: channel.onMessage,
+	newConversation,
+	setDraft,
+});
 
 function switchConversation(id: string): void {
 	closedNotice.value = null;
@@ -480,34 +477,6 @@ function refreshListAfterTurn(envelope: WireEnvelope): void {
 }
 
 channel.onMessage(refreshListAfterTurn);
-
-function leaveClosedConversation(envelope: WireEnvelope): void {
-	if (envelope.type !== SERVER_EVENT_TYPES.CONVERSATION_CLOSED) return;
-	if (envelope.conversationId !== activeId.value) return;
-	newConversation();
-	closedNotice.value =
-		parseEvent(CONVERSATION_CLOSED_SCHEMA, envelope)?.message ?? null;
-}
-
-channel.onMessage(leaveClosedConversation);
-
-/**
- * The conversation this browser kept belongs to someone else, such as the
- * person who signed in before: every message to it would be refused. The one
- * that was, right before the error, goes back to the composer.
- */
-function leaveRefusedConversation(envelope: WireEnvelope): void {
-	if (envelope.type !== SERVER_EVENT_TYPES.RUN_ERROR) return;
-	if (envelope.conversationId !== activeId.value) return;
-	const refusal = parseEvent(CONVERSATION_REFUSED_SCHEMA, envelope);
-	if (refusal === null) return;
-	const beforeError = conversation.messages.value.at(-2);
-	newConversation();
-	closedNotice.value = refusal.error;
-	if (beforeError?.role === MESSAGE_ROLES.USER) setDraft(beforeError.content);
-}
-
-channel.onMessage(leaveRefusedConversation);
 
 /**
  * The DMS mounts the panel open on a reload, often before the tab's stream

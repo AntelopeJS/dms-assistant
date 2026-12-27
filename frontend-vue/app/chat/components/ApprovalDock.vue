@@ -118,7 +118,7 @@ const KEY_ACTIONS = {
 };
 
 function onKeydown(event: KeyboardEvent): void {
-	if (isControlTarget(event.target)) return;
+	if (event.repeat || isControlTarget(event.target)) return;
 	const action = approvalKeyAction({
 		key: event.key,
 		shiftKey: event.shiftKey,

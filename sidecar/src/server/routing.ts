@@ -334,11 +334,12 @@ const handleQuestionResponse = onConversation(
 /**
  * Unblock any tool the turn is paused on (awaiting permission or an answer),
  * then signal the provider to wind the turn down; both are needed so the run
- * can settle.
+ * can settle. No auto-fix turn follows a turn the user stopped.
  */
 const handleInterruptTurn = onConversation(
   MESSAGE_TYPES.INTERRUPT_TURN,
   (_s, msg, ctx) => {
+    ctx.turns.stopAutoFix(msg.conversationId);
     interruptConversation(ctx, msg.conversationId);
   },
 );

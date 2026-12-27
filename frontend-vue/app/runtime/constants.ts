@@ -101,6 +101,8 @@ export const COMMAND_PALETTE_ORDER = 60;
 export const STATUS_PATH = "/ai/status";
 export const ACCESS_PATH = "/ai/access";
 export const RESTART_PATH = "/ai/sidecar/restart";
+/** The sidecar's settings, as the backend relays them. */
+export const SETTINGS_API_PATH = "/ai/settings";
 export const CHANGES_PATH = "/modules/ai/changes";
 /** The module's Settings page, whose connect block draws the sign-in at any time. */
 export const SETTINGS_PATH = "/modules/ai/settings";

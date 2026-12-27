@@ -98,6 +98,33 @@ function registerLinkedRuleCases(getRoot: () => string): void {
   });
 }
 
+function registerLineEndCases(getRoot: () => string): void {
+  it("diffs an Edit of a file with Windows line ends at its real lines (fails a search for the agent's line feeds alone)", async () => {
+    const root = getRoot();
+    const path = join(root, "windows.ts");
+    await writeFile(path, "const a = 1;\r\nconst b = 2;\r\nconst c = 3;\r\n");
+    const args = {
+      file_path: path,
+      old_string: "const b = 2;\nconst c = 3;",
+      new_string: "const b = 2;\nconst c = 30;",
+    };
+    const { preview } = await describeRequest({
+      item: toolItemOfInput("Edit", args),
+      args,
+      hostProjectRoot: root,
+      alwaysAskDependencies: true,
+      alwaysAskBlockRemoval: true,
+    });
+    expect(preview).toMatchObject({ added: 1, removed: 1 });
+    const lines = preview.type === "diff" ? preview.hunks[0]?.lines : [];
+    expect(lines).toContainEqual({
+      kind: "add",
+      text: "const c = 30;",
+      newLine: 3,
+    });
+  });
+}
+
 describe("permission previews and rules", () => {
   let root: string;
 
@@ -213,6 +240,7 @@ describe("permission previews and rules", () => {
 
   registerRuleMatchCases(() => root);
   registerLinkedRuleCases(() => root);
+  registerLineEndCases(() => root);
 });
 
 describe("files a package manager runs", () => {

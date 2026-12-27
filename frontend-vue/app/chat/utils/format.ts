@@ -23,7 +23,8 @@ function trimZero(value: number): string {
 /** A token count as the composer and the drawer show it: 840, 9.6k, 1.2M. */
 export function formatTokens(count: number): string {
 	if (count < THOUSAND) return String(Math.max(0, Math.round(count)));
-	if (count < MILLION) return `${trimZero(count / THOUSAND)}k`;
+	const thousands = trimZero(count / THOUSAND);
+	if (Number(thousands) < THOUSAND) return `${thousands}k`;
 	return `${trimZero(count / MILLION)}M`;
 }
 
@@ -40,9 +41,9 @@ export function formatClock(ms: number): string {
 
 /** A tool's run time: 0.6s under a minute, m:ss beyond. */
 export function formatDuration(ms: number): string {
-	if (ms < SECONDS_PER_MINUTE * MS_PER_SECOND)
-		return `${trimZero(ms / MS_PER_SECOND)}s`;
-	return formatClock(ms);
+	const seconds = trimZero(ms / MS_PER_SECOND);
+	if (Number(seconds) < SECONDS_PER_MINUTE) return `${seconds}s`;
+	return formatClock(Math.max(ms, SECONDS_PER_MINUTE * MS_PER_SECOND));
 }
 
 /** A time of day in the interface language, 14:02. */

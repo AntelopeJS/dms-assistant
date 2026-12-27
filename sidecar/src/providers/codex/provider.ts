@@ -18,6 +18,7 @@ import {
   CODEX_MCP_SERVER_RELOAD_METHOD,
   CODEX_MISSING_CLI_MESSAGE,
   CODEX_MODEL_LIST_FAILED_MESSAGE,
+  CODEX_TERMINALS_CLEAN_METHOD,
   CODEX_TOKEN_USAGE_NOTIFICATION,
   CODEX_TURN_ABORTED_MESSAGE,
   CODEX_TURN_INTERRUPT_METHOD,
@@ -84,6 +85,8 @@ export interface CodexProviderOptions
 interface LiveSettings {
   settings: TurnSettings;
 }
+
+const threadNotificationSchema = z.object({ threadId: z.string() });
 
 const turnStartedSchema = z.object({ turn: z.object({ id: z.string() }) });
 
@@ -179,6 +182,7 @@ async function submitTurn(
   backend: CodexBackend,
   input: TurnInput,
 ): Promise<void> {
+  backend.turnId = null;
   assertSafeModeSkillAvailable(backend);
   await syncDmsAccess(backend);
   backend.resumeApprovals();
@@ -193,6 +197,7 @@ async function submitTurn(
     {
       hostProjectRoot: backend.hostProjectRoot,
       conversationId: backend.conversationId,
+      canOpenFiles: backend.profile !== "analyst",
     },
   );
   const turn: v2.TurnStartParams = {
@@ -204,7 +209,11 @@ async function submitTurn(
   if (systemPrompt !== null && systemPrompt !== backend.sentSystemPrompt) {
     turn.additionalContext = buildSystemPromptContext(systemPrompt);
   }
-  await backend.process.client.request(CODEX_TURN_START_METHOD, turn);
+  const started = await backend.process.client.request(
+    CODEX_TURN_START_METHOD,
+    turn,
+  );
+  backend.turnId = turnIdOf(started) ?? backend.turnId;
   backend.sentSystemPrompt = systemPrompt;
 }
 
@@ -221,17 +230,36 @@ function systemPromptOf(backend: CodexBackend): Promise<string | null> {
  * Interrupts the running turn. It is a request, not a notification: sent as a
  * notification it is dropped and the turn runs to completion. The server also
  * rejects a call without turnId, so the id of the running turn is tracked from
- * turn/started. The request may fail because the turn finished on its own
- * between the stop and this call, which is ignored.
+ * the answer to turn/start and from turn/started. The request may fail because the turn finished on its own
+ * between the stop and this call, which is ignored. A command the user approved
+ * outlives the turn that ran it, so the thread's commands are ended after it.
  */
 function interruptTurn(backend: CodexBackend): void {
   if (backend.turnId === null) return;
-  void backend.process.client
-    .request(CODEX_TURN_INTERRUPT_METHOD, {
-      threadId: backend.threadId,
-      turnId: backend.turnId,
-    })
+  const { client } = backend.process;
+  const { threadId, turnId } = backend;
+  void client
+    .request(CODEX_TURN_INTERRUPT_METHOD, { threadId, turnId })
+    .then(() => client.request(CODEX_TERMINALS_CLEAN_METHOD, { threadId }))
     .catch(() => {});
+}
+
+/**
+ * Whether a notification is about the thread of a sub-agent, which the
+ * app-server reports on the connection of the conversation that started it.
+ */
+function isFromSubAgent(
+  backendRef: BackendRef,
+  notification: JsonRpcNotification,
+): boolean {
+  if (backendRef.current === null) return false;
+  const params = threadNotificationSchema.safeParse(notification.params);
+  return params.success && params.data.threadId !== backendRef.current.threadId;
+}
+
+/** The turn that a `turn/start` answer or a `turn/started` notification names. */
+function turnIdOf(message: unknown): string | undefined {
+  return turnStartedSchema.safeParse(message).data?.turn.id;
 }
 
 function trackTurnId(
@@ -239,10 +267,9 @@ function trackTurnId(
   notification: JsonRpcNotification,
 ): void {
   if (notification.method !== CODEX_TURN_STARTED_NOTIFICATION) return;
-  const params = turnStartedSchema.safeParse(notification.params);
-  if (!params.success) return;
-  if (backendRef.current === null) return;
-  backendRef.current.turnId = params.data.turn.id;
+  const turnId = turnIdOf(notification.params);
+  if (turnId === undefined || backendRef.current === null) return;
+  backendRef.current.turnId = turnId;
 }
 
 function announceToolCall(ctx: ProviderSessionContext, event: RunnerEvent) {
@@ -337,6 +364,7 @@ async function handshake(
     codexProcess,
     ctx,
     options.profile,
+    catalog,
   );
   return {
     threadId,
@@ -431,7 +459,7 @@ async function openCodexProcess(
 async function createProviderSession(
   options: CodexProviderOptions,
   ctx: ProviderSessionContext,
-  live: Map<string, ProviderSession>,
+  live: Map<string, AgentSession>,
 ): Promise<ProviderSession> {
   const stream = createRunnerEventStream();
   const adapter = createCodexAdapter();
@@ -461,16 +489,21 @@ async function createProviderSession(
   const { codexProcess, threadId, isSafeModeSkillIndexed, models } =
     await openCodexProcess(options, ctx, {
       onNotification: (notification) => {
-        trackTurnId(backendRef, notification);
+        const isSubAgent = isFromSubAgent(backendRef, notification);
+        if (!isSubAgent) trackTurnId(backendRef, notification);
         reportTokenUsage(ctx, notification);
         if (guard?.intercepts(notification) === true) return;
-        for (const event of adapter.handle(notification)) {
+        for (const event of adapter.handle(notification, isSubAgent)) {
           announceToolCall(ctx, event);
           stream.push(event);
         }
       },
       onServerRequest: (request) => permissions.handle(request),
-      onAbort: (reason) => stream.fail(reason),
+      onAbort: (reason) => {
+        stream.fail(reason);
+        const session = sessionRef.current;
+        if (session?.isIdle() === true) void session.dispose();
+      },
     });
 
   const backend: CodexBackend = {
@@ -509,6 +542,7 @@ async function createProviderSession(
       },
     },
     abortController,
+    isWaitingForUser: ctx.isWaitingForUser,
     onDisposed: (disposal) => {
       live.delete(ctx.conversationId);
       ctx.onDisposed(disposal);
@@ -516,8 +550,9 @@ async function createProviderSession(
   });
 
   sessionRef.current = session;
+  live.set(ctx.conversationId, session);
 
-  const providerSession: ProviderSession = {
+  return {
     runTurn: (input, settings) => {
       backend.live.settings = settings;
       return session.sendTurn(input, resolveTimeoutMs(options));
@@ -528,32 +563,29 @@ async function createProviderSession(
       backend.live.settings = settings;
     },
   };
-  return providerSession;
 }
 
 /**
- * Oldest-first eviction: each live conversation holds its own app-server process.
+ * Oldest-first eviction: each live conversation holds its own app-server
+ * process. A conversation whose turn runs keeps its own, whoever asks for one.
  */
-function evictOverflow(live: Map<string, ProviderSession>): void {
-  while (live.size >= CODEX_MAX_LIVE_SESSIONS) {
-    const oldest = live.keys().next();
-    if (oldest.done === true) return;
-    const session = live.get(oldest.value);
-    live.delete(oldest.value);
-    if (session !== undefined) void session.dispose();
+function evictOverflow(live: Map<string, AgentSession>): void {
+  for (const [conversationId, session] of live) {
+    if (live.size < CODEX_MAX_LIVE_SESSIONS) return;
+    if (!session.isIdle()) continue;
+    live.delete(conversationId);
+    void session.dispose();
   }
 }
 
 export function createCodexProvider(
   options: CodexProviderOptions,
 ): AgentProvider {
-  const live = new Map<string, ProviderSession>();
+  const live = new Map<string, AgentSession>();
   return {
-    createSession: async (ctx) => {
+    createSession: (ctx) => {
       evictOverflow(live);
-      const session = await createProviderSession(options, ctx, live);
-      live.set(ctx.conversationId, session);
-      return session;
+      return createProviderSession(options, ctx, live);
     },
   };
 }

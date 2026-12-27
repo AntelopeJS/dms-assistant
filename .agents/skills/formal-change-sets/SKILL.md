@@ -21,7 +21,7 @@ It needs Node 24 and Java 11 or later from `$JAVA`, else `java` on PATH, else th
 - Exit 1 means a rule changed. `BROKEN` names a rule that held and now breaks. `CHANGED` names a finding whose shortest counterexample changed length. `HOLDS` names a finding that no longer breaks. The script keeps TLC's output in a temporary folder and prints its path.
 - Exit 2 means TLC or Java could not run.
 
-`check.mjs` follows the output contract of the shared runner in `@antelopejs/tooling-configs/formal`. The repository pins a pack release without it; when the pack moves to 0.2.18 or later, `check.mjs` can call `checkSpec` twice instead.
+`check.mjs` follows the output contract of the shared runner in `@antelopejs/tooling-configs/formal`. `formal-conversation-deletion/check.mjs` shows how to call that runner's `checkSpec` instead.
 
 ## When to run it
 

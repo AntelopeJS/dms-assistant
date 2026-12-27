@@ -12,6 +12,8 @@ import type {
 } from "../protocol/messages.js";
 import { truncateTitle } from "../state/conversations.js";
 import type { StoredMessage } from "../state/types.js";
+import type { QueuedFollowUp } from "./pending-queue.js";
+import type { SocketSender } from "./host-socket-registry.js";
 import type { ConnectionContext, SidecarServices } from "./services.js";
 import { runTurnWithHealing } from "./turns.js";
 
@@ -79,10 +81,12 @@ export function runUserTurn(
   });
 }
 
-function sendUserEcho(
+/** Shows a message whose turn starts to every tab on the conversation but `shownBy`. */
+export function sendUserEcho(
   ctx: SidecarServices,
   conversationId: string,
-  item: QueuedItemType,
+  item: Pick<QueuedItemType, "content" | "attachments">,
+  shownBy?: SocketSender,
 ): void {
   const event: UserMessageEchoEventType = {
     type: EVENT_TYPES.USER_MESSAGE_ECHO,
@@ -91,7 +95,7 @@ function sendUserEcho(
     attachments: toStoredAttachmentMeta(item.attachments ?? []),
     timestampMs: Date.now(),
   };
-  ctx.chatSocketRegistry.send(conversationId, event);
+  ctx.chatSocketRegistry.send(conversationId, event, shownBy);
 }
 
 export function broadcastQueueState(
@@ -127,7 +131,7 @@ async function drainConversation(
     try {
       broadcastQueueState(ctx, conversationId);
       persistUserMessage(ctx, conversationId, next);
-      sendUserEcho(ctx, conversationId, next);
+      sendUserEcho(ctx, conversationId, next, next.shownBy);
       await runUserTurn(ctx, conversationId, next);
     } catch (err) {
       logFailure(
@@ -184,7 +188,7 @@ export function refuseFollowUp(
 export function queueFollowUp(
   ctx: ConnectionContext,
   conversationId: string,
-  item: QueuedItemType,
+  item: QueuedFollowUp,
 ): void {
   const userId = ctx.actor?.userId ?? UNNAMED_USER;
   if (!ctx.pendingQueue.enqueue(conversationId, item, userId)) {
@@ -194,17 +198,19 @@ export function queueFollowUp(
 }
 
 /**
- * Queues a follow-up. `attachments` is set rather than spread: a queued message
- * without any has no `attachments` key, which is what the queue's readers
- * expect.
+ * Queues a message the chat of `sender` already shows. `attachments` is set
+ * rather than spread: a queued message without any has no `attachments` key,
+ * which is what the queue's readers expect.
  */
 export function enqueueUserMessage(
   ctx: ConnectionContext,
   msg: UserMessageMsgType,
+  sender: SocketSender,
 ): void {
-  const queued: QueuedItemType = {
+  const queued: QueuedFollowUp = {
     id: randomUUID(),
     content: msg.content,
+    shownBy: sender,
   };
   if (msg.attachments && msg.attachments.length > 0) {
     queued.attachments = msg.attachments;

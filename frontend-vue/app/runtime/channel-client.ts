@@ -65,6 +65,10 @@ export interface ChannelClient {
 
 const ReadyPayloadSchema = z.object({ connectionId: z.string() });
 
+const RefusedPostSchema = z.object({
+	statusCode: z.number().check(z.gte(400), z.lt(500)),
+});
+
 interface ClientState {
 	options: ChannelClientOptions;
 	status: ChannelStatus;
@@ -72,6 +76,7 @@ interface ClientState {
 	stream: AbortController | null;
 	retryTimer: ReturnType<typeof setTimeout> | null;
 	queue: OutgoingMessage[];
+	failed: WeakSet<OutgoingMessage>;
 	isDraining: boolean;
 	isStarted: boolean;
 	backoff: BackoffState;
@@ -109,7 +114,14 @@ function handleReady(state: ClientState, event: StreamEvent): void {
 	state.connectionId = readConnectionId(event.data);
 	resetBackoff(state.backoff);
 	setStatus(state, CHANNEL_STATUS_CONNECTED);
+	const { queue: unsent, isDraining } = state;
+	state.queue = [];
+	state.isDraining = true;
 	state.options.onReady?.();
+	state.isDraining = isDraining;
+	const said = new Set(state.queue.map(({ type }) => type));
+	state.queue.push(...unsent.filter(({ type }) => !said.has(type)));
+	void drain(state);
 }
 
 function handleEvent(state: ClientState, event: StreamEvent): void {
@@ -165,16 +177,31 @@ function restart(state: ClientState): void {
 	lose(state);
 }
 
+/**
+ * The backend answered that it did not take the message. Any other failure,
+ * such as a lost network, may come after it did, and a request sent twice runs
+ * twice.
+ */
+function wasRefused(error: unknown): boolean {
+	return RefusedPostSchema.safeParse(error).success;
+}
+
 async function drain(state: ClientState): Promise<void> {
 	if (state.isDraining) return;
 	state.isDraining = true;
 	while (state.connectionId !== null) {
 		const next = state.queue.shift();
 		if (next === undefined) break;
+		const connectionId = state.connectionId;
 		try {
-			await state.options.post(channelMessagesPath(state.connectionId), next);
-		} catch {
-			restart(state);
+			await state.options.post(channelMessagesPath(connectionId), next);
+		} catch (error) {
+			if (!state.isStarted) break;
+			const isRetried = wasRefused(error) && !state.failed.has(next);
+			const unsent = isRetried ? [next, ...state.queue] : state.queue;
+			state.failed.add(next);
+			if (state.connectionId === connectionId) restart(state);
+			state.queue = unsent;
 		}
 	}
 	state.isDraining = false;
@@ -237,6 +264,7 @@ export function createChannelClient(
 		stream: null,
 		retryTimer: null,
 		queue: [],
+		failed: new WeakSet(),
 		isDraining: false,
 		isStarted: false,
 		backoff: createBackoff(),

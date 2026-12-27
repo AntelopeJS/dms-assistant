@@ -41,7 +41,7 @@ jobs:
           {"skill": "formal-agent-file-access"},
           {"skill": "formal-change-sets"},
           {"skill": "formal-chat-ownership"},
-          {"skill": "formal-conversation-deletion", "paths": ["sidecar/src/server/routing.ts", "sidecar/src/server/services.ts", "sidecar/src/server/turns.ts", "sidecar/src/state/conversations.ts", "sidecar/src/state/store.ts"]},
+          {"skill": "formal-conversation-deletion", "paths": ["sidecar/src/server/forget-conversation.ts", "sidecar/src/server/message-gate.ts", "sidecar/src/server/routing.ts", "sidecar/src/server/services.ts", "sidecar/src/server/turns.ts", "sidecar/src/state/conversations.ts", "sidecar/src/state/store.ts"]},
           {"skill": "formal-stored-state-load"}
         ]
 

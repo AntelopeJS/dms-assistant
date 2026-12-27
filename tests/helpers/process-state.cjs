@@ -47,4 +47,12 @@ function readPidFile(file) {
   }
 }
 
-module.exports = { isZombie, readLockFile, readPidFile };
+/**
+ * The pids of the stand-in sidecars that added theirs to `file`, one per line.
+ * @param {string} file
+ */
+function readStartedPids(file) {
+  return fs.readFileSync(file, "utf8").trim().split("\n").map(Number);
+}
+
+module.exports = { isZombie, readLockFile, readPidFile, readStartedPids };

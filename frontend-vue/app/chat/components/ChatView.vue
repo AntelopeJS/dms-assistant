@@ -412,11 +412,27 @@ const INTENT_HANDLERS: Record<
 	focus: () => void nextTick(() => composerRef.value?.focus()),
 	approvals: () => {
 		const first = permissions.queue.value[0];
-		if (first !== undefined)
+		if (first !== undefined) {
 			approvalDockRef.value?.focusRequest(first.requestId);
-		else openDrawer();
+			return;
+		}
+		openDrawer();
+		isAwaitingApprovals = true;
 	},
 };
+
+let isAwaitingApprovals = false;
+
+watch(isDrawerOpen, (isOpen) => {
+	if (!isOpen) isAwaitingApprovals = false;
+});
+
+watch(
+	() => permissions.queue.value.length,
+	(count) => {
+		if (count > 0 && isAwaitingApprovals) isDrawerOpen.value = false;
+	},
+);
 
 watch(
 	() => props.intents.pending.value,
@@ -444,6 +460,7 @@ function onDocumentKeydown(event: KeyboardEvent): void {
 
 function onPanelKeydown(event: KeyboardEvent): void {
 	if (event.key !== ESCAPE_KEY || event.defaultPrevented) return;
+	if (event.isComposing) return;
 	if (isDrawerOpen.value) {
 		isDrawerOpen.value = false;
 		return;

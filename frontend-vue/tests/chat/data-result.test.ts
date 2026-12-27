@@ -92,6 +92,25 @@ describe("classifying a value addressed to the user", () => {
 		});
 	});
 
+	it("shows the DMS's refusal as an error, by its detail (fails a classifier that knows only a script's failure)", () => {
+		expect(
+			classifyDataResult(
+				JSON.stringify({
+					ok: false,
+					status: 503,
+					error: {
+						error: "compute_busy",
+						detail: "Too many computations run at once.",
+					},
+				}),
+			).view,
+		).toEqual({
+			kind: "error",
+			code: "compute_busy",
+			detail: "Too many computations run at once.",
+		});
+	});
+
 	it("carries the DMS's warning only when it is a string (fails a classifier that passes a number through as the warning)", () => {
 		expect(classifyDataResult(wrap(1, { warning: "Truncated." })).warning).toBe(
 			"Truncated.",

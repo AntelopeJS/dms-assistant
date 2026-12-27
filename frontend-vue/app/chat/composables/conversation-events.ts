@@ -61,6 +61,7 @@ const RUN_ERROR_SCHEMA = z.object({
 	error: z.string(),
 	isRetryable: z.boolean().optional(),
 	code: z.string().optional(),
+	changeSetId: z.string().optional(),
 });
 
 const RUN_PROGRESS_SCHEMA = z.object({
@@ -221,6 +222,11 @@ function endTool(state: ConversationState, event: ToolEndEvent): void {
 }
 
 function failRun(state: ConversationState, event: RunErrorEvent): void {
+	if (event.changeSetId !== undefined) {
+		const error = buildErrorMessage(event.error, false);
+		appendMessage(state, { ...error, changeSetId: event.changeSetId });
+		return;
+	}
 	endTurn(state);
 	const error = buildErrorMessage(event.error, event.isRetryable ?? true);
 	const contentKey =
@@ -246,7 +252,8 @@ function isOutOfTurn(msg: ConversationMessage): boolean {
 }
 
 /**
- * The transcript up to where the running turn began. A re-attach sends the
+ * The transcript up to where the running turn began: its request, or the
+ * error of the attempt a retry runs again. A re-attach sends the
  * stored transcript, then `run_resumed` and every event of the running turn
  * from its start: the turn's stored part makes way for that replay, or its
  * texts would be appended twice.
@@ -254,7 +261,10 @@ function isOutOfTurn(msg: ConversationMessage): boolean {
 function withoutRunningTurn(
 	list: ConversationMessage[],
 ): ConversationMessage[] {
-	const start = lastIndexWhere(list, isTurnStart);
+	const start = lastIndexWhere(
+		list,
+		(msg) => isTurnStart(msg) || msg.role === MESSAGE_ROLES.ERROR,
+	);
 	return [
 		...list.slice(0, start + 1),
 		...list.slice(start + 1).filter(isOutOfTurn),
@@ -341,6 +351,8 @@ function applyQueue(state: ConversationState, event: QueueStateEvent): void {
 		content: item.content,
 		attachments: item.attachments ?? [],
 	}));
+	if (state.queued.value.length === 0 && !state.isTurnInFlight.value)
+		state.isRunning.value = false;
 }
 
 function echoUserMessage(
@@ -348,6 +360,7 @@ function echoUserMessage(
 	event: UserMessageEchoEvent,
 ): void {
 	const attachments = (event.attachments ?? []).map((meta) => ({ ...meta }));
+	state.isRunning.value = true;
 	appendMessage(
 		state,
 		buildUserMessage(

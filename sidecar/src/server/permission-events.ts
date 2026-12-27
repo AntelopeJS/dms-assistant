@@ -165,6 +165,8 @@ export function interruptConversation(
   services: SidecarServices,
   conversationId: string,
 ): void {
+  const turn = services.turns.get(conversationId);
+  if (turn !== undefined) turn.isStopped = true;
   cancelTurnRequests(services, conversationId);
   services.runner.interruptSession(conversationId);
 }
@@ -216,9 +218,11 @@ export function onQuestionAnswered(
     answers: answerRecords(question, reply),
     timestampMs: Date.now(),
   });
+  dropQuestionCard(services, question);
 }
 
-export function onQuestionExpired(
+/** The question is settled: every tab that still shows its card drops it. */
+export function dropQuestionCard(
   services: SidecarServices,
   question: PendingQuestion,
 ): void {

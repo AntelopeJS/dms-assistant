@@ -18,6 +18,8 @@ export function resolveIdleShutdownMs(raw: string | undefined): number {
 export interface IdleShutdownOptions {
   idleMs: number;
   onIdle: () => void;
+  /** Work no dashboard watches: the window starts again while it runs. */
+  isBusy?: () => boolean;
 }
 
 export interface IdleShutdownController {
@@ -29,6 +31,7 @@ export interface IdleShutdownController {
 interface IdleState {
   idleMs: number;
   onIdle: () => void;
+  isBusy: () => boolean;
   connections: number;
   timer: NodeJS.Timeout | null;
 }
@@ -42,7 +45,10 @@ function clearIdleTimer(state: IdleState): void {
 function armIdleTimer(state: IdleState): void {
   clearIdleTimer(state);
   if (state.connections > 0) return;
-  state.timer = setTimeout(state.onIdle, state.idleMs);
+  state.timer = setTimeout(() => {
+    if (state.isBusy()) armIdleTimer(state);
+    else state.onIdle();
+  }, state.idleMs);
 }
 
 function incrementConnections(state: IdleState): void {
@@ -61,6 +67,7 @@ export function createIdleShutdownController(
   const state: IdleState = {
     idleMs: options.idleMs,
     onIdle: options.onIdle,
+    isBusy: options.isBusy ?? (() => false),
     connections: 0,
     timer: null,
   };

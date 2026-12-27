@@ -20,8 +20,12 @@ export interface ChatSocketRegistry {
     keeps: (socket: SocketSender) => boolean,
   ) => void;
   clear: (socket: SocketSender) => void;
-  /** Every socket showing the conversation: one per open tab. */
-  send: (conversationId: string, event: AnyServerEventType) => void;
+  /** Every socket showing the conversation, one per open tab, but `except`. */
+  send: (
+    conversationId: string,
+    event: AnyServerEventType,
+    except?: SocketSender,
+  ) => void;
   /** Every chat socket, attached to a conversation or not. */
   broadcast: (event: AnyServerEventType) => void;
   /** `broadcast` with an event built for each socket. */
@@ -131,9 +135,9 @@ export function createChatSocketRegistry(): ChatSocketRegistry {
       removeFrom(state.followers, socket);
       state.chats.delete(socket);
     },
-    send: (conversationId, event) => {
+    send: (conversationId, event, except) => {
       for (const socket of recipients(state, conversationId)) {
-        trySend(socket, event);
+        if (socket !== except) trySend(socket, event);
       }
     },
     broadcast: (event) => {

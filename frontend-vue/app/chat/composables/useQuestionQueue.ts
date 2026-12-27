@@ -106,7 +106,8 @@ function responseMessage(
 /**
  * The questions the agent waits on in the active chat. Answering sends the
  * replies and gives back what the transcript keeps of them; a question the
- * sidecar timed out simply leaves.
+ * sidecar timed out simply leaves, and a re-attach keeps only those the
+ * sidecar sends again after its snapshot.
  */
 export function useQuestionQueue(
 	options: UseQuestionQueueOptions,
@@ -118,6 +119,10 @@ export function useQuestionQueue(
 
 	options.onMessage((envelope) => {
 		if (!isForConversation(envelope, options.activeId.value)) return;
+		if (envelope.type === SERVER_EVENT_TYPES.CONVERSATION_SNAPSHOT) {
+			queue.value = [];
+			return;
+		}
 		if (envelope.type === SERVER_EVENT_TYPES.QUESTION_EXPIRED) {
 			const expired = parseEvent(REQUEST_ID_SCHEMA, envelope);
 			if (expired !== null) drop(expired.requestId);

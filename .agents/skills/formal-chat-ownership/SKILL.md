@@ -31,7 +31,7 @@ A request on the sender's own conversation can still reach the owner's state. An
 
 ## What it covers
 
-Bounds: two people, one conversation, one frame at a time, two worlds, 21 message type cases. Not covered: two requests racing, a request sent while the owner's turn ends, the `hello` of a socket whose conversation does not exist yet (`conversation-answers-and-delete.test.ts` pins it), host commands that a turn sends (`per-owner-page.test.ts`, `host-command-router.test.ts`), and the HTTP routes (`access.md` sweeps them).
+Bounds: two people, one conversation, one frame at a time, two worlds, 20 message types. Not covered: two requests racing, a request sent while the owner's turn ends, the `hello` of a socket whose conversation does not exist yet (`conversation-answers-and-delete.test.ts` pins it), host commands that a turn sends (`per-owner-page.test.ts`, `host-command-router.test.ts`), and the HTTP routes (`e2e/journeys/access.mjs` sweeps them).
 
 ## Findings at the sync commit
 
@@ -62,15 +62,15 @@ Read the assertion message: it names the frame and what it changed. Replay the s
 - Sync commit: `ad5c6f8`. The covered files:
 
 ```sh
-git diff --stat ad5c6f8 -- sidecar/src/server/routing.ts sidecar/src/server/host-command-router.ts sidecar/src/server/navigation-completer.ts sidecar/src/state/host-state.ts sidecar/src/server/change-set-actions.ts sidecar/src/protocol/messages.ts
+git diff --stat ad5c6f8 -- sidecar/src/server/routing.ts sidecar/src/server/message-gate.ts sidecar/src/server/host-command-router.ts sidecar/src/server/navigation-completer.ts sidecar/src/state/host-state.ts sidecar/src/server/change-set-actions.ts sidecar/src/protocol/messages.ts
 ```
 
 Move the sync commit forward only after you confirm the check describes the code at the new commit.
 
 | Case | Code |
 | --- | --- |
-| every conversation request | `admit`, `refusalOf` and the handlers in `sidecar/src/server/routing.ts` |
-| answers by request id | `mayAnswer`, `permissionBus.conversationOf`, `questionBus.conversationOf` |
+| every conversation request | `admit` and `refusalOf` in `sidecar/src/server/message-gate.ts`, the handlers in `sidecar/src/server/routing.ts` |
+| answers by request id | `answersOwnRequest` in `sidecar/src/server/message-gate.ts`, `permissionBus.conversationOf`, `questionBus.conversationOf` |
 | host messages | `handleHostStateUpdate`, `handleHostNavigationComplete`, `handleHostPageBlocks`, `createHostState`, `createNavigationCompleter` |
 | change sets | `handleChangeSet`, `changeSetRefusalOf`, `handleChangeSetAction` |
 | undo with the later sets | the `mayUse` that `handleChangeSet` passes to `handleChangeSetAction`, `undo` in `sidecar/src/checkpoints/checkpoints.ts` |

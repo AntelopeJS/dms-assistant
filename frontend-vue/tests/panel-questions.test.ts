@@ -93,6 +93,125 @@ describe("questions, queue and modes", () => {
 		expect(record.text()).toContain("Skipped: the assistant decides");
 	});
 
+	it("leaves the focus on a message being typed when a question arrives (fails a dock that always takes the focus)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		const box = panel.find("form.composer").find("textarea");
+		box.element.focus();
+		await box.setValue("also rename the");
+		deliver(harness, QUESTIONS);
+		await nextTick();
+		await nextTick();
+		expect(document.activeElement).toBe(box.element);
+		keydown(box.element, "Enter");
+		expect(sentOfType(harness, "question_response")).toEqual([]);
+	});
+
+	it("leaves Enter on the focused Skip button to the button (fails a dock that sends the suggested answer)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, {
+			...QUESTIONS,
+			questions: QUESTIONS.questions.slice(0, 1),
+		});
+		await nextTick();
+		const skip = buttonWithText(panel.find(".cb-ask"), "Skip, you decide");
+		keydown(skip.element, "Enter");
+		expect(sentOfType(harness, "question_response")).toEqual([]);
+		await skip.trigger("click");
+		expect(sentOfType(harness, "question_response")[0]).toMatchObject({
+			skipped: [true],
+		});
+	});
+
+	it("leaves Enter and Escape that end an IME composition to the composition (fails a key that answers, saves or stops the turn)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		const composing = (target: Element, key: string) =>
+			target.dispatchEvent(
+				new KeyboardEvent("keydown", {
+					key,
+					bubbles: true,
+					cancelable: true,
+					isComposing: true,
+				}),
+			);
+		deliver(harness, {
+			type: "run_progress",
+			activity: "thinking",
+			elapsedMs: 1,
+			idleMs: 1,
+		});
+		deliver(harness, QUESTIONS);
+		deliver(harness, {
+			type: "queue_state",
+			items: [{ id: "a", content: "Sort by order count" }],
+		});
+		await nextTick();
+		keydown(panel.find(".cb-ask").element, "3");
+		await nextTick();
+		const other = panel.find(".cb-ask__custom");
+		await other.setValue("にほん");
+		composing(other.element, "Enter");
+		await panel
+			.find('button[aria-label="Edit queued message"]')
+			.trigger("click");
+		const editor = panel.find(".cb-queued__editor");
+		await editor.setValue("にほん");
+		composing(editor.element, "Enter");
+		composing(panel.find("form.composer textarea").element, "Escape");
+		expect(panel.find(".cb-ask").text()).toContain("Question 1 of 2");
+		expect(sentOfType(harness, "queue_update")).toEqual([]);
+		expect(sentOfType(harness, "interrupt_turn")).toEqual([]);
+	});
+});
+
+describe("a question left unanswered or skipped", () => {
+	it("says that a message typed during a question is queued, not taken as its answer (fails a placeholder that invites a reply)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, QUESTIONS);
+		await nextTick();
+		expect(panel.find("form.composer textarea").attributes("placeholder")).toBe(
+			"Answer above, or queue a follow-up…",
+		);
+	});
+
+	it("answers a skipped question that the user went back to and confirmed with Next (fails a skip that sticks)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, QUESTIONS);
+		await nextTick();
+		const dock = panel.find(".cb-ask");
+		await buttonWithText(dock, "Skip, you decide").trigger("click");
+		await dock.findAll(".cb-ask__page")[0].trigger("click");
+		await buttonWithText(dock.find(".cb-ask__foot"), "Next").trigger("click");
+		await buttonWithText(dock.find(".cb-ask__foot"), "Send answers").trigger(
+			"click",
+		);
+		expect(sentOfType(harness, "question_response")[0]).toMatchObject({
+			answers: ["Finance › Overdue invoices", "Days overdue"],
+		});
+	});
+
+	it("goes back to a page left on an empty Other… instead of sending it (fails a dock that sends an empty answer)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, QUESTIONS);
+		await nextTick();
+		const dock = panel.find(".cb-ask");
+		keydown(dock.element, "3");
+		await nextTick();
+		await dock.findAll(".cb-ask__page")[1].trigger("click");
+		await buttonWithText(dock.find(".cb-ask__foot"), "Send answers").trigger(
+			"click",
+		);
+		expect(sentOfType(harness, "question_response")).toEqual([]);
+		expect(dock.text()).toContain("Question 1 of 2");
+	});
+});
+
+describe("the queue and the modes", () => {
 	it("edits, reorders and clears the queue", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);

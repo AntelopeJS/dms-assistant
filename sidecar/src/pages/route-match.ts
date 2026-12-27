@@ -10,7 +10,18 @@ export function normalizeRoute(path: string): string {
   return `/${trimmed}`;
 }
 
+/** Whether the page registered at `route` serves `path`; a `:id` segment takes any value. */
+export function servesRoute(route: string, path: string): boolean {
+  const segments = normalizeRoute(route).split("/");
+  const targets = normalizeRoute(path).split("/");
+  return (
+    segments.length === targets.length &&
+    segments.every(
+      (segment, index) => segment === targets[index] || segment.startsWith(":"),
+    )
+  );
+}
+
 export function isKnownRoute(path: string, knownRoutes: string[]): boolean {
-  const target = normalizeRoute(path);
-  return knownRoutes.some((route) => normalizeRoute(route) === target);
+  return knownRoutes.some((route) => servesRoute(route, path));
 }

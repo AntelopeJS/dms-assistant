@@ -28,6 +28,12 @@ export const PDF_MEDIA_TYPE = "application/pdf";
  */
 export const UPLOADS_DIR_SEGMENT = "uploads";
 
+/** Characters of an attached text an agent without file tools is given. */
+export const MAX_INLINE_TEXT_CHARS = 200_000;
+
+/** Longest stored file name, in bytes: file systems take 255, prefix included. */
+export const MAX_UPLOAD_NAME_LENGTH = 200;
+
 /**
  * Cap on a single WS frame. A full message carries every attachment base64-
  * encoded (~1.34x the raw bytes), so the worst case is roughly

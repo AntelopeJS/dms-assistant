@@ -44,19 +44,19 @@ function providerOf(agent: AcpAgentName): AgentProvider {
 async function open(
   provider: AgentProvider,
   conversationId: string,
-): Promise<void> {
-  opened.push(
-    await provider.createSession({
-      conversationId,
-      hostProjectRoot: dir,
-      getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
-      settings: TURN_SETTINGS,
-      onDisposed: (disposal) => {
-        disposed.push(conversationId);
-        teardowns.push(disposal);
-      },
-    }),
-  );
+): Promise<ProviderSession> {
+  const session = await provider.createSession({
+    conversationId,
+    hostProjectRoot: dir,
+    getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
+    settings: TURN_SETTINGS,
+    onDisposed: (disposal) => {
+      disposed.push(conversationId);
+      teardowns.push(disposal);
+    },
+  });
+  opened.push(session);
+  return session;
 }
 
 beforeEach(async () => {
@@ -101,6 +101,28 @@ describe("the cap on live ACP agent processes", () => {
       await open(first, "conv-extra");
       await Promise.all(teardowns);
       expect(disposed).toEqual(["conv-0"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "disposes the oldest session that runs no turn (fails a cap that ends the running turn of another conversation)",
+    async () => {
+      const provider = providerOf("opencode");
+      const running = await open(provider, "conv-running");
+      const turn = running.runTurn(
+        { text: "Create the note", attachments: [] },
+        TURN_SETTINGS,
+      );
+      let isCrowded = false;
+      for await (const _event of turn) {
+        if (isCrowded) continue;
+        isCrowded = true;
+        for (let i = 1; i <= ACP_MAX_LIVE_SESSIONS; i++) {
+          await open(provider, `conv-${i}`);
+        }
+      }
+      expect(disposed).toEqual(["conv-1"]);
     },
     TEST_TIMEOUT_MS,
   );

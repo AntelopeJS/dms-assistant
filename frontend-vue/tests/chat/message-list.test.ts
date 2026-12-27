@@ -190,3 +190,39 @@ describe("drawing a running turn", () => {
 		}
 	});
 });
+
+describe("the day separators", () => {
+	it("reads Yesterday for the day before a clock change (fails a day counted as 24 hours)", () => {
+		vi.stubEnv("TZ", "Europe/Paris");
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(2026, 9, 26, 10, 0));
+		try {
+			const list = mount(MessageList, {
+				props: {
+					messages: [
+						{
+							id: "one",
+							role: "user",
+							content: "Hello",
+							timestampMs: new Date(2026, 9, 25, 15, 0).getTime(),
+						},
+					],
+					changeSets: {},
+					busyChangeSetIds: new Set<string>(),
+					requests: [],
+					isRunning: false,
+					progress: null,
+					nowMs: 0,
+					isStalled: false,
+					stalledForMs: 0,
+				},
+				global: { stubs: PANEL_STUBS },
+			});
+			expect(list.find(".cb-sep").text()).toBe(
+				"dms_assistant.common.yesterday",
+			);
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+});

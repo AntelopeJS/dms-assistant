@@ -154,6 +154,106 @@ describe("channel client, from opening to posting", () => {
 	});
 });
 
+describe("channel client, when a post fails", () => {
+	it("drops the connection and reconnects when a post fails", async () => {
+		vi.useFakeTimers();
+		const post = vi.fn(async () => {
+			throw new Error("404");
+		});
+		const { client, harness } = startClient(post);
+		await vi.advanceTimersByTimeAsync(0);
+		harness.streams[0]?.emit("ready", READY);
+		await vi.advanceTimersByTimeAsync(0);
+		client.send(probe(1));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(client.getStatus()).toBe("reconnecting");
+		await vi.advanceTimersByTimeAsync(CHANNEL_RECONNECT_DELAYS_MS[0]);
+		expect(harness.streams).toHaveLength(2);
+		client.stop();
+	});
+
+	it.each([
+		["refused", { statusCode: 429 }, 2],
+		["lost on the way", {}, 1],
+	])(
+		"posts a message that was %s again on the next connection only when it was refused, and once (fails a client that drops it, or one that runs a request twice)",
+		async (_, answer, posts) => {
+			vi.useFakeTimers();
+			const post = vi.fn(async () => {
+				throw Object.assign(new Error("post failed"), answer);
+			});
+			const { client, harness } = startClient(post);
+			await vi.advanceTimersByTimeAsync(0);
+			harness.streams[0]?.emit("ready", READY);
+			await vi.advanceTimersByTimeAsync(0);
+			client.send(probe(1));
+			await vi.advanceTimersByTimeAsync(CHANNEL_RECONNECT_DELAYS_MS[0]);
+			harness.streams[1]?.emit("ready", READY);
+			await vi.advanceTimersByTimeAsync(CHANNEL_RECONNECT_DELAYS_MS[1]);
+			harness.streams[2]?.emit("ready", READY);
+			await vi.advanceTimersByTimeAsync(0);
+			expect(harness.posts.map((sent) => sent.body)).toEqual(
+				Array.from({ length: posts }, () => probe(1)),
+			);
+			client.stop();
+		},
+	);
+
+	it("sends a refused message again after what the caller says on each connection, whose newer word replaces an unsent one (fails a client that puts the tab back on the page or conversation it left)", async () => {
+		vi.useFakeTimers();
+		const post = vi.fn<PostMessage>(async () => undefined);
+		const { client, harness } = startClient(post);
+		let page = 1;
+		const report = () => client.send({ ...probe(page), type: "page" });
+		harness.ready.mockImplementation(report);
+		await vi.advanceTimersByTimeAsync(0);
+		harness.streams[0]?.emit("ready", READY);
+		await vi.advanceTimersByTimeAsync(0);
+		post.mockRejectedValueOnce(
+			Object.assign(new Error("post failed"), { statusCode: 429 }),
+		);
+		client.send(probe(1));
+		report();
+		await vi.advanceTimersByTimeAsync(0);
+		page = 2;
+		await vi.advanceTimersByTimeAsync(CHANNEL_RECONNECT_DELAYS_MS[0]);
+		harness.streams[1]?.emit("ready", READY);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(harness.posts.map((sent) => sent.body)).toEqual([
+			{ type: "page", n: 1 },
+			probe(1),
+			{ type: "page", n: 2 },
+			probe(1),
+		]);
+		client.stop();
+	});
+
+	it("keeps the new stream when a post to the connection it replaced fails late (fails if any failed post restarts the current stream)", async () => {
+		let failPost: (error: Error) => void = () => undefined;
+		const post = vi.fn<PostMessage>(
+			() =>
+				new Promise<void>((_resolve, reject) => {
+					failPost = reject;
+				}),
+		);
+		const { client, harness } = startClient(post);
+		await flush();
+		harness.streams[0]?.emit("ready", READY);
+		await flush();
+		client.send(probe(1));
+		await flush();
+		client.reconnectNow();
+		await flush();
+		harness.streams[1]?.emit("ready", '{"connectionId":"c 2"}');
+		await flush();
+		failPost(new Error("410"));
+		await flush();
+		expect(client.getStatus()).toBe("connected");
+		expect(harness.streams).toHaveLength(2);
+		client.stop();
+	});
+});
+
 describe("channel client, when the connection is lost or stopped", () => {
 	it("drops a message sent before the connection is ready, and says so", async () => {
 		const { client, harness } = startClient();
@@ -186,23 +286,6 @@ describe("channel client, when the connection is lost or stopped", () => {
 		expect(harness.streams).toHaveLength(2);
 		expect(harness.ready).toHaveBeenCalledTimes(2);
 		expect(harness.statuses.at(-1)).toBe("connected");
-		client.stop();
-	});
-
-	it("drops the connection and reconnects when a post fails", async () => {
-		vi.useFakeTimers();
-		const post = vi.fn(async () => {
-			throw new Error("404");
-		});
-		const { client, harness } = startClient(post);
-		await vi.advanceTimersByTimeAsync(0);
-		harness.streams[0]?.emit("ready", READY);
-		await vi.advanceTimersByTimeAsync(0);
-		client.send(probe(1));
-		await vi.advanceTimersByTimeAsync(0);
-		expect(client.getStatus()).toBe("reconnecting");
-		await vi.advanceTimersByTimeAsync(CHANNEL_RECONNECT_DELAYS_MS[0]);
-		expect(harness.streams).toHaveLength(2);
 		client.stop();
 	});
 

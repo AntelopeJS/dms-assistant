@@ -26,10 +26,10 @@ describe("system prompt", () => {
     expect(prompt.length).toBeLessThanOrEqual(5_000);
   });
 
-  it("sends the agent to list_pages for a page's route before it navigates, and to refresh it for a new page (fails when a trim drops the route rule)", () => {
+  it("sends the agent to list_pages for a page's route before it navigates, and to call it until a new page appears (fails when a trim drops the route rule)", () => {
     const loopStep = prompt.split("\n").find((line) => line.startsWith("2. "));
     expect(loopStep).toContain("mcp__dms__list_pages");
-    expect(loopStep).toContain("refresh:true");
+    expect(loopStep).toContain("until it appears");
     expect(loopStep).toMatch(/never derive, guess or construct a URL/);
   });
 

@@ -201,6 +201,7 @@
 			"errors": {
 				"turn_title": "Le tour s'est arrêté.",
 				"local_title": "Non envoyé.",
+				"change_set_title": "Annulation ou rétablissement non effectué.",
 				"retry_turn": "Relancer le tour",
 				"copy_details": "Copier les détails",
 				"not_sent": "Votre message n'a pas été envoyé : l'assistant n'est pas connecté. Reconnectez-vous, puis réessayez.",
@@ -336,7 +337,7 @@
 				"aria": "Écrire à l'assistant",
 				"placeholder_idle": "Demandez une modification, posez une question, signalez un bug…",
 				"placeholder_running": "Ajouter un message à la file…",
-				"placeholder_question": "Ou répondez avec vos propres mots…",
+				"placeholder_question": "Répondez ci-dessus, ou ajoutez un message à la file…",
 				"placeholder_offline": "Vous pourrez envoyer des messages une fois la connexion rétablie",
 				"placeholder_unavailable": "L'assistant n'est pas disponible",
 				"attach": "Joindre des fichiers",

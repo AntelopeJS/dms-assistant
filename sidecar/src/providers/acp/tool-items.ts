@@ -36,6 +36,8 @@ export type ChangeArgs = {
   oldText?: string;
   newText?: string;
   replaceAll?: boolean;
+  /** The change as a unified diff, when the agent gives no texts. */
+  diff?: string;
   move_path?: string;
 };
 
@@ -45,6 +47,7 @@ const ChangeSchema = z.object({
   oldText: z.string().optional().catch(undefined),
   newText: z.string().optional().catch(undefined),
   replaceAll: z.boolean().optional().catch(undefined),
+  diff: z.string().optional().catch(undefined),
   move_path: z.string().optional().catch(undefined),
 }) satisfies z.ZodType<ChangeArgs, unknown>;
 
@@ -58,7 +61,7 @@ function editOf(change: ChangeArgs): FileChange["edit"] {
     return { type: "patch", kind: "delete", diff: "" };
   }
   if (change.newText === undefined) {
-    return { type: "patch", kind: "update", diff: "" };
+    return { type: "patch", kind: "update", diff: change.diff ?? "" };
   }
   if (change.oldText === undefined) {
     return { type: "write", content: change.newText };

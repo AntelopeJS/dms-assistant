@@ -202,6 +202,24 @@ describe("activity log", () => {
     ).toBe(2);
     expect(page.results[0]).not.toHaveProperty("args");
   });
+
+  it("counts the lines of the row's own file (fails a row that takes the first file whose path ends its target)", () => {
+    const changeSet: ChangeSetRecord = {
+      ...CHANGE_SET,
+      files: [
+        { path: "a.ts", status: "modified", added: 90, removed: 80 },
+        ...CHANGE_SET.files,
+      ],
+    };
+    const [edit] = buildActivityRecords({
+      entries: [ENTRY],
+      changeSets: [changeSet],
+      pending: [],
+      running: new Set(),
+      hostProjectRoot: ROOT,
+    }).filter((r) => r.tool === "edit_file");
+    expect(edit).toMatchObject({ target: "src/a.ts", added: 3, removed: 1 });
+  });
 });
 
 describe("changed category", () => {
@@ -442,5 +460,30 @@ describe("metrics", () => {
       totalTokens: 17,
     });
     expect(usage.conversations).toBe(1);
+  });
+
+  it("counts every day of a period too long for one bar a day (fails a bar that counts its first day only)", () => {
+    const days = 90;
+    const fromMs = Date.UTC(2026, 0, 1);
+    const usageLog = Array.from({ length: days }, (_, day) => ({
+      timestampMs: fromMs + day * DAY_MS,
+      inputTokens: 1,
+      outputTokens: 0,
+      totalTokens: 1,
+      cacheReadTokens: 0,
+    }));
+    const usage = buildUsage(
+      {
+        records: [],
+        changeSets: [],
+        entries: [
+          { ...ENTRY, conversation: { ...ENTRY.conversation, usageLog } },
+        ],
+      },
+      { fromMs, toMs: fromMs + days * DAY_MS - 1 },
+    );
+    expect(usage.totalTokens).toBe(days);
+    expect(usage.days).toHaveLength(days / 2);
+    expect(usage.days.at(-1)).toEqual({ day: "2026-03-30", totalTokens: 2 });
   });
 });

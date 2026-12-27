@@ -28,7 +28,6 @@ function buildStubRegistry(): RegistryClient {
 function buildStubScanner(): ImportsScanner {
   return {
     scan: async () => ({ importersByFile: new Map() }),
-    invalidate: () => {},
   };
 }
 

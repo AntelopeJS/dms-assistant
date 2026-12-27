@@ -29,6 +29,8 @@ export interface AgentSession {
   sendTurn(input: TurnInput, timeoutMs: number): AsyncIterable<RunnerEvent>;
   applySettings(settings: TurnSettings): void;
   interrupt(): void;
+  /** Whether no turn runs, nor waits for one that does. */
+  isIdle(): boolean;
   /**
    * Ends a running turn with `reason`, or with the session-closed one, and
    * resolves once the backend has released everything and that turn has ended.
@@ -53,6 +55,8 @@ export interface SessionDeps {
   events: AsyncIterator<RunnerEvent, void>;
   controls: SessionControls;
   abortController: AbortController;
+  /** Whether a tool waits for the user, whose time the tool cap leaves out. */
+  isWaitingForUser?: () => boolean;
   /** Absent: the backend keeps everything until the session is disposed. */
   idleRelease?: IdleRelease;
   /**
@@ -66,6 +70,8 @@ interface SessionState extends SessionDeps {
   disposal: Promise<void> | null;
   tail: Promise<void>;
   activeTurns: number;
+  /** The user stopped the turn being handed to the backend. */
+  isStopRequested: boolean;
   interruptTimer: ReturnType<typeof setTimeout> | null;
   idleTimer: ReturnType<typeof setTimeout> | null;
   abortOutcome: RunnerEvent | null;
@@ -115,6 +121,10 @@ function abortWith(state: SessionState, outcome: RunnerEvent): void {
   state.abortController.abort();
 }
 
+/**
+ * The disposal is recorded before the backend closes: closing can end its
+ * process, whose death disposes the session again.
+ */
 function disposeSession(
   state: SessionState,
   reason: RunnerError = SESSION_CLOSED_OUTCOME,
@@ -122,11 +132,13 @@ function disposeSession(
   if (state.disposal !== null) return state.disposal;
   clearInterruptFallback(state);
   clearIdleRelease(state);
-  const released = state.controls.close();
-  const disposal = Promise.all([released, whenTurnsSettled(state)]).then(
-    () => undefined,
-  );
+  let settle = (): void => {};
+  const disposal = new Promise<void>((resolve) => {
+    settle = resolve;
+  });
   state.disposal = disposal;
+  const released = state.controls.close();
+  void Promise.all([released, whenTurnsSettled(state)]).then(settle);
   abortWith(state, reason);
   state.onDisposed(disposal);
   return disposal;
@@ -169,11 +181,13 @@ function armIdleRelease(state: SessionState): void {
  * `done` event, ending the turn loop (see readTurn) without disposing the
  * session — so the conversation stays warm. If the backend ignores the interrupt
  * (or the turn is mid-tool and won't settle), a fallback hard-aborts after a
- * grace window so Stop can never silently hang.
+ * grace window so Stop can never silently hang. A backend still taking the turn
+ * has nothing to interrupt yet, so runTurn repeats the interrupt once it has it.
  */
 function interrupt(state: SessionState): void {
   if (isDisposed(state)) return;
   if (state.activeTurns === 0) return;
+  state.isStopRequested = true;
   state.controls.interrupt();
   clearInterruptFallback(state);
   state.interruptTimer = setTimeout(() => {
@@ -196,6 +210,12 @@ function armTurnTimeout(state: SessionState, timeoutMs: number): TurnTimeout {
   const arm = (delayMs: number, outcome: RunnerEvent): void => {
     timer = setTimeout(() => abortWith(state, outcome), delayMs);
   };
+  const armToolCap = (): void => {
+    timer = setTimeout(() => {
+      if (state.isWaitingForUser?.() === true) armToolCap();
+      else abortWith(state, toolOutcome);
+    }, TOOL_EXECUTION_CAP_MS);
+  };
   arm(timeoutMs, idleOutcome);
   return {
     clear: () => clearTimeout(timer),
@@ -205,7 +225,7 @@ function armTurnTimeout(state: SessionState, timeoutMs: number): TurnTimeout {
     },
     suspend: () => {
       clearTimeout(timer);
-      arm(TOOL_EXECUTION_CAP_MS, toolOutcome);
+      armToolCap();
     },
   };
 }
@@ -298,9 +318,11 @@ async function* runTurn(
   timeoutMs: number,
 ): AsyncIterable<RunnerEvent> {
   state.activeTurns += 1;
+  state.isStopRequested = false;
   clearIdleRelease(state);
   try {
     await state.controls.submitTurn(input);
+    if (state.isStopRequested) state.controls.interrupt();
     yield* readArmedTurn(state, timeoutMs);
   } finally {
     state.activeTurns -= 1;
@@ -345,6 +367,7 @@ export function createAgentSession(deps: SessionDeps): AgentSession {
     disposal: null,
     tail: Promise.resolve(),
     activeTurns: 0,
+    isStopRequested: false,
     interruptTimer: null,
     idleTimer: null,
     abortOutcome: null,
@@ -355,6 +378,7 @@ export function createAgentSession(deps: SessionDeps): AgentSession {
     sendTurn: (input, timeoutMs) => sendTurn(state, input, timeoutMs),
     applySettings: (settings) => applySettings(state, settings),
     interrupt: () => interrupt(state),
+    isIdle: () => state.activeTurns === 0,
     dispose: (reason) => disposeSession(state, reason),
   };
 }

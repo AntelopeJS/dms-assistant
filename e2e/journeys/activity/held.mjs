@@ -50,7 +50,7 @@ export const heldJourneys = [
       await tab.goto("/modules/ai/activity");
       await ctx.verify("the page", [
         pageHas(tab, "the tabs", /Failed\s*0\s*Held by the DMS\s*1/),
-        pageHas(tab, "the pill", /Held by the DMS/),
+        pageHas(tab, "the pill, in the row of the deletion", /Held by the DMS\s*1.*\/orders.*Held by the DMS/),
         pageHas(tab, "no Not run pill", /Not run/, false),
       ]);
     },

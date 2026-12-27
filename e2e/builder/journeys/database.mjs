@@ -68,7 +68,7 @@ export const { journeys, integrationJourneys } = byRunner(
         check("an unknown analysis id answers a not_found OpResult", pick(analysisById.body, "ok") === false && text(analysisById.body, "error", "code") === "not_found", analysisById),
         check("an unknown connection is 404 with its ref", connection.status === 404 && text(connection.body, "code") === "not_found" && text(connection.body, "ref") === "nope", connection),
         check("the owner's sample request is the API server's 404: no route answers rows", sample.status === 404 && sample.body === "Not Found", sample),
-        check("an unknown mapping answers a refusal, not a 200 mapping", mapping.status !== 200 || pick(mapping.body, "ok") === false, mapping),
+        check("an unknown mapping answers a refusal, not a mapping", mapping.status === 200 && pick(mapping.body, "ok") === false, mapping),
       ]);
     },
   },

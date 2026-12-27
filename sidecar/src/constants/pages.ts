@@ -11,7 +11,9 @@ export const SCAN_IGNORE_DIRS = [
   ".output",
 ] as const;
 
-export const IMPORT_REGEX_GLOBAL = /import\s+[^"']*?from\s+["']([^"']+)["']/g;
+/** `import … from`, `export … from`, a bare `import "…"` and a dynamic `import("…")`. */
+export const IMPORT_REGEX_GLOBAL =
+  /\b(?:import|export)\b[^"'`;]*?\bfrom\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g;
 
 export const FIND_PAGES_TOOL_NAME = "find_pages_using";
 export const FIND_PAGES_TOOL_DESCRIPTION =

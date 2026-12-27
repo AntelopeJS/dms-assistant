@@ -4,6 +4,10 @@ import { ASK_USER_RESULT_SKIPPED } from "../../src/constants/mcp.js";
 import { buildAskUserTool } from "../../src/mcp/tools/ask-user.js";
 import { createChatSocketRegistry } from "../../src/server/chat-socket-registry.js";
 import { createPendingQueueStore } from "../../src/server/pending-queue.js";
+import {
+  createTurnRegistry,
+  type TurnRegistry,
+} from "../../src/server/turn-registry.js";
 import { inspectBuild } from "../../src/server/safety-net.js";
 import { mcpCall } from "../helpers/tool-items.js";
 
@@ -73,6 +77,26 @@ describe("pending queue", () => {
     ]);
     expect(queue.update(CONVERSATION_ID, "gone", "x")).toBe("gone");
     expect(queue.move(CONVERSATION_ID, "gone", 0)).toBe(false);
+  });
+});
+
+describe("the error the Settings page shows", () => {
+  const begin = (turns: TurnRegistry, conversationId: string) =>
+    turns.begin({
+      conversationId,
+      request: "go",
+      isAutoFix: false,
+      checkpoint: { ready: async () => {}, finish: async () => null },
+    });
+
+  it("goes once a later turn runs, in any of the viewer's conversations (fails an error kept until the next one)", () => {
+    const turns = createTurnRegistry();
+    begin(turns, "a");
+    turns.recordError("a", "out of credit");
+    expect(turns.lastError(["a", "b"])).toBe("out of credit");
+    begin(turns, "b");
+    expect(turns.lastError(["a", "b"])).toBeUndefined();
+    expect(turns.lastError(["a"])).toBe("out of credit");
   });
 });
 

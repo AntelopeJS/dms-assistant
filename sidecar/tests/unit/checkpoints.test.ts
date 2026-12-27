@@ -247,6 +247,53 @@ function registerLinkedFolderCases(getProject: () => Project): void {
   });
 }
 
+function registerGitOutputCases(getProject: () => Project): void {
+  it.each(["index.lock", "config.lock"])(
+    "records the turns of a sidecar started after a git that was killed left its %s (fails when the lock stays)",
+    async (lock) => {
+      const { root, stateDir } = getProject();
+      await writeFile(join(stateDir, "checkpoints.git", lock), "");
+      const restarted = await openProject(root);
+      const record = await turn(restarted, "Edit", () =>
+        writeFile(join(root, "a.ts"), "changed\n"),
+      );
+      expect(record?.files.map((file) => file.path)).toEqual(["a.ts"]);
+      await restarted.checkpoints.flush();
+    },
+  );
+
+  it("shows the diff of a text that says Binary files, and none for a binary file (fails when the words alone make a file binary)", async () => {
+    const project = getProject();
+    const record = await turn(project, "Edit", async () => {
+      await writeFile(
+        join(project.root, "a.ts"),
+        "Binary files a and b differ\n",
+      );
+      await writeFile(join(project.root, "b.bin"), Buffer.from([1, 0, 2]));
+    });
+    const details = await project.checkpoints.fileDetails(idOf(record));
+    expect(details.map(({ path, isBinary }) => [path, isBinary])).toEqual([
+      ["a.ts", false],
+      ["b.bin", true],
+    ]);
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "records and undoes a file whose name holds a tab (fails when the name is cut there)",
+    async () => {
+      const project = getProject();
+      const name = "tab\there.txt";
+      await writeFile(join(project.root, name), "one\n");
+      const record = await turn(project, "Edit", () =>
+        writeFile(join(project.root, name), "two\n"),
+      );
+      expect(record?.files.map((file) => file.path)).toEqual([name]);
+      await project.checkpoints.undo(idOf(record), () => false);
+      expect(await read(project.root, name)).toBe("one\n");
+    },
+  );
+}
+
 describe("the shadow repository", () => {
   it("deletes no file through a folder replaced by a link since the snapshot (fails a write that trusts the snapshot's folders)", async () => {
     const root = await mkdtemp(join(tmpdir(), "dms-assistant-shadow-"));
@@ -397,4 +444,5 @@ describe("checkpoints", () => {
   registerIsolationCases(() => project);
   registerConcurrentActionCases(() => project);
   registerErasureCases(() => project);
+  registerGitOutputCases(() => project);
 });

@@ -16,7 +16,9 @@ export const BLOCKS_REPORT_GRACE_MS = 3_000;
  * Upper bound on how long a single tool call may hold the inactivity timer
  * suspended. Far beyond any healthy tool (a typecheck on a large project is
  * seconds, not minutes), it exists so that a tool whose result never arrives
- * cannot keep a conversation alive forever.
+ * cannot keep a conversation alive forever. While an approval or a question
+ * waits for the user, the window starts again: those have a deadline of their
+ * own.
  */
 export const TOOL_EXECUTION_CAP_MS = 600_000;
 

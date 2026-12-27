@@ -84,6 +84,31 @@ describe("the conversation folds the redesign's events", () => {
 		});
 	});
 
+	it("keeps the turn running when an Undo or Redo is refused, and offers no retry (fails a refusal folded as a stopped turn)", () => {
+		const b = createEventBus(CONVERSATION_ID);
+		const conversation = useConversation(b.options);
+		b.receive({
+			type: "run_progress",
+			activity: "thinking",
+			elapsedMs: 1,
+			idleMs: 1,
+		});
+		b.receive({
+			type: "run_error",
+			error:
+				"Later changes overlap change set #14 in a.ts. Nothing was redone.",
+			changeSetId: "cs-14",
+		});
+		expect(conversation.isRunning.value).toBe(true);
+		expect(conversation.messages.value.at(-1)).toMatchObject({
+			role: "error",
+			isRetryable: false,
+			changeSetId: "cs-14",
+		});
+	});
+});
+
+describe("the conversation keeps what the sidecar says beside the transcript", () => {
 	it("keeps notices, the token count and the chat's mode", () => {
 		const b = createEventBus(CONVERSATION_ID);
 		const conversation = useConversation(b.options);
@@ -351,6 +376,39 @@ describe("a running turn reads the same live, after a re-attach and after a relo
 		expect(transcriptOrder(conversation)).toEqual(EXPECTED_ORDER);
 	});
 
+	it("keeps the failed attempt when a re-attach replays its retry (fails a replay that cuts back to the request)", () => {
+		const b = createEventBus(CONVERSATION_ID);
+		const conversation = useConversation(b.options);
+		b.receive({
+			type: "conversation_snapshot",
+			messages: [
+				{ role: "user", content: "go", timestampMs: 1 },
+				{ role: "assistant", content: "First attempt.", timestampMs: 2 },
+				{
+					role: "error",
+					content: "Overloaded",
+					isRetryable: true,
+					timestampMs: 3,
+				},
+				{ role: "assistant", content: "Second", timestampMs: 4 },
+			],
+		});
+		b.receive({ type: "run_resumed" });
+		b.receive({ type: "assistant_message_chunk", text: "Second attempt." });
+		expect(
+			conversation.messages.value.map((msg) =>
+				"content" in msg ? `${msg.role}:${msg.content}` : msg.role,
+			),
+		).toEqual([
+			"user:go",
+			"assistant:First attempt.",
+			"error:Overloaded",
+			"assistant:Second attempt.",
+		]);
+	});
+});
+
+describe("a replayed turn adds nothing to what the chat already holds", () => {
 	it("does not append the replayed turn to its stored part on re-attach", () => {
 		const b = createEventBus(CONVERSATION_ID);
 		const conversation = useConversation(b.options);

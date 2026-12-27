@@ -35,7 +35,6 @@ function buildDeps(conversationId: string): AiMcpServerDeps {
     },
     scanner: {
       scan: async () => ({ importersByFile: new Map() }),
-      invalidate: () => {},
     },
     hostProjectRoot: "/tmp",
     dmsData: INERT_DMS_DATA,

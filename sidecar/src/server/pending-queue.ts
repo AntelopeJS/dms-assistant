@@ -4,6 +4,7 @@ import {
 } from "../constants/attachments.js";
 import type { QueuedItemType } from "../protocol/messages.js";
 import { MAX_QUEUED_MESSAGES } from "../protocol/messages.js";
+import type { SocketSender } from "./host-socket-registry.js";
 
 /** What the queues of every conversation may hold together. */
 export interface QueueLimits {
@@ -20,7 +21,7 @@ export interface PendingQueueStore {
    */
   enqueue: (
     conversationId: string,
-    item: QueuedItemType,
+    item: QueuedFollowUp,
     userId: string,
   ) => boolean;
   cancel: (conversationId: string, id: string) => void;
@@ -32,7 +33,7 @@ export interface PendingQueueStore {
   ) => "updated" | "gone" | "full";
   /** Moves a not-yet-started item to `toIndex` (clamped). */
   move: (conversationId: string, id: string, toIndex: number) => boolean;
-  shift: (conversationId: string) => QueuedItemType | null;
+  shift: (conversationId: string) => QueuedFollowUp | null;
   get: (conversationId: string) => QueuedItemType[];
   clear: (conversationId: string) => void;
   /**
@@ -43,10 +44,20 @@ export interface PendingQueueStore {
    */
   tryStartDrain: (conversationId: string) => boolean;
   endDrain: (conversationId: string) => void;
+  /** Resolves once no drain of the conversation is active. */
+  whenDrained: (conversationId: string) => Promise<void>;
+  /** Whether a turn, its safety net or a queue runs in any conversation. */
+  isDraining: () => boolean;
 }
 
+/**
+ * A follow-up, and the chat that already shows it: that of the sender of an
+ * immediate message, which waits here only because a turn was still ending.
+ */
+export type QueuedFollowUp = QueuedItemType & { shownBy?: SocketSender };
+
 interface QueueEntry {
-  item: QueuedItemType;
+  item: QueuedFollowUp;
   userId: string;
   bytes: number;
 }
@@ -76,7 +87,7 @@ export function createPendingQueueStore(
   },
 ): PendingQueueStore {
   const byConversation = new Map<string, QueueEntry[]>();
-  const draining = new Set<string>();
+  const draining = new Map<string, Array<() => void>>();
   const hasRoomFor = (added: QueueEntry, replaced?: QueueEntry): boolean => {
     const kept = [...byConversation.values()]
       .flat()
@@ -135,17 +146,27 @@ export function createPendingQueueStore(
       return head?.item ?? null;
     },
     get: (conversationId) =>
-      (byConversation.get(conversationId) ?? []).map((entry) => entry.item),
+      (byConversation.get(conversationId) ?? []).map(
+        ({ item: { shownBy: _shownBy, ...item } }) => item,
+      ),
     clear: (conversationId) => {
       byConversation.delete(conversationId);
     },
     tryStartDrain: (conversationId) => {
       if (draining.has(conversationId)) return false;
-      draining.add(conversationId);
+      draining.set(conversationId, []);
       return true;
     },
     endDrain: (conversationId) => {
+      const waiters = draining.get(conversationId) ?? [];
       draining.delete(conversationId);
+      for (const resolve of waiters) resolve();
     },
+    whenDrained: (conversationId) => {
+      const waiters = draining.get(conversationId);
+      if (waiters === undefined) return Promise.resolve();
+      return new Promise((resolve) => waiters.push(resolve));
+    },
+    isDraining: () => draining.size > 0,
   };
 }

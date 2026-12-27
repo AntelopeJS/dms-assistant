@@ -15,6 +15,7 @@ import {
 	sentOfType,
 	unmountPanel,
 } from "./support/panel-harness";
+import type { JsonValue } from "../app/chat/types/json";
 import { CHANGE_SET, DIFF_REQUEST } from "./support/panel-fixtures";
 
 beforeEach(() => {
@@ -219,6 +220,43 @@ describe("the change set a turn ends with", () => {
 		});
 	});
 
+	it("sends one undo for a double click (fails an Undo that waits for its preview before it counts as busy)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, { type: "change_set", changeSet: CHANGE_SET });
+		await nextTick();
+		const undo = buttonWithText(panel.find(".cb-change"), "Undo");
+		void undo.trigger("click");
+		void undo.trigger("click");
+		await flushPromises();
+		expect(sentOfType(harness, "change_set_action")).toHaveLength(1);
+	});
+
+	it("names the conversation of the card in an undo whose preview answers after a switch (fails an undo that reads the active conversation late)", async () => {
+		const harness = createHarness();
+		let answer: (preview: JsonValue) => void = () => undefined;
+		vi.mocked(harness.api.get).mockReturnValueOnce(
+			new Promise((resolve) => (answer = resolve)),
+		);
+		const panel = await openPanel(harness);
+		deliver(harness, { type: "change_set", changeSet: CHANGE_SET });
+		await nextTick();
+		await buttonWithText(panel.find(".cb-change"), "Undo").trigger("click");
+		await panel.find('button[aria-label="New conversation"]').trigger("click");
+		answer({ conflicts: [], overlaps: { alone: [], withLater: [] } });
+		await flushPromises();
+		expect(sentOfType(harness, "change_set_action")).toEqual([
+			{
+				type: "change_set_action",
+				conversationId: CONVERSATION_ID,
+				changeSetId: "cs-14",
+				action: "undo",
+			},
+		]);
+	});
+});
+
+describe("an undo that touches later change sets", () => {
 	it("asks before undoing a set later ones build on", async () => {
 		const harness = createHarness();
 		vi.mocked(harness.api.get).mockResolvedValueOnce({

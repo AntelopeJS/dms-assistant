@@ -9,6 +9,7 @@ import { IDLE_PROCESS_RELEASE_MS } from "../../src/constants/agent.js";
 import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
 import { DEFAULT_SETTINGS } from "../../src/constants/settings.js";
 import { createClaudeProvider } from "../../src/providers/claude/provider.js";
+import type { AssistantMode } from "../../src/state/assistant-mode.js";
 import type { AppSettings } from "../../src/state/settings-types.js";
 import {
   SCRIPT_SESSION_ID,
@@ -75,6 +76,8 @@ interface IdleSession {
   script: () => string;
   /** How many times the CLI was closed. */
   closes: () => number;
+  /** The models the running CLI was switched to, in order. */
+  modelSwitches: () => Array<string | undefined>;
   /** The queries started, in order, as the mock CLI traced them. */
   starts: () => TracedClaudeEntry[];
 }
@@ -83,7 +86,10 @@ interface IdleSession {
  * Registers a Claude runner on the mock CLI, with the timers faked, on the
  * enclosing suite. A turn plays through the real provider and session.
  */
-function useIdleSession(): IdleSession {
+function useIdleSession(
+  profile: AssistantMode = "builder",
+  settings: AppSettings = SETTINGS,
+): IdleSession {
   let dir: string;
   let traceFile: string;
   let script: string;
@@ -97,8 +103,8 @@ function useIdleSession(): IdleSession {
     script = await writeClaudeScript(dir, "turn", []);
     process.env.MOCK_CLAUDE_SCRIPT = script;
     runner = createAgentRunner(
-      createClaudeProvider({ timeoutMs: TURN_TIMEOUT_MS }),
-      { settings: SETTINGS },
+      createClaudeProvider({ timeoutMs: TURN_TIMEOUT_MS, profile }),
+      { settings },
     );
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   });
@@ -132,6 +138,10 @@ function useIdleSession(): IdleSession {
     closes: () =>
       readClaudeTrace(traceFile).filter((entry) => entry.kind === "close")
         .length,
+    modelSwitches: () =>
+      readClaudeTrace(traceFile)
+        .filter((entry) => entry.kind === "model")
+        .map((entry) => entry.model),
     starts: () =>
       readClaudeTrace(traceFile).filter((entry) => entry.kind === "session"),
   };
@@ -233,6 +243,56 @@ describe("a Claude session that idles between turns", () => {
       const second = await session.runTurn();
       expect(second.at(-1)?.type).toBe("done");
       expect(session.starts()).toHaveLength(1);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("an Analyst session that idles between turns", () => {
+  const session = useIdleSession("analyst");
+
+  it(
+    "resumes on the model and thinking level picked since its first turn (fails a query rebuilt from the options of the first one)",
+    async () => {
+      await session.runTurn();
+      session.runner().applySettings({
+        ...SETTINGS,
+        claudeModel: "claude-picked",
+        thinking: "high",
+      });
+      await session.runTurn();
+      await vi.advanceTimersByTimeAsync(IDLE_PROCESS_RELEASE_MS);
+      await session.runTurn();
+      expect(session.starts().at(-1)).toMatchObject({
+        model: "claude-picked",
+        effort: "high",
+        resume: SCRIPT_SESSION_ID,
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("a session that idles on the default model after a refusal", () => {
+  const refused = { ...SETTINGS, claudeModel: "claude-refused-9" };
+  const session = useIdleSession("builder", refused);
+
+  beforeEach(() => {
+    process.env.MOCK_CLAUDE_REFUSED_MODEL = refused.claudeModel;
+  });
+
+  it(
+    "resumes on the model picked while its CLI was closed (fails a refusal that outlives the model it was about)",
+    async () => {
+      await session.runTurn();
+      expect(session.modelSwitches()).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(IDLE_PROCESS_RELEASE_MS);
+      session
+        .runner()
+        .applySettings({ ...refused, claudeModel: "claude-picked" });
+      await session.runTurn();
+      expect(session.starts().at(-1)?.model).toBe("claude-picked");
+      expect(session.modelSwitches()).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,
   );

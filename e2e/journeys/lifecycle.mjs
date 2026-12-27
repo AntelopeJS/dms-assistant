@@ -3,7 +3,7 @@ import { networkInterfaces } from "node:os";
 import { connect } from "node:net";
 import { guarded } from "../guard.mjs";
 import { byRunner } from "../runner.mjs";
-import { AI, ai, alive, check, freshSidecar, list, pageHas, pause, pick, raw, recordRaw, same, sidecarLock, sidecarPath, statusIs, stopBackend, text, until, withEnv } from "../ai.mjs";
+import { AI, OWNER_UI_HEADERS, ai, alive, check, freshSidecar, list, pageHas, pause, pick, raw, recordRaw, same, sidecarLock, sidecarPath, statusIs, stopBackend, text, until, withEnv } from "../ai.mjs";
 import { logoutJourneys } from "./lifecycle/logout.mjs";
 import { mcpJsonJourneys } from "./lifecycle/mcp-json.mjs";
 import { settingsWithoutSidecar } from "./lifecycle/settings-page.mjs";
@@ -30,13 +30,14 @@ export const { journeys, integrationJourneys } = byRunner(
       const banner = await ai(ctx, "banner", "GET", "/status/banner");
       const info = await ai(ctx, "sidecar info", "GET", "/sidecar-info");
       const health = await raw(ctx, "health without a session", { path: `${AI}/health` });
+      const sent = await raw(ctx, "the status with its headers", { path: `${AI}/status`, as: "admin", headers: OWNER_UI_HEADERS });
       await ctx.verify("a ready assistant", [
         same("the status", text(status.body, "status"), "ready"),
         same("the agent is Claude Code", text(status.body, "provider"), "claude"),
         same("the port is the sidecar's lock", pick(status.body, "port"), lock?.port),
         same("the process state", [pick(status.body, "isRunning"), pick(status.body, "hasGivenUp"), pick(status.body, "disabled")], [true, false, false]),
         same("nothing waits", [pick(status.body, "pendingApprovals"), pick(status.body, "workingConversations")], [0, 0]),
-        same("the status says it is never cached", status.status, 200),
+        same("the status says it is never cached", sent.headers["cache-control"], "no-store"),
         same("no banner when all is well", banner.status, 204),
         same("the probe", [pick(info.body, "isRunning"), pick(info.body, "hasGivenUp"), pick(info.body, "disabled")], [true, false, false]),
         same("the probe leaks neither the port nor a credential", Object.keys(info.body ?? {}).sort(), ["disabled", "hasGivenUp", "isRunning", "modes"]),
@@ -78,7 +79,8 @@ export const { journeys, integrationJourneys } = byRunner(
     async run(/** @type {Ctx} */ ctx) {
       await freshSidecar(ctx);
       const first = sidecarLock(ctx);
-      process.kill(first?.pid ?? 0, "SIGKILL");
+      if (first === null) throw new Error("no sidecar runs: sidecar.lock is absent");
+      process.kill(first.pid, "SIGKILL");
       const revived = await until(() => {
         const lock = sidecarLock(ctx);
         return lock && lock.pid !== first?.pid && alive(lock.pid) ? lock : null;
@@ -134,10 +136,11 @@ export const { journeys, integrationJourneys } = byRunner(
         socket.on("error", (/** @type {NodeJS.ErrnoException} */ error) => resolve(String(error.code)));
         socket.on("timeout", () => { socket.destroy(); resolve("timeout"); });
       });
+      const outside = String(await reach(lan ?? "192.0.2.1"));
       await ctx.verify("who can connect", [
         same("loopback connects", await reach("127.0.0.1"), "connected"),
         check("this machine has a network address to try", lan !== undefined, lan),
-        same(`the network address ${lan} is refused`, await reach(lan ?? "192.0.2.1"), "ECONNREFUSED"),
+        check(`the network address ${lan} is refused`, outside === "ECONNREFUSED", outside),
       ]);
     },
   },
@@ -242,7 +245,8 @@ export const { journeys, integrationJourneys } = byRunner(
       await freshSidecar(ctx);
       const backend = ctx.state.processes.find((entry) => entry.name === "backend");
       const left = sidecarLock(ctx);
-      process.kill(backend?.pid ?? 0, "SIGKILL");
+      if (!backend) throw new Error("the run has no backend process");
+      process.kill(backend.pid, "SIGKILL");
       await pause(1500);
       const survived = left !== null && alive(left.pid);
       await ctx.restartBackend();
@@ -257,7 +261,8 @@ export const { journeys, integrationJourneys } = byRunner(
       ]);
       const before = sidecarLock(ctx);
       const live = ctx.state.processes.find((entry) => entry.name === "backend");
-      process.kill(live?.pid ?? 0, "SIGTERM");
+      if (!live) throw new Error("the restarted backend has no process");
+      process.kill(live.pid, "SIGTERM");
       const stopped = await until(() => before !== null && !alive(before.pid), { timeoutMs: 30_000 });
       await ctx.verify("stopping the project stops the sidecar", [check("the sidecar is gone", Boolean(stopped), `pid ${before?.pid}`)]);
       await ctx.restartBackend();

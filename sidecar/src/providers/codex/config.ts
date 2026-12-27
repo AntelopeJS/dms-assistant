@@ -70,7 +70,7 @@ export type CodexTurnOverrides = Pick<
 /** The models a session reads from its own app-server when it starts. */
 export interface CodexModels {
   catalog: readonly CodexModelOption[];
-  /** The model the thread started on, the one a turn names when none is chosen. */
+  /** The model Codex picks by itself, the one a turn names when none is chosen. */
   startingModel: string;
 }
 

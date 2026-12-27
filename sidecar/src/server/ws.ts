@@ -77,7 +77,7 @@ import {
   onPermissionDecided,
   onPermissionPrompt,
   onQuestionAnswered,
-  onQuestionExpired,
+  dropQuestionCard,
   onQuestionPrompt,
   onRulesChanged,
   permissionPolicy,
@@ -310,7 +310,7 @@ function buildQuestionBus(holder: ServicesHolder): QuestionBus {
     onPromptChat: (question) => onQuestionPrompt(services(holder), question),
     onAnswered: (question, reply) =>
       onQuestionAnswered(services(holder), question, reply),
-    onExpired: (question) => onQuestionExpired(services(holder), question),
+    onExpired: (question) => dropQuestionCard(services(holder), question),
     onSettled: () => broadcastConversationList(services(holder)),
   });
 }

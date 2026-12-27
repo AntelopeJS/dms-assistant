@@ -26,35 +26,27 @@ const INPUT_SCHEMA = { filepath: z.string() } as const;
 function buildPageFilepathSet(
   rootDir: string,
   pages: readonly PagesRegistryEntry[],
-): Map<string, PagesRegistryEntry> {
-  const map = new Map<string, PagesRegistryEntry>();
+): Map<string, PagesRegistryEntry[]> {
+  const map = new Map<string, PagesRegistryEntry[]>();
   for (const page of pages) {
     if (page.filepath === undefined) continue;
     const absolute = toAbsolutePath(rootDir, page.filepath);
-    map.set(absolute, page);
+    map.set(absolute, [...(map.get(absolute) ?? []), page]);
   }
   return map;
 }
 
-function buildDirectCandidate(
-  page: PagesRegistryEntry,
-  rootDir: string,
-): PageCandidate {
-  return {
+/** Every page `file` holds: one file may register several. */
+function pagesOf(
+  file: string,
+  distance: number,
+  pageMap: Map<string, PagesRegistryEntry[]>,
+): PageCandidate[] {
+  return (pageMap.get(file) ?? []).map((page) => ({
     pagePath: page.path,
-    pageFilepath: toAbsolutePath(rootDir, page.filepath ?? ""),
-    distance: 0,
-  };
-}
-
-function findDirectPage(
-  absoluteFilepath: string,
-  pageMap: Map<string, PagesRegistryEntry>,
-  rootDir: string,
-): PageCandidate | null {
-  const page = pageMap.get(absoluteFilepath);
-  if (page === undefined) return null;
-  return buildDirectCandidate(page, rootDir);
+    pageFilepath: file,
+    distance,
+  }));
 }
 
 interface BfsState {
@@ -75,27 +67,10 @@ function pushImporters(
   }
 }
 
-function recordHitIfPage(
-  state: BfsState,
-  file: string,
-  depth: number,
-  pageMap: Map<string, PagesRegistryEntry>,
-  rootDir: string,
-): void {
-  const page = pageMap.get(file);
-  if (page === undefined) return;
-  state.hits.push({
-    pagePath: page.path,
-    pageFilepath: toAbsolutePath(rootDir, page.filepath ?? ""),
-    distance: depth,
-  });
-}
-
 function bfsToPages(
   startFile: string,
   scan: ScanResult,
-  pageMap: Map<string, PagesRegistryEntry>,
-  rootDir: string,
+  pageMap: Map<string, PagesRegistryEntry[]>,
 ): PageCandidate[] {
   const state: BfsState = {
     visited: new Set([startFile]),
@@ -106,7 +81,7 @@ function bfsToPages(
     const node = state.queue.shift();
     if (node === undefined) break;
     if (node.depth > 0) {
-      recordHitIfPage(state, node.file, node.depth, pageMap, rootDir);
+      state.hits.push(...pagesOf(node.file, node.depth, pageMap));
     }
     if (node.depth >= MAX_BFS_DEPTH) continue;
     const importers = scan.importersByFile.get(node.file) ?? [];
@@ -143,9 +118,9 @@ export function computeCandidates(
 ): PageCandidate[] {
   const absolute = toAbsolutePath(rootDir, filepath);
   const pageMap = buildPageFilepathSet(rootDir, pages);
-  const direct = findDirectPage(absolute, pageMap, rootDir);
-  if (direct !== null) return sortCandidates([direct], currentPage.path);
-  const hits = bfsToPages(absolute, scan, pageMap, rootDir);
+  const direct = pagesOf(absolute, 0, pageMap);
+  if (direct.length > 0) return sortCandidates(direct, currentPage.path);
+  const hits = bfsToPages(absolute, scan, pageMap);
   return sortCandidates(hits, currentPage.path);
 }
 

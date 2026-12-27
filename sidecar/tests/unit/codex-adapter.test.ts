@@ -111,6 +111,59 @@ describe("turn completion", () => {
   });
 });
 
+describe("what a turn's own thread reports, and a sub-agent's", () => {
+  const command = {
+    type: "commandExecution",
+    id: "cmd-1",
+    command: "ls",
+    status: "completed",
+  };
+  const textItem = (type: string, text: string) => ({
+    method: "item/completed",
+    params: { item: { type, id: `${type}-1`, text } },
+  });
+  const turnCompleted = {
+    method: "turn/completed",
+    params: { turn: { status: "completed" } },
+  };
+
+  it("ends a Plan only turn with its plan, as the item of the plan card (fails an adapter that drops the plan, shows it as text, or shows it before the message that introduces it)", () => {
+    const adapter = createCodexAdapter();
+    const events = [
+      textItem("plan", "# The plan"),
+      textItem("agentMessage", "Here is my proposal."),
+      turnCompleted,
+      turnCompleted,
+    ].flatMap((notification) => adapter.handle(notification));
+    expect(events).toEqual([
+      { type: "assistant_text", text: "Here is my proposal." },
+      expect.objectContaining({
+        type: "tool_use",
+        item: { type: "plan", plan: "# The plan" },
+      }),
+      expect.objectContaining({ type: "tool_result", isError: false }),
+      { type: "done" },
+      { type: "done" },
+    ]);
+  });
+
+  it("keeps a sub-agent's calls and drops its text and the end of its turn (fails a turn that ends with its first sub-agent)", () => {
+    const adapter = createCodexAdapter();
+    const events = [
+      { method: "item/started", params: { item: command } },
+      { method: "item/completed", params: { item: command } },
+      textItem("agentMessage", "Sub-agent report"),
+      textItem("plan", "Sub-agent plan"),
+      turnCompleted,
+    ].flatMap((notification) => adapter.handle(notification, true));
+    expect(events.map((event) => event.type)).toEqual([
+      "tool_use",
+      "tool_result",
+    ]);
+    expect(adapter.handle(turnCompleted)).toEqual([{ type: "done" }]);
+  });
+});
+
 describe("synthesized events", () => {
   const adapter = createCodexAdapter();
 

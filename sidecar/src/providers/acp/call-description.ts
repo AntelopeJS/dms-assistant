@@ -124,7 +124,13 @@ function commandArgs(call: CallRecord, input: ItemArgs): JsonValue {
   return cwd === "" ? { command } : { command, cwd };
 }
 
-const PATH_KEYS = ["filePath", "file_path", "path", "file"] as const;
+const PATH_KEYS = [
+  "filePath",
+  "file_path",
+  "path",
+  "file",
+  "fileName",
+] as const;
 const OLD_TEXT_KEYS = [
   "oldString",
   "old_string",
@@ -185,6 +191,8 @@ function inputChange(
   if (input.replaceAll === true || input.replace_all === true) {
     change.replaceAll = true;
   }
+  const diff = firstText(input, ["diff"]);
+  if (diff !== undefined) change.diff = diff;
   const moved = firstText(input, MOVE_TARGET_KEYS);
   if (moved !== undefined) change.move_path = moved;
   return [change];

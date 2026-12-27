@@ -14,6 +14,18 @@ const ENTRIES: PagesRegistryEntry[] = [
     moduleId: "shop",
   },
   { id: "home", path: "/", moduleId: "app" },
+  {
+    id: "order",
+    path: "/modules/shop/orders/:id",
+    filepath: "src/pages/order.ts",
+    moduleId: "shop",
+  },
+  {
+    id: "new-order",
+    path: "/modules/shop/orders/new",
+    filepath: "src/pages/new-order.ts",
+    moduleId: "shop",
+  },
 ];
 
 function registryOf(read: () => Promise<PagesRegistryEntry[]>): RegistryClient {
@@ -32,6 +44,32 @@ describe("createPageFilepathResolver", () => {
 
   it("maps a route to its page file, anchored at the project root", async () => {
     expect(await resolve("/modules/shop/orders/")).toBe(
+      path.join(PROJECT_ROOT, "src", "pages", "orders.ts"),
+    );
+  });
+
+  it("maps a detail route to its page file, and a fixed route before it (fails a route compared as text, or the first page that matches)", async () => {
+    expect(await resolve("/modules/shop/orders/42")).toBe(
+      path.join(PROJECT_ROOT, "src", "pages", "order.ts"),
+    );
+    expect(await resolve("/modules/shop/orders/new")).toBe(
+      path.join(PROJECT_ROOT, "src", "pages", "new-order.ts"),
+    );
+  });
+
+  it("finds a page registered since the registry was cached (fails a miss answered from the cache)", async () => {
+    let entries: PagesRegistryEntry[] = [];
+    const cached = createPageFilepathResolver(
+      {
+        getRegistry: async () => entries,
+        getStaleSinceMs: () => null,
+        invalidate: () => {
+          entries = ENTRIES;
+        },
+      },
+      PROJECT_ROOT,
+    );
+    expect(await cached("/modules/shop/orders")).toBe(
       path.join(PROJECT_ROOT, "src", "pages", "orders.ts"),
     );
   });

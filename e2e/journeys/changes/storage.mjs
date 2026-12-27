@@ -1,4 +1,4 @@
-import { mkdirSync, symlinkSync } from "node:fs";
+import { mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { ai, check, list, pageHas, pick, same, text, until, withEnv } from "../../ai.mjs";
 import { MS_DAY, conversation, recordChangeSet, seedStore, userMessage, writeProjectFile } from "../../seed.mjs";
@@ -13,6 +13,7 @@ export const storageJourneys = [
     async run(/** @type {Ctx} */ ctx) {
       await seedStore(ctx, {});
       const bin = join(ctx.state.home, "nogit");
+      rmSync(bin, { recursive: true, force: true });
       mkdirSync(bin, { recursive: true });
       symlinkSync(process.execPath, join(bin, "node"));
       await withEnv(ctx, { PATH: bin }, async () => {

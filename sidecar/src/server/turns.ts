@@ -210,6 +210,7 @@ function buildRunnerContext(
     getCurrentPage: () => pageOf(services, conversationId),
     memberCredential: memberCredentialOf(services, conversationId),
     attachments: request.attachments,
+    isStopped: () => services.turns.get(conversationId)?.isStopped === true,
     includePageContext: request.includePageContext,
     focusBlock: request.focusBlock,
     permissionBus: services.permissionBus,
@@ -231,6 +232,9 @@ function buildRunnerContext(
       if (!turn.isEnding) await services.reloadHold.hold(conversationId);
     },
     beforeLiveRead: () => services.reloadHold.releaseAll(),
+    isWaitingForUser: () =>
+      services.permissionBus.countPending(conversationId) > 0 ||
+      services.questionBus.countPending(conversationId) > 0,
     isHeldCall: (callId, call) =>
       !services.heldCalls.letsThrough(conversationId, callId, call),
     isMemberConfirmed: (toolName) =>
@@ -285,6 +289,10 @@ function beginTurn(services: SidecarServices, request: TurnRequest): void {
     asker: services.turnActors.get(conversationId),
     pagePath: pageOf(services, conversationId).path,
     checkpoint: services.checkpoints.beginTurn(conversationId),
+    grounding: {
+      includePageContext: request.includePageContext,
+      focusBlock: request.focusBlock,
+    },
   });
   broadcastConversationList(services);
 }
@@ -459,13 +467,16 @@ interface HealingPass {
   changeSet: ChangeSetRecord | null;
 }
 
+/**
+ * Typechecks what a turn edited and marks its change set, the last auto-fix's
+ * and a stopped turn's included, then starts an auto-fix turn when the build is
+ * broken and one may still run.
+ */
 async function runSafetyNet(
   services: SidecarServices,
   conversationId: string,
   pass: HealingPass,
 ): Promise<void> {
-  if (pass.attempt >= MAX_AUTO_HEAL_ATTEMPTS) return;
-  if (services.turns.isAutoFixStopped(conversationId)) return;
   const editedFiles = services.editTracker.getEditedFiles(conversationId);
   if (editedFiles.length === 0) return;
   const report = await inspectBuild({
@@ -476,6 +487,7 @@ async function runSafetyNet(
   });
   applyTypecheck(services, pass.changeSet, report.typecheck);
   if (report.healPrompt === null) return;
+  if (pass.attempt >= MAX_AUTO_HEAL_ATTEMPTS) return;
   if (services.turns.isAutoFixStopped(conversationId)) return;
   services.editTracker.clear(conversationId);
   const nextSinceMs = Date.now();

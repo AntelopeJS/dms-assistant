@@ -14,6 +14,7 @@ const {
   isZombie,
   readLockFile,
   readPidFile,
+  readStartedPids,
 } = require("./helpers/process-state.cjs");
 const { processGroupTest } = require("./helpers/platform-tests.cjs");
 
@@ -112,7 +113,7 @@ function within(work, ms, label) {
 }
 
 /**
- * @param {"crash" | "silent"} mode
+ * @param {"crash" | "silent" | "late" | "slow"} mode
  * @param {() => Promise<void>} action
  */
 async function withFakeMode(mode, action) {
@@ -238,6 +239,37 @@ void test("a restart replaces the running sidecar with a fresh one of the same b
   assert.equal(isRunning(first.lock.pid), false);
   assert.equal(first.launcher.getSidecarPort(), lock.port);
   assert.equal(first.launcher.hasSidecarGivenUp(), false);
+});
+
+void test("restarts asked while another one runs leave one sidecar (fails a restart that starts its own beside another's)", async () => {
+  const { launcher } = await startSidecar();
+  await withFakeMode("slow", async () => {
+    const first = launcher.restartSidecar();
+    await delay(0);
+    await Promise.all([
+      first,
+      launcher.restartSidecar(),
+      launcher.restartSidecar(),
+    ]);
+  });
+  const started = readStartedPids(path.join(root, "started.pids"));
+  const running = started.filter(isRunning);
+  running.forEach(track);
+  assert.deepEqual(running, [readLock()?.pid]);
+});
+
+void test("a sidecar that claims its lock after the wait is found at the next probe (fails a launcher that reads the port once)", async () => {
+  const claimPath = path.join(root, "claim-lock");
+  await withFakeMode("late", async () => {
+    const launcher = loadLauncherGeneration();
+    await launcher.spawnSidecar({ hostProjectRoot: root });
+    assert.equal(launcher.isSidecarRunning(), false);
+    fs.writeFileSync(claimPath, "");
+    await waitFor(() => readLock() !== null, "the late lock");
+    fs.rmSync(claimPath);
+    await launcher.ensureSidecarRunning();
+    assert.equal(launcher.getSidecarPort(), readLock()?.port);
+  });
 });
 
 void test("a sidecar left by an earlier run is stopped, not reused", async () => {

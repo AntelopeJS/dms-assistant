@@ -60,7 +60,6 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const { t, locale } = useChatI18n();
 
-const MS_PER_DAY = 86_400_000;
 const { copiedId: copiedMessageId, copy } = useCopyFeedback();
 
 const items = computed<RenderItem[]>((previous) =>
@@ -120,8 +119,8 @@ function dayLabel(dayMs: number): string {
 	const today = new Date();
 	today.setHours(0, 0, 0, 0);
 	if (dayMs === today.getTime()) return t("dms_assistant.common.today");
-	if (dayMs === today.getTime() - MS_PER_DAY)
-		return t("dms_assistant.common.yesterday");
+	today.setDate(today.getDate() - 1);
+	if (dayMs === today.getTime()) return t("dms_assistant.common.yesterday");
 	return new Date(dayMs).toLocaleDateString(locale.value, {
 		weekday: "short",
 		day: "numeric",

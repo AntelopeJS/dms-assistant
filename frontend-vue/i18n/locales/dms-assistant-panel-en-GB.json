@@ -201,6 +201,7 @@
 			"errors": {
 				"turn_title": "The turn stopped.",
 				"local_title": "Not sent.",
+				"change_set_title": "Undo or Redo not done.",
 				"retry_turn": "Retry turn",
 				"copy_details": "Copy details",
 				"not_sent": "Your message was not sent: the assistant is not connected. Reconnect, then retry.",
@@ -336,7 +337,7 @@
 				"aria": "Message the assistant",
 				"placeholder_idle": "Ask for a change, a question, a fix…",
 				"placeholder_running": "Queue a follow-up…",
-				"placeholder_question": "Or reply in your own words…",
+				"placeholder_question": "Answer above, or queue a follow-up…",
 				"placeholder_offline": "Messages can be sent once the connection is back",
 				"placeholder_unavailable": "The assistant is not available",
 				"attach": "Attach files",

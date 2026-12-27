@@ -167,6 +167,20 @@ describe("making a login the assistant's", () => {
 		expect(controller.problem.value).toBe("config is read only");
 		expect(controller.flow.value).toBe(before);
 	});
+
+	it("says the backend's message when the request is refused (fails if the HTTP error's own text shows)", async () => {
+		const { controller, api } = harnessed({});
+		await controller.load();
+		api.setProvider.mockRejectedValue(
+			Object.assign(new Error('[POST] "/ai/onboarding/provider": 503'), {
+				data: { message: "The assistant isn't running." },
+			}),
+		);
+
+		await controller.useLogin("codex");
+
+		expect(controller.problem.value).toBe("The assistant isn't running.");
+	});
 });
 
 async function waitingForChatGpt(): Promise<OnboardingHarness> {

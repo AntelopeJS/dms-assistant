@@ -27,8 +27,12 @@ function buildStalledEvents(): AsyncIterator<RunnerEvent, void> {
   };
 }
 
-function buildSession(abortController: AbortController) {
+function buildSession(
+  abortController: AbortController,
+  isWaitingForUser?: () => boolean,
+) {
   return createAgentSession({
+    isWaitingForUser,
     events: buildStalledEvents(),
     controls: {
       submitTurn: () => {},
@@ -79,6 +83,20 @@ describe("outstanding tool cap", () => {
     const session = buildSession(abortController);
     const seen: RunnerEvent[] = [];
     void drain(session, seen);
+    await vi.advanceTimersByTimeAsync(TOOL_EXECUTION_CAP_MS + 1);
+    expect(abortController.signal.aborted).toBe(true);
+    await session.dispose();
+  });
+
+  it("leaves out the time the user takes to answer the tool (fails a cap that ends the turn under an open approval card)", async () => {
+    vi.useFakeTimers();
+    const abortController = new AbortController();
+    let isWaiting = true;
+    const session = buildSession(abortController, () => isWaiting);
+    void drain(session, []);
+    await vi.advanceTimersByTimeAsync(TOOL_EXECUTION_CAP_MS * 3);
+    expect(abortController.signal.aborted).toBe(false);
+    isWaiting = false;
     await vi.advanceTimersByTimeAsync(TOOL_EXECUTION_CAP_MS + 1);
     expect(abortController.signal.aborted).toBe(true);
     await session.dispose();

@@ -53,6 +53,8 @@ export interface RunnerContext extends ToolCallHooks {
    * conversation's session runs on it, and is opened again when it changes.
    */
   memberCredential?: MemberAiCredential;
+  /** Whether the user stopped the turn: read before the session, once open, takes it. */
+  isStopped?: () => boolean;
   /** False when the user removed the page chip from the composer. */
   includePageContext?: boolean;
   /** The mockup block the user asked about, stated in the host context. */
@@ -190,6 +192,7 @@ function createSession(
     onAutoRefused: ctx.onAutoRefused,
     savedSessionId: ctx.savedSessionId,
     onSessionSaved: ctx.onSessionSaved,
+    isWaitingForUser: ctx.isWaitingForUser,
     onDisposed: (disposal) => {
       manager.sessions.delete(ctx.conversationId);
       manager.credentialKeys.delete(ctx.conversationId);
@@ -239,6 +242,10 @@ async function* startTurn(
   ctx: RunnerContext,
 ): AsyncIterable<RunnerEvent> {
   const session = await getOrCreateSession(manager, ctx);
+  if (ctx.isStopped?.() === true) {
+    yield { type: "done" };
+    return;
+  }
   const settings = settingsOf(manager, ctx.conversationId);
   const grounded = manager.ground(
     message,

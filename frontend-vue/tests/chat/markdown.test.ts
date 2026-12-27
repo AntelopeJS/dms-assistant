@@ -171,6 +171,15 @@ describe("model output renders as inert markup", () => {
 		}
 	});
 
+	it("leaves file names in prose as text (fails a parser that links any name with a dot)", () => {
+		const host = renderInDocument(
+			"I updated README.md, src/pages/index.ts, build.sh and main.py; see https://example.com/page.",
+		);
+		expect(
+			[...host.querySelectorAll("a")].map((link) => link.getAttribute("href")),
+		).toEqual(["https://example.com/page"]);
+	});
+
 	it("keeps the safe links: https, mailto and pages of the dashboard", () => {
 		const host = renderInDocument(
 			"[a](https://example.com) [b](mailto:dev@example.com) [c](/modules/ai/settings)",
@@ -234,6 +243,13 @@ describe("a streaming answer renders incrementally", () => {
 			);
 		});
 	}
+
+	it("links a reference by its whole address, not the part that had streamed when it was first seen (fails a parse that keeps a partial definition)", () => {
+		const text =
+			"[docs]: https://example.com/guide/page\n\nRead [docs] first.\n\nEnd.";
+		const { settled, open } = streamInChunks(text, 1);
+		expect(serialized(...settled, open)).toBe(serialized(renderMarkdown(text)));
+	});
 
 	it("renders each settled block once, however many chunks follow it", () => {
 		const incremental = createIncrementalMarkdown();

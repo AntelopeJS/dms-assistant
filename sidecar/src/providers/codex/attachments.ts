@@ -3,6 +3,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import {
+  attachedContentNote,
+  attachedFileNote,
   joinTextSections,
   uploadsDirFor,
   writeDiskAttachment,
@@ -28,11 +30,13 @@ const runCommand = promisify(execFile);
 export interface CodexAttachmentContext {
   hostProjectRoot: string;
   conversationId: string;
+  /** False for Analyst, whose agent has no tool that opens a file. */
+  canOpenFiles: boolean;
 }
 
 interface RenderedAttachments {
   imagePaths: string[];
-  diskPaths: string[];
+  notes: string[];
 }
 
 function isPerceivableImage(mimeType: string): boolean {
@@ -68,6 +72,7 @@ async function rasterizePdf(filePath: string): Promise<string[]> {
 async function renderOne(
   attachment: AttachmentType,
   filePath: string,
+  canOpenFiles: boolean,
   into: RenderedAttachments,
 ): Promise<void> {
   if (isPerceivableImage(attachment.mimeType)) {
@@ -78,17 +83,25 @@ async function renderOne(
     const pages = await rasterizePdf(filePath);
     if (pages.length > 0) {
       into.imagePaths.push(...pages);
+      if (pages.length === PDF_RASTER_MAX_PAGES) {
+        into.notes.push(
+          `[${attachment.name}: only the first ${PDF_RASTER_MAX_PAGES} pages are attached, the file may have more]`,
+        );
+      }
       return;
     }
   }
-  into.diskPaths.push(filePath);
+  into.notes.push(
+    canOpenFiles ? attachedFileNote(filePath) : attachedContentNote(attachment),
+  );
 }
 
 /**
  * The turn payload Codex expects. Attachments always land on disk first: the
  * protocol takes image paths, not bytes. Images are handed over as `localImage`
  * so the model perceives them; a PDF is rasterized page by page for the same
- * reason, and anything else is referenced by absolute path in the text.
+ * reason, and anything else is referenced by absolute path in the text, or has
+ * its content there when the agent cannot open files.
  */
 export async function buildCodexTurnInput(
   text: string,
@@ -100,10 +113,10 @@ export async function buildCodexTurnInput(
   }
   const dir = uploadsDirFor(ctx.hostProjectRoot, ctx.conversationId);
   await fs.mkdir(dir, { recursive: true });
-  const rendered: RenderedAttachments = { imagePaths: [], diskPaths: [] };
+  const rendered: RenderedAttachments = { imagePaths: [], notes: [] };
   for (const [index, attachment] of attachments.entries()) {
     const filePath = await writeDiskAttachment(attachment, index, dir);
-    await renderOne(attachment, filePath, rendered);
+    await renderOne(attachment, filePath, ctx.canOpenFiles, rendered);
   }
   const images: v2.UserInput[] = rendered.imagePaths.map((imagePath) => ({
     type: "localImage",
@@ -112,7 +125,7 @@ export async function buildCodexTurnInput(
   return [
     {
       type: "text",
-      text: joinTextSections(text, rendered.diskPaths),
+      text: joinTextSections(text, rendered.notes),
       text_elements: [],
     },
     ...images,

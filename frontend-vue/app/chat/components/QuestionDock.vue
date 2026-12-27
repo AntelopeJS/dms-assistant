@@ -53,7 +53,19 @@ function reset(): void {
 	choices.value = questions.value.map(() => 0);
 	customTexts.value = questions.value.map(() => "");
 	skipped.value = questions.value.map(() => false);
-	void nextTick(() => rootEl.value?.focus({ preventScroll: true }));
+	void nextTick(() => {
+		if (!isTypingElsewhere()) rootEl.value?.focus({ preventScroll: true });
+	});
+}
+
+function isTypingElsewhere(): boolean {
+	const active = document.activeElement;
+	return (
+		(active instanceof HTMLTextAreaElement ||
+			active instanceof HTMLInputElement) &&
+		active.value.trim() !== "" &&
+		rootEl.value?.contains(active) !== true
+	);
 }
 
 watch(() => props.request.requestId, reset, { immediate: true });
@@ -88,9 +100,24 @@ function replyAt(index: number): QuestionReply {
 	};
 }
 
+function isEmptyOther(index: number): boolean {
+	return (
+		skipped.value[index] !== true &&
+		choices.value[index] === OTHER &&
+		(customTexts.value[index] ?? "").trim() === ""
+	);
+}
+
 function finishOrNext(): void {
 	if (!isLast.value) {
 		page.value += 1;
+		return;
+	}
+	const unanswered = questions.value.findIndex((_, index) =>
+		isEmptyOther(index),
+	);
+	if (unanswered !== -1) {
+		page.value = unanswered;
 		return;
 	}
 	emit(
@@ -101,7 +128,9 @@ function finishOrNext(): void {
 }
 
 function next(): void {
-	if (canAdvance.value) finishOrNext();
+	if (!canAdvance.value) return;
+	skipped.value = setAt(skipped.value, page.value, false);
+	finishOrNext();
 }
 
 function skip(): void {
@@ -110,6 +139,7 @@ function skip(): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+	if (event.isComposing) return;
 	if (isTextTarget(event.target)) {
 		if (event.key === ENTER_KEY && !event.shiftKey) {
 			event.preventDefault();
@@ -119,6 +149,11 @@ function onKeydown(event: KeyboardEvent): void {
 	}
 	if (event.metaKey || event.ctrlKey || event.altKey) return;
 	if (event.key === ENTER_KEY) {
+		if (
+			event.target instanceof Element &&
+			event.target.closest("button") !== null
+		)
+			return;
 		event.preventDefault();
 		next();
 		return;

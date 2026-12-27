@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import os from "node:os";
 import type {
   CanUseTool,
@@ -317,6 +318,7 @@ function buildUserMessage(content: TurnContent): SDKUserMessage {
     message: { role: "user", content },
     parent_tool_use_id: null,
     session_id: "",
+    uuid: randomUUID(),
   };
 }
 
@@ -329,6 +331,7 @@ async function submitTurn(
   const content = await buildTurnContent(input.text, input.attachments, {
     hostProjectRoot: backend.hostProjectRoot,
     conversationId: backend.conversationId,
+    canOpenFiles: backend.surface !== FIXED_TOOL_SURFACE,
   });
   const message = buildUserMessage(content);
   backend.lastTurn = message;
@@ -340,10 +343,11 @@ function applyBackendSettings(
   settings: TurnSettings,
 ): void {
   backend.live.settings = settings;
-  if (backend.isReleased) return;
   const { model, effort } = resolveModelOptions(settings);
-  if (backend.model.refused !== model) {
-    backend.model.refused = null;
+  const isRefused = backend.model.refused === model;
+  if (!isRefused) backend.model.refused = null;
+  if (backend.isReleased) return;
+  if (!isRefused) {
     void backend.output.setModel(model).catch(() => undefined);
   }
   void backend.output
@@ -464,6 +468,7 @@ async function createProviderSession(
       events: toRunnerEvents(backend, ctx),
       controls: buildSessionControls(backend),
       abortController,
+      isWaitingForUser: ctx.isWaitingForUser,
       onDisposed: ctx.onDisposed,
       idleRelease: {
         afterMs: IDLE_PROCESS_RELEASE_MS,

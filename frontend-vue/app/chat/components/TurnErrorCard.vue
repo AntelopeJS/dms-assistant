@@ -27,13 +27,15 @@ const text = computed(() =>
 		: t(props.error.contentKey),
 );
 
-const title = computed(() =>
-	t(
+const title = computed(() => {
+	if (props.error.changeSetId !== undefined)
+		return t("dms_assistant.panel.errors.change_set_title");
+	return t(
 		props.error.isLocal === true
 			? "dms_assistant.panel.errors.local_title"
 			: "dms_assistant.panel.errors.turn_title",
-	),
-);
+	);
+});
 
 function copyDetails(): Promise<void> {
 	const details = `${title.value} ${text.value}\n${new Date(props.error.timestampMs).toISOString()}`;

@@ -1,5 +1,6 @@
 import type { TurnCheckpoint } from "../checkpoints/checkpoints.js";
 import type { JsonValue } from "../protocol/json.js";
+import type { FocusBlockType } from "../protocol/messages.js";
 import type { ToolItem } from "../protocol/tool-items.js";
 import {
   type ChangeSetActor,
@@ -32,6 +33,20 @@ export interface ActiveTurn {
   usage: TokenUsage;
   /** The turn is finishing: a hook that settles from now on takes no reload hold. */
   isEnding: boolean;
+  /** The user stopped the turn, possibly before the agent had it. */
+  isStopped: boolean;
+}
+
+/** How the latest turn of a conversation went: no error while it runs, or when it worked. */
+interface TurnOutcome {
+  error?: string;
+  order: number;
+}
+
+/** What the user chose to send beside the text of a request. */
+interface TurnGroundingChoice {
+  includePageContext?: boolean;
+  focusBlock?: FocusBlockType;
 }
 
 interface BeginTurnOptions {
@@ -41,6 +56,7 @@ interface BeginTurnOptions {
   asker?: ChangeSetActor;
   pagePath?: string;
   checkpoint: TurnCheckpoint;
+  grounding?: TurnGroundingChoice;
 }
 
 /** The running turn of each conversation, and the auto-fix stop switches. */
@@ -51,11 +67,13 @@ export interface TurnRegistry {
   isRunning(conversationId: string): boolean;
   runningCount(): number;
   runningIds(): string[];
+  /** What the conversation's latest request was sent with, for its retry. */
+  lastGrounding(conversationId: string): TurnGroundingChoice;
   /** stop_autofix: the remaining auto-fix attempts of the chat are skipped. */
   stopAutoFix(conversationId: string): void;
   isAutoFixStopped(conversationId: string): boolean;
   resetAutoFix(conversationId: string): void;
-  /** The newest failure among `conversationIds`, or none when none of them failed. */
+  /** What the newest turn among `conversationIds` failed with, or none when it did not fail. */
   lastError(conversationIds: Iterable<string>): string | undefined;
   recordError(conversationId: string, message: string): void;
 }
@@ -63,8 +81,9 @@ export interface TurnRegistry {
 export function createTurnRegistry(): TurnRegistry {
   const turns = new Map<string, ActiveTurn>();
   const autoFixStopped = new Set<string>();
-  let errorCount = 0;
-  const errors = new Map<string, { message: string; order: number }>();
+  const groundings = new Map<string, TurnGroundingChoice>();
+  let turnCount = 0;
+  const outcomes = new Map<string, TurnOutcome>();
   return {
     begin(options) {
       const turn: ActiveTurn = {
@@ -75,8 +94,14 @@ export function createTurnRegistry(): TurnRegistry {
         builderOps: 0,
         usage: EMPTY_TOKEN_USAGE,
         isEnding: false,
+        isStopped: false,
       };
       turns.set(options.conversationId, turn);
+      if (!options.isAutoFix) {
+        groundings.set(options.conversationId, options.grounding ?? {});
+      }
+      turnCount += 1;
+      outcomes.set(options.conversationId, { order: turnCount });
       return turn;
     },
     get: (conversationId) => turns.get(conversationId),
@@ -86,6 +111,7 @@ export function createTurnRegistry(): TurnRegistry {
     isRunning: (conversationId) => turns.has(conversationId),
     runningCount: () => turns.size,
     runningIds: () => [...turns.keys()],
+    lastGrounding: (conversationId) => groundings.get(conversationId) ?? {},
     stopAutoFix: (conversationId) => {
       autoFixStopped.add(conversationId);
     },
@@ -94,21 +120,21 @@ export function createTurnRegistry(): TurnRegistry {
       autoFixStopped.delete(conversationId);
     },
     lastError: (conversationIds) => {
-      let newest: { message: string; order: number } | undefined;
+      let newest: TurnOutcome | undefined;
       for (const id of conversationIds) {
-        const error = errors.get(id);
+        const outcome = outcomes.get(id);
         if (
-          error !== undefined &&
-          (newest === undefined || error.order > newest.order)
+          outcome !== undefined &&
+          (newest === undefined || outcome.order > newest.order)
         ) {
-          newest = error;
+          newest = outcome;
         }
       }
-      return newest?.message;
+      return newest?.error;
     },
     recordError: (conversationId, message) => {
-      errorCount += 1;
-      errors.set(conversationId, { message, order: errorCount });
+      turnCount += 1;
+      outcomes.set(conversationId, { error: message, order: turnCount });
     },
   };
 }

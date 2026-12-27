@@ -215,6 +215,7 @@ export const CODEX_THREAD_START_METHOD = "thread/start";
 export const CODEX_THREAD_RESUME_METHOD = "thread/resume";
 export const CODEX_TURN_START_METHOD = "turn/start";
 export const CODEX_TURN_INTERRUPT_METHOD = "turn/interrupt";
+export const CODEX_TERMINALS_CLEAN_METHOD = "thread/backgroundTerminals/clean";
 export const CODEX_TURN_STARTED_NOTIFICATION = "turn/started";
 /**
  * Emitted once per model call, carrying both the thread total and the cost of
@@ -321,6 +322,7 @@ export const CODEX_ACTIVITY_BY_METHOD = new Map<string, ActivityKind>([
   ["item/reasoning/summaryTextDelta", "thinking"],
   ["item/reasoning/summaryPartAdded", "thinking"],
   ["item/reasoning/textDelta", "thinking"],
+  ["item/plan/delta", "writing"],
   ["item/commandExecution/outputDelta", "tool"],
   ["item/fileChange/outputDelta", "tool"],
   ["error", "retrying"],

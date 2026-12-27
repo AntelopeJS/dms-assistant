@@ -162,6 +162,25 @@ describe("the run events", () => {
 		expect(events).toHaveLength(2);
 	});
 
+	it("go on after a refused Undo in their conversation (fails when any error ends the run)", async () => {
+		const harness = createHarness();
+		await openPanel(harness);
+		handOverPrompts(harness);
+		click("resolve-comments");
+		await flushPromises();
+		harness.hub.deliver({
+			type: "run_error",
+			conversationId: startedConversation(harness),
+			error: "The assistant is working.",
+			changeSetId: "set-1",
+		});
+		expect(events.at(-1)).toEqual({
+			mockup: "bikes",
+			source: "resolve-comments",
+			running: true,
+		});
+	});
+
 	it("tell the DMS when a run errors (fails when an error leaves the run going)", async () => {
 		const harness = createHarness();
 		await openPanel(harness);
@@ -267,6 +286,7 @@ describe("the DMS asking for the current state", () => {
 			chat: hub.transport,
 			storage: () => window.sessionStorage,
 			emit,
+			holdStream: () => () => undefined,
 		};
 		const before = createMockupRuns(options);
 		before.begin({ mockup: "bikes", source: "build" }, "conv-1");
@@ -309,10 +329,52 @@ describe("the DMS asking for the current state", () => {
 			chat: hub.transport,
 			storage: () => window.sessionStorage,
 			emit: (run) => events.push(run),
+			holdStream: () => () => undefined,
 		});
 		stops.push(runs.stop, installMockupRunAnswers(runs));
 		expect(events).toEqual([
 			{ mockup: "bikes", source: "build", running: true },
 		]);
+	});
+
+	it("holds the tab's stream open and asks for the list until it ends the runs it kept (fails if a reloaded tab with nothing else busy never hears that its run ended)", () => {
+		const sent: string[] = [];
+		const hub = createChatTransport({
+			send: (msg) => sent.push(msg.type) > 0,
+			reconnect: () => undefined,
+			getStatus: () => "connected",
+		});
+		sessionStorage.setItem(
+			"dms-assistant-mockup-runs",
+			JSON.stringify([
+				{ mockup: "bikes", source: "build", conversationId: "conv-1" },
+			]),
+		);
+		let holds = 0;
+		const runs = createMockupRuns({
+			chat: hub.transport,
+			storage: () => window.sessionStorage,
+			emit: (run) => events.push(run),
+			holdStream: () => {
+				holds += 1;
+				return () => {
+					holds -= 1;
+				};
+			},
+		});
+		stops.push(runs.stop);
+		expect(holds).toBe(1);
+		hub.announceReady();
+		expect(sent).toEqual(["list_conversations"]);
+		hub.deliver({
+			type: "conversation_list",
+			conversations: [{ id: "conv-1", isRunning: false }],
+		});
+		expect(events.at(-1)).toEqual({
+			mockup: "bikes",
+			source: "build",
+			running: false,
+		});
+		expect(holds).toBe(0);
 	});
 });

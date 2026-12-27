@@ -39,7 +39,7 @@ async function turnOnAgent(ctx, agent) {
       const sets = list(changes.body, "results");
       await ctx.verify(`the turn on ${agent.label} is one change set`, [
         applied,
-        agent.asks ? check("the permission was asked once", true, "allowed above") : tab.count(ALLOW_EDIT, 0),
+        ...(agent.asks ? [] : [tab.count(ALLOW_EDIT, 0)]),
         pageHas(tab, "the card counts the file the turn changed", /1 file changed/),
         pageHas(tab, "the card lists the new file", /notes\/acp-note\.md\s*new \+1/i),
         same("the file holds the text", existsSync(file) ? readFileSync(file, "utf8").trim() : "absent", NOTE_TEXT),
@@ -174,8 +174,9 @@ async function signedOutChat(/** @type {Ctx} */ ctx) {
     const tab = await openChat(ctx);
     await send(tab, ASK_NOTE);
     const file = noteFile(ctx);
+    const stopped = await tab.shows(/The turn stopped\./, { timeoutMs: TURN_TIMEOUT_MS });
     await ctx.verify("the turn stops with the command to sign in", [
-      tab.shows(/The turn stopped\./, { timeoutMs: TURN_TIMEOUT_MS }),
+      stopped,
       pageHas(tab, "the reason names the agent and the command", /Run `gemini` in a terminal to sign in to Gemini CLI, then check again\./),
       same("nothing was written", existsSync(file), false),
     ]);

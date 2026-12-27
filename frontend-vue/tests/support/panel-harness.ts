@@ -153,6 +153,7 @@ export function createHarness(
 			chat: hub.transport,
 			storage: () => window.sessionStorage,
 			emit: dispatchMockupRun,
+			holdStream: () => () => undefined,
 		}),
 		currentPage: ref(page),
 		canAct: followAnalystActions(hub.transport).canAct,

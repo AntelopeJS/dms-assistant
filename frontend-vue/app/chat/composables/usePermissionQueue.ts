@@ -171,6 +171,12 @@ const HANDLERS: ReadonlyMap<string, QueueHandler> = new Map([
 		folds(REQUEST_ID_SCHEMA, (state, event) => without(state, event.requestId)),
 	],
 	[
+		SERVER_EVENT_TYPES.CONVERSATION_SNAPSHOT,
+		(state) => {
+			state.queue.value = [];
+		},
+	],
+	[
 		SERVER_EVENT_TYPES.RULES_STATE,
 		folds(RULES_STATE_SCHEMA, (state, event) => {
 			state.rules.value = event.rules ?? [];
@@ -239,7 +245,8 @@ function revokeRule(state: QueueState, ruleId: string): void {
 /**
  * The approvals of the active chat: pending requests with their previews,
  * those that expired, and the rules the user granted. Requests another tab
- * answered leave as soon as the sidecar says so.
+ * answered leave as soon as the sidecar says so, and a re-attach keeps only
+ * those the sidecar sends again after its snapshot.
  */
 export function usePermissionQueue(
 	options: UsePermissionQueueOptions,

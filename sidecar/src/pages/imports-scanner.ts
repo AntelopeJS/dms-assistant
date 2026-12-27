@@ -12,12 +12,6 @@ export interface ScanResult {
 
 export interface ImportsScanner {
   scan(rootDir: string): Promise<ScanResult>;
-  invalidate(): void;
-}
-
-interface ScannerCache {
-  rootDir: string;
-  result: ScanResult;
 }
 
 const IGNORE_DIR_SET: ReadonlySet<string> = new Set(SCAN_IGNORE_DIRS);
@@ -73,7 +67,7 @@ function extractImportSpecifiers(source: string): string[] {
   IMPORT_REGEX_GLOBAL.lastIndex = 0;
   let match: RegExpExecArray | null = IMPORT_REGEX_GLOBAL.exec(source);
   while (match !== null) {
-    const spec = match[1];
+    const spec = match[1] ?? match[2];
     if (spec !== undefined) specifiers.push(spec);
     match = IMPORT_REGEX_GLOBAL.exec(source);
   }
@@ -85,11 +79,12 @@ function isRelativeSpecifier(spec: string): boolean {
 }
 
 function candidatePathsFor(resolvedBase: string): string[] {
+  const typescriptSource = resolvedBase.replace(/\.js$/, ".ts");
   const direct = SCAN_EXTENSIONS.map((ext) => `${resolvedBase}${ext}`);
   const indexed = SCAN_EXTENSIONS.map((ext) =>
     path.join(resolvedBase, `index${ext}`),
   );
-  return [resolvedBase, ...direct, ...indexed];
+  return [resolvedBase, typescriptSource, ...direct, ...indexed];
 }
 
 async function pickExistingFile(
@@ -157,19 +152,4 @@ export async function scanImports(rootDir: string): Promise<ScanResult> {
     await indexFileImports(file, importersByFile);
   }
   return { importersByFile };
-}
-
-export function createImportsScanner(): ImportsScanner {
-  let cache: ScannerCache | null = null;
-  return {
-    scan: async (rootDir) => {
-      if (cache !== null && cache.rootDir === rootDir) return cache.result;
-      const result = await scanImports(rootDir);
-      cache = { rootDir, result };
-      return result;
-    },
-    invalidate: () => {
-      cache = null;
-    },
-  };
 }

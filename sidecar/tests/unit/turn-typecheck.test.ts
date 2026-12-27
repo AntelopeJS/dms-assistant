@@ -28,6 +28,7 @@ function turn(overrides: Partial<ActiveTurn>): ActiveTurn {
     builderOps: 0,
     mutatingCallIds: [],
     isEnding: false,
+    isStopped: false,
     ...overrides,
   };
 }

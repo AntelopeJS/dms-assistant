@@ -18,8 +18,10 @@ const DAY_MS = 86_400_000;
 const WEEK_DAYS = 7;
 const DAY_KEY_OPTIONS: Intl.DateTimeFormatOptions = {
 	year: "numeric",
-	month: "2-digit",
-	day: "2-digit",
+	month: "numeric",
+	day: "numeric",
+	calendar: "gregory",
+	numberingSystem: "latn",
 };
 const TIME_OPTIONS: Intl.DateTimeFormatOptions = {
 	hour: "numeric",
@@ -40,17 +42,18 @@ const OTHER_YEAR_OPTIONS: Intl.DateTimeFormatOptions = {
 };
 const YEAR_OPTIONS: Intl.DateTimeFormatOptions = { year: "numeric" };
 
-function dayKey(ms: number, format: DateTimeFormatter): string {
-	return format(DAY_KEY_OPTIONS).format(ms);
+/** The calendar day `ms` falls on where the user is, counted in days since 1970. */
+function dayNumber(ms: number, format: DateTimeFormatter): number {
+	const parts = format(DAY_KEY_OPTIONS).formatToParts(ms);
+	const part = (type: Intl.DateTimeFormatPartTypes): number =>
+		Number(parts.find((entry) => entry.type === type)?.value);
+	return Date.UTC(part("year"), part("month") - 1, part("day")) / DAY_MS;
 }
 
 function daysAgo(ms: number, options: MomentOptions): number {
-	const target = dayKey(ms, options.format);
-	const offsets = Array.from({ length: WEEK_DAYS }, (_, days) => days);
-	const match = offsets.find(
-		(days) => dayKey(options.nowMs - days * DAY_MS, options.format) === target,
-	);
-	return match ?? WEEK_DAYS;
+	const days =
+		dayNumber(options.nowMs, options.format) - dayNumber(ms, options.format);
+	return days >= 0 && days < WEEK_DAYS ? days : WEEK_DAYS;
 }
 
 /** Only the clock part ("09:58"), for a moment already placed in its day. */

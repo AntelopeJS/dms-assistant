@@ -95,4 +95,6 @@ export interface RoutingConfig extends SidecarServices {
 export interface ConnectionContext extends SidecarServices {
   actor: Actor | null;
   credential: MemberCredential;
+  /** The page this connection's own tab last reported. */
+  tabPage?: { path: string; title?: string };
 }

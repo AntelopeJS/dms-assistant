@@ -24,6 +24,8 @@ const execFileAsync = promisify(execFile);
 const NUL = "\0";
 const TAB = "\t";
 const EXCLUDE_FILE_SEGMENTS = ["info", "exclude"];
+/** What a git killed in the middle of a write leaves behind, and every later git refuses to pass. */
+const LEFTOVER_LOCKS = ["index.lock", "config.lock"];
 const BYTES_AS_TEXT = "latin1";
 /** Ends every file during a merge: git takes a last line without one for another line, and adds one before a conflict marker. */
 const ADDED_LINE_END = "\n";
@@ -175,6 +177,9 @@ function excludeLines(options: ShadowGitOptions): string {
 
 async function init(options: ShadowGitOptions): Promise<void> {
   await mkdir(options.gitDir, { recursive: true });
+  for (const lock of LEFTOVER_LOCKS) {
+    await rm(path.join(options.gitDir, lock), { force: true });
+  }
   await git(options, ["init", "--quiet"]);
   for (const [key, value] of REPO_CONFIG) {
     await git(options, ["config", key, value]);
@@ -194,8 +199,9 @@ async function snapshot(options: ShadowGitOptions): Promise<string> {
 function parseNumstat(output: string): Map<string, ChangeSetFile> {
   const files = new Map<string, ChangeSetFile>();
   for (const record of output.split(NUL)) {
-    const [added, removed, file] = record.split(TAB);
-    if (file === undefined || file.length === 0) continue;
+    const [added, removed, ...name] = record.split(TAB);
+    const file = name.join(TAB);
+    if (file.length === 0) continue;
     files.set(file, {
       path: file,
       status: "modified",
@@ -250,7 +256,7 @@ async function fileDiff(
     "--",
     file,
   ]);
-  return { text, isBinary: text.includes(BINARY_DIFF_MARKER) };
+  return { text, isBinary: text.includes(`\n${BINARY_DIFF_MARKER}`) };
 }
 
 function chunks(items: string[]): string[][] {
@@ -278,7 +284,8 @@ async function filesIn(
       ...batch,
     ]);
     for (const entry of listed.split(NUL)) {
-      const [meta = "", file = ""] = entry.split(TAB);
+      const [meta = "", ...name] = entry.split(TAB);
+      const file = name.join(TAB);
       const [mode = "", , blob = ""] = meta.split(" ");
       if (asked.has(file)) present.set(file, { mode, blob });
     }

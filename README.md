@@ -163,7 +163,7 @@ The guide's sources live in [`docs/`](./docs). The package ships its agent skill
 
 Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you open a pull request.
 
-One install from the repository root installs the backend, the shipped Vue frontend and the sidecar. Each of the three keeps its own lockfile. The playground is separate and needs its own install for local development. The builds use the installed dependencies and do not install them again.
+One install from the repository root installs the backend, the shipped Vue frontend and the sidecar. Each of the three keeps its own lockfile. The playground is separate and needs its own install for local development. It stores its data in MongoDB: run one on `localhost:27017`, or set `MONGO_URL`. The builds use the installed dependencies and do not install them again.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -183,7 +183,7 @@ pnpm --dir sidecar test # the sidecar suites
 - The backend lives in `src/`, the database connect routes in `src/builder/`. They call the operations of `@antelopejs/dms` through `@antelopejs/interface-dms-builder`. `construct()` parses the config and constructs the builder part, which mounts `/api/builder/database` when it is on.
 - The module registers one frontend, `frontend-vue`, through `AddFrontendModule` with the Vue renderer. The chat panel, `DmsAssistantChatPanel`, is a docked side panel (`registerSidePanel`). Its code is under `frontend-vue/app/chat`. The renderer bundles the icons it finds in `.vue` files, so an icon name belongs in the component that shows it.
 - To build and typecheck the Vue source, run `pnpm --dir frontend-vue verify-source`, or set `DMS_FRONTEND_WORKSPACE` to a generated Inertia workspace that includes this module and run `pnpm --dir frontend-vue build` and `pnpm --dir frontend-vue typecheck`.
-- `pnpm test:node` builds once, then runs every suite in `tests/` and `tests/builder/` except the sidecar build smoke test (`pnpm test:sidecar-smoke`). `DMS_PREBUILT=1` skips the build when `dist/` is fresh, as in CI. The opt-in Codex acceptance suite runs with `CODEX_ACCEPTANCE=1 pnpm --dir sidecar test:acceptance`.
+- `pnpm test:node` builds once, then runs the `.test.cjs` suites in `tests/` and `tests/builder/` except the sidecar build smoke test (`pnpm test:sidecar-smoke`) and the installed-module test (`pnpm test:installed`). `pnpm test:integration` runs the integration journeys. `DMS_PREBUILT=1` skips the build when `dist/` is fresh, as in CI. The opt-in Codex acceptance suite runs with `CODEX_ACCEPTANCE=1 pnpm --dir sidecar test:acceptance`.
 
 </details>
 

@@ -2,6 +2,7 @@ import type { DmsAppContext, useDmsRouter } from "#dms/frontend-module";
 import { type App, computed, ref, type ShallowRef } from "vue";
 import type { ChatI18n } from "../chat/composables/useChatI18n";
 import type { CurrentPage } from "../chat/types/conversation";
+import type { JsonValue } from "../chat/types/json";
 import type { AssistantMode } from "../chat/types/protocol";
 import type { ConnectController } from "../onboarding/controller";
 import { startOnboarding } from "../onboarding/install";
@@ -34,6 +35,7 @@ import {
 	COMMAND_PALETTE_SOURCE_ID,
 	RESTART_PATH,
 	SIDECAR_STATUS_CONNECTED,
+	SETTINGS_API_PATH,
 	SIDE_PANEL_ID,
 	STATUS_PATH,
 } from "./constants";
@@ -149,9 +151,10 @@ function installToasts(
 		pendingApprovals: session.pendingApprovals,
 		t: i18n.t,
 		toast: (input) => void toaster.add(input),
+		readSettings: () => session.api.get<JsonValue>(SETTINGS_API_PATH),
 		reviewApprovals: (conversationId) => {
 			if (conversationId !== undefined)
-				session.openConversation(conversationId);
+				return session.openConversation(conversationId);
 			session.intents.push({ kind: "approvals" });
 			session.panel.open();
 		},
@@ -285,6 +288,7 @@ function createRuntime(
 		chat: chat.transport,
 		storage: () => window.sessionStorage,
 		emit: dispatchMockupRun,
+		holdStream: holds.hold,
 	});
 	const session = createSession({
 		api: createApi(deps.$authFetch),

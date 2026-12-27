@@ -31,6 +31,25 @@ describe("formatMoment", () => {
 		expect(formatMoment(NOW_MS - DAY_MS, options())).toBe("yesterday 15:30");
 	});
 
+	it("says yesterday in the first hour of the day after the clocks go forward (fails if yesterday is counted as 24 hours back)", () => {
+		const paris = (nowMs: number): MomentOptions => ({
+			...options(),
+			format: (intlOptions) =>
+				new Intl.DateTimeFormat("en-US", {
+					...intlOptions,
+					timeZone: "Europe/Paris",
+					hourCycle: "h23",
+				}),
+			nowMs,
+		});
+		expect(
+			formatMoment(
+				Date.parse("2026-03-29T21:00:00+02:00"),
+				paris(Date.parse("2026-03-30T00:30:00+02:00")),
+			),
+		).toBe("yesterday 21:00");
+	});
+
 	it("names the weekday within the week, then the day", () => {
 		expect(formatMoment(NOW_MS - 3 * DAY_MS, options())).toBe("Sat 15:30");
 		expect(formatMoment(NOW_MS - 10 * DAY_MS, options())).toBe("Sep 19");

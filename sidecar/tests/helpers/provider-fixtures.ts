@@ -95,6 +95,8 @@ const codexFixture: ProviderFixture = {
     delete process.env.MOCK_CODEX_SCRIPT;
     delete process.env.MOCK_CODEX_TRACE;
     delete process.env.MOCK_CODEX_ON_SIGTERM;
+    delete process.env.MOCK_CODEX_DELAY_MS;
+    delete process.env.MOCK_CODEX_RESUMED_MODEL;
     delete process.env.MOCK_CODEX_FAIL_METHOD;
     delete process.env.MOCK_CODEX_GRANDCHILD_PID_FILE;
     delete process.env.MOCK_CODEX_ENV_DUMP_FILE;
@@ -264,6 +266,7 @@ const TRACED_CLAUDE_ENTRY = z.object({
   disallowedTools: z.array(z.string()).optional(),
   resume: z.string().optional(),
   sessionId: z.string().optional(),
+  messageId: z.string().optional(),
   allowedTools: z.array(z.string()).optional(),
   settingSources: z.array(z.string()).optional(),
   strictMcpConfig: z.boolean().optional(),
@@ -278,6 +281,8 @@ const TRACED_CLAUDE_ENTRY = z.object({
     })
     .optional(),
   permissionMode: z.string().optional(),
+  model: z.string().optional(),
+  effort: z.string().optional(),
   tools: z.array(z.string()).optional(),
   systemPrompt: z
     .union([z.string(), z.looseObject({ type: z.string() })])

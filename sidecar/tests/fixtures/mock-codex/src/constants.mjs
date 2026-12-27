@@ -10,6 +10,8 @@ export const SCRIPT_ENV_VAR = "MOCK_CODEX_SCRIPT";
 export const SCRIPT_SEPARATOR = ",";
 export const TRACE_ENV_VAR = "MOCK_CODEX_TRACE";
 export const DELAY_ENV_VAR = "MOCK_CODEX_DELAY_MS";
+/** The model a resumed thread answers with: the one of its last turn. */
+export const RESUMED_MODEL_ENV_VAR = "MOCK_CODEX_RESUMED_MODEL";
 export const VERSION_ENV_VAR = "MOCK_CODEX_VERSION";
 export const MCP_TOKEN_ENV_VAR = "DMS_ASSISTANT_MCP_TOKEN";
 export const CODEX_HOME_ENV_VAR = "CODEX_HOME";
@@ -71,6 +73,8 @@ export const DEFAULT_DELAY_MS = 5;
 export const DIRECTION_IN = "in";
 export const DIRECTION_OUT = "out";
 
+export const THREAD_START_METHOD = "thread/start";
+export const THREAD_RESUME_METHOD = "thread/resume";
 export const TURN_START_METHOD = "turn/start";
 export const TURN_INTERRUPT_METHOD = "turn/interrupt";
 export const TURN_COMPLETED_METHOD = "turn/completed";
@@ -175,7 +179,6 @@ export const FALLBACK_RESULTS = {
     platformOs: "linux",
   },
   "thread/start": { thread: { id: "mock-thread" }, model: "mock-small" },
-  "thread/resume": { thread: { id: "mock-thread" }, model: "mock-small" },
   "model/list": MODEL_CATALOG,
   "skills/list": SAFE_MODE_SKILL_INDEX,
 };

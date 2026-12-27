@@ -137,6 +137,7 @@ const pageLabel = computed(() => pageChipLabel(props.page));
 const isSendDisabled = computed(
 	() =>
 		props.isDisabled ||
+		files.isReading.value ||
 		(draft.value.trim() === "" && files.attachments.value.length === 0),
 );
 const modeLook = computed(
@@ -266,6 +267,7 @@ function onKeydown(event: KeyboardEvent): void {
 function onPaste(event: ClipboardEvent): void {
 	const pasted = event.clipboardData?.files;
 	if (pasted === undefined || pasted.length === 0) return;
+	if (event.clipboardData?.getData("text/plain") !== "") return;
 	event.preventDefault();
 	void files.add(pasted);
 }

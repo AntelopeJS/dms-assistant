@@ -51,10 +51,12 @@ const LINE_BREAK = "\n";
 
 /**
  * The parser shared by every renderer: no raw HTML, safe links opening in a
- * new tab, images shown as links. `breaks` alone differs between them.
+ * new tab, images shown as links, and a bare name such as `README.md` left as
+ * text. `breaks` alone differs between them.
  */
 function createParser(breaks: boolean): MarkdownIt {
 	const parser = new MarkdownIt({ html: false, linkify: true, breaks });
+	parser.linkify.set({ fuzzyLink: false });
 	parser.validateLink = (url) => SAFE_URL.test(url.trim());
 	parser.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
 		tokens[idx].attrSet("target", LINK_TARGET);
@@ -190,11 +192,8 @@ interface IncrementalState {
 	env: MarkdownEnv;
 }
 
-function renderBlock(
-	block: TopLevelBlock,
-	state: IncrementalState,
-): DocumentFragment {
-	return sanitize(md.renderer.render(block.tokens, md.options, state.env));
+function renderBlock(block: TopLevelBlock, env: MarkdownEnv): DocumentFragment {
+	return sanitize(md.renderer.render(block.tokens, md.options, env));
 }
 
 function renderIncrement(
@@ -207,13 +206,16 @@ function renderIncrement(
 		state.env = {};
 	}
 	const rest = text.slice(state.settledSource.length);
-	const blocks = splitTopLevelBlocks(md.parse(rest, state.env));
+	const env: MarkdownEnv = { references: { ...state.env.references } };
+	const blocks = splitTopLevelBlocks(md.parse(rest, env));
 	const open = blocks.pop();
 	if (open === undefined)
 		return { settled: [...state.settled], open: sanitize("") };
-	for (const block of blocks) state.settled.push(renderBlock(block, state));
-	state.settledSource += rest.slice(0, lineOffset(rest, open.startLine));
-	return { settled: [...state.settled], open: renderBlock(open, state) };
+	const settledText = rest.slice(0, lineOffset(rest, open.startLine));
+	if (settledText !== "") md.parse(settledText, state.env);
+	for (const block of blocks) state.settled.push(renderBlock(block, env));
+	state.settledSource += settledText;
+	return { settled: [...state.settled], open: renderBlock(open, env) };
 }
 
 /**

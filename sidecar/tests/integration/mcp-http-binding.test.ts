@@ -45,7 +45,6 @@ function buildDeps(
   };
   const scanner: ImportsScanner = {
     scan: async () => ({ importersByFile: new Map() }),
-    invalidate: () => {},
   };
   return {
     getCurrentPage: () => ({ path: `${UNKNOWN_PAGE_PATH}/${conversationId}` }),

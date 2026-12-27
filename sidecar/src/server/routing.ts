@@ -56,6 +56,7 @@ import {
   refuseFollowUp,
   runExclusive,
   runUserTurn,
+  sendUserEcho,
 } from "./conversation-runs.js";
 
 export type { ConnectionContext } from "./services.js";
@@ -214,6 +215,17 @@ function noteAsker(ctx: ConnectionContext, conversationId: string): void {
 }
 
 /**
+ * The user asked from this tab: its page is the one they mean, whichever of
+ * their tabs reported last.
+ */
+async function showTabPage(ctx: ConnectionContext): Promise<void> {
+  const viewer = viewerOf(ctx);
+  if (ctx.tabPage === undefined) return;
+  if (ctx.hostState.getCurrentPage(viewer).path === ctx.tabPage.path) return;
+  await ctx.hostState.setCurrentPage(viewer, ctx.tabPage);
+}
+
+/**
  * If a drain is already active (the client sent an immediate message while the
  * server still considers a run in flight), the message is folded into the queue
  * so the one active drain runs it — preserving ordering and the single-writer
@@ -221,15 +233,17 @@ function noteAsker(ctx: ConnectionContext, conversationId: string): void {
  */
 const runUserMessage = onConversation(
   MESSAGE_TYPES.USER_MESSAGE,
-  async (_s, msg, ctx) => {
+  async (socket, msg, ctx) => {
     noteAsker(ctx, msg.conversationId);
     if (!ctx.pendingQueue.tryStartDrain(msg.conversationId)) {
-      enqueueUserMessage(ctx, msg);
+      enqueueUserMessage(ctx, msg, socket);
       void ensureDraining(ctx, msg.conversationId);
       return;
     }
     await runExclusive(ctx, msg.conversationId, async () => {
       persistUserMessage(ctx, msg.conversationId, msg);
+      sendUserEcho(ctx, msg.conversationId, msg, socket);
+      await showTabPage(ctx);
       await runUserTurn(ctx, msg.conversationId, msg);
     });
   },
@@ -237,18 +251,26 @@ const runUserMessage = onConversation(
 
 /**
  * Re-runs the last request as it was typed; its attachments are not kept, so
- * a retry carries the text alone.
+ * a retry carries the text alone. The chat offers it as soon as the turn
+ * failed, while that turn still records its change set: the retry waits for
+ * it, and gives way to whatever was sent meanwhile.
  */
 const handleRetryTurn = onConversation(
   MESSAGE_TYPES.RETRY_TURN,
   async (_s, msg, ctx) => {
     const last = lastUserMessage(ctx, msg.conversationId);
     if (last === undefined) return;
+    await ctx.pendingQueue.whenDrained(msg.conversationId);
+    if (lastUserMessage(ctx, msg.conversationId) !== last) return;
     if (!ctx.pendingQueue.tryStartDrain(msg.conversationId)) return;
     noteAsker(ctx, msg.conversationId);
-    await runExclusive(ctx, msg.conversationId, () =>
-      runUserTurn(ctx, msg.conversationId, { content: last.content }),
-    );
+    await runExclusive(ctx, msg.conversationId, async () => {
+      await showTabPage(ctx);
+      await runUserTurn(ctx, msg.conversationId, {
+        content: last.content,
+        ...ctx.turns.lastGrounding(msg.conversationId),
+      });
+    });
   },
 );
 
@@ -334,11 +356,12 @@ const handleQuestionResponse = onConversation(
 /**
  * Unblock any tool the turn is paused on (awaiting permission or an answer),
  * then signal the provider to wind the turn down; both are needed so the run
- * can settle.
+ * can settle. No auto-fix turn follows a turn the user stopped.
  */
 const handleInterruptTurn = onConversation(
   MESSAGE_TYPES.INTERRUPT_TURN,
   (_s, msg, ctx) => {
+    ctx.turns.stopAutoFix(msg.conversationId);
     interruptConversation(ctx, msg.conversationId);
   },
 );
@@ -366,6 +389,7 @@ const handleSetConversationMode = onConversation(
 const handleHostStateUpdate = on(
   MESSAGE_TYPES.HOST_STATE_UPDATE,
   async (_s, msg, ctx) => {
+    ctx.tabPage = msg.currentPage;
     await ctx.hostState.setCurrentPage(viewerOf(ctx), msg.currentPage);
   },
 );
@@ -500,6 +524,7 @@ const handleChangeSet = on(
         type: EVENT_TYPES.RUN_ERROR,
         conversationId: msg.conversationId ?? "",
         error: err instanceof Error ? err.message : String(err),
+        changeSetId: msg.changeSetId,
       });
     });
   },

@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { RegistryClient } from "./registry-client.js";
-import { normalizeRoute } from "./route-match.js";
+import { normalizeRoute, servesRoute } from "./route-match.js";
 import type { PagesRegistryEntry } from "./types.js";
 
 /** Resolves the source file of the page served at a route, if known. */
@@ -29,21 +29,29 @@ function findPageAt(
   pagePath: string,
 ): PagesRegistryEntry | undefined {
   const target = normalizeRoute(pagePath);
-  return entries.find((entry) => normalizeRoute(entry.path) === target);
+  return (
+    entries.find((entry) => normalizeRoute(entry.path) === target) ??
+    entries.find((entry) => servesRoute(entry.path, target))
+  );
 }
 
 /**
  * Maps a route to its page's source file through the backend pages registry,
  * the same mapping the page tools rely on. Resolves to `undefined` when the
  * route is not registered, the registry lists no file for it, or the registry
- * cannot be reached.
+ * cannot be reached. A route the cached registry lacks is looked up again in a
+ * fresh one: its page may be new.
  */
 export function createPageFilepathResolver(
   registry: RegistryClient,
   hostProjectRoot: string,
 ): PageFilepathResolver {
   return async (pagePath) => {
-    const page = findPageAt(await readRegistrySafely(registry), pagePath);
+    let page = findPageAt(await readRegistrySafely(registry), pagePath);
+    if (page === undefined) {
+      registry.invalidate();
+      page = findPageAt(await readRegistrySafely(registry), pagePath);
+    }
     if (page?.filepath === undefined) return undefined;
     return toAbsolutePath(hostProjectRoot, page.filepath);
   };

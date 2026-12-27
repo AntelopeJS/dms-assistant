@@ -6,7 +6,11 @@ import type { RunnerContext } from "../../src/agent/runner.js";
 import type { RunnerEvent } from "../../src/agent/runner-events.js";
 import { DEFAULT_SETTINGS } from "../../src/constants/settings.js";
 import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
-import { CLAUDE_FIXTURE, claudeScript } from "../helpers/provider-fixtures.js";
+import {
+  CLAUDE_FIXTURE,
+  claudeScript,
+  readClaudeTrace,
+} from "../helpers/provider-fixtures.js";
 import { buildRunner, type RunnerHandle } from "../helpers/provider-runner.js";
 
 const CONVERSATION_ID = "conv-model-fallback-1";
@@ -109,6 +113,19 @@ describe("a configured model the API refuses", () => {
         .split("\n")
         .filter((line) => line.includes('"kind":"model"'));
       expect(switches).toHaveLength(1);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "sends the retried turn under an id of its own (fails a message sent with no id, which the CLI cannot name in a result, and a retry the CLI could take for a repeat)",
+    async () => {
+      await runTurn(REFUSED_MODEL);
+      const ids = readClaudeTrace(join(dir, "trace.jsonl"))
+        .filter((entry) => entry.kind === "turn")
+        .map((entry) => entry.messageId);
+      expect(ids).toEqual([expect.any(String), expect.any(String)]);
+      expect(new Set(ids).size).toBe(2);
     },
     TEST_TIMEOUT_MS,
   );

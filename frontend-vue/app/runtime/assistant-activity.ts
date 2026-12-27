@@ -67,7 +67,7 @@ export type OpenAssistantStatusRead = (
 export interface AssistantActivityOptions {
 	readStatus: OpenAssistantStatusRead;
 	chat: ChatTransport;
-	/** Whether polling is useful now: the panel is closed, or its stream is down. */
+	/** Whether polling is useful now besides while the stream is down: the panel is closed. */
 	shouldPoll: () => boolean;
 }
 
@@ -88,7 +88,9 @@ function sum(
  * on every change, and a status answer may predate the last one. Past that
  * end, a status answer counts only once the read asked again at that moment
  * has answered: one sent earlier may predate the last list. The status
- * still gives `lastError`.
+ * still gives `lastError`. The application's polling skips a hidden
+ * document, so the activity reads the status itself on the same interval while
+ * the tab is hidden: the tab's title still counts the approvals there.
  */
 export function createAssistantActivity(
 	options: AssistantActivityOptions,
@@ -106,9 +108,19 @@ export function createAssistantActivity(
 	let freshRead: { staleAnswer: AssistantStatusPayload | null } | null = null;
 
 	const isStopped = ref(false);
-	const status = options.readStatus(() =>
-		!isStopped.value && options.shouldPoll() ? STATUS_POLL_MS : 0,
+	const isStreamConnected = ref(
+		options.chat.getStatus() === CHANNEL_STATUS_CONNECTED,
 	);
+	const pollInterval = (): number =>
+		!isStopped.value && (options.shouldPoll() || !isStreamConnected.value)
+			? STATUS_POLL_MS
+			: 0;
+	const status = options.readStatus(pollInterval);
+	const hiddenPoll = setInterval(() => {
+		const isHidden =
+			typeof document !== "undefined" && document.visibilityState === "hidden";
+		if (isHidden && pollInterval() > 0) void status.refresh();
+	}, STATUS_POLL_MS);
 	const setCountsFromStatus = (payload: AssistantStatusPayload): void => {
 		setCounts({
 			pendingApprovals: payload.pendingApprovals ?? 0,
@@ -156,6 +168,7 @@ export function createAssistantActivity(
 		});
 	});
 	const stopWatchingStream = options.chat.onStatus((next) => {
+		isStreamConnected.value = next === CHANNEL_STATUS_CONNECTED;
 		if (next !== CHANNEL_STATUS_CONNECTED) releaseLists();
 	});
 
@@ -173,6 +186,7 @@ export function createAssistantActivity(
 		refresh: () => status.refresh(),
 		stop: () => {
 			isStopped.value = true;
+			clearInterval(hiddenPoll);
 			stopFollowing();
 			stopListening();
 			stopWatchingStream();

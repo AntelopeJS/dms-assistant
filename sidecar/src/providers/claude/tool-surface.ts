@@ -47,7 +47,7 @@ export interface ToolSurface {
 
 /**
  * The surface of a query no flip of the settings changes: a rebuilt one, after
- * an idle release, starts with the options the first one had.
+ * an idle release, differs from the first one only by the model and the effort.
  */
 export const FIXED_TOOL_SURFACE = "fixed";
 
@@ -102,21 +102,21 @@ export function releaseIdleQuery(backend: SurfaceBackend): void {
  * access. Called between turns, so nothing in flight is lost.
  */
 export function syncToolSurface(backend: SurfaceBackend): void {
+  const settings = backend.live.settings;
+  const carried: Options = { ...backend.options };
+  delete carried.effort;
+  const base: Options = { ...carried, ...resolveModelOptions(settings) };
   if (backend.surface === FIXED_TOOL_SURFACE) {
-    if (backend.isReleased) restartQuery(backend, backend.options);
+    if (backend.isReleased) restartQuery(backend, base);
     return;
   }
-  const settings = backend.live.settings;
   const surface = toolSurfaceFor(settings);
   if (!backend.isReleased && isSameToolSurface(surface, backend.surface))
     return;
-  const carried: Options = { ...backend.options };
-  delete carried.effort;
   restartQuery(
     backend,
     {
-      ...carried,
-      ...resolveModelOptions(settings),
+      ...base,
       permissionMode: resolvePermissionMode(settings),
       disallowedTools: disallowedToolsFor(settings),
       mcpServers: {

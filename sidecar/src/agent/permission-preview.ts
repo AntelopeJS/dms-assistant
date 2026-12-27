@@ -119,6 +119,11 @@ function applyReplaceStep(
   return replaceOnce(text, step.oldText, step.newText, step.replaceAll);
 }
 
+/** Agents write a replacement with bare line feeds, whatever the file ends its lines with. */
+function withLineFeeds(text: string): string {
+  return text.replaceAll("\r\n", "\n");
+}
+
 /**
  * The diff replacing text would make to `current`. When the text to replace is
  * not in the file (or there is no file yet), the first step's replacement is
@@ -128,8 +133,15 @@ function replacementDiff(
   steps: readonly ReplaceStep[],
   current: string | null,
 ): DiffStats {
-  const edited = steps.reduce(applyReplaceStep, current);
-  if (edited !== null && current !== null) return diffTexts(current, edited);
+  const before = current === null ? null : withLineFeeds(current);
+  const edited = steps
+    .map((step) => ({
+      ...step,
+      oldText: withLineFeeds(step.oldText),
+      newText: withLineFeeds(step.newText),
+    }))
+    .reduce(applyReplaceStep, before);
+  if (edited !== null && before !== null) return diffTexts(before, edited);
   const fallback = steps[0];
   return diffTexts(fallback?.oldText ?? "", fallback?.newText ?? "");
 }

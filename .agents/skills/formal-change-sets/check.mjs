@@ -6,9 +6,8 @@
  * must still break with a shortest counterexample of exactly the recorded
  * number of states. Prints one line per rule (`holds`, `finding`, `BROKEN`,
  * `CHANGED` or `HOLDS`), the output contract of the shared runner in
- * `@antelopejs/tooling-configs/formal`, which this repository's pinned pack
- * does not ship yet. Exits 0 when TLC agrees, 1 when a rule changed, 2 when
- * TLC could not run.
+ * `@antelopejs/tooling-configs/formal`. Exits 0 when TLC agrees, 1 when a rule
+ * changed, 2 when TLC could not run.
  *
  * @packageDocumentation
  */

@@ -106,4 +106,19 @@ describe("idle shutdown controller", () => {
     vi.advanceTimersByTime(100);
     expect(idle).toBe(1);
   });
+
+  it("lets the work no dashboard watches end first (fails a countdown on connections alone)", () => {
+    let idle = 0;
+    let isBusy = true;
+    createIdleShutdownController({
+      idleMs: IDLE_MS,
+      onIdle: () => idle++,
+      isBusy: () => isBusy,
+    });
+    vi.advanceTimersByTime(IDLE_MS * 3);
+    expect(idle).toBe(0);
+    isBusy = false;
+    vi.advanceTimersByTime(IDLE_MS);
+    expect(idle).toBe(1);
+  });
 });

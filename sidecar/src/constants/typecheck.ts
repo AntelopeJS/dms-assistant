@@ -1,10 +1,17 @@
 export const TYPECHECK_COMMAND = "pnpm";
+/**
+ * The first check of a root reads every file. It leaves a build info file, so
+ * the next ones check again only what changed and what depends on it.
+ */
 export const TYPECHECK_ARGS: readonly string[] = [
   "exec",
   "tsc",
   "--noEmit",
   "-p",
   "tsconfig.json",
+  "--incremental",
+  "--tsBuildInfoFile",
+  "node_modules/.cache/dms-assistant/typecheck.tsbuildinfo",
 ];
 export const TYPECHECK_TSCONFIG_FILENAME = "tsconfig.json";
 export const TYPECHECK_TIMEOUT_MS = 60_000;

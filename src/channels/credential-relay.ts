@@ -93,13 +93,13 @@ const LIVE_TOKENS = 2;
 /**
  * Issues a member token when the stream opens and at the start of every turn,
  * and sends it to the sidecar as a frame only the backend may send, with its
- * scope, then a fresh one before the last expires, until no turn has started
- * for a token's lifetime: the next turn issues one again. Tokens only read
- * until the sidecar asks for the scope the DMS's action tools need, and read
- * again once it asks for that. Only the current token and the one it replaced
- * stay live; older ones, and every one on close, are revoked. A token issued
- * after a later one was sent is revoked unsent. The tokens never
- * leave the backend and its sidecar. Where the stream's turns run on the
+ * scope, then a fresh one before the last expires, asking again when none could
+ * be issued, until no turn has started for a token's lifetime: the next turn
+ * issues one again. Tokens only read until the sidecar asks for the scope the
+ * DMS's action tools need, and read again once it asks for that. Only the
+ * current token and the one it replaced stay live; older ones, and every one on
+ * close, are revoked. A token issued after a later one was sent is revoked
+ * unsent. The tokens never leave the backend and its sidecar. Where the stream's turns run on the
  * member's own agent credential, it is sent beside each token, `null` when they
  * linked none or it cannot be read, so a turn never runs on a credential it was
  * not given; the secret is logged nowhere.
@@ -121,14 +121,11 @@ export function relayCredentials(
     void credentials?.revoke(token).catch(() => undefined);
   }
 
-  function schedule(credentials: MemberCredentials, expiresAt: Date): void {
+  function schedule(credentials: MemberCredentials, delayMs: number): void {
     clearTimeout(timer);
-    timer = setTimeout(
-      () => {
-        if (Date.now() - lastTurnAt < credentials.idleMs) void refresh();
-      },
-      Math.max(0, expiresAt.getTime() - Date.now() - credentials.refreshLeadMs),
-    );
+    timer = setTimeout(() => {
+      if (Date.now() - lastTurnAt < credentials.idleMs) void refresh();
+    }, delayMs);
     timer.unref();
   }
 
@@ -159,12 +156,21 @@ export function relayCredentials(
       )) {
         revoke(old);
       }
-      schedule(credentials, expiresAt);
+      schedule(
+        credentials,
+        Math.max(
+          0,
+          expiresAt.getTime() - Date.now() - credentials.refreshLeadMs,
+        ),
+      );
     } catch (error) {
       Logging.Warn(
         `${SIDECAR_LOG_PREFIX} could not issue Analyst's member token:`,
         error,
       );
+      if (isOpen && order > lastSent) {
+        schedule(credentials, credentials.retryMs);
+      }
     }
   }
 

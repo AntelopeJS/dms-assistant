@@ -18,6 +18,7 @@ const SETTLE_MS = 50;
 const SHORT_TTL_MS = 60;
 const SHORT_LEAD_MS = 40;
 const SHORT_IDLE_MS = 150;
+const SHORT_RETRY_MS = 20;
 
 /**
  * Credentials that issue numbered tokens living `ttlMs`, refreshed `leadMs`
@@ -54,6 +55,7 @@ function fakeCredentials({
     },
     aiCredential: async () => undefined,
     refreshLeadMs: leadMs,
+    retryMs: SHORT_RETRY_MS,
     idleMs,
   };
 }
@@ -156,6 +158,43 @@ void test("sends a fresh token before the last expires, and stops once no turn h
   await delay(SHORT_IDLE_MS);
   assert.equal(credentials.issued.length, settled);
   assert.ok(settled < SHORT_IDLE_MS);
+});
+
+void test("asks for a token again after one could not be issued, until no turn has started for the idle time or the stream closes (fails a relay whose first failure ends its refreshes, and one that never stops asking)", async () => {
+  const sidecar = await startSidecar();
+  const credentials = fakeCredentials({ idleMs: SHORT_IDLE_MS });
+  const { issue } = credentials;
+  let isRefused = false;
+  let refusals = 0;
+  credentials.issue = async (scope) => {
+    if (!isRefused) return issue(scope);
+    refusals += 1;
+    throw new Error("the DMS refused");
+  };
+  const opened = await openOn(sidecar, undefined, credentials);
+  await waitFor(() => credentials.issued.length === 1, "the first token");
+
+  isRefused = true;
+  await post(opened.connectionId, '{"type":"user_message","content":"a"}');
+  await waitFor(() => refusals === 2, "a second try");
+  isRefused = false;
+  await waitFor(
+    () => sidecar.received.map(tokenOf).includes("dmsm_2"),
+    "the token",
+  );
+
+  isRefused = true;
+  await post(opened.connectionId, '{"type":"user_message","content":"b"}');
+  await delay(2 * SHORT_IDLE_MS);
+  const settled = refusals;
+  await delay(SHORT_IDLE_MS);
+  assert.equal(refusals, settled);
+
+  await post(opened.connectionId, '{"type":"user_message","content":"c"}');
+  const beforeClose = refusals;
+  opened.leave();
+  await delay(3 * SHORT_RETRY_MS);
+  assert.equal(refusals, beforeClose);
 });
 
 void test("sends no token to a stream without credentials", async () => {

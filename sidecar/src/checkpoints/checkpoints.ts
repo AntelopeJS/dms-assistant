@@ -464,8 +464,9 @@ async function pruneExpired(state: CheckpointsState, retentionDays: number) {
   const cutoff = Date.now() - retentionDays * MS_PER_DAY;
   const expired = state.store.all().filter((c) => c.createdAtMs < cutoff);
   if (expired.length === 0) return;
-  for (const record of expired) await state.git.drop(record.id);
-  state.store.remove(expired.map((record) => record.id));
+  const ids = expired.map((record) => record.id);
+  await state.git.drop(ids);
+  state.store.remove(ids);
   void serialize(state, () => state.git.prune()).catch(() => undefined);
 }
 

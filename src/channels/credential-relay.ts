@@ -97,7 +97,8 @@ const LIVE_TOKENS = 2;
  * for a token's lifetime: the next turn issues one again. Tokens only read
  * until the sidecar asks for the scope the DMS's action tools need, and read
  * again once it asks for that. Only the current token and the one it replaced
- * stay live; older ones, and every one on close, are revoked. The tokens never
+ * stay live; older ones, and every one on close, are revoked. A token issued
+ * after a later one was sent is revoked unsent. The tokens never
  * leave the backend and its sidecar. Where the stream's turns run on the
  * member's own agent credential, it is sent beside each token, `null` when they
  * linked none or it cannot be read, so a turn never runs on a credential it was
@@ -112,6 +113,8 @@ export function relayCredentials(
   let timer: NodeJS.Timeout | undefined;
   let lastTurnAt = 0;
   let isOpen = true;
+  let lastAsked = 0;
+  let lastSent = 0;
   let scope: MemberTokenScope = ANALYST_TOKEN_SCOPE;
 
   function revoke(token: string): void {
@@ -131,10 +134,12 @@ export function relayCredentials(
 
   async function refresh(): Promise<void> {
     if (!isOpen || credentials === undefined) return;
+    lastAsked += 1;
+    const order = lastAsked;
     try {
       const issuedScope = scope;
       const { token, expiresAt } = await credentials.issue(issuedScope);
-      if (!isOpen) {
+      if (!isOpen || order < lastSent) {
         revoke(token);
         return;
       }
@@ -146,6 +151,7 @@ export function relayCredentials(
           expiresAt: expiresAt.toISOString(),
         }),
       );
+      lastSent = order;
       live.push(token);
       for (const old of live.splice(
         0,

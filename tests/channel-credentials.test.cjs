@@ -196,6 +196,32 @@ void test("issues read-only tokens until the sidecar asks for read-write, and re
   assert.ok(!opened.output.text.includes("member_token_request"));
 });
 
+void test("revokes a token issued after a later one was sent, and leaves the later one in use (fails a relay that sends tokens in the order they are issued)", async () => {
+  const sidecar = await startSidecar();
+  const credentials = fakeCredentials();
+  const { issue } = credentials;
+  /** @type {() => void} */
+  let release = () => undefined;
+  const held = new Promise((done) => {
+    release = () => done(undefined);
+  });
+  credentials.issue = async (scope) => {
+    const issued = await issue(scope);
+    if (scope === "read") await held;
+    return issued;
+  };
+  await openOn(sidecar, undefined, credentials);
+  await waitFor(() => credentials.issued.length === 1, "the read token");
+  const [socket] = sidecar.sockets;
+  assert.ok(socket);
+  socket.send('{"type":"member_token_request","scope":"read-write"}');
+  await waitFor(() => sidecar.received.length === 1, "the read-write token");
+  release();
+  await delay(SETTLE_MS);
+  assert.deepEqual(sidecar.received.map(tokenOf), ["dmsm_2"]);
+  assert.deepEqual(credentials.revoked, ["dmsm_1"]);
+});
+
 void test("issues Analyst's member tokens to the dashboard-chat client, of the scope asked for, bound to the session", async (t) => {
   /** @type {unknown[]} */
   const grants = [];

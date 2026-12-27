@@ -226,6 +226,44 @@ function registerErasureCases(getProject: () => Project): void {
   });
 }
 
+function registerErasureDuringTurnCases(getProject: () => Project): void {
+  it.each([
+    ["while the turn runs", 0],
+    ["while its change set is being recorded", 1],
+    ["once its change set is recorded", 2],
+  ] as const)(
+    "records no name or id of a person erased %s, and keeps another's (fails an erase that only reaches the change sets already recorded)",
+    async (_when, moment) => {
+      const { root, stateDir, checkpoints } = getProject();
+      const running = checkpoints.beginTurn("conv-1");
+      const other = checkpoints.beginTurn("conv-2");
+      await Promise.all([running.ready(), other.ready()]);
+      await writeFile(join(root, "a.ts"), "mine\n");
+      const erase = () =>
+        checkpoints.eraseActor({
+          userId: CAMILLE.userId,
+          email: "camille@acme.test",
+        });
+      if (moment === 0) await erase();
+      const finishing = running.finish(meta("Mine"));
+      if (moment === 1) await erase();
+      const mine = await finishing;
+      if (moment === 2) await erase();
+      const hers = await other.finish(meta("Hers", DANA));
+      await checkpoints.flush();
+
+      expect(checkpoints.get(idOf(mine))).not.toHaveProperty("askedBy");
+      expect(checkpoints.get(idOf(hers))).toMatchObject({
+        askedBy: DANA.name,
+        askedById: DANA.userId,
+      });
+      const stored = await readFile(join(stateDir, "change-sets.json"), "utf8");
+      expect(stored).not.toContain(CAMILLE.userId);
+      expect(stored).not.toContain(CAMILLE.name);
+    },
+  );
+}
+
 function registerLinkedFolderCases(getProject: () => Project): void {
   it("deletes an added link and leaves a file that a folder turned into a link leads to (fails an undo that deletes through the link)", async () => {
     const project = getProject();
@@ -444,5 +482,6 @@ describe("checkpoints", () => {
   registerIsolationCases(() => project);
   registerConcurrentActionCases(() => project);
   registerErasureCases(() => project);
+  registerErasureDuringTurnCases(() => project);
   registerGitOutputCases(() => project);
 });

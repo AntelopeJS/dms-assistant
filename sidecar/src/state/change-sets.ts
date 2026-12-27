@@ -146,7 +146,8 @@ function namesPerson(
   return id === person.userId || name === person.email;
 }
 
-function eraseFrom(holder: ActorFields, person: ErasedPerson): boolean {
+/** Removes the person's name and id from what the record says of who asked for it and who undid it. Answers whether it named them. */
+export function eraseFrom(holder: ActorFields, person: ErasedPerson): boolean {
   let isChanged = false;
   if (namesPerson(holder.askedBy, holder.askedById, person)) {
     delete holder.askedBy;

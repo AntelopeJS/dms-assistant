@@ -76,6 +76,13 @@ export interface TurnRegistry {
   /** What the newest turn among `conversationIds` failed with, or none when it did not fail. */
   lastError(conversationIds: Iterable<string>): string | undefined;
   recordError(conversationId: string, message: string): void;
+  /**
+   * The sidecar shuts down: no queued follow-up, typecheck or auto-fix starts
+   * from now on. Resolves once no turn runs, each having recorded its change
+   * set.
+   */
+  close(): Promise<void>;
+  isClosed(): boolean;
 }
 
 export function createTurnRegistry(): TurnRegistry {
@@ -83,6 +90,8 @@ export function createTurnRegistry(): TurnRegistry {
   const autoFixStopped = new Set<string>();
   const groundings = new Map<string, TurnGroundingChoice>();
   let turnCount = 0;
+  let isClosed = false;
+  let settleClosing = (): void => {};
   const outcomes = new Map<string, TurnOutcome>();
   return {
     begin(options) {
@@ -107,6 +116,7 @@ export function createTurnRegistry(): TurnRegistry {
     get: (conversationId) => turns.get(conversationId),
     end: (conversationId) => {
       turns.delete(conversationId);
+      if (turns.size === 0) settleClosing();
     },
     isRunning: (conversationId) => turns.has(conversationId),
     runningCount: () => turns.size,
@@ -115,7 +125,8 @@ export function createTurnRegistry(): TurnRegistry {
     stopAutoFix: (conversationId) => {
       autoFixStopped.add(conversationId);
     },
-    isAutoFixStopped: (conversationId) => autoFixStopped.has(conversationId),
+    isAutoFixStopped: (conversationId) =>
+      isClosed || autoFixStopped.has(conversationId),
     resetAutoFix: (conversationId) => {
       autoFixStopped.delete(conversationId);
     },
@@ -136,5 +147,13 @@ export function createTurnRegistry(): TurnRegistry {
       turnCount += 1;
       outcomes.set(conversationId, { error: message, order: turnCount });
     },
+    close: () => {
+      isClosed = true;
+      if (turns.size === 0) return Promise.resolve();
+      return new Promise((resolve) => {
+        settleClosing = resolve;
+      });
+    },
+    isClosed: () => isClosed,
   };
 }

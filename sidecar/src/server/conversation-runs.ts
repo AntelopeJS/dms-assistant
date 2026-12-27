@@ -119,13 +119,14 @@ export function logFailure(what: string, message: string): void {
  * never resurrect an item already dequeued here, nor run one twice. The item is
  * already removed from the queue when its turn runs, so a failure there must
  * not abort the loop: it is logged and the loop advances to the next follow-up
- * rather than stranding it and everything behind it.
+ * rather than stranding it and everything behind it. A sidecar that shuts down
+ * starts none.
  */
 async function drainConversation(
   ctx: SidecarServices,
   conversationId: string,
 ): Promise<void> {
-  for (;;) {
+  while (!ctx.turns.isClosed()) {
     const next = ctx.pendingQueue.shift(conversationId);
     if (next === null) return;
     try {

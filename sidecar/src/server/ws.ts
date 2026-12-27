@@ -1,5 +1,6 @@
 import type { IncomingMessage, Server } from "node:http";
 import type { Duplex } from "node:stream";
+import { setTimeout as sleep } from "node:timers/promises";
 import { type WebSocket, WebSocketServer } from "ws";
 import { createCallAudit } from "../audit/call-audit.js";
 import { createCallLedger } from "../agent/call-ledger.js";
@@ -26,6 +27,7 @@ import { WS_MAX_PAYLOAD_BYTES } from "../constants/attachments.js";
 import { ASK_USER_TOOL_NAME } from "../constants/mcp.js";
 import { DEFAULT_SETTINGS } from "../constants/settings.js";
 import {
+  SHUTDOWN_CHANGE_SETS_WAIT_MS,
   WS_CLIENT_CLOSE_GRACE_MS,
   WS_GOING_AWAY_CODE,
   WS_LOG_PREFIX,
@@ -140,6 +142,11 @@ const NOOP_SETTINGS_STORE: SettingsStore = {
 };
 
 interface AttachWsServerResult {
+  /**
+   * Cuts the running turns and closes every socket. Resolves once the
+   * transcripts are on disk and the cut turns have recorded their change sets,
+   * or had `SHUTDOWN_CHANGE_SETS_WAIT_MS` to.
+   */
   close: () => Promise<void>;
 }
 
@@ -455,8 +462,14 @@ export function attachWsServer(
   return {
     close: async () => {
       httpServer.removeListener("upgrade", onUpgrade);
+      const turnsEnded = config.turns.close();
       await config.runner.dispose(TURN_RESTARTED_REASON);
       await closeWss(wss);
+      await config.conversationStore.flush();
+      await Promise.race([
+        turnsEnded,
+        sleep(SHUTDOWN_CHANGE_SETS_WAIT_MS, undefined, { ref: false }),
+      ]);
     },
   };
 }

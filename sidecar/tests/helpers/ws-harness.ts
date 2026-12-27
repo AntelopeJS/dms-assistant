@@ -293,6 +293,7 @@ export async function startWsHarness(
     shutdown: async () => {
       await ws.close();
       await conversationStore.flush();
+      await checkpoints?.flush();
     },
     stop,
     close: async () => {

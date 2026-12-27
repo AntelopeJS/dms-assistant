@@ -12,7 +12,8 @@ const OWNER_ROUTES = [
   ["GET", "/changes"], ["GET", "/changes/x"], ["GET", "/changes/x/undo-preview"], ["GET", "/changes/x/undo-confirm"], ["POST", "/changes/x/undo"], ["POST", "/changes/x/redo"],
   ["GET", "/settings"], ["PUT", "/settings"],
   ["GET", "/codex/account/banner"], ["POST", "/codex/callback"], ["POST", "/codex/logout"],
-  ["GET", "/onboarding"], ["POST", "/onboarding/claude-token"], ["POST", "/onboarding/provider"],
+  ["GET", "/connection/banner"],
+  ["GET", "/onboarding"], ["POST", "/onboarding/claude-token"], ["POST", "/onboarding/provider"], ["POST", "/onboarding/acp-check"],
   ["GET", "/channel/events"], ["POST", "/channel/x/messages"],
 ];
 

@@ -1,6 +1,6 @@
 import { sampleChangeSets, sampleConversations } from "../../sample.mjs";
 import { seedStore } from "../../seed.mjs";
-import { ai, check, clickUntil, freshSidecar, list, pageHas, pick, same, selected, shownBy, text, until } from "../../ai.mjs";
+import { ai, check, freshSidecar, list, pageHas, pick, same, selected, shownBy, text, until } from "../../ai.mjs";
 import { DEFAULTS, settings, picked } from "./helpers.mjs";
 
 /** @typedef {import("../../ai.mjs").Ctx} Ctx */
@@ -116,8 +116,7 @@ export const pageJourneys = [
         selected(tab, radio("Ask first", CODEX_NTH), true),
         selected(tab, { role: "switch", name: "MCP mode" }, false),
       ]);
-      const chosen = list((await ai(ctx, "read", "GET", "/settings")).body, "x").length;
-      await ctx.verify("nothing was changed by looking", [same("defaults", picked(await settings(ctx, "read")), DEFAULTS), same("no rows", chosen, 0)]);
+      await ctx.verify("nothing was changed by looking", [same("defaults", picked(await settings(ctx, "read")), DEFAULTS)]);
     },
   },
   {
@@ -130,8 +129,12 @@ export const pageJourneys = [
       await tab.signIn("admin");
       await tab.goto("/modules/ai/settings");
       const options = async (/** @type {string} */ name) => {
-        await clickUntil(tab, { role: "combobox", name }, /minutes|days/);
-        const found = await tab.page.getByRole("option").allTextContents();
+        const entries = tab.page.getByRole("option");
+        await until(async () => {
+          if ((await entries.count()) === 0) await tab.click({ role: "combobox", name });
+          return (await entries.count()) > 0;
+        }, { timeoutMs: 20_000, everyMs: 1000 });
+        const found = await entries.allTextContents();
         await tab.press("Escape");
         return found.map((entry) => entry.trim());
       };

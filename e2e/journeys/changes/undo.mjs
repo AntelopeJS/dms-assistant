@@ -156,8 +156,9 @@ export const undoJourneys = [
       ]);
       await tab.click({ role: "switch", name: "Also undo the later change sets" });
       await tab.click({ role: "button", name: "Undo", exact: true });
+      const refused = await tab.shows(/Later lines overlap, so nothing was undone\./, { timeoutMs: 20_000 });
       await ctx.verify("without dropping them", [
-        tab.shows(/Later lines overlap, so nothing was undone\./, { timeoutMs: 20_000 }),
+        refused,
         same("the set stays applied", (await stateOf(ctx, "cs-one")).state, "applied"),
         same("the files stay as they were", [fileText(ctx, "a.txt"), fileText(ctx, "f.txt")], ["first note\nsecond line\n", "shared note\nsecond line\nthird line\n"]),
       ]);

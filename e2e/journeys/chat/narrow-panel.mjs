@@ -135,7 +135,7 @@ export const narrowPanelJourneys = [
         ]);
         await tab.click(ALLOW_EDIT);
         await setPanelWidth(tab, MIN_PANEL_PX);
-        const hints = await tab.page.locator(".cb-composer__hint").count();
+        const hints = await tab.page.locator(".cb-composer kbd").count();
         await tab.page.screenshot({ path: join(shotDir(ctx, "the composer at 360 px"), "composer-360.png") });
         const menus = [];
         for (const [index, name] of ["agent", "scope", "approval mode"].entries()) {

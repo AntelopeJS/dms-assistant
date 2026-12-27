@@ -30,7 +30,7 @@ export const { journeys, integrationJourneys } = byRunner(
     entryPoint: "POST /api/builder/database/connections/check",
     async run(/** @type {Ctx} */ ctx) {
       const good = await builder(ctx, "check a reachable database", "POST", CHECK, { body: { engine: "mongodb", url: runMongoUrl(ctx) } });
-      const bad = await builder(ctx, "check a body that is not an engine and a URL", "POST", CHECK, { body: { engine: "mysql", url: `mysql://root:${PASSWORD}@127.0.0.1/x` } });
+      const bad = await builder(ctx, "check a body whose engine it does not know", "POST", CHECK, { body: { engine: "oracle", url: `oracle://root:${PASSWORD}@127.0.0.1/x` } });
       await ctx.verify("the owner is refused", [
         check("a good body is 403 with the forbidden code", good.status === 403 && text(good.body, "code") === "forbidden", good),
         check("the message says development only", /development only/i.test(text(good.body, "message")), good.body),
@@ -42,7 +42,7 @@ export const { journeys, integrationJourneys } = byRunner(
   {
     id: "the-check-validates-the-body-and-reaches-the-database-in-development",
     integration: true,
-    title: "Under ajs project dev the check refuses nobody and a member who is not the owner, answers 200 reachable false for an engine it does not connect, answers 400 for a URL it does not accept without echoing the URL, reaches the run's MongoDB with read and write access, and reports an unreachable one with a reason that holds no password",
+    title: "Under ajs project dev the check refuses nobody and a member who is not the owner, answers 400 for an engine it does not know and for a URL it does not accept without echoing the URL, reaches the run's MongoDB with read and write access, and reports an unreachable one with a reason that holds no password",
     entryPoint: "POST /api/builder/database/connections/check",
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
@@ -55,11 +55,11 @@ export const { journeys, integrationJourneys } = byRunner(
         check("neither refusal reports the database", [anonymous, reader].every((answer) => pick(answer.body, "reachable") === undefined), [anonymous.body, reader.body]),
       ]);
 
-      const engine = await builder(ctx, "an engine it does not connect", "POST", CHECK, { body: { engine: "mysql", url: `mysql://root:${PASSWORD}@127.0.0.1/x` } });
+      const engine = await builder(ctx, "an engine it does not know", "POST", CHECK, { body: { engine: "oracle", url: `oracle://root:${PASSWORD}@127.0.0.1/x` } });
       const scheme = await builder(ctx, "a URL of another engine", "POST", CHECK, { body: { engine: "mongodb", url: `postgres://root:${PASSWORD}@127.0.0.1/x` } });
       const missing = await builder(ctx, "no URL", "POST", CHECK, { body: { engine: "postgres" } });
       await ctx.verify("a body it does not accept", [
-        check("an unknown engine is a 200 that is not reachable", engine.status === 200 && pick(engine.body, "reachable") === false, engine),
+        check("an unknown engine is 400", engine.status === 400 && text(engine.body, "code") === "bad_request", engine),
         check("a URL of another engine is 400 and names the url field", scheme.status === 400 && text(scheme.body, "message").includes("url"), scheme),
         check("a missing URL is 400", missing.status === 400 && text(missing.body, "code") === "bad_request", missing),
         check("no refusal repeats the password", [engine, scheme, missing].every((answer) => !JSON.stringify(answer.body).includes(PASSWORD)), [engine.body, scheme.body]),

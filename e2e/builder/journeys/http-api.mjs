@@ -57,7 +57,7 @@ export const { journeys, integrationJourneys } = byRunner(
         );
         if (!ownerAnswered) continue;
         const owner = await builder(ctx, `owner ${method} ${path}`, method, path, { body });
-        checks.push(check(`${method} ${path}: the owner reaches the route`, !DENIED.includes(owner.status ?? 0) && owner.body !== "Not Found", owner));
+        checks.push(check(`${method} ${path}: the owner reaches the route`, owner.status !== null && owner.status < 500 && !DENIED.includes(owner.status) && owner.body !== "Not Found", owner));
         if (!URL_ROUTES.has(path)) continue;
         const unmarked = await fromOwnerUi(ctx, `owner ${method} ${path} without the assistant UI's header`, `${BUILDER}${path}`, { body, marker: false });
         checks.push(check(`${method} ${path}: the owner's request without the assistant UI's header is refused 403`, unmarked.status === 403 && text(unmarked.body, "code") === "forbidden", unmarked));
@@ -77,7 +77,8 @@ export const { journeys, integrationJourneys } = byRunner(
       await ctx.verify("forced on: the routes answer", [check("connections answers 200", on.status === 200, on.status)]);
       for (const mode of ["follow-dev", "off"]) {
         await withConfig(ctx, { VERIFY_BUILDER_API: mode }, async () => {
-          await ctx.verify(`${mode}: signed in again`, [check("the admin session survives a restart", (await ctx.api("a session read", { method: "GET", path: "/api/auth/me" })).status !== 0, "me")]);
+          const me = await ctx.api("a session read", { method: "GET", path: "/api/auth/me" });
+          await ctx.verify(`${mode}: signed in again`, [check("the admin reads their session after the restart", me.status === 200, me.status)]);
           const connections = await ctx.api(`${mode}: connections`, { method: "GET", path: "/api/builder/database/connections" });
           const project = await ctx.api(`${mode}: project`, { method: "GET", path: "/api/builder/database/project" });
           const bare = await ctx.tab();
@@ -121,11 +122,11 @@ export const { journeys, integrationJourneys } = byRunner(
   {
     id: "project-root-decides-where-the-connect-flow-writes",
     integration: true,
-    title: "builder.projectRoot names the source root: a dry run of ConfigureProject names the configuration file under it, a relative root resolves against the process working directory, and the default is the playground",
+    title: "builder.projectRoot names the source root: a dry run of ConfigureProject names the configuration file under it, and a relative root resolves against the process working directory",
     entryPoint: "POST /api/builder/database/project with builder.projectRoot set",
     async run(/** @type {Ctx} */ ctx) {
-      const own = await builder(ctx, "dry run on the default root", "POST", "/database/project", { body: DRY_RUN });
-      await ctx.verify("the default root is the playground", [check("the configuration file is the run's copy", text(list(own.body, "changes")[0], "path") === projectPath(ctx, "antelope.config.ts"), own.body)], { critical: true });
+      const own = await builder(ctx, "dry run on the configured root", "POST", "/database/project", { body: DRY_RUN });
+      await ctx.verify("the configured root is the playground", [check("the configuration file is the run's copy", text(list(own.body, "changes")[0], "path") === projectPath(ctx, "antelope.config.ts"), own.body)], { critical: true });
       const elsewhere = join(ctx.state.dir, "alternative-root");
       mkdirSync(elsewhere, { recursive: true });
       copyFileSync(projectPath(ctx, "antelope.config.ts"), join(elsewhere, "antelope.config.ts"));

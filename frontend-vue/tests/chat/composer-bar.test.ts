@@ -102,8 +102,9 @@ describe("under the composer", () => {
 				isRunning,
 				usageLabel: "12 tokens",
 			});
-			expect(bar.find(".cb-composer__hint").exists()).toBe(false);
-			expect(bar.find(".cb-composer__usage").text()).toBe("12 tokens");
+			const last = bar.get(".cb-composer").element.lastElementChild;
+			expect(last?.textContent?.trim()).toBe("12 tokens");
+			expect(last?.previousElementSibling?.tagName).toBe("INPUT");
 		},
 	);
 

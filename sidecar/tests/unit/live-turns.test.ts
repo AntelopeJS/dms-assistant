@@ -12,6 +12,17 @@ function chunk(text: string): AnyServerEventType {
   };
 }
 
+function toolStart(): AnyServerEventType {
+  return {
+    type: "tool_call_start",
+    conversationId: CONVERSATION_ID,
+    callId: "call-1",
+    toolName: "Read",
+    args: {},
+    item: { type: "file_read", path: "a.ts" },
+  };
+}
+
 function textsOf(events: AnyServerEventType[] | null): string[] {
   if (events === null) return [];
   return events.flatMap((event) =>
@@ -26,9 +37,33 @@ describe("live turn store", () => {
     store.begin(CONVERSATION_ID);
     store.append(CONVERSATION_ID, chunk("a"));
     store.append(CONVERSATION_ID, chunk("b"));
-    expect(textsOf(store.replay(CONVERSATION_ID))).toEqual(["a", "b"]);
+    expect(textsOf(store.replay(CONVERSATION_ID))).toEqual(["ab"]);
     store.end(CONVERSATION_ID);
     expect(store.replay(CONVERSATION_ID)).toBeNull();
+  });
+
+  it("keeps the text before and after a tool call apart", () => {
+    const store = createLiveTurnStore();
+    const tool = toolStart();
+    store.begin(CONVERSATION_ID);
+    for (const event of [chunk("a"), chunk("b"), tool, chunk("c")]) {
+      store.append(CONVERSATION_ID, event);
+    }
+    expect(store.replay(CONVERSATION_ID)).toEqual([
+      chunk("ab"),
+      tool,
+      chunk("c"),
+    ]);
+  });
+
+  it("joins text without changing the event it was given", () => {
+    const store = createLiveTurnStore();
+    const first = chunk("a");
+    store.begin(CONVERSATION_ID);
+    store.append(CONVERSATION_ID, first);
+    store.append(CONVERSATION_ID, chunk("b"));
+    expect(store.replay(CONVERSATION_ID)).toEqual([chunk("ab")]);
+    expect(first).toEqual(chunk("a"));
   });
 
   it("begin resets the buffer", () => {

@@ -421,6 +421,24 @@ describe("changes view", () => {
 		expect(itemValues(wrapper)).toEqual(["cs-3"]);
 	});
 
+	it("says no set matches a scope without sets, not that there are none (fails if a filtered empty list reads as no changes yet)", async () => {
+		backend = changesBackend;
+		authFetch.mockImplementation(async (url, options) =>
+			options?.query?.scope
+				? { results: [], total: 0 }
+				: changesBackend({ url, query: options?.query }),
+		);
+		const wrapper = mount(ChangesView);
+		await flushPromises();
+		wrapper
+			.findComponent({ name: "DmsSegmentedControl" })
+			.vm.$emit("update:modelValue", "vibe");
+		await flushPromises();
+		expect(
+			wrapper.findComponent({ name: "DmsEmptyState" }).vm.$attrs.title,
+		).toBe("dms_assistant.views.changes.no_match_title");
+	});
+
 	it("reads the filtered first page when the scope changes", async () => {
 		backend = changesBackend;
 		const wrapper = mount(ChangesView);

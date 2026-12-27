@@ -214,7 +214,10 @@ const emptyActions = computed(() =>
 				<USkeleton class="h-48 w-full" />
 			</DmsCardPanel>
 		</div>
-		<DmsCardPanel v-else-if="changeSets.length === 0" :padded="false">
+		<DmsCardPanel
+			v-else-if="changeSets.length === 0 && scope === 'all'"
+			:padded="false"
+		>
 			<DmsEmptyState
 				icon="i-ph-git-diff"
 				:title="t('dms_assistant.views.changes.empty_title')"

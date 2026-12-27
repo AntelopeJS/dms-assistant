@@ -443,7 +443,11 @@ async function createProviderSession(
     writeGroups,
     abortController,
   );
-  const resumed = await resolveResumableSession(sdk, ctx.savedSessionId);
+  const resumed = await resolveResumableSession(
+    sdk,
+    ctx.savedSessionId,
+    built.env,
+  );
   const options = resumed === null ? built : { ...built, resume: resumed };
   const backend: ClaudeBackend = {
     output: sdk.query({ prompt: queue.stream, options }),

@@ -182,7 +182,7 @@ describe("a turn on a member's own subscription", () => {
       expect(session?.env).not.toHaveProperty("ANTHROPIC_API_KEY");
       const configDir = session?.env?.CLAUDE_CONFIG_DIR ?? "";
       expect(configDir.startsWith(tmpDir)).toBe(true);
-      expect(await readdir(configDir)).toEqual([]);
+      expect(await readdir(configDir)).toEqual(["projects"]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -204,6 +204,38 @@ describe("a turn on a member's own subscription", () => {
         .filter((e) => e.kind === "session")
         .map((e) => e.env?.CLAUDE_CODE_OAUTH_TOKEN);
       expect(tokens).toEqual(["first-token", "second-token"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("a member's conversation when their token changes", () => {
+  it(
+    "resumes, and only on a session of that conversation (fails a lookup in the sidecar's config directory)",
+    async () => {
+      const { port } = await start(MEMBER_PROFILE);
+      const trace = await traceFile();
+      const chat = await connect(port);
+      const turns = [
+        { secret: "first-token", conversationId: "c-memory" },
+        { secret: "second-token", conversationId: "c-memory" },
+        { secret: "second-token", conversationId: "c-other" },
+      ];
+      for (const { secret, conversationId } of turns) {
+        sendWire(chat.client, {
+          type: "member_ai_credential",
+          credential: { provider: "claude", kind: "oauth-token", secret },
+        });
+        await runTurn(chat, conversationId);
+      }
+      const sessions = readClaudeTrace(trace).filter(
+        (e) => e.kind === "session",
+      );
+      expect(sessions.map((e) => e.resume)).toEqual([
+        undefined,
+        expect.any(String),
+        undefined,
+      ]);
     },
     TEST_TIMEOUT_MS,
   );

@@ -100,9 +100,24 @@ function replyAt(index: number): QuestionReply {
 	};
 }
 
+function isEmptyOther(index: number): boolean {
+	return (
+		skipped.value[index] !== true &&
+		choices.value[index] === OTHER &&
+		(customTexts.value[index] ?? "").trim() === ""
+	);
+}
+
 function finishOrNext(): void {
 	if (!isLast.value) {
 		page.value += 1;
+		return;
+	}
+	const unanswered = questions.value.findIndex((_, index) =>
+		isEmptyOther(index),
+	);
+	if (unanswered !== -1) {
+		page.value = unanswered;
 		return;
 	}
 	emit(

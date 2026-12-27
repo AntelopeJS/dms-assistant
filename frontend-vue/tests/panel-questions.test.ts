@@ -192,6 +192,22 @@ describe("questions, queue and modes", () => {
 		});
 	});
 
+	it("goes back to a page left on an empty Other… instead of sending it (fails a dock that sends an empty answer)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, QUESTIONS);
+		await nextTick();
+		const dock = panel.find(".cb-ask");
+		keydown(dock.element, "3");
+		await nextTick();
+		await dock.findAll(".cb-ask__page")[1].trigger("click");
+		await buttonWithText(dock.find(".cb-ask__foot"), "Send answers").trigger(
+			"click",
+		);
+		expect(sentOfType(harness, "question_response")).toEqual([]);
+		expect(dock.text()).toContain("Question 1 of 2");
+	});
+
 	it("edits, reorders and clears the queue", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);

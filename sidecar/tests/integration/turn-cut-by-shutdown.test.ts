@@ -1,17 +1,23 @@
-import { join } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type WebSocket from "ws";
 import { TURN_RESTARTED_MESSAGE } from "../../src/constants/agent.js";
 import { createConversationStore } from "../../src/state/conversations.js";
 import { createStore } from "../../src/state/store.js";
 import type { StoredMessage } from "../../src/state/types.js";
-import { PROVIDER_FIXTURES } from "../helpers/provider-fixtures.js";
+import {
+  CLAUDE_FIXTURE,
+  PROVIDER_FIXTURES,
+} from "../helpers/provider-fixtures.js";
 import {
   createCollector,
   STATE_FILE,
   openChat,
+  requireValue,
   sendHello,
   sendUserMessage,
+  sendWire,
   startWsHarness,
   type WsHarness,
 } from "../helpers/ws-harness.js";
@@ -84,3 +90,64 @@ describe.each(PROVIDER_FIXTURES)(
     );
   },
 );
+
+describe("a turn that changed files, cut short by a shutdown", () => {
+  let harness: WsHarness | undefined;
+
+  afterEach(async () => {
+    CLAUDE_FIXTURE.reset();
+    await harness?.close();
+    harness = undefined;
+  });
+
+  it(
+    "has its change set on disk, and its queued follow-up does not start (fails a shutdown that ends before the turn recorded what it changed)",
+    async () => {
+      process.env.MOCK_CLAUDE = "1";
+      process.env.MOCK_CLAUDE_SCRIPT = resolve(
+        import.meta.dirname,
+        "../fixtures/mock-claude/scripts/edit-file.json",
+      );
+      harness = await startWsHarness({ provider: "claude", withProject: true });
+      const services = requireValue(harness.bridge.services);
+      const client = await openChat(harness.port);
+      const events = createCollector(client, WAIT_TIMEOUT_MS);
+      sendHello(client, CONVERSATION_ID);
+      sendUserMessage(client, CONVERSATION_ID, QUESTION);
+      await events.next((event) => event.type === "permission_request");
+      await mkdir(harness.projectRoot, { recursive: true });
+      await writeFile(join(harness.projectRoot, "written.txt"), "by the turn");
+      sendWire(client, {
+        type: "queue_enqueue",
+        conversationId: CONVERSATION_ID,
+        item: { id: "item-1", content: "and then this" },
+      });
+      await events.next(
+        (event) => event.type === "queue_state" && event.items?.length === 1,
+      );
+
+      await harness.shutdown();
+
+      const stored = await readFile(
+        join(
+          harness.projectRoot,
+          "node_modules/.cache/dms-assistant/change-sets.json",
+        ),
+        "utf8",
+      );
+      expect(JSON.parse(stored)).toMatchObject({
+        changeSets: [{ title: QUESTION, files: [{ path: "written.txt" }] }],
+      });
+      await services.pendingQueue.whenDrained(CONVERSATION_ID);
+      await harness.conversationStore.flush();
+      const transcript = await readPersisted(harness.tmpDir);
+      expect(
+        transcript.filter((message) => message.role === "user"),
+      ).toMatchObject([{ content: QUESTION }]);
+      expect(
+        transcript.filter((message) => message.role === "change_set"),
+      ).toHaveLength(1);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});

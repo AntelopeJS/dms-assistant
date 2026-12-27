@@ -108,6 +108,12 @@ export async function createLoginUrl(port: number): Promise<string> {
   });
 }
 
+/** Whether the browser can still return from `loginUrl`: its attempt is neither used, expired nor dropped. */
+export function isLoginUrlOpen(loginUrl: string): boolean {
+  sweepExpired();
+  return attempts.has(new URL(loginUrl).searchParams.get("state") ?? "");
+}
+
 /**
  * The client id this sign-in is for: the one a registration just issued, or
  * the one already stored. A registration without one is incomplete, and a

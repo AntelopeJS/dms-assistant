@@ -75,6 +75,21 @@ describe.skipIf(installation === undefined)(
     );
 
     it(
+      "counts each model call of the resumed thread once (fails a report of the usage the app-server repeats when it resumes a thread)",
+      async () => {
+        const threadId = await firstSidecar();
+
+        const second = await open(threadId);
+        await second.runTurn("normal", SECOND_TURN);
+        await second.runTurn("normal", SECOND_TURN);
+
+        expect(second.modelRequests()).toHaveLength(2);
+        expect(second.tokenUsages()).toHaveLength(2);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
       "starts a new thread without the saved id, and its model request does not carry turn 1's word (control: the memory comes from the resume, not from the shared home)",
       async () => {
         const threadId = await firstSidecar();

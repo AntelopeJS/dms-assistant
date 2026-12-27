@@ -53,6 +53,8 @@ export interface ProviderAvailability {
  */
 export interface AvailabilityContext {
   hostProjectRoot: string;
+  /** Every turn runs on a member's own credential, so the machine's sign-in is not asked for. */
+  isMemberSubscription?: boolean;
 }
 
 /**

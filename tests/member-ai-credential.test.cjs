@@ -46,6 +46,7 @@ function credentialsWith(aiCredential) {
     revoke: async () => undefined,
     aiCredential,
     refreshLeadMs: 0,
+    retryMs: 1e6,
     idleMs: 1e6,
   };
 }

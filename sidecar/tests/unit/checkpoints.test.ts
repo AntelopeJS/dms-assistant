@@ -13,7 +13,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { ChangeSetActionError } from "../../src/checkpoints/checkpoints.js";
-import { createShadowGit } from "../../src/checkpoints/shadow-git.js";
 import {
   CAMILLE,
   DANA,
@@ -110,6 +109,23 @@ function registerConcurrentActionCases(getProject: () => Project): void {
     expect(
       project.checkpoints.get(idOf(second))?.stateLog?.map((c) => c.state),
     ).toEqual(["undone"]);
+  });
+
+  it("undoes with the later sets one that is still being recorded (fails a turn whose set is stored after it leaves the lock)", async () => {
+    const project = getProject();
+    const { root, checkpoints } = project;
+    const first = await turn(project, "First", async () => {
+      await writeFile(join(root, "a.ts"), "one\ntwo\nthree\nA\n");
+    });
+    const later = checkpoints.beginTurn("c1");
+    await later.ready();
+    await writeFile(join(root, "a.ts"), "one\ntwo\nthree\nA\nB\n");
+    const recording = later.finish(meta("Second"));
+    await new Promise(setImmediate);
+    const undone = await checkpoints.undo(idOf(first), () => true);
+    await recording;
+    expect(undone.map((c) => c.number)).toEqual([2, 1]);
+    expect(await read(root, "a.ts")).toBe("one\ntwo\nthree\n");
   });
 
   it("answers that a set is already applied when a second redo of it arrives at once", async () => {
@@ -226,6 +242,44 @@ function registerErasureCases(getProject: () => Project): void {
   });
 }
 
+function registerErasureDuringTurnCases(getProject: () => Project): void {
+  it.each([
+    ["while the turn runs", 0],
+    ["while its change set is being recorded", 1],
+    ["once its change set is recorded", 2],
+  ] as const)(
+    "records no name or id of a person erased %s, and keeps another's (fails an erase that only reaches the change sets already recorded)",
+    async (_when, moment) => {
+      const { root, stateDir, checkpoints } = getProject();
+      const running = checkpoints.beginTurn("conv-1");
+      const other = checkpoints.beginTurn("conv-2");
+      await Promise.all([running.ready(), other.ready()]);
+      await writeFile(join(root, "a.ts"), "mine\n");
+      const erase = () =>
+        checkpoints.eraseActor({
+          userId: CAMILLE.userId,
+          email: "camille@acme.test",
+        });
+      if (moment === 0) await erase();
+      const finishing = running.finish(meta("Mine"));
+      if (moment === 1) await erase();
+      const mine = await finishing;
+      if (moment === 2) await erase();
+      const hers = await other.finish(meta("Hers", DANA));
+      await checkpoints.flush();
+
+      expect(checkpoints.get(idOf(mine))).not.toHaveProperty("askedBy");
+      expect(checkpoints.get(idOf(hers))).toMatchObject({
+        askedBy: DANA.name,
+        askedById: DANA.userId,
+      });
+      const stored = await readFile(join(stateDir, "change-sets.json"), "utf8");
+      expect(stored).not.toContain(CAMILLE.userId);
+      expect(stored).not.toContain(CAMILLE.name);
+    },
+  );
+}
+
 function registerLinkedFolderCases(getProject: () => Project): void {
   it("deletes an added link and leaves a file that a folder turned into a link leads to (fails an undo that deletes through the link)", async () => {
     const project = getProject();
@@ -278,6 +332,29 @@ function registerGitOutputCases(getProject: () => Project): void {
     ]);
   });
 
+  it.each(["new", "made by an older version"])(
+    "keeps Windows line ends through an undo when the project's .gitattributes normalizes them, in a shadow repository %s (fails when git converts the file on its way in)",
+    async (repository) => {
+      const { root, stateDir, checkpoints } = getProject();
+      await writeFile(join(root, ".gitattributes"), "* text=auto\n");
+      await writeFile(join(root, "crlf.txt"), "one\r\ntwo\r\n");
+      if (repository !== "new") {
+        const attributes = join(stateDir, "checkpoints.git/info/attributes");
+        await rm(attributes, { force: true });
+        await checkpoints.beginTurn("conv-1").ready();
+      }
+      const project = await openProject(root);
+      const record = await turn(project, "Edit", () =>
+        writeFile(join(root, "crlf.txt"), "one\r\nTWO\r\n"),
+      );
+      expect(record?.files).toMatchObject([
+        { path: "crlf.txt", added: 1, removed: 1 },
+      ]);
+      await project.checkpoints.undo(idOf(record), () => false);
+      expect(await read(root, "crlf.txt")).toBe("one\r\ntwo\r\n");
+    },
+  );
+
   it.skipIf(process.platform === "win32")(
     "records and undoes a file whose name holds a tab (fails when the name is cut there)",
     async () => {
@@ -293,36 +370,6 @@ function registerGitOutputCases(getProject: () => Project): void {
     },
   );
 }
-
-describe("the shadow repository", () => {
-  it("deletes no file through a folder replaced by a link since the snapshot (fails a write that trusts the snapshot's folders)", async () => {
-    const root = await mkdtemp(join(tmpdir(), "dms-assistant-shadow-"));
-    const outside = await mkdtemp(join(tmpdir(), "dms-assistant-outside-"));
-    const git = createShadowGit({
-      gitDir: join(root, "node_modules", "checkpoints.git"),
-      workTree: root,
-      extraExcludes: ["node_modules"],
-    });
-    await mkdir(join(root, "x"));
-    await writeFile(join(root, "x", "f"), "added\n");
-    await writeFile(join(root, "g"), "added\n");
-    await writeFile(join(outside, "f"), "kept\n");
-    await git.init();
-    await git.snapshot();
-    await rm(join(root, "x"), { recursive: true });
-    await symlink(outside, join(root, "x"));
-    await git.write(
-      new Map([
-        ["x/f", undefined],
-        ["g", undefined],
-      ]),
-    );
-    expect(await read(outside, "f")).toBe("kept\n");
-    expect(existsSync(join(root, "g"))).toBe(false);
-    await rm(root, { recursive: true });
-    await rm(outside, { recursive: true });
-  });
-});
 
 describe("checkpoints", () => {
   let root: string;
@@ -444,5 +491,6 @@ describe("checkpoints", () => {
   registerIsolationCases(() => project);
   registerConcurrentActionCases(() => project);
   registerErasureCases(() => project);
+  registerErasureDuringTurnCases(() => project);
   registerGitOutputCases(() => project);
 });

@@ -18,6 +18,7 @@ import {
 import { PROVIDER_UNAVAILABLE_REASONS } from "../../constants/providers.js";
 import {
   AVAILABLE,
+  type AvailabilityContext,
   type ProviderAvailability,
   type ProviderCatalogHost,
   type ProviderModule,
@@ -78,11 +79,13 @@ function readInstallVerdict(): ProviderAvailability {
 /**
  * The install verdict, then the account status. The account status is read
  * every time: signing in or out happens while the sidecar runs, in this sidecar
- * or in another project's.
+ * or in another project's. It is not asked for when members bring their own.
  */
-function checkAvailability(): ProviderAvailability {
+function checkAvailability(context: AvailabilityContext): ProviderAvailability {
   const installed = readInstallVerdict();
-  if (!installed.available) return installed;
+  if (!installed.available || context.isMemberSubscription === true) {
+    return installed;
+  }
   if (!readAccountStatus().isSignedIn) {
     return unavailable(
       PROVIDER_UNAVAILABLE_REASONS.CODEX_NOT_SIGNED_IN,

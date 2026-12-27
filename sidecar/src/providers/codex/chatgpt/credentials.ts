@@ -45,7 +45,8 @@ function withoutTokens(record: ChatGptAuthRecord): ChatGptAuthRecord {
  * token is used rather than spending the rotated-away refresh token. A terminal
  * refresh failure means the sign-in is unusable for good, so it is forgotten:
  * that is what makes the provider report "sign in again" instead of failing every
- * turn the same way.
+ * turn the same way. Any other failure leaves the stored token in use until it
+ * expires.
  */
 async function refreshLocked(): Promise<string> {
   const record = readAuthRecord();
@@ -58,7 +59,10 @@ async function refreshLocked(): Promise<string> {
     await writeAuthRecord({ ...record, tokens });
     return tokens.accessToken;
   } catch (error) {
-    if (!(error instanceof ChatGptOAuthError) || !error.isTerminal) throw error;
+    if (!(error instanceof ChatGptOAuthError) || !error.isTerminal) {
+      if (record.tokens.expiresAt <= Date.now()) throw error;
+      return record.tokens.accessToken;
+    }
     console.warn(`${CHATGPT_LOG_PREFIX} sign-in dropped: ${error.message}`);
     await writeAuthRecord(withoutTokens(record));
     throw new Error(CHATGPT_SIGNED_OUT_MESSAGE);
@@ -68,8 +72,10 @@ async function refreshLocked(): Promise<string> {
 let refreshing: Promise<string> | null = null;
 
 /**
- * A ChatGPT access token valid for at least CHATGPT_REFRESH_MARGIN_MS, refreshed
- * first when it is not. Rejects when no account is signed in, or when the
+ * A ChatGPT access token, refreshed first when it is valid for less than
+ * CHATGPT_REFRESH_MARGIN_MS. When that refresh fails for a moment, the stored
+ * token is answered as long as it has not expired. Rejects when no account is
+ * signed in, when the token has expired and no refresh works, or when the
  * sign-in can no longer be refreshed (and is then forgotten). One refresh runs
  * per sidecar at a time, and the lock orders it against the other sidecars.
  */

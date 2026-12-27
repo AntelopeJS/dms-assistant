@@ -51,6 +51,9 @@ function linesOf(events: readonly RunnerEvent[]): string[] {
       case "assistant_text_delta":
         lines.push(`text ${event.text}`);
         break;
+      case "assistant_text":
+        lines.push(`stored ${event.text}`);
+        break;
       default:
         lines.push(event.type);
     }
@@ -66,6 +69,34 @@ function call(fields: Partial<ToolCallFields>): SessionUpdate {
 function callUpdate(fields: Partial<ToolCallFields>): SessionUpdate {
   return { kind: "tool", call: { toolCallId: "c1", ...fields } };
 }
+
+describe("ACP adapter storing the agent's text", () => {
+  it("ends the text a call interrupts before that call, and starts another after it (fails an adapter that stores the whole answer after the calls)", () => {
+    const text = (part: string): SessionUpdate => ({
+      kind: "message",
+      text: part,
+    });
+    expect(
+      linesOf(
+        runTurn([
+          text("I look"),
+          text(" first."),
+          call({
+            kind: "read",
+            status: "completed",
+            rawInput: { filePath: "a.ts" },
+          }),
+          text("Done."),
+        ]),
+      ).filter((line) => !line.startsWith("text ")),
+    ).toEqual([
+      "stored I look first.",
+      "tool_use c1 file_read",
+      "tool_result c1 ok",
+      "stored Done.",
+    ]);
+  });
+});
 
 describe("ACP adapter on the real OpenCode recording", () => {
   it("turns the file-writing turn into this exact sequence of events (fails an adapter that drops, reorders or doubles an event of the recording)", () => {
@@ -91,6 +122,7 @@ describe("ACP adapter on the real OpenCode recording", () => {
       "text Created `notes/acp-n",
       'text ote.md` with exactly "',
       'text Written over ACP."',
+      'stored Created `notes/acp-note.md` with exactly "Written over ACP."',
     ]);
   });
 

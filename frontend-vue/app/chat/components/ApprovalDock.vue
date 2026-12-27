@@ -11,6 +11,7 @@ import type {
 import type { ActiveRule } from "../types/protocol";
 import {
 	approvalKeyAction,
+	isControlTarget,
 	isTextTarget,
 	stepIndex,
 } from "../utils/approval-keyboard";
@@ -25,6 +26,8 @@ interface Props {
 	rules: ActiveRule[];
 	nowMs: number;
 	timeoutMinutes: number;
+	/** The history covers the dock: nobody sees what a key would answer. */
+	isHistoryOpen: boolean;
 }
 
 interface Emits {
@@ -70,23 +73,36 @@ function expiredVerb(request: ExpiredRequest): string {
 	return toolVerb(describeTool(request.item), t);
 }
 
-function isTyping(): boolean {
-	const active = document.activeElement;
+function isEmptyComposer(active: Element | null): boolean {
 	return (
 		active instanceof HTMLTextAreaElement &&
-		active.value.trim() !== "" &&
-		rootEl.value?.contains(active) !== true
+		active.value.trim() === "" &&
+		active.closest(".composer") !== null
 	);
 }
 
+/**
+ * Focuses the dock, whose keys then answer the request, unless the history
+ * covers it or a text field has the focus: what is typed there next would
+ * answer too. Only an empty composer, left so by the message just sent, gives
+ * its focus up.
+ */
 async function takeFocus(): Promise<void> {
 	await nextTick();
-	if (isTyping()) return;
+	const active = document.activeElement;
+	if (props.isHistoryOpen) return;
+	if (isTextTarget(active) && !isEmptyComposer(active)) return;
 	rootEl.value?.focus({ preventScroll: true });
 }
 
 function focusRequest(requestId: string): void {
 	focusedId.value = requestId;
+	void takeFocus();
+}
+
+/** The button clicked goes with its card: the keys must reach the next one. */
+function answerRequest(requestId: string, answer: PermissionAnswer): void {
+	emit("answer", requestId, answer);
 	void takeFocus();
 }
 
@@ -108,6 +124,7 @@ const KEY_ACTIONS = {
 };
 
 function onKeydown(event: KeyboardEvent): void {
+	if (event.repeat || isControlTarget(event.target)) return;
 	const action = approvalKeyAction({
 		key: event.key,
 		shiftKey: event.shiftKey,
@@ -116,7 +133,7 @@ function onKeydown(event: KeyboardEvent): void {
 		altKey: event.altKey,
 		isTextTarget: isTextTarget(event.target),
 	});
-	if (action === null) return;
+	if (action === null || props.isHistoryOpen) return;
 	event.preventDefault();
 	KEY_ACTIONS[action]();
 }
@@ -182,7 +199,7 @@ defineExpose({ focusRequest });
 				:request="request"
 				:is-focused="request.requestId === focused?.requestId"
 				@focus="focusRequest(request.requestId)"
-				@answer="(answer) => emit('answer', request.requestId, answer)"
+				@answer="(answer) => answerRequest(request.requestId, answer)"
 				@handle="(handle) => setCardHandle(request.requestId, handle)"
 			/>
 			<div class="cb-approve__foot">

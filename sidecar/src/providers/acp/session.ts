@@ -21,7 +21,6 @@ import {
   modelOf,
   sessionOpenedSchema,
 } from "./schemas.js";
-import { isAuthRequired } from "./sign-in.js";
 
 /** Bounded because these requests run before the session, and its idle timeout, exists. */
 const HANDSHAKE: JsonRpcRequestOptions = {
@@ -99,8 +98,9 @@ async function startSession(
 /**
  * Reopens the conversation's saved session, by `session/load` when the agent
  * declares it, else `session/resume`. Resolves undefined when the agent cannot,
- * or fails to: the caller starts a new session. A sign-in failure is not
- * that, and rejects.
+ * or fails to: the caller starts a new session, which is also what tells
+ * whether the agent has a sign-in: an agent on an API key alone may start
+ * sessions but answer `session/load` that it has none.
  */
 async function reopenSession(
   client: JsonRpcClient,
@@ -126,7 +126,7 @@ async function reopenSession(
     );
     return { sessionId: input.savedSessionId, model: modelOf(opened) };
   } catch (error) {
-    if (isAuthRequired(error) || !(error instanceof Error)) throw error;
+    if (!(error instanceof Error)) throw error;
     console.warn(
       `${ACP_LOG_PREFIX} ${ACP_SESSION_RESUME_FAILED_MESSAGE} ${error.message}`,
     );

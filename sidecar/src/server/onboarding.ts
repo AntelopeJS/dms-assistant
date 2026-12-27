@@ -10,7 +10,10 @@ import { acpSignInOf } from "../providers/acp/sign-in.js";
 import { readClaudeLogin } from "../providers/claude/login.js";
 import { submitClaudeToken } from "../providers/claude/token-check.js";
 import { readAccountStatus } from "../providers/codex/chatgpt/credentials.js";
-import { createLoginUrl } from "../providers/codex/chatgpt/login.js";
+import {
+  createLoginUrl,
+  isLoginUrlOpen,
+} from "../providers/codex/chatgpt/login.js";
 import type { ProviderLogin } from "../providers/login.js";
 import { getProviderStatuses } from "../providers/registry.js";
 import type { ProviderStatusMap } from "../providers/types.js";
@@ -68,7 +71,7 @@ function loginOf(name: ProviderName, codex: ProviderLogin): ProviderLogin {
   return name === "claude" ? readClaudeLogin() : codex;
 }
 
-/** The sign-in attempt the popup offers, kept while it has at least half its lifetime left. */
+/** The sign-in attempt the popup offers, kept while it is open and has at least half its lifetime left. */
 let offeredLogin: { url: string; mintedAt: number } | undefined;
 
 /**
@@ -79,7 +82,8 @@ async function offeredLoginUrl(port: number): Promise<string> {
   const now = Date.now();
   if (
     offeredLogin !== undefined &&
-    now - offeredLogin.mintedAt < CHATGPT_LOGIN_TTL_MS / 2
+    now - offeredLogin.mintedAt < CHATGPT_LOGIN_TTL_MS / 2 &&
+    isLoginUrlOpen(offeredLogin.url)
   ) {
     return offeredLogin.url;
   }

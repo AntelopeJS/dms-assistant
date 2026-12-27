@@ -1,8 +1,9 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { z } from "zod";
 import { CHECKPOINTS_LOG_PREFIX } from "../constants/checkpoints.js";
 import { STATE_FILE_ENCODING, STATE_JSON_INDENT } from "../constants/state.js";
+import { writeFileWhole } from "./atomic-file.js";
 import { ChangeSetRecordSchema } from "./stored-schemas.js";
 import type { ChangeSetRecord } from "./types.js";
 
@@ -130,7 +131,7 @@ function persist(state: StoreState): void {
   state.inflight = state.inflight
     .then(async () => {
       await mkdir(dirname(state.filePath), { recursive: true });
-      await writeFile(state.filePath, json, STATE_FILE_ENCODING);
+      await writeFileWhole(state.filePath, json);
     })
     .catch((err: unknown) => {
       console.warn(`${CHECKPOINTS_LOG_PREFIX} write failed: ${String(err)}`);
@@ -145,7 +146,8 @@ function namesPerson(
   return id === person.userId || name === person.email;
 }
 
-function eraseFrom(holder: ActorFields, person: ErasedPerson): boolean {
+/** Removes the person's name and id from what the record says of who asked for it and who undid it. Answers whether it named them. */
+export function eraseFrom(holder: ActorFields, person: ErasedPerson): boolean {
   let isChanged = false;
   if (namesPerson(holder.askedBy, holder.askedById, person)) {
     delete holder.askedBy;

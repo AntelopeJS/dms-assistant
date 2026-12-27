@@ -83,8 +83,13 @@ export interface SidecarServices {
   viewers: WeakMap<SocketSender, string>;
   /** The actor behind each conversation's latest request: whom its turn runs as. */
   turnActors: Map<string, Actor>;
-  /** The credential of the socket behind each conversation's latest request. */
+  /**
+   * The credential of the socket behind each conversation's latest request,
+   * or, once that socket closed, of another one its user has open.
+   */
   turnCredentials: Map<string, MemberCredential>;
+  /** Every open socket, oldest first. */
+  connections: Set<ConnectionContext>;
 }
 
 export interface RoutingConfig extends SidecarServices {

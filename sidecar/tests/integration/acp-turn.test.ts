@@ -161,6 +161,37 @@ describe.each(ACP_AGENT_NAMES)("an ACP turn on %s", (agent) => {
   );
 });
 
+describe.each(ACP_AGENT_NAMES)("the answer of a turn on %s", (agent) => {
+  it(
+    "is in the history as it was streamed, once (fails a provider that only streams it, so the answer is gone after a reload)",
+    async () => {
+      session = await open(agent);
+      const { client, collector, harness } = session;
+      sendUserMessage(client, CONVERSATION_ID, REQUEST);
+      if (waitsForPermission(agent)) {
+        const prompt = await collector.next(
+          (e) => e.type === "permission_request",
+        );
+        answerPermission(client, prompt, PERMISSION_DECISIONS.ALLOW_ONCE);
+      }
+      await collector.next((e) => e.type === "run_done");
+      const streamed = collector.events
+        .filter((e) => e.type === "assistant_message_chunk")
+        .map((e) => e.text)
+        .join("");
+      const stored = requireValue(
+        harness.bridge.services,
+      ).conversationStore.get(CONVERSATION_ID);
+      const answers = requireValue(stored ?? undefined).messages.filter(
+        ({ role }) => role === "assistant",
+      );
+      expect(streamed).not.toBe("");
+      expect(answers.map(({ content }) => content).join("")).toBe(streamed);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
 describe.each(ACP_AGENT_NAMES.filter(waitsForPermission))(
   "a refused edit on %s",
   (agent) => {

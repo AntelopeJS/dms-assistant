@@ -1,6 +1,16 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type WebSocket from "ws";
 import { runTurnWithHealing } from "../../src/server/turns.js";
+import {
+  ACP_NOTE_PATH,
+  readAcpTrace,
+  resetMockAcp,
+  sentTo,
+  traceAcpInto,
+  useMockAcp,
+} from "../helpers/acp-fixtures.js";
 import { CLAUDE_FIXTURE } from "../helpers/provider-fixtures.js";
 import {
   createCollector,
@@ -63,6 +73,7 @@ describe("a deleted conversation", () => {
     sockets = [];
     await harness?.close();
     harness = undefined;
+    resetMockAcp();
   });
 
   it(
@@ -97,6 +108,46 @@ describe("a deleted conversation", () => {
         conversationId: CONVERSATION,
         message: DELETED_NOTICE,
       });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "runs no turn whose session was still opening when it was deleted, and closes that session (fails a delete that only reaches an open session, so the turn writes its files)",
+    async () => {
+      useMockAcp();
+      const running = await startWsHarness({
+        provider: "gemini",
+        withProject: true,
+        settings: {
+          generationMode: "vibe",
+          defaultModes: {
+            claude: "normal",
+            codex: "normal",
+            acp: "acceptEdits",
+          },
+        },
+      });
+      harness = running;
+      const trace = join(running.tmpDir, "acp-trace.jsonl");
+      traceAcpInto(trace);
+      const services = requireValue(running.bridge.services);
+      const dispose = vi.spyOn(services.runner, "disposeSession");
+      const discard = vi.spyOn(services, "discardSessions");
+      const camille = await connect(running);
+      sendHello(camille.socket, CONVERSATION);
+      sendUserMessage(camille.socket, CONVERSATION, "Create the note");
+      await waitForHandled(camille.socket, camille.frames);
+      sendWire(camille.socket, {
+        type: "delete_conversation",
+        conversationId: CONVERSATION,
+      });
+      await camille.frames.next((msg) => msg.type === "run_error");
+      await vi.waitFor(() => expect(discard).toHaveBeenCalledTimes(1), WAIT_MS);
+      expect(sentTo(readAcpTrace(trace), "session/new")).toHaveLength(1);
+      expect(sentTo(readAcpTrace(trace), "session/prompt")).toEqual([]);
+      expect(existsSync(join(running.projectRoot, ACP_NOTE_PATH))).toBe(false);
+      expect(dispose).toHaveBeenCalledTimes(2);
     },
     TEST_TIMEOUT_MS,
   );

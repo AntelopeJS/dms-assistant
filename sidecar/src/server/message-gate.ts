@@ -103,7 +103,12 @@ function admit(
 ): boolean {
   const error = refusalOf(ctx, conversationId);
   if (error === null) return true;
-  send(socket, { type: EVENT_TYPES.RUN_ERROR, conversationId, error });
+  send(socket, {
+    type: EVENT_TYPES.RUN_ERROR,
+    conversationId,
+    error,
+    code: "conversation_refused",
+  });
   return false;
 }
 

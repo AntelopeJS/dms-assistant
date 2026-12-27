@@ -95,6 +95,7 @@ async function launchOnLinkedFolder(
     ownerFolder: ownerFolderOf(change, machine),
     linkedFolder,
     settings: settingsOf(change, machine, linkedFolder),
+    sessionEntries: change.sessionEntries,
     platform: machine.platform,
   });
   return { ...launch, env: { ...launch.env, [change.variable]: root } };

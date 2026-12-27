@@ -1,6 +1,11 @@
 import { mkdir, rm } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import type { ProviderSessionContext } from "../../agent/provider.js";
+import {
+  CLAUDE_CLI_DEFAULT_DIR,
+  CLAUDE_CONFIG_DIR_ENV_VAR,
+} from "../../constants/onboarding.js";
 import { safeDirSegment } from "../../state/safe-segment.js";
 import { buildClaudeEnv, type ClaudeProcessEnv } from "./config.js";
 
@@ -22,6 +27,16 @@ function memberClaudeConfigDir(
     MEMBER_CLAUDE_DIR_NAME,
     safeDirSegment(conversationId),
   );
+}
+
+/** The folder the CLI started with `env` writes its plans in. */
+export function claudePlansDirectory(env: ClaudeProcessEnv): string {
+  const configDir = env[CLAUDE_CONFIG_DIR_ENV_VAR];
+  const base =
+    configDir === undefined || configDir === ""
+      ? path.join(os.homedir(), CLAUDE_CLI_DEFAULT_DIR)
+      : configDir;
+  return path.resolve(base, "plans");
 }
 
 /** Removes what the CLI kept for a member's conversation. Never rejects. */

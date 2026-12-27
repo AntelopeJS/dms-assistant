@@ -12,6 +12,7 @@ import {
   LATE_PING_METHOD,
   LATE_UPDATE_DELAY_MS,
   LATE_UPDATE_ENV,
+  LOAD_REFUSED_ENV,
   METHOD_NOT_FOUND_CODE,
   SELECTED_OUTCOME,
   SESSION_ID_PREFIX,
@@ -263,10 +264,11 @@ async function prompt(state, frame) {
  *
  * @param {State} state
  * @param {Frame & { id: number | string }} frame
+ * @param {boolean} [isRefused]
  * @returns {{ sessionId: string | undefined, session: Session } | undefined}
  */
-function open(state, frame) {
-  if (state.isSignedOut) {
+function open(state, frame, isRefused = state.isSignedOut) {
+  if (isRefused) {
     state.transport.send({
       id: frame.id,
       error: {
@@ -301,13 +303,16 @@ function newSession(state, frame) {
 
 /**
  * A load replays the session's history before it answers, which the client
- * must not show as part of the turn.
+ * must not show as part of the turn. Refused for the sign-in alone when the
+ * environment asks for it, as Gemini CLI does on an API key it only reads for
+ * a new session.
  *
  * @param {State} state
  * @param {Frame & { id: number | string }} frame
  */
 function loadSession(state, frame) {
-  const opened = open(state, frame);
+  const isRefused = process.env[LOAD_REFUSED_ENV] !== undefined;
+  const opened = open(state, frame, state.isSignedOut || isRefused);
   if (opened?.sessionId === undefined) return;
   state.sessions.set(opened.sessionId, opened.session);
   notify(state, opened.sessionId, {

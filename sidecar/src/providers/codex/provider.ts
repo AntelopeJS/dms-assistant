@@ -19,7 +19,6 @@ import {
   CODEX_MISSING_CLI_MESSAGE,
   CODEX_MODEL_LIST_FAILED_MESSAGE,
   CODEX_TERMINALS_CLEAN_METHOD,
-  CODEX_TOKEN_USAGE_NOTIFICATION,
   CODEX_TURN_ABORTED_MESSAGE,
   CODEX_TURN_INTERRUPT_METHOD,
   CODEX_TURN_START_METHOD,
@@ -65,6 +64,7 @@ import {
 } from "./resolve-binary.js";
 import { configureSkills } from "./skill-setup.js";
 import { openThread } from "./threads.js";
+import { reportTokenUsage } from "./token-usage.js";
 
 /** What the module hands down from the neutral ProviderRuntime. */
 interface CodexRuntimeDeps {
@@ -89,17 +89,6 @@ interface LiveSettings {
 const threadNotificationSchema = z.object({ threadId: z.string() });
 
 const turnStartedSchema = z.object({ turn: z.object({ id: z.string() }) });
-
-const tokenUsageUpdatedSchema = z.object({
-  tokenUsage: z.object({
-    last: z.object({
-      inputTokens: z.number(),
-      cachedInputTokens: z.number().default(0),
-      outputTokens: z.number(),
-      totalTokens: z.number(),
-    }),
-  }),
-});
 
 interface CodexBackend {
   process: CodexProcess;
@@ -275,27 +264,6 @@ function trackTurnId(
 function announceToolCall(ctx: ProviderSessionContext, event: RunnerEvent) {
   if (event.type !== "tool_use" || event.item.type !== "mcp_tool") return;
   ctx.onToolAnnounced?.(event.callId, event.item);
-}
-
-/**
- * `last` rather than `total`: the connection layer accumulates, and the thread
- * total would be counted again on every notification.
- */
-function reportTokenUsage(
-  ctx: ProviderSessionContext,
-  notification: JsonRpcNotification,
-): void {
-  if (notification.method !== CODEX_TOKEN_USAGE_NOTIFICATION) return;
-  if (ctx.onTokenUsage === undefined) return;
-  const params = tokenUsageUpdatedSchema.safeParse(notification.params);
-  if (!params.success) return;
-  const last = params.data.tokenUsage.last;
-  ctx.onTokenUsage({
-    inputTokens: last.inputTokens,
-    outputTokens: last.outputTokens,
-    totalTokens: last.totalTokens,
-    cacheReadTokens: last.cachedInputTokens,
-  });
 }
 
 /**
@@ -491,7 +459,12 @@ async function createProviderSession(
       onNotification: (notification) => {
         const isSubAgent = isFromSubAgent(backendRef, notification);
         if (!isSubAgent) trackTurnId(backendRef, notification);
-        reportTokenUsage(ctx, notification);
+        reportTokenUsage(
+          ctx,
+          notification,
+          backendRef.current?.turnId,
+          isSubAgent,
+        );
         if (guard?.intercepts(notification) === true) return;
         for (const event of adapter.handle(notification, isSubAgent)) {
           announceToolCall(ctx, event);

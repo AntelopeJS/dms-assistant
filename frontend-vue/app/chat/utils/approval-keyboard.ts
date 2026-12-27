@@ -29,13 +29,18 @@ export function approvalKeyAction(
 }
 
 const TEXT_TARGET_SELECTOR =
-	"input, textarea, select, [contenteditable='true']";
+	"input:not([type='radio']), textarea, select, [contenteditable]:not([contenteditable='false'])";
 
 /** Whether the element takes typed text, so the dock's letter keys stay text. */
 export function isTextTarget(target: EventTarget | null): boolean {
 	return (
 		target instanceof Element && target.closest(TEXT_TARGET_SELECTOR) !== null
 	);
+}
+
+/** Whether the element is a button or a link, which acts on its own keys. */
+export function isControlTarget(target: EventTarget | null): boolean {
+	return target instanceof Element && target.closest("button, a") !== null;
 }
 
 /** The index after moving by `step` within `total`, wrapping around. */

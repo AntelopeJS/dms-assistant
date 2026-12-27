@@ -4,6 +4,7 @@ import { broadcastQueueState } from "./conversation-runs.js";
 import { on } from "./message-gate.js";
 import { interruptConversation } from "./permission-events.js";
 import type { SidecarServices } from "./services.js";
+import { renewTurnCredentials } from "./turn-credentials.js";
 
 function hasLostMode(before: Actor, now: Actor): boolean {
   return before.modes.some((mode) => !now.modes.includes(mode));
@@ -53,6 +54,7 @@ export const handleMemberToken = on(
     const isFirst = ctx.credential.token === undefined;
     ctx.credential.receive(msg.token, msg.scope);
     if (!isFirst) return;
+    renewTurnCredentials(ctx);
     void ctx.dataToolMirrors.canAct(msg.token).then((canAct) => {
       if (canAct !== undefined) ctx.credential.noteCanAct(canAct);
     });
@@ -67,5 +69,6 @@ export const handleMemberAiCredential = on(
   MESSAGE_TYPES.MEMBER_AI_CREDENTIAL,
   (_socket, msg, ctx) => {
     ctx.credential.receiveAiCredential(msg.credential);
+    renewTurnCredentials(ctx);
   },
 );

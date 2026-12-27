@@ -33,6 +33,8 @@ export interface LinkedFolderInput {
   linkedFolder: string;
   /** Merged over the owner's `settings.json`. */
   settings: AcpSettingsObject;
+  /** The entries that hold the agent's sessions, kept when the agent made them. */
+  sessionEntries: readonly string[];
   platform: NodeJS.Platform;
 }
 
@@ -137,11 +139,22 @@ async function ownerEntries(ownerFolder: string): Promise<string[]> {
   return entries.filter((name) => name !== ACP_SETTINGS_FILE_NAME);
 }
 
+/** Whether the entry holds sessions the agent stored before the owner's folder had that entry. */
+async function holdsOwnSessions(
+  { linkedFolder, sessionEntries }: LinkedFolderInput,
+  name: string,
+): Promise<boolean> {
+  if (!sessionEntries.includes(name)) return false;
+  const found = await lstatOrUndefined(path.join(linkedFolder, name));
+  return found !== undefined && !found.isSymbolicLink();
+}
+
 async function linkEntries(input: LinkedFolderInput): Promise<void> {
   for (const name of await ownerEntries(input.ownerFolder)) {
     const target = path.join(input.ownerFolder, name);
     const entry = path.join(input.linkedFolder, name);
     if (await isLinkTo(entry, target)) continue;
+    if (await holdsOwnSessions(input, name)) continue;
     await replaceWithLink(target, entry, input.platform);
   }
 }
@@ -194,8 +207,10 @@ const runningBuilds = new Map<string, Promise<void>>();
  * is copied, and `settings.json` is the owner's with the settings merged over
  * it. Safe to run twice at once, and to run again: builds of one folder run
  * one after the other, because Windows refuses to rename an entry over one
- * another build is replacing; an entry already linked is kept, anything else
- * in its place is replaced, and what only the linked folder holds stays.
+ * another build is replacing; an entry already linked is kept, and so are the
+ * sessions the agent stored itself, which the owner's do not hold. Anything
+ * else in the place of a link is replaced, and what only the linked folder
+ * holds stays.
  */
 export function buildLinkedFolder(input: LinkedFolderInput): Promise<void> {
   const key = path.resolve(input.linkedFolder);

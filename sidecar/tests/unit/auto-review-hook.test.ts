@@ -2,6 +2,7 @@ import type { PreToolUseHookInput } from "@anthropic-ai/claude-agent-sdk";
 import { describe, expect, it } from "vitest";
 import type { ToolDecision } from "../../src/agent/provider.js";
 import { buildSafeModeHooks } from "../../src/providers/claude/safe-mode.js";
+import { claudePlansDirectory } from "../../src/providers/claude/session-env.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
 const ROOT = "/work/app";
@@ -31,6 +32,7 @@ async function preToolUse(
     }),
     readRoots: [ROOT],
     hostProjectRoot: ROOT,
+    plansDirectory: claudePlansDirectory({}),
     onToolDecision: (decision) => decisions.push(decision),
   });
   const [matcher] = hooks.PreToolUse ?? [];

@@ -6,7 +6,7 @@ import type { ToolArgs } from "../../src/agent/edit-targets.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { DMS_MCP_TOOL_NAME_PREFIX } from "../../src/constants/mcp.js";
 import { buildSafeModeHooks } from "../../src/providers/claude/safe-mode.js";
-import { isFirstPartyMcpTool } from "../../src/providers/claude/tool-guard.js";
+import { claudePlansDirectory } from "../../src/providers/claude/session-env.js";
 import type {
   AppSettings,
   ChatMode,
@@ -245,6 +245,7 @@ async function decide(
     }),
     readRoots: [ROOT],
     hostProjectRoot: ROOT,
+    plansDirectory: claudePlansDirectory({}),
   });
   const [matcher] = hooks.PreToolUse ?? [];
   const hookInput: PreToolUseHookInput = {
@@ -468,26 +469,6 @@ describe("the PreToolUse guard in Plan only", () => {
       call("AskUserQuestion", { questions: [] }),
     ];
     expect(await decideAll(calls, "plan", "vibe")).toEqual(each(calls, NONE));
-  });
-});
-
-describe("the MCP tools the chat runs without a permission prompt", () => {
-  it.each([
-    "mcp__dms__drop_everything",
-    "mcp__dms__mockup_from_app",
-    "mcp__dms__builder_configure_column_groups",
-    "mcp__dms-assistant__get_current_page",
-  ])("runs %s unasked", (toolName) => {
-    expect(isFirstPartyMcpTool(toolName)).toBe(true);
-  });
-
-  it.each([
-    "mcp__other__builder_delete_page",
-    "mcp__acme__Frobnicate",
-    "mcp__dms-assistant__drop_everything",
-    "Bash",
-  ])("still leaves %s to the person", (toolName) => {
-    expect(isFirstPartyMcpTool(toolName)).toBe(false);
   });
 });
 

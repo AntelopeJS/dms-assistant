@@ -57,8 +57,9 @@ export const SERVER_EVENT_TYPES = {
 	DATA_RESULT: "data_result",
 } as const;
 
-/** The code a `run_error` carries when the backend refuses a turn for a reason the chat words itself. */
+/** The code a `run_error` carries when the backend refuses a request for a reason the chat acts on. */
 export const RUN_ERROR_CODES = {
+	CONVERSATION_REFUSED: "conversation_refused",
 	SUBSCRIPTION_NOT_LINKED: "member_credential_missing",
 } as const;
 

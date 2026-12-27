@@ -4,8 +4,12 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type WebSocket from "ws";
 import { MEMBER_CREDENTIAL_MISSING_MESSAGE } from "../../src/constants/analyst.js";
+import { PROVIDER_UNAVAILABLE_REASONS } from "../../src/constants/providers.js";
+import { writeAuthRecord } from "../../src/providers/codex/chatgpt/store.js";
 import type { ProductionProfile } from "../../src/state/production-profile.js";
+import { signedInRecord, signInForTests } from "../helpers/chatgpt-auth.js";
 import {
+  CODEX_FIXTURE,
   readClaudeTrace,
   traceClaudeInto,
 } from "../helpers/provider-fixtures.js";
@@ -61,7 +65,7 @@ async function start(profile: ProductionProfile): Promise<WsHarness> {
   vi.stubEnv("ANTHROPIC_API_KEY", MACHINE_KEY);
   vi.stubEnv("CLAUDE_CODE_OAUTH_TOKEN", "machine-oauth-token");
   harness = await startWsHarness({
-    provider: "claude",
+    provider: profile.provider,
     isDevelopment: false,
     productionProfile: profile,
   });
@@ -178,7 +182,7 @@ describe("a turn on a member's own subscription", () => {
       expect(session?.env).not.toHaveProperty("ANTHROPIC_API_KEY");
       const configDir = session?.env?.CLAUDE_CONFIG_DIR ?? "";
       expect(configDir.startsWith(tmpDir)).toBe(true);
-      expect(await readdir(configDir)).toEqual([]);
+      expect(await readdir(configDir)).toEqual(["projects"]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -200,6 +204,107 @@ describe("a turn on a member's own subscription", () => {
         .filter((e) => e.kind === "session")
         .map((e) => e.env?.CLAUDE_CODE_OAUTH_TOKEN);
       expect(tokens).toEqual(["first-token", "second-token"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("a member's conversation when their token changes", () => {
+  it(
+    "resumes, and only on a session of that conversation (fails a lookup in the sidecar's config directory)",
+    async () => {
+      const { port } = await start(MEMBER_PROFILE);
+      const trace = await traceFile();
+      const chat = await connect(port);
+      const turns = [
+        { secret: "first-token", conversationId: "c-memory" },
+        { secret: "second-token", conversationId: "c-memory" },
+        { secret: "second-token", conversationId: "c-other" },
+      ];
+      for (const { secret, conversationId } of turns) {
+        sendWire(chat.client, {
+          type: "member_ai_credential",
+          credential: { provider: "claude", kind: "oauth-token", secret },
+        });
+        await runTurn(chat, conversationId);
+      }
+      const sessions = readClaudeTrace(trace).filter(
+        (e) => e.kind === "session",
+      );
+      expect(sessions.map((e) => e.resume)).toEqual([
+        undefined,
+        expect.any(String),
+        undefined,
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("a Codex turn on a server without a ChatGPT sign-in", () => {
+  afterEach(async () => {
+    CODEX_FIXTURE.reset();
+    await signInForTests();
+  });
+
+  async function chatWithoutServerSignIn(
+    profile: ProductionProfile,
+  ): Promise<Chat> {
+    CODEX_FIXTURE.use("simple");
+    const { port } = await start(profile);
+    await writeAuthRecord({ hostId: signedInRecord().hostId });
+    return connect(port);
+  }
+
+  function linkCodex(chat: Chat): void {
+    sendWire(chat.client, {
+      type: "member_ai_credential",
+      credential: {
+        provider: "codex",
+        accessToken: "member-chatgpt-token",
+        expiresAt: Date.now() + 3_600_000,
+      },
+    });
+  }
+
+  it(
+    "runs on the member's own subscription (fails a check of the machine's sign-in for a member's turn)",
+    async () => {
+      const chat = await chatWithoutServerSignIn(MEMBER_PROFILE);
+      linkCodex(chat);
+      expect(await runTurn(chat, "c-codex")).toMatchObject({
+        type: "run_done",
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "is refused to a member who linked none (fails a sign-in check dropped for every turn of the mode)",
+    async () => {
+      const chat = await chatWithoutServerSignIn(MEMBER_PROFILE);
+      expect(await runTurn(chat, "c-codex-none")).toMatchObject({
+        type: "run_error",
+        code: "member_credential_missing",
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "is refused under the server's subscription, whatever the member linked (fails a sign-in check dropped in production)",
+    async () => {
+      const chat = await chatWithoutServerSignIn({
+        ...MEMBER_PROFILE,
+        subscription: "server",
+        provider: "codex",
+      });
+      linkCodex(chat);
+      const end = await runTurn(chat, "c-codex-server");
+      expect(end.type).toBe("run_error");
+      expect(end.error).toContain(
+        PROVIDER_UNAVAILABLE_REASONS.CODEX_NOT_SIGNED_IN,
+      );
     },
     TEST_TIMEOUT_MS,
   );

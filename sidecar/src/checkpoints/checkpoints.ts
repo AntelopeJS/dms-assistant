@@ -7,7 +7,11 @@ import {
   MS_PER_DAY,
 } from "../constants/checkpoints.js";
 import type { DiffHunkType } from "../protocol/events.js";
-import type { ChangeSetStore, ErasedPerson } from "../state/change-sets.js";
+import {
+  type ChangeSetStore,
+  type ErasedPerson,
+  eraseFrom,
+} from "../state/change-sets.js";
 import type { GenerationMode } from "../state/settings-types.js";
 import type {
   ChangeSetActor,
@@ -120,7 +124,8 @@ export interface Checkpoints {
   setTypecheck(id: string, outcome: TypecheckOutcome): ChangeSetRecord | null;
   /**
    * Removes the person's name and id from every change set, readable or set
-   * aside, and answers the ids of the readable ones it changed. Needs no git.
+   * aside, and answers the ids of the readable ones it changed. A turn still
+   * running records its change set without them. Needs no git.
    * Runs on the lock, after every undo and redo queued before it, so none of
    * them writes the person back.
    */
@@ -136,6 +141,8 @@ export interface CheckpointsDeps {
 
 interface RunningTurn {
   isOverlapped: boolean;
+  /** Who was erased while it ran. */
+  erased: ErasedPerson[];
 }
 
 interface CheckpointsState extends CheckpointsDeps {
@@ -149,7 +156,10 @@ const NO_OP_CHECKPOINT: TurnCheckpoint = {
   finish: () => Promise.resolve(null),
 };
 
-/** Snapshots share one shadow index, so they run one at a time. */
+/**
+ * One task at a time: snapshots share one shadow index, and an undo reads the
+ * recorded sets, so a turn's set is recorded before the next task starts.
+ */
 function serialize<T>(
   state: CheckpointsState,
   task: () => Promise<T>,
@@ -207,7 +217,7 @@ async function recordTurn(
   meta: TurnChangeMeta,
   turn: RunningTurn,
 ): Promise<ChangeSetRecord | null> {
-  const after = await serialize(state, () => state.git.snapshot());
+  const after = await state.git.snapshot();
   const files = await state.git.changedFiles(before, after);
   if (files.length === 0) return null;
   const record = buildRecord(
@@ -218,6 +228,7 @@ async function recordTurn(
     turn.isOverlapped,
   );
   await state.git.keep(record.id, before, after);
+  for (const person of turn.erased) eraseFrom(record, person);
   state.store.add(record);
   return record;
 }
@@ -230,7 +241,7 @@ function markOverlaps(state: CheckpointsState, turn: RunningTurn): void {
 
 function beginTurn(state: CheckpointsState): TurnCheckpoint {
   if (!state.isAvailable) return NO_OP_CHECKPOINT;
-  const turn: RunningTurn = { isOverlapped: false };
+  const turn: RunningTurn = { isOverlapped: false, erased: [] };
   markOverlaps(state, turn);
   state.running.add(turn);
   const before = serialize(state, () => state.git.snapshot());
@@ -243,7 +254,10 @@ function beginTurn(state: CheckpointsState): TurnCheckpoint {
       ),
     finish: async (meta) => {
       try {
-        return await recordTurn(state, await before, meta, turn);
+        const tree = await before;
+        return await serialize(state, () =>
+          recordTurn(state, tree, meta, turn),
+        );
       } catch (err) {
         console.warn(
           `${CHECKPOINTS_LOG_PREFIX} snapshot failed: ${String(err)}`,
@@ -432,6 +446,16 @@ async function fileDetails(
   );
 }
 
+function eraseActor(
+  state: CheckpointsState,
+  person: ErasedPerson,
+): Promise<string[]> {
+  return serialize(state, async () => {
+    for (const turn of state.running) turn.erased.push(person);
+    return state.store.eraseActor(person);
+  });
+}
+
 /**
  * Drops expired checkpoints, then runs the gc on the serialization lock so a
  * flush (and a test's cleanup) waits for it.
@@ -486,8 +510,7 @@ export function createCheckpoints(deps: CheckpointsDeps): Checkpoints {
     },
     setTypecheck: (id, outcome) =>
       state.store.update(id, { typecheck: outcome }),
-    eraseActor: (person) =>
-      serialize(state, () => Promise.resolve(state.store.eraseActor(person))),
+    eraseActor: (person) => eraseActor(state, person),
   };
 }
 

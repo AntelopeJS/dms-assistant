@@ -136,6 +136,7 @@ export function buildSafeModeHooks(deps: PreToolUseDeps): SdkHooks {
     const scope: GuardScope = {
       readRoots: deps.readRoots,
       hostProjectRoot: deps.hostProjectRoot,
+      plansDirectory: deps.plansDirectory,
       shellFolder: call.cwd ?? deps.hostProjectRoot,
       settings: deps.getSettings(),
     };

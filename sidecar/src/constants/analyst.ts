@@ -11,10 +11,14 @@ export const BUILDER_REFUSED_MESSAGE =
   "Builder is not available here: this conversation can only run in Analyst mode.";
 
 /**
- * The codes a refused turn carries on its `run_error`, so the chat words the
- * refusal in the user's language instead of showing the English message.
+ * The codes a refusal carries on its `run_error`, so the chat acts on it:
+ * `member_credential_missing` is worded in the user's language, and
+ * `conversation_refused` makes it leave a conversation the user may not use.
  */
-export const TURN_ERROR_CODES = ["member_credential_missing"] as const;
+export const TURN_ERROR_CODES = [
+  "member_credential_missing",
+  "conversation_refused",
+] as const;
 export type TurnErrorCode = (typeof TURN_ERROR_CODES)[number];
 
 /**

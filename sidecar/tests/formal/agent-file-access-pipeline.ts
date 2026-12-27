@@ -19,6 +19,7 @@ import {
   buildSafeModeHooks,
   type SdkHooks,
 } from "../../src/providers/claude/safe-mode.js";
+import { claudePlansDirectory } from "../../src/providers/claude/session-env.js";
 import { withSecretFileGuard } from "../../src/providers/claude/secret-files.js";
 import { toolItemOfInput } from "../../src/providers/tool-items.js";
 import { createCodexPermissionHandler } from "../../src/providers/codex/permissions.js";
@@ -148,6 +149,7 @@ async function readHooks(call: ClaudeCall): Promise<HookReading> {
     buildSafeModeHooks({
       readRoots: [project.root],
       hostProjectRoot: project.root,
+      plansDirectory: claudePlansDirectory({}),
       getSettings: () => settings,
     }),
   );

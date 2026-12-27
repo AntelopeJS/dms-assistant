@@ -7,6 +7,7 @@ const { Hook } = require("@antelopejs/interface-dms/hooks");
 const { eraseDeletedUser } = require("../dist/assistant/user-deleted.js");
 
 const BACKEND_URL = "http://127.0.0.1:41234";
+const PROJECT_PATH = "/app";
 
 /** @type {(() => void)[]} */
 const restores = [];
@@ -68,7 +69,7 @@ void test("registers one Vue frontend with its /ai backend prefix and preserves 
   ]);
   assert.deepEqual(sidecars, [
     {
-      hostProjectRoot: process.cwd(),
+      hostProjectRoot: PROJECT_PATH,
       backendUrl: BACKEND_URL,
       moduleRoots: ["fixture-module"],
       skillDirs: ["fixture-skills"],
@@ -96,7 +97,7 @@ void test("omits the origins the project did not configure", async () => {
   await loaded.start();
   assert.deepEqual(sidecars, [
     {
-      hostProjectRoot: process.cwd(),
+      hostProjectRoot: PROJECT_PATH,
       moduleRoots: ["fixture-module"],
       skillDirs: ["fixture-skills"],
       builderEnabled: true,
@@ -112,7 +113,7 @@ void test("ignores config entries that are not usable origins", async () => {
   await loaded.start();
   assert.deepEqual(sidecars, [
     {
-      hostProjectRoot: process.cwd(),
+      hostProjectRoot: PROJECT_PATH,
       moduleRoots: ["fixture-module"],
       skillDirs: ["fixture-skills"],
       builderEnabled: true,
@@ -134,7 +135,7 @@ void test("constructs the builder with its own config, never the assistant keys 
   assert.deepEqual(builders, [{ api: { enabled: undefined } }]);
   assert.deepEqual(sidecars, [
     {
-      hostProjectRoot: process.cwd(),
+      hostProjectRoot: PROJECT_PATH,
       backendUrl: BACKEND_URL,
       moduleRoots: ["fixture-module"],
       skillDirs: ["fixture-skills"],

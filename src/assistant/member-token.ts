@@ -12,6 +12,7 @@ import { readDmsAiConfig, readMemberCredential } from "../dms-ai";
 import {
   ANALYST_TOKEN_CLIENT,
   ANALYST_TOKEN_REFRESH_LEAD_MS,
+  ANALYST_TOKEN_RETRY_MS,
   ANALYST_TOKEN_TTL_MS,
 } from "../constants/assistant";
 import type { ChannelActor } from "../channels/bridge";
@@ -51,6 +52,8 @@ export interface MemberCredentials {
   aiCredential(): Promise<MemberAiCredential | null | undefined>;
   /** How long before a token expires a fresh one is sent. */
   refreshLeadMs: number;
+  /** How long after a token could not be issued another is asked for. */
+  retryMs: number;
   /** How long without a turn before tokens stop being refreshed. */
   idleMs: number;
 }
@@ -91,6 +94,7 @@ export function analystCredentials(
     revoke: (token) => revokeMemberToken(token),
     aiCredential: () => memberAiCredential(actor),
     refreshLeadMs: ANALYST_TOKEN_REFRESH_LEAD_MS,
+    retryMs: ANALYST_TOKEN_RETRY_MS,
     idleMs: ANALYST_TOKEN_TTL_MS,
   };
 }

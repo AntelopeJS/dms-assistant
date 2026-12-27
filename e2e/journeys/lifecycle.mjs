@@ -319,4 +319,5 @@ export const covers = [
   "sidecar/src/server/http-params.ts",
   "sidecar/src/server/http-routes.ts",
   "sidecar/src/state/lock.ts",
+  "sidecar/src/state/atomic-file.ts",
 ];

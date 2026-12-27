@@ -2,17 +2,27 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type {
+  ModelUsage,
   NonNullableUsage,
   SDKMessage,
   SDKResultSuccess,
 } from "@anthropic-ai/claude-agent-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { extractTokenUsage } from "../../src/providers/claude/adapter.js";
+import { createInputQueue } from "../../src/providers/claude/input-queue.js";
+import { createModelTrack } from "../../src/providers/claude/model-fallback.js";
+import {
+  type StreamBackend,
+  toRunnerEvents,
+} from "../../src/providers/claude/session-stream.js";
 import {
   type ConversationStore,
   createConversationStore,
 } from "../../src/state/conversations.js";
 import { createStore } from "../../src/state/store.js";
+import type { TokenUsage } from "../../src/state/types.js";
+import { query as mockQuery } from "../fixtures/mock-claude/index.js";
+import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
 const TMP_PREFIX = "dms-assistant-usage-";
 const STATE_FILE = "state.json";
@@ -39,6 +49,56 @@ const EMPTY_USAGE: NonNullableUsage = {
   service_tier: "standard",
   speed: "standard",
 };
+
+function modelUsageOf(inputTokens: number, outputTokens: number): ModelUsage {
+  return {
+    inputTokens,
+    outputTokens,
+    cacheReadInputTokens: 0,
+    cacheCreationInputTokens: 0,
+    webSearchRequests: 0,
+    costUSD: 0,
+    contextWindow: 200_000,
+    maxOutputTokens: 32_000,
+  };
+}
+
+/** A turn whose own calls cost `own` tokens, once the session has cost `running` in all. */
+function turnResult(own: number, running: number): SDKResultSuccess {
+  return {
+    ...resultMessage({ input_tokens: own }),
+    modelUsage:
+      running === 0 ? {} : { "claude-main": modelUsageOf(running, 0) },
+  };
+}
+
+/** What a session counts for each of these results, streamed by the CLI in order. */
+async function countedOf(
+  isResumed: boolean,
+  results: SDKResultSuccess[],
+): Promise<TokenUsage[]> {
+  const dir = await mkdtemp(join(tmpdir(), TMP_PREFIX));
+  const scriptPath = join(dir, "results.json");
+  await writeFile(scriptPath, JSON.stringify(results));
+  const backend: StreamBackend = {
+    output: mockQuery({ prompt: "go", scriptPath }),
+    queue: createInputQueue(),
+    live: { settings: TURN_SETTINGS },
+    lastTurn: null,
+    sessionId: isResumed ? IDENTITY.session_id : null,
+    model: createModelTrack(),
+  };
+  const counted: TokenUsage[] = [];
+  for await (const _event of toRunnerEvents(backend, {
+    onTokenUsage: (usage) => counted.push(usage),
+  })) {
+  }
+  await rm(dir, { recursive: true, force: true });
+  return counted;
+}
+
+const totalsOf = async (isResumed: boolean, results: SDKResultSuccess[]) =>
+  (await countedOf(isResumed, results)).map((usage) => usage.totalTokens);
 
 function resultMessage(usage: Partial<NonNullableUsage>): SDKResultSuccess {
   return {
@@ -93,6 +153,63 @@ describe("token usage extraction", () => {
     const message = resultMessage({});
     Reflect.deleteProperty(message, "usage");
     expect(extractTokenUsage(message)).toBeNull();
+  });
+});
+
+describe("the usage of a Claude session", () => {
+  it("counts sub-agents once over the turns (fails a count of the main agent alone, or of the running total at every turn)", async () => {
+    expect(
+      await totalsOf(false, [
+        turnResult(30, 60),
+        turnResult(15, 75),
+        turnResult(30, 120),
+      ]),
+    ).toEqual([60, 15, 45]);
+  });
+
+  it("adds up every model, cache writes and cache reads (fails a count of one model or of new input alone)", async () => {
+    const message = {
+      ...resultMessage({ input_tokens: 10, output_tokens: 5 }),
+      modelUsage: {
+        "claude-main": {
+          ...modelUsageOf(10, 5),
+          cacheReadInputTokens: 100,
+          cacheCreationInputTokens: 20,
+        },
+        "claude-sub": modelUsageOf(7, 3),
+      },
+    };
+    expect(await countedOf(false, [message])).toEqual([
+      {
+        inputTokens: 137,
+        outputTokens: 8,
+        totalTokens: 145,
+        cacheReadTokens: 100,
+      },
+    ]);
+  });
+
+  it("counts no earlier turn again when it opens on a resumed session (fails a first result read as new in full)", async () => {
+    expect(
+      await totalsOf(true, [
+        turnResult(0, 0),
+        turnResult(30, 240),
+        turnResult(30, 285),
+      ]),
+    ).toEqual([0, 30, 45]);
+  });
+
+  it("counts nothing twice around a result without a running total, and keeps counting after the total starts over (fails a total compared with the last result alone)", async () => {
+    expect(
+      await totalsOf(false, [
+        turnResult(30, 60),
+        turnResult(5, 0),
+        turnResult(15, 80),
+      ]),
+    ).toEqual([60, 5, 15]);
+    expect(
+      await totalsOf(false, [turnResult(30, 60), turnResult(15, 15)]),
+    ).toEqual([60, 15]);
   });
 });
 

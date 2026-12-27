@@ -174,6 +174,33 @@ describe("a GitHub Copilot CLI launch with Machine-local skills off", () => {
   });
 });
 
+describe("the sessions an agent stored in its linked folder", () => {
+  it.each([
+    ["copilot", ".copilot", "session-state/own/events.jsonl"],
+    ["copilot", ".copilot", "session-store.db"],
+    ["gemini", ".gemini", "tmp/project/chats/own.jsonl"],
+    ["gemini", ".gemini", "history/project/.project_root"],
+  ] as const)(
+    "keeps the sessions %s stored before the owner's %s had any, in %s (fails a build that deletes them for a link, so their conversations cannot be reopened)",
+    async (agent, folder, session) => {
+      const linked = await linkedRootOf(agent);
+      const inLinked = agent === "gemini" ? path.join(linked, folder) : linked;
+      const own = path.join(inLinked, session);
+      await mkdir(path.dirname(own), { recursive: true });
+      await writeFile(own, "the chat's session");
+      const entry = session.split("/")[0] ?? session;
+      const theirs = path.join(home, folder, session.replace("own", "theirs"));
+      await mkdir(path.dirname(theirs), { recursive: true });
+      await writeFile(theirs, "the owner's session");
+      await linkedRootOf(agent);
+      expect(await readFile(own, "utf8")).toBe("the chat's session");
+      expect((await lstat(path.join(inLinked, entry))).isSymbolicLink()).toBe(
+        false,
+      );
+    },
+  );
+});
+
 describe("the linked folder of a GitHub Copilot CLI launch", () => {
   it("changes nothing when it runs again (fails a build that rewrites the settings or the links at every launch)", async () => {
     await ownerFile("config.json", "signed in");
@@ -215,14 +242,14 @@ describe("the linked folder of a GitHub Copilot CLI launch", () => {
     );
   });
 
-  it("replaces a folder the agent made where the owner's folder has an entry, and a link to somewhere else (fails a build that keeps either)", async () => {
+  it("replaces another folder the agent made where the owner's folder has an entry, and a link to somewhere else (fails a build that keeps either)", async () => {
     await ownerFile("session-state/abc/events.jsonl", "history");
     await ownerFile("logs/a.log", "log");
     const linked = await linkedRootOf("copilot");
-    await rm(path.join(linked, "session-state"));
-    await mkdir(path.join(linked, "session-state/own"), { recursive: true });
     await rm(path.join(linked, "logs"));
-    await symlink(project, path.join(linked, "logs"));
+    await mkdir(path.join(linked, "logs/own"), { recursive: true });
+    await rm(path.join(linked, "session-state"));
+    await symlink(project, path.join(linked, "session-state"));
     await linkedRootOf("copilot");
     expect(await readlink(path.join(linked, "session-state"))).toBe(
       path.join(home, ".copilot", "session-state"),

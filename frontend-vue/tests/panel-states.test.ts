@@ -191,6 +191,24 @@ describe("the history drawer", () => {
 		});
 	});
 
+	it("deletes at once when the panel closes within the 8 seconds (fails a chat that stops sending before its list goes)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		document.dispatchEvent(
+			new KeyboardEvent("keydown", { key: "j", ctrlKey: true }),
+		);
+		deliver(harness, LIST);
+		await nextTick();
+		await panel
+			.findAll('button[aria-label="Delete conversation"]')[1]
+			.trigger("click");
+		harness.session.panel.close();
+		await nextTick();
+		expect(sentOfType(harness, "delete_conversation")).toEqual([
+			{ type: "delete_conversation", conversationId: "c-old" },
+		]);
+	});
+
 	it("deletes after 8 seconds unless undone, and asks first for a running chat", async () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(NOON_MS);

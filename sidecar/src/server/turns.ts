@@ -477,6 +477,7 @@ async function runSafetyNet(
   conversationId: string,
   pass: HealingPass,
 ): Promise<void> {
+  if (services.turns.isClosed()) return;
   const editedFiles = services.editTracker.getEditedFiles(conversationId);
   if (editedFiles.length === 0) return;
   const report = await inspectBuild({

@@ -75,7 +75,7 @@ export async function start() {
   hasPermission = true;
   RegisterHook(Hook.USER_DELETED, eraseDeletedUser);
   await AddFrontendModule(frontendModule());
-  const hostProjectRoot = process.cwd();
+  const hostProjectRoot = projectPath;
   const [moduleRoots, skillDirs] = await Promise.all([
     collectModuleRoots(),
     collectSkillSources(hostProjectRoot),

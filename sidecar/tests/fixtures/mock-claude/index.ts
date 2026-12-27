@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type {
+  GetSessionInfoOptions,
   HookCallback,
   McpServerConfig,
   Options,
@@ -86,6 +87,7 @@ interface BuildMockQueryArgs extends PermissionInputs {
   prompt: string | AsyncIterable<SDKUserMessage>;
   scriptPath: string;
   mcpServers?: Record<string, McpServerConfig>;
+  configDir?: string;
 }
 
 interface InterruptFlag {
@@ -161,7 +163,7 @@ async function* replayOnce(
     if (!(await shouldEmitMessage(live, permCtx))) continue;
     const sessionId = "session_id" in live ? live.session_id : undefined;
     if (sessionId !== undefined && sessionId !== "") {
-      sessionsOnDisk.add(sessionId);
+      await saveSession(sessionId, args.configDir);
     }
     yield live;
   }
@@ -174,11 +176,39 @@ async function* replayOnce(
  */
 const sessionsOnDisk = new Set<string>();
 
-/** The SDK's `getSessionInfo` over the sessions the mock emitted. */
+const MOCK_PROJECT_KEY = "mock-project";
+
+/** The CLI saves a session under its own config directory: a file there when it is not the sidecar's. */
+async function saveSession(
+  sessionId: string,
+  configDir: string | undefined,
+): Promise<void> {
+  if (configDir === undefined || configDir === process.env.CLAUDE_CONFIG_DIR) {
+    sessionsOnDisk.add(sessionId);
+    return;
+  }
+  const project = join(configDir, "projects", MOCK_PROJECT_KEY);
+  await mkdir(project, { recursive: true });
+  await writeFile(
+    join(project, `${sessionId}.jsonl`),
+    `${JSON.stringify({ type: "user" })}\n`,
+  );
+}
+
+/** The SDK's `getSessionInfo` over the sessions the mock emitted: the sidecar's own, or those of the store it is given. */
 export async function getSessionInfo(
   sessionId: string,
+  options?: GetSessionInfoOptions,
 ): Promise<SDKSessionInfo | undefined> {
-  if (!sessionsOnDisk.has(sessionId)) return undefined;
+  const stored = await options?.sessionStore?.load({
+    projectKey: MOCK_PROJECT_KEY,
+    sessionId,
+  });
+  const isKnown =
+    options?.sessionStore === undefined
+      ? sessionsOnDisk.has(sessionId)
+      : (stored ?? []).length > 0;
+  if (!isKnown) return undefined;
   return { sessionId, summary: "mock session", lastModified: Date.now() };
 }
 
@@ -297,5 +327,6 @@ export function query(params: MockQueryParamsWithScript): Query {
     preToolUseHooks: collectPreToolUseHooks(opts),
     permissions: initialPermissions(opts),
     mcpServers: opts?.mcpServers,
+    configDir: opts?.env?.CLAUDE_CONFIG_DIR,
   });
 }

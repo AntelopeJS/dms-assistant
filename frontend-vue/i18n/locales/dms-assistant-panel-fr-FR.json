@@ -436,6 +436,7 @@
 					"waiting": "L'assistant attend votre réponse : continuez dans l'assistant pour répondre.",
 					"continue": "Continuer dans l'assistant",
 					"close": "Fermer",
+					"no_read_only": "{agent} n'a pas de mode lecture seule : rien n'a été envoyé. Continuez dans l'assistant pour lui poser la question ; il peut y modifier des fichiers.",
 					"not_running": "L'assistant ne tourne pas dans cet onglet."
 				}
 			},

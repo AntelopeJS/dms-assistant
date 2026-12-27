@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, type Ref, ref } from "vue";
+import { onMounted, onUnmounted, type Ref, ref } from "vue";
 import type { ChatTransport } from "../../runtime/chat-transport";
 import { createListeners } from "../../runtime/listeners";
 import {
@@ -115,13 +115,14 @@ export function createChatChannel(options: UseChatChannelOptions): ChatChannel {
 /**
  * The chat's channel to the sidecar: its side of the dashboard's one stream per
  * tab. A `hello` with the conversation goes out on every (re)connection, and
- * the chat stops listening when it unmounts.
+ * the chat stops listening once it is unmounted: what its parts still send as
+ * they go, a deletion within its undo window, leaves.
  */
 export function useChatChannel(
 	options: UseChatChannelOptions,
 ): UseChatChannelResult {
 	const channel = createChatChannel(options);
 	onMounted(channel.start);
-	onBeforeUnmount(channel.stop);
+	onUnmounted(channel.stop);
 	return channel.result;
 }

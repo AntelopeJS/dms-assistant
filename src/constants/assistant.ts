@@ -31,3 +31,5 @@ export const ANALYST_TOKEN_CLIENT = "dashboard-chat";
 export const ANALYST_TOKEN_TTL_MS = 15 * MS_PER_MINUTE;
 /** How long before a token expires the bridge sends the sidecar a fresh one. */
 export const ANALYST_TOKEN_REFRESH_LEAD_MS = 5 * MS_PER_MINUTE;
+/** How long after a token could not be issued the bridge asks for one again. */
+export const ANALYST_TOKEN_RETRY_MS = 30_000;

@@ -1,10 +1,9 @@
-import { computed, type ComputedRef, ref } from "vue";
+import { computed, type ComputedRef, type Ref, ref } from "vue";
 import type { ChatTransport } from "../../runtime/chat-transport";
-import {
-	CLIENT_MESSAGE_TYPES,
-	CONNECTION_STATUSES,
-} from "../constants/protocol";
+import { CLIENT_MESSAGE_TYPES } from "../constants/protocol";
 import { PALETTE_TURN_MODE } from "../constants/conversation";
+import type { AppSettings } from "../types/settings";
+import { isAcpProvider } from "../utils/providers";
 import { createChatChannel, type UseChatChannelResult } from "./useChatChannel";
 import { useConversation, type UseConversationResult } from "./useConversation";
 import { newUuid } from "../utils/ids";
@@ -16,6 +15,7 @@ import {
 	useQuestionQueue,
 	type UseQuestionQueueResult,
 } from "./useQuestionQueue";
+import { useSettings } from "./useSettings";
 
 export interface UsePaletteTurnOptions {
 	transport: ChatTransport;
@@ -28,6 +28,8 @@ export interface UsePaletteTurnOptions {
  * One question asked from the command palette: a read-only turn (Plan only,
  * MCP mode) in a conversation of its own, followed over the tab's stream
  * next to the panel's chat, and folded by the panel's own conversation logic.
+ * An ACP agent has neither mode and may write without asking: the question is
+ * not sent to one.
  */
 export interface PaletteTurn {
 	conversationId: string;
@@ -35,9 +37,16 @@ export interface PaletteTurn {
 	conversation: UseConversationResult;
 	permissions: UsePermissionQueueResult;
 	questions: UseQuestionQueueResult;
+	/** The sidecar's settings, defaults until they arrive. */
+	settings: Ref<AppSettings>;
+	/** The question stays unasked: the chosen agent has no read-only mode. */
+	isRefused: ComputedRef<boolean>;
 	/** The agent asks something only the full assistant can answer. */
 	isWaitingForUser: ComputedRef<boolean>;
-	/** Attaches to the stream; the question leaves once it is connected. */
+	/**
+	 * Attaches to the stream; the question leaves once the settings that answer
+	 * the hello name an agent it may go to.
+	 */
 	start: () => void;
 	/**
 	 * Lets the conversation go on elsewhere: stopping the palette's view of it
@@ -49,9 +58,8 @@ export interface PaletteTurn {
 }
 
 interface TurnState {
-	isAsked: boolean;
+	isAsked: Ref<boolean>;
 	isHandedOff: boolean;
-	stopListening: () => void;
 }
 
 function ask(
@@ -59,8 +67,8 @@ function ask(
 	turn: PaletteTurn,
 	state: TurnState,
 ): void {
-	if (state.isAsked) return;
-	state.isAsked = true;
+	if (state.isAsked.value || turn.isRefused.value) return;
+	state.isAsked.value = true;
 	turn.channel.send({
 		type: CLIENT_MESSAGE_TYPES.SET_CONVERSATION_MODE,
 		conversationId: turn.conversationId,
@@ -88,37 +96,37 @@ export function usePaletteTurn(options: UsePaletteTurnOptions): PaletteTurn {
 		...queueOptions,
 		getPagePath: options.getPagePath,
 	});
-	const state: TurnState = {
-		isAsked: false,
-		isHandedOff: false,
-		stopListening: () => undefined,
-	};
+	const { settings, isLoaded } = useSettings({
+		onMessage: channel.result.onMessage,
+	});
+	const state: TurnState = { isAsked: ref(false), isHandedOff: false };
 	const turn: PaletteTurn = {
 		conversationId,
 		channel: channel.result,
 		conversation,
 		permissions,
 		questions,
+		settings,
+		isRefused: computed(
+			() =>
+				!state.isAsked.value &&
+				isAcpProvider(settings.value.providers, settings.value.provider),
+		),
 		isWaitingForUser: computed(
 			() =>
 				permissions.queue.value.length > 0 || questions.queue.value.length > 0,
 		),
-		start: () => {
-			channel.start();
-			state.stopListening = options.transport.onReady(() =>
-				ask(options, turn, state),
-			);
-			if (options.transport.getStatus() === CONNECTION_STATUSES.CONNECTED)
-				ask(options, turn, state);
-		},
+		start: channel.start,
 		handOff: () => {
 			state.isHandedOff = true;
 		},
 		stop: () => {
 			if (!state.isHandedOff) conversation.interrupt();
-			state.stopListening();
 			channel.stop();
 		},
 	};
+	channel.result.onMessage(() => {
+		if (isLoaded.value) ask(options, turn, state);
+	});
 	return turn;
 }

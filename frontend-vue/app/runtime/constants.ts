@@ -103,6 +103,8 @@ export const ACCESS_PATH = "/ai/access";
 export const RESTART_PATH = "/ai/sidecar/restart";
 /** The sidecar's settings, as the backend relays them. */
 export const SETTINGS_API_PATH = "/ai/settings";
+/** The backend's change sets, which the Changes page reads and undoes through. */
+export const CHANGES_API_PATH = "/ai/changes";
 export const CHANGES_PATH = "/modules/ai/changes";
 /** The module's Settings page, whose connect block draws the sign-in at any time. */
 export const SETTINGS_PATH = "/modules/ai/settings";

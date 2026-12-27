@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { link, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -69,6 +69,22 @@ describe("change-set file loading", () => {
     expect(JSON.parse(await readFile(filePath, FILE_ENCODING))).toEqual({
       nextNumber: 3,
       changeSets: [{ ...RECORD, title: "Edited" }, unreadable],
+    });
+  });
+
+  it("replaces the file whole (fails a write in place, which a kill leaves half done and unreadable)", async () => {
+    const before = JSON.stringify({ nextNumber: 2, changeSets: [RECORD] });
+    await writeFile(filePath, before, FILE_ENCODING);
+    const sameFile = join(dir, "same-file.json");
+    await link(filePath, sameFile);
+    const store = createChangeSetStore(filePath);
+    await store.load();
+    store.update("cs-1", { title: "Edited" });
+    await store.flush();
+    expect(await readFile(sameFile, FILE_ENCODING)).toBe(before);
+    expect(JSON.parse(await readFile(filePath, FILE_ENCODING))).toEqual({
+      nextNumber: 2,
+      changeSets: [{ ...RECORD, title: "Edited" }],
     });
   });
 

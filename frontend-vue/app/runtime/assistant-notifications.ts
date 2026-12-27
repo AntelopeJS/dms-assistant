@@ -32,7 +32,6 @@ const PermissionRequestSchema = z.object({
 const NotifiedChangeSetSchema = z.object({
 	id: z.string(),
 	number: z.number(),
-	conversationId: z.string(),
 	title: z.string(),
 	state: z.string(),
 });

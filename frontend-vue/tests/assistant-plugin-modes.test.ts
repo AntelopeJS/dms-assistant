@@ -14,6 +14,7 @@ import {
 	type AssistantSession,
 } from "../app/runtime/assistant-session";
 import type { SidecarInfoPayload } from "../app/runtime/sidecar-status";
+import { CHANNEL_IDLE_STOP_MS, CHANNEL_PATH } from "../app/runtime/constants";
 import { createSidePanel, type SidecarEvent } from "./support/panel-harness";
 import { siteLayoutOf } from "./support/plugin-context";
 
@@ -24,6 +25,9 @@ const encoder = new TextEncoder();
 interface Started {
 	reads: string[];
 	posted: PostedFrame[];
+	/** The paths posted to outside the tab's stream; one in `refused` fails. */
+	requested: string[];
+	refused: Set<string>;
 	toast: ReturnType<typeof vi.fn>;
 	unregisterSidePanel: ReturnType<typeof vi.fn>;
 	registerCommandPaletteAssistant: ReturnType<typeof vi.fn>;
@@ -84,6 +88,8 @@ async function start(
 ): Promise<Started> {
 	const reads: string[] = [];
 	const posted: PostedFrame[] = [];
+	const requested: string[] = [];
+	const refused = new Set<string>();
 	const toast = vi.fn();
 	const unregisterSidePanel = vi.fn();
 	const registerCommandPaletteAssistant = vi.fn();
@@ -99,9 +105,12 @@ async function start(
 	}));
 	vi.stubGlobal("useSiteLayout", () => siteLayoutOf(["ai"]));
 	vi.stubGlobal("useAuthFetch", () => ({
-		$authFetch: async (_path: string, init?: { body?: string }) => {
-			if (init?.body !== undefined)
+		$authFetch: async (path: string, init?: { body?: string }) => {
+			if (init?.body === undefined) return {};
+			if (path.startsWith(CHANNEL_PATH))
 				posted.push(PostedFrameSchema.parse(JSON.parse(init.body)));
+			else requested.push(path);
+			if (refused.has(path)) throw new Error("409");
 			return {};
 		},
 	}));
@@ -145,6 +154,8 @@ async function start(
 	return {
 		reads,
 		posted,
+		requested,
+		refused,
 		toast,
 		unregisterSidePanel,
 		registerCommandPaletteAssistant,
@@ -166,6 +177,7 @@ function typesPosted(started: Started): string[] {
 }
 
 afterEach(() => {
+	vi.useRealTimers();
 	vi.unstubAllGlobals();
 	document.body.innerHTML = "";
 });
@@ -250,5 +262,48 @@ describe("the toast of a request waiting while the panel is closed", () => {
 			kind: "open",
 			conversationId: "conv-2",
 		});
+	});
+});
+
+describe("the toast of a change set applied while the panel is closed", () => {
+	const UNDO_PATH = "/ai/changes/cs-7/undo";
+
+	async function clickUndoOnceTheStreamClosed(started: Started): Promise<void> {
+		vi.useFakeTimers();
+		started.panel.close();
+		started.frame({
+			type: "change_set",
+			conversationId: "conv-1",
+			changeSet: {
+				id: "cs-7",
+				number: 7,
+				conversationId: "conv-1",
+				title: "Rename the page",
+				state: "applied",
+			},
+		});
+		await vi.waitFor(() => expect(started.toast).toHaveBeenCalledTimes(1));
+		await vi.advanceTimersByTimeAsync(CHANNEL_IDLE_STOP_MS);
+		expect(started.session()?.chat.getStatus()).toBe("disconnected");
+		ToastSchema.parse(started.toast.mock.calls[0]?.[0]).actions[0]?.onClick();
+		await flushPromises();
+	}
+
+	it("undoes the set though the stream has closed since (fails an Undo sent on the stream)", async () => {
+		const started = await start({ isRunning: true, modes: ["builder"] });
+		await clickUndoOnceTheStreamClosed(started);
+		expect(started.requested).toEqual([UNDO_PATH]);
+		expect(started.toast).toHaveBeenCalledTimes(1);
+	});
+
+	it("says so when the undo is refused (fails an Undo that drops the refusal)", async () => {
+		const started = await start({ isRunning: true, modes: ["builder"] });
+		started.refused.add(UNDO_PATH);
+		await clickUndoOnceTheStreamClosed(started);
+		expect(started.toast).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				title: "dms_assistant.panel.errors.change_set_title",
+			}),
+		);
 	});
 });

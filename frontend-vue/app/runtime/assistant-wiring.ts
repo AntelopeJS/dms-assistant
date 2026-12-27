@@ -30,9 +30,11 @@ import { parseAssistantAccess } from "../chat/utils/access";
 import { followAssistantAccess } from "./assistant-access";
 import {
 	ACCESS_PATH,
+	CHANGES_API_PATH,
 	CHANGES_PATH,
 	COMMAND_PALETTE_ASSISTANT_ID,
 	COMMAND_PALETTE_SOURCE_ID,
+	LAUNCHER_ICON,
 	RESTART_PATH,
 	SIDECAR_STATUS_CONNECTED,
 	SETTINGS_API_PATH,
@@ -57,7 +59,6 @@ import {
 import { installToggleShortcut } from "./shortcuts";
 import type { SidecarStatusController } from "./sidecar-status";
 import { createStreamHolds } from "./stream-holds";
-import type { TypedMessage } from "./typed-message";
 
 type Toaster = ReturnType<typeof useToast>;
 
@@ -133,13 +134,10 @@ function registerDashboardEntries(
 	};
 }
 
-/** The message that asks the sidecar to undo a change set. */
-interface ChangeSetActionMessage extends TypedMessage {
-	conversationId: string;
-	changeSetId: string;
-	action: "undo";
-}
-
+/**
+ * The toasts of the closed panel. Their Undo goes over HTTP, as the Changes
+ * page's does: a toast outlives the tab's stream.
+ */
 function installToasts(
 	session: AssistantSession,
 	i18n: ChatI18n,
@@ -159,13 +157,14 @@ function installToasts(
 			session.panel.open();
 		},
 		undoChangeSet: (set) => {
-			const undo: ChangeSetActionMessage = {
-				type: "change_set_action",
-				conversationId: set.conversationId,
-				changeSetId: set.id,
-				action: "undo",
-			};
-			session.chat.send(undo);
+			const path = `${CHANGES_API_PATH}/${encodeURIComponent(set.id)}/undo`;
+			session.api.post(path).catch(() => {
+				toaster.add({
+					title: i18n.t("dms_assistant.panel.errors.change_set_title"),
+					icon: LAUNCHER_ICON,
+					color: "error",
+				});
+			});
 		},
 		reviewChangeSet: (id) =>
 			session.navigate(`${CHANGES_PATH}?set=${encodeURIComponent(id)}`),

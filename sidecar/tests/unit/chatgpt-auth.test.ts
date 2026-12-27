@@ -76,12 +76,12 @@ function tokenAnswer(
   });
 }
 
-async function writeExpiringRecord(): Promise<void> {
+async function writeExpiringRecord(leftMs = 5 * MINUTE_MS): Promise<void> {
   const record = signedInRecord();
   if (record.tokens === undefined) throw new Error("fixture has no tokens");
   await writeAuthRecord({
     ...record,
-    tokens: { ...record.tokens, expiresAt: Date.now() + 5 * MINUTE_MS },
+    tokens: { ...record.tokens, expiresAt: Date.now() + leftMs },
   });
 }
 
@@ -147,8 +147,17 @@ describe("access token", () => {
     expect(readAuthRecord()?.clientId).toBe("oaiapp_test");
   });
 
-  it("keeps the sign-in through a temporary failure", async () => {
+  it("serves the stored token through a temporary failure while it is valid (fails a refresh that must succeed before the token expires)", async () => {
     await writeExpiringRecord();
+    stubFetch(() => new Response("upstream down", { status: 503 }));
+    await expect(getAccessToken()).resolves.toBe("chatgpt-access-mock");
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("no network")));
+    await expect(getAccessToken()).resolves.toBe("chatgpt-access-mock");
+    expect(readAccountStatus().isSignedIn).toBe(true);
+  });
+
+  it("refuses an expired token through a temporary failure, and keeps the sign-in (fails a fallback that never looks at the expiry)", async () => {
+    await writeExpiringRecord(-1);
     stubFetch(() => new Response("upstream down", { status: 503 }));
     await expect(getAccessToken()).rejects.toThrow("http_503");
     expect(readAccountStatus().isSignedIn).toBe(true);

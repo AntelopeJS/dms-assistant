@@ -55,6 +55,17 @@ describe("the Claude CLI's environment", () => {
     });
   });
 
+  it("keeps the CLI's login folder a secret file assigns, which the sign-in card reads, but never in a member's session (fails a CLI that looks for its login elsewhere than the card)", async () => {
+    await writeFile(join(root, ".env"), "CLAUDE_CONFIG_DIR=/srv/claude\n");
+    const base = { ...BASE_ENV, CLAUDE_CONFIG_DIR: "/srv/claude" };
+    expect(buildClaudeEnv(base, root).CLAUDE_CONFIG_DIR).toBe("/srv/claude");
+    const member = buildClaudeEnv(base, root, () => undefined, {
+      credential: { provider: "claude", kind: "oauth-token", secret: "member" },
+      configDir: "/state/member",
+    });
+    expect(member.CLAUDE_CONFIG_DIR).toBe("/state/member");
+  });
+
   it("keeps what no secret file assigns, a name only the committed template lists included", () => {
     const env = buildClaudeEnv(BASE_ENV, root);
     expect(env.UNRELATED_SETTING).toBe("kept");

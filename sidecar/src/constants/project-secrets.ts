@@ -14,6 +14,7 @@ export const AGENT_REQUIRED_ENV_NAMES: ReadonlySet<string> = new Set([
   "ANTHROPIC_API_KEY",
   "ANTHROPIC_AUTH_TOKEN",
   "CLAUDE_CODE_OAUTH_TOKEN",
+  "CLAUDE_CONFIG_DIR",
   "PATH",
   "HOME",
   "HTTP_PROXY",

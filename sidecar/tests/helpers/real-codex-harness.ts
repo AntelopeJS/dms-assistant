@@ -16,6 +16,7 @@ import {
 } from "../../src/mcp/http-binding.js";
 import { createCodexProvider } from "../../src/providers/codex/provider.js";
 import type { ChatMode, TurnSettings } from "../../src/state/settings-types.js";
+import type { TokenUsage } from "../../src/state/types.js";
 import {
   type CapturedModelRequest,
   type FakeModelTurn,
@@ -81,6 +82,8 @@ export interface RealCodexRun {
   cards: () => QuestionRequest[];
   /** Every model call the real app-server made, in order. */
   modelRequests: () => CapturedModelRequest[];
+  /** The tokens the provider reported, one entry per report. */
+  tokenUsages: () => TokenUsage[];
   /** Runs one turn in the chat mode, on the chosen model and effort. */
   runTurn: (mode: ChatMode, text?: string) => Promise<void>;
   close: () => Promise<void>;
@@ -103,6 +106,7 @@ export async function openRealCodexRun(
   const fake: FakeResponses = await startFakeResponses(script);
   const checkpoints: boolean[] = [];
   const cards: QuestionRequest[] = [];
+  const tokenUsages: TokenUsage[] = [];
   let prompts = 0;
   const { bus } = createTestBus();
   vi.spyOn(bus, "requestPermission").mockImplementation(() => {
@@ -136,6 +140,7 @@ export async function openRealCodexRun(
       checkpoints.push(existsSync(written));
       return Promise.resolve();
     },
+    onTokenUsage: (usage) => tokenUsages.push(usage),
     onDisposed: () => {},
   });
   return {
@@ -147,6 +152,7 @@ export async function openRealCodexRun(
       existsSync(written) ? readFileSync(written, "utf8") : undefined,
     cards: () => cards,
     modelRequests: () => fake.requests,
+    tokenUsages: () => tokenUsages,
     runTurn: async (mode, text = "write the file") => {
       const settings: TurnSettings = {
         ...TURN_SETTINGS,

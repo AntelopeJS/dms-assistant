@@ -91,6 +91,7 @@ const threadNotificationSchema = z.object({ threadId: z.string() });
 const turnStartedSchema = z.object({ turn: z.object({ id: z.string() }) });
 
 const tokenUsageUpdatedSchema = z.object({
+  turnId: z.string(),
   tokenUsage: z.object({
     last: z.object({
       inputTokens: z.number(),
@@ -279,16 +280,21 @@ function announceToolCall(ctx: ProviderSessionContext, event: RunnerEvent) {
 
 /**
  * `last` rather than `total`: the connection layer accumulates, and the thread
- * total would be counted again on every notification.
+ * total would be counted again on every notification. A resumed thread repeats
+ * the usage of its last turn, which was counted when that turn ran: only the
+ * running turn and its sub-agents count.
  */
 function reportTokenUsage(
   ctx: ProviderSessionContext,
   notification: JsonRpcNotification,
+  runningTurnId: string | null | undefined,
+  isSubAgent: boolean,
 ): void {
   if (notification.method !== CODEX_TOKEN_USAGE_NOTIFICATION) return;
   if (ctx.onTokenUsage === undefined) return;
   const params = tokenUsageUpdatedSchema.safeParse(notification.params);
   if (!params.success) return;
+  if (!isSubAgent && params.data.turnId !== runningTurnId) return;
   const last = params.data.tokenUsage.last;
   ctx.onTokenUsage({
     inputTokens: last.inputTokens,
@@ -491,7 +497,12 @@ async function createProviderSession(
       onNotification: (notification) => {
         const isSubAgent = isFromSubAgent(backendRef, notification);
         if (!isSubAgent) trackTurnId(backendRef, notification);
-        reportTokenUsage(ctx, notification);
+        reportTokenUsage(
+          ctx,
+          notification,
+          backendRef.current?.turnId,
+          isSubAgent,
+        );
         if (guard?.intercepts(notification) === true) return;
         for (const event of adapter.handle(notification, isSubAgent)) {
           announceToolCall(ctx, event);

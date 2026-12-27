@@ -233,6 +233,7 @@ function registerDisposalCases(): void {
       } finally {
         vi.restoreAllMocks();
         killIfRunning(pid);
+        await vi.waitFor(async () => expect(await readPids()).toEqual([]));
       }
     },
     TEST_TIMEOUT_MS,

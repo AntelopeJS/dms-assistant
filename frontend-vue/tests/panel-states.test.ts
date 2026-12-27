@@ -136,6 +136,59 @@ describe("notices and errors", () => {
 	});
 });
 
+describe("coming back to a chat", () => {
+	const ASKED = { role: "user", content: "Add a chart", timestampMs: 1 };
+	const CALL = {
+		role: "tool_use",
+		content: '{"command":"pnpm test"}',
+		toolName: "Bash",
+		item: { type: "command", command: "pnpm test" },
+		callId: "c1",
+		timestampMs: 2,
+	};
+	const ANSWER = { role: "assistant", content: "Added it.", timestampMs: 3 };
+
+	it("keeps the rows that did not change and draws the others (fails when a new snapshot redraws every row, or when a row keeps what it said before)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, {
+			type: "conversation_snapshot",
+			messages: [ASKED, CALL, ANSWER],
+		});
+		await nextTick();
+		const [asked, call, answer] = panel
+			.findAll(".message-item")
+			.map((row) => row.element);
+
+		deliver(harness, {
+			type: "conversation_snapshot",
+			messages: [
+				ASKED,
+				CALL,
+				{
+					role: "tool_result",
+					content: "ok",
+					callId: "c1",
+					status: "success",
+					outcome: "done",
+					timestampMs: 4,
+				},
+				ANSWER,
+				{ role: "user", content: "Now a table", timestampMs: 5 },
+			],
+		});
+		await nextTick();
+
+		const rows = panel.findAll(".message-item");
+		expect(rows).toHaveLength(4);
+		expect(rows[0].element).toBe(asked);
+		expect(rows[1].element).not.toBe(call);
+		expect(rows[1].find(".cb-tool").classes()).toContain("is-done");
+		expect(rows[2].element).toBe(answer);
+		expect(rows[3].text()).toContain("Now a table");
+	});
+});
+
 describe("the history drawer", () => {
 	const HOUR_MS = 3_600_000;
 	const NOON_MS = new Date(2026, 5, 15, 12, 0, 0).getTime();

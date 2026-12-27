@@ -288,3 +288,27 @@ export function snapshotToMessages(
 	for (const item of snapshot) SNAPSHOT_BUILDERS.get(item.role)?.(build, item);
 	return build.out;
 }
+
+function isSameMessage(
+	old: ConversationMessage,
+	message: ConversationMessage,
+): boolean {
+	return (
+		old.timestampMs === message.timestampMs &&
+		JSON.stringify({ ...old, id: message.id }) === JSON.stringify(message)
+	);
+}
+
+/**
+ * `next`, with each message that says what `previous` says at its place
+ * replaced by that one, so the chat draws only what changed.
+ */
+export function keepUnchanged(
+	previous: readonly ConversationMessage[],
+	next: readonly ConversationMessage[],
+): ConversationMessage[] {
+	return next.map((message, index) => {
+		const old = previous[index];
+		return old !== undefined && isSameMessage(old, message) ? old : message;
+	});
+}

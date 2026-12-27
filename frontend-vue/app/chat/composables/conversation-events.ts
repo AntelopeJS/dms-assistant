@@ -12,6 +12,7 @@ import {
 	buildErrorMessage,
 	buildUserMessage,
 	closedStatus,
+	keepUnchanged,
 	settleOpenTools,
 	snapshotToMessages,
 } from "../utils/conversation-messages";
@@ -334,7 +335,7 @@ function rememberCallTimes(
 function applySnapshot(state: ConversationState, event: SnapshotEvent): void {
 	const messages = snapshotToMessages(event.messages ?? []);
 	rememberCallTimes(state, messages);
-	setMessages(state, messages);
+	setMessages(state, keepUnchanged(state.messages.value, messages));
 	state.changeSets.value = byId(event.changeSets ?? []);
 	state.mode.value = toModeState(event.mode) ?? state.mode.value;
 	if (event.totalTokens !== undefined)

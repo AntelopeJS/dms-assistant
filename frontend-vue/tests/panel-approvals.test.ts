@@ -68,35 +68,34 @@ function append(tag: "input" | "div"): HTMLElement {
 }
 
 /** An empty field of the page beside the panel, or one of the chat's own, about to be typed in. */
-const FIELDS: Record<
-	string,
-	(panel: VueWrapper) => Element | Promise<Element>
-> = {
-	"an input of the page": () => append("input"),
-	"a rich text field of the page": () => {
-		const editor = append("div");
-		editor.setAttribute("contenteditable", "");
-		editor.tabIndex = 0;
-		return editor;
-	},
-	"a composer that holds a draft": async (panel) => {
-		const box = panel.find("form.composer textarea");
-		await box.setValue("Also rename");
-		return box.element;
-	},
-	"the search of the history": async (panel) => {
-		await panel.find('button[aria-label="Conversations"]').trigger("click");
-		return panel.find(".cb-drawer__search input").element;
-	},
-	"a button of the history": async (panel) => {
-		await panel.find('button[aria-label="Conversations"]').trigger("click");
-		return panel.find('.cb-drawer button[aria-label="Close"]').element;
-	},
-	"the suggestion to another request": async (panel) => {
-		await buttonWithText(panel, "Suggest a change").trigger("click");
-		return panel.find(".perm__suggest .u-textarea").element;
-	},
-};
+const FIELDS = new Map(
+	Object.entries<(panel: VueWrapper) => Element | Promise<Element>>({
+		"an input of the page": () => append("input"),
+		"a rich text field of the page": () => {
+			const editor = append("div");
+			editor.setAttribute("contenteditable", "");
+			editor.tabIndex = 0;
+			return editor;
+		},
+		"a composer that holds a draft": async (panel) => {
+			const box = panel.find("form.composer textarea");
+			await box.setValue("Also rename");
+			return box.element;
+		},
+		"the search of the history": async (panel) => {
+			await panel.find('button[aria-label="Conversations"]').trigger("click");
+			return panel.find(".cb-drawer__search input").element;
+		},
+		"a button of the history": async (panel) => {
+			await panel.find('button[aria-label="Conversations"]').trigger("click");
+			return panel.find('.cb-drawer button[aria-label="Close"]').element;
+		},
+		"the suggestion to another request": async (panel) => {
+			await buttonWithText(panel, "Suggest a change").trigger("click");
+			return panel.find(".perm__suggest .u-textarea").element;
+		},
+	}),
+);
 
 /** Presses a key as a browser does: Enter and Space click the button they land on unless the page took them. */
 function pressLikeBrowser(target: Element, key: string, repeat = false): void {
@@ -229,7 +228,7 @@ describe("the approvals dock, from the keyboard", () => {
 		},
 	);
 
-	it.each(Object.keys(FIELDS))(
+	it.each([...FIELDS.keys()])(
 		"leaves the focus on %s when a request arrives (fails a dock that takes it, so what is typed next answers)",
 		async (name) => {
 			const harness = createHarness();
@@ -238,7 +237,7 @@ describe("the approvals dock, from the keyboard", () => {
 			if (name === "the suggestion to another request")
 				deliver(harness, DIFF_REQUEST);
 			await nextTick();
-			const field = focusOn(await FIELDS[name]?.(panel));
+			const field = focusOn(await FIELDS.get(name)?.(panel));
 			deliver(harness, COMMAND_REQUEST);
 			await flushPromises();
 			expect(document.activeElement).toBe(field);
@@ -319,16 +318,19 @@ describe("the approvals dock, from the keyboard", () => {
 });
 
 describe("Enter, Space and Escape, wherever the focus is while a request waits and the turn runs", () => {
-	const PLACES: Record<string, (panel: VueWrapper) => Element> = {
-		dock: (panel) => panel.find(".cb-approve").element,
-		"Deny button": (panel) => panel.find(".perm__deny").element,
-		"Allow button": (panel) => panel.find(".perm__allow").element,
-		"Suggest a change button": (panel) =>
-			buttonWithText(panel, "Suggest a change").element,
-		composer: (panel) => panel.find("form.composer textarea").element,
-		"input of the page": () => append("input"),
-		"history search": (panel) => panel.find(".cb-drawer__search input").element,
-	};
+	const PLACES = new Map(
+		Object.entries<(panel: VueWrapper) => Element>({
+			dock: (panel) => panel.find(".cb-approve").element,
+			"Deny button": (panel) => panel.find(".perm__deny").element,
+			"Allow button": (panel) => panel.find(".perm__allow").element,
+			"Suggest a change button": (panel) =>
+				buttonWithText(panel, "Suggest a change").element,
+			composer: (panel) => panel.find("form.composer textarea").element,
+			"input of the page": () => append("input"),
+			"history search": (panel) =>
+				panel.find(".cb-drawer__search input").element,
+		}),
+	);
 
 	it.each([
 		["dock", "Enter", ["allow_once"], 0],
@@ -369,7 +371,7 @@ describe("Enter, Space and Escape, wherever the focus is while a request waits a
 			const isInHistory = place === "history search";
 			if (isInHistory)
 				await panel.find('button[aria-label="Conversations"]').trigger("click");
-			pressLikeBrowser(focusOn(PLACES[place]?.(panel)), key);
+			pressLikeBrowser(focusOn(PLACES.get(place)?.(panel)), key);
 			await flushPromises();
 			expect(decisionsOf(harness)).toEqual(decisions);
 			expect(sentOfType(harness, "interrupt_turn")).toHaveLength(stops);
@@ -380,7 +382,7 @@ describe("Enter, Space and Escape, wherever the focus is while a request waits a
 	);
 });
 
-describe("the approvals dock, held calls and the rules of the chat", () => {
+describe("the approvals dock, held calls and deletions", () => {
 	it("shows a held configuration change with the DMS's preview in full, in a box that scrolls (fails a card that cuts the preview or reads like a removal)", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);
@@ -477,7 +479,9 @@ describe("the approvals dock, held calls and the rules of the chat", () => {
 		);
 		expect(panel.find(".cb-expired").exists()).toBe(false);
 	});
+});
 
+describe("the rules of the chat and the way to its requests", () => {
 	it("lists the rules allowed in this chat and revokes one", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);

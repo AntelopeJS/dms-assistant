@@ -232,7 +232,9 @@ describe("an answer in the command palette", () => {
 		]);
 		expect(harness.streamHolds).toBe(0);
 	});
+});
 
+describe("a palette question that cannot end in the palette", () => {
 	it("says when the agent waits for the user, who answers in the assistant", async () => {
 		const harness = createHarness();
 		const view = askFromPalette(harness);

@@ -165,6 +165,16 @@ describe("questions, queue and modes", () => {
 		expect(sentOfType(harness, "interrupt_turn")).toEqual([]);
 	});
 
+	it("says that a message typed during a question is queued, not taken as its answer (fails a placeholder that invites a reply)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, QUESTIONS);
+		await nextTick();
+		expect(panel.find("form.composer textarea").attributes("placeholder")).toBe(
+			"Answer above, or queue a follow-up…",
+		);
+	});
+
 	it("edits, reorders and clears the queue", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);

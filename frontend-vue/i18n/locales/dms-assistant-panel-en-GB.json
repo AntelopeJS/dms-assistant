@@ -337,7 +337,7 @@
 				"aria": "Message the assistant",
 				"placeholder_idle": "Ask for a change, a question, a fix…",
 				"placeholder_running": "Queue a follow-up…",
-				"placeholder_question": "Or reply in your own words…",
+				"placeholder_question": "Answer above, or queue a follow-up…",
 				"placeholder_offline": "Messages can be sent once the connection is back",
 				"placeholder_unavailable": "The assistant is not available",
 				"attach": "Attach files",

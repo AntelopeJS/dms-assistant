@@ -105,6 +105,9 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Tier \`${tier}\`: tests ${tests}, journeys ${journeys}, Windows ${windows}" >> "$GITHUB_STEP_SUMMARY"
 
+  # The jobs below install from the registry. A run almost never finds a pnpm
+  # store saved for its lockfiles, and a hit takes as long to unpack as the
+  # download, so a cache would only add the seconds that save it.
   vitest:
     needs: select
     if: needs.select.outputs.tests == 'true'
@@ -136,10 +139,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            ${{ matrix.package }}/pnpm-lock.yaml
+          package-manager-cache: false
       - run: pnpm install --filter "{.}" --filter "./${{ matrix.package }}" --frozen-lockfile
       - run: pnpm --dir ${{ matrix.package }} run test
 
@@ -158,10 +158,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            frontend-vue/pnpm-lock.yaml
+          package-manager-cache: false
       - run: pnpm install --filter "{.}" --filter "./frontend-vue" --frozen-lockfile
       - run: pnpm --dir frontend-vue run verify-source
 
@@ -180,10 +177,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            sidecar/pnpm-lock.yaml
+          package-manager-cache: false
       - run: pnpm install --filter "{.}" --filter "./sidecar" --frozen-lockfile
       - run: pnpm run test:installed
 
@@ -239,11 +233,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            e2e/playground/pnpm-lock.yaml
-            e2e/builder/playground/pnpm-lock.yaml
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -333,11 +323,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            e2e/playground/pnpm-lock.yaml
-            e2e/builder/playground/pnpm-lock.yaml
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

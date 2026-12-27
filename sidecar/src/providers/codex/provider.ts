@@ -363,6 +363,7 @@ async function handshake(
     codexProcess,
     ctx,
     options.profile,
+    catalog,
   );
   return {
     threadId,

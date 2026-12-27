@@ -23,6 +23,9 @@ import {
   TRACE_ENV_VAR,
   TURN_COMPLETED_METHOD,
   TURN_INTERRUPT_METHOD,
+  RESUMED_MODEL_ENV_VAR,
+  THREAD_RESUME_METHOD,
+  THREAD_START_METHOD,
   TURN_START_METHOD,
 } from "./constants.mjs";
 import { FrameSchema } from "./dump.mjs";
@@ -239,11 +242,25 @@ async function replayTurn(state, transport) {
 }
 
 /**
+ * A resumed thread is the recorded one: its id is the one the dump's
+ * notifications carry.
+ *
+ * @param {State} state
+ * @returns {unknown}
+ */
+function resumedThread(state) {
+  const started = resultFor(state, THREAD_START_METHOD);
+  const model = process.env[RESUMED_MODEL_ENV_VAR];
+  return model === undefined ? started : Object.assign({}, started, { model });
+}
+
+/**
  * @param {State} state
  * @param {string} method
  * @returns {unknown}
  */
 function resultFor(state, method) {
+  if (method === THREAD_RESUME_METHOD) return resumedThread(state);
   return (
     state.dump.responses.get(method) ?? FALLBACK_RESULTS[method] ?? EMPTY_RESULT
   );

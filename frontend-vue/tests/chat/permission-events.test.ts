@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { usePermissionQueue } from "../../app/chat/composables/usePermissionQueue";
+import { useQuestionQueue } from "../../app/chat/composables/useQuestionQueue";
 import { createEventBus } from "./event-bus";
 
 const CONVERSATION_ID = "conv-1";
@@ -110,6 +111,31 @@ describe("a request another tab answered, expired or revoked leaves the queue", 
 				expiredAtMs: 9,
 			},
 		]);
+	});
+
+	it("keeps after a re-attach only the requests and questions the sidecar sends again (fails queues that only add)", () => {
+		const b = createEventBus(CONVERSATION_ID);
+		const queue = usePermissionQueue(b.options);
+		const questions = useQuestionQueue(b.options);
+		const question = {
+			type: "ask_question",
+			requestId: "q1",
+			questions: [
+				{
+					question: "Which table?",
+					header: "Scope",
+					options: [{ label: "Orders", description: "" }],
+				},
+			],
+		};
+		b.receive(PERMISSION_REQUEST);
+		b.receive({ ...PERMISSION_REQUEST, requestId: "r2" });
+		b.receive(question);
+		b.receive({ type: "conversation_snapshot", messages: [] });
+		b.receive({ type: "rules_state", rules: [] });
+		b.receive({ ...PERMISSION_REQUEST, requestId: "r2" });
+		expect(queue.queue.value.map((req) => req.requestId)).toEqual(["r2"]);
+		expect(questions.queue.value).toEqual([]);
 	});
 
 	it("denies everything at once, lists rules and revokes them", () => {

@@ -124,6 +124,47 @@ describe("questions, queue and modes", () => {
 		});
 	});
 
+	it("leaves Enter and Escape that end an IME composition to the composition (fails a key that answers, saves or stops the turn)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		const composing = (target: Element, key: string) =>
+			target.dispatchEvent(
+				new KeyboardEvent("keydown", {
+					key,
+					bubbles: true,
+					cancelable: true,
+					isComposing: true,
+				}),
+			);
+		deliver(harness, {
+			type: "run_progress",
+			activity: "thinking",
+			elapsedMs: 1,
+			idleMs: 1,
+		});
+		deliver(harness, QUESTIONS);
+		deliver(harness, {
+			type: "queue_state",
+			items: [{ id: "a", content: "Sort by order count" }],
+		});
+		await nextTick();
+		keydown(panel.find(".cb-ask").element, "3");
+		await nextTick();
+		const other = panel.find(".cb-ask__custom");
+		await other.setValue("にほん");
+		composing(other.element, "Enter");
+		await panel
+			.find('button[aria-label="Edit queued message"]')
+			.trigger("click");
+		const editor = panel.find(".cb-queued__editor");
+		await editor.setValue("にほん");
+		composing(editor.element, "Enter");
+		composing(panel.find("form.composer textarea").element, "Escape");
+		expect(panel.find(".cb-ask").text()).toContain("Question 1 of 2");
+		expect(sentOfType(harness, "queue_update")).toEqual([]);
+		expect(sentOfType(harness, "interrupt_turn")).toEqual([]);
+	});
+
 	it("edits, reorders and clears the queue", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);

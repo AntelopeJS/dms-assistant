@@ -122,6 +122,7 @@ function skip(): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+	if (event.isComposing) return;
 	if (isTextTarget(event.target)) {
 		if (event.key === ENTER_KEY && !event.shiftKey) {
 			event.preventDefault();

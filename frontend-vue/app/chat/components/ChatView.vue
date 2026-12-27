@@ -460,6 +460,7 @@ function onDocumentKeydown(event: KeyboardEvent): void {
 
 function onPanelKeydown(event: KeyboardEvent): void {
 	if (event.key !== ESCAPE_KEY || event.defaultPrevented) return;
+	if (event.isComposing) return;
 	if (isDrawerOpen.value) {
 		isDrawerOpen.value = false;
 		return;

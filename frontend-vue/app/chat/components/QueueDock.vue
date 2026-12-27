@@ -43,6 +43,7 @@ function saveEdit(): void {
 }
 
 function onEditorKeydown(event: KeyboardEvent): void {
+	if (event.isComposing) return;
 	if (event.key === "Escape") {
 		event.stopPropagation();
 		editingId.value = null;

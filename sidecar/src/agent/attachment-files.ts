@@ -13,13 +13,15 @@ const FALLBACK_FILE_NAME = "file";
 
 /**
  * Reduce an arbitrary upload name to a safe basename (strip directory parts and
- * characters that could escape or confuse the uploads dir). Empty → "file".
+ * characters that could escape or confuse the uploads dir), whose end, the
+ * extension included, is kept when it is too long. Empty → "file".
  */
 function sanitizeFileName(name: string): string {
   const base = path
     .basename(name)
     .replace(/[^\w.\- ]+/g, "_")
-    .trim();
+    .trim()
+    .slice(-MAX_UPLOAD_NAME_LENGTH);
   return base.length > 0 ? base : FALLBACK_FILE_NAME;
 }
 

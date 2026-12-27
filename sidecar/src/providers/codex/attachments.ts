@@ -100,7 +100,8 @@ async function renderOne(
  * The turn payload Codex expects. Attachments always land on disk first: the
  * protocol takes image paths, not bytes. Images are handed over as `localImage`
  * so the model perceives them; a PDF is rasterized page by page for the same
- * reason, and anything else is referenced by absolute path in the text.
+ * reason, and anything else is referenced by absolute path in the text, or has
+ * its content there when the agent cannot open files.
  */
 export async function buildCodexTurnInput(
   text: string,

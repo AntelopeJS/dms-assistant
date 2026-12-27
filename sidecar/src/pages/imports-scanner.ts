@@ -1,3 +1,4 @@
+import type { Dirent } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -14,6 +15,8 @@ export interface ImportsScanner {
   scan(rootDir: string): Promise<ScanResult>;
 }
 
+/** Few enough that a large project never runs out of file handles. */
+const FILES_READ_AT_ONCE = 32;
 const IGNORE_DIR_SET: ReadonlySet<string> = new Set(SCAN_IGNORE_DIRS);
 const EXTENSION_SET: ReadonlySet<string> = new Set(SCAN_EXTENSIONS);
 
@@ -25,9 +28,12 @@ function isIgnoredDir(name: string): boolean {
   return IGNORE_DIR_SET.has(name) || name.startsWith(".");
 }
 
-async function listDir(dir: string): Promise<string[]> {
+/** What the walk saw: each folder it could read, with its entries by name. */
+type Listing = Map<string, Map<string, Dirent>>;
+
+async function listDir(dir: string): Promise<Dirent[]> {
   try {
-    return await readdir(dir);
+    return await readdir(dir, { withFileTypes: true });
   } catch {
     return [];
   }
@@ -42,24 +48,27 @@ async function isDirectory(targetPath: string): Promise<boolean> {
   }
 }
 
-async function walkInto(current: string, files: string[]): Promise<void> {
+async function walkInto(
+  current: string,
+  files: string[],
+  listing: Listing,
+): Promise<void> {
   const entries = await listDir(current);
+  if (entries.length > 0) {
+    listing.set(current, new Map(entries.map((entry) => [entry.name, entry])));
+  }
   for (const entry of entries) {
-    const full = path.join(current, entry);
-    const isDir = await isDirectory(full);
+    const full = path.join(current, entry.name);
+    const isDir = entry.isSymbolicLink()
+      ? await isDirectory(full)
+      : entry.isDirectory();
     if (isDir) {
-      if (isIgnoredDir(entry)) continue;
-      await walkInto(full, files);
+      if (isIgnoredDir(entry.name)) continue;
+      await walkInto(full, files, listing);
       continue;
     }
-    if (hasScannableExtension(entry)) files.push(full);
+    if (hasScannableExtension(entry.name)) files.push(full);
   }
-}
-
-async function walkFiles(rootDir: string): Promise<string[]> {
-  const files: string[] = [];
-  await walkInto(rootDir, files);
-  return files;
 }
 
 function extractImportSpecifiers(source: string): string[] {
@@ -78,35 +87,50 @@ function isRelativeSpecifier(spec: string): boolean {
   return spec.startsWith(".") || spec.startsWith("/");
 }
 
-function candidatePathsFor(resolvedBase: string): string[] {
+/** Whether the walk listed the path's folder and found nothing under its name. */
+function isKnownMissing(listing: Listing, targetPath: string): boolean {
+  const entries = listing.get(path.dirname(targetPath));
+  return entries !== undefined && !entries.has(path.basename(targetPath));
+}
+
+/** Asks the disk only about a link, or a path in a folder the walk did not enter. */
+async function isFile(listing: Listing, targetPath: string): Promise<boolean> {
+  if (isKnownMissing(listing, targetPath)) return false;
+  const entry = listing
+    .get(path.dirname(targetPath))
+    ?.get(path.basename(targetPath));
+  if (entry !== undefined && !entry.isSymbolicLink()) return entry.isFile();
+  try {
+    const stats = await stat(targetPath);
+    return stats.isFile();
+  } catch {
+    return false;
+  }
+}
+
+function candidatePathsFor(listing: Listing, resolvedBase: string): string[] {
   const typescriptSource = resolvedBase.replace(/\.js$/, ".ts");
   const direct = SCAN_EXTENSIONS.map((ext) => `${resolvedBase}${ext}`);
+  if (isKnownMissing(listing, resolvedBase)) {
+    return [typescriptSource, ...direct];
+  }
   const indexed = SCAN_EXTENSIONS.map((ext) =>
     path.join(resolvedBase, `index${ext}`),
   );
   return [resolvedBase, typescriptSource, ...direct, ...indexed];
 }
 
-async function pickExistingFile(
-  candidates: readonly string[],
-): Promise<string | null> {
-  for (const candidate of candidates) {
-    try {
-      const stats = await stat(candidate);
-      if (stats.isFile()) return candidate;
-    } catch {}
-  }
-  return null;
-}
-
 async function resolveSpecifier(
   fromFile: string,
   spec: string,
+  listing: Listing,
 ): Promise<string | null> {
   if (!isRelativeSpecifier(spec)) return null;
   const base = path.resolve(path.dirname(fromFile), spec);
-  const candidates = candidatePathsFor(base);
-  return pickExistingFile(candidates);
+  for (const candidate of candidatePathsFor(listing, base)) {
+    if (await isFile(listing, candidate)) return candidate;
+  }
+  return null;
 }
 
 function appendImporter(
@@ -133,23 +157,34 @@ async function readFileSafe(filePath: string): Promise<string> {
 
 async function indexFileImports(
   filePath: string,
+  source: string,
   importersByFile: Map<string, string[]>,
+  listing: Listing,
 ): Promise<void> {
-  const source = await readFileSafe(filePath);
-  if (source === "") return;
   const specs = extractImportSpecifiers(source);
   for (const spec of specs) {
-    const resolved = await resolveSpecifier(filePath, spec);
+    const resolved = await resolveSpecifier(filePath, spec, listing);
     if (resolved === null) continue;
     appendImporter(importersByFile, resolved, filePath);
   }
 }
 
 export async function scanImports(rootDir: string): Promise<ScanResult> {
-  const files = await walkFiles(rootDir);
+  const files: string[] = [];
+  const listing: Listing = new Map();
+  await walkInto(rootDir, files, listing);
   const importersByFile = new Map<string, string[]>();
-  for (const file of files) {
-    await indexFileImports(file, importersByFile);
+  for (let start = 0; start < files.length; start += FILES_READ_AT_ONCE) {
+    const batch = files.slice(start, start + FILES_READ_AT_ONCE);
+    const sources = await Promise.all(batch.map(readFileSafe));
+    for (const [index, file] of batch.entries()) {
+      await indexFileImports(
+        file,
+        sources[index] ?? "",
+        importersByFile,
+        listing,
+      );
+    }
   }
   return { importersByFile };
 }

@@ -242,17 +242,20 @@ const emptyActions = computed(() =>
 					:change-set-id="selectedId"
 				/>
 			</DmsMasterDetail>
-			<div v-if="hasMore" class="flex lg:w-95 lg:justify-center">
-				<UButton
-					color="neutral"
-					variant="outline"
-					size="sm"
-					icon="i-ph-caret-down"
-					:loading="list.loadingMore.value"
-					:label="t('dms_assistant.views.common.load_more')"
-					@click="loadMore"
-				/>
-			</div>
 		</template>
+		<div
+			v-if="hasMore && changeSets.length > 0 && !isCheckpointOff"
+			class="flex lg:w-95 lg:justify-center"
+		>
+			<UButton
+				color="neutral"
+				variant="outline"
+				size="sm"
+				icon="i-ph-caret-down"
+				:loading="list.loadingMore.value"
+				:label="t('dms_assistant.views.common.load_more')"
+				@click="loadMore"
+			/>
+		</div>
 	</div>
 </template>

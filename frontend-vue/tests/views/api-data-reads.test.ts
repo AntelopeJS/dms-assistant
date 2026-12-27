@@ -406,6 +406,21 @@ describe("changes view", () => {
 		expect(itemValues(wrapper)).toEqual(["cs-1", "cs-2", "cs-3"]);
 	});
 
+	it("offers Load more while a search matches none of the loaded sets, and finds an older set with it (fails if the no-match state hides Load more)", async () => {
+		backend = changesBackend;
+		const wrapper = mount(ChangesView);
+		await flushPromises();
+		wrapper
+			.findComponent({ name: "UInput" })
+			.vm.$emit("update:modelValue", "Change 3");
+		await flushPromises();
+		requireButton(wrapper, "dms_assistant.views.common.load_more").vm.$emit(
+			"click",
+		);
+		await flushPromises();
+		expect(itemValues(wrapper)).toEqual(["cs-3"]);
+	});
+
 	it("reads the filtered first page when the scope changes", async () => {
 		backend = changesBackend;
 		const wrapper = mount(ChangesView);

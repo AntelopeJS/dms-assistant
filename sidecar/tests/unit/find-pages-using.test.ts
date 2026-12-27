@@ -77,6 +77,24 @@ describe("computeCandidates", () => {
     }
   });
 
+  it("lists every page of a file that registers several (fails a file that keeps its last page alone)", () => {
+    const pages = ["/orders", "/orders/archive"].map((route) => ({
+      id: route,
+      path: route,
+      filepath: "pages/orders.ts",
+      moduleId: "shop",
+    }));
+    const scan = buildScan(
+      new Map([[abs("lib/money.ts"), [abs("pages/orders.ts")]]]),
+    );
+    const paths = (file: string) =>
+      computeCandidates(file, pages, scan, ROOT, { path: "/" }).map(
+        (candidate) => candidate.pagePath,
+      );
+    expect(paths("pages/orders.ts")).toEqual(["/orders", "/orders/archive"]);
+    expect(paths("lib/money.ts")).toEqual(["/orders", "/orders/archive"]);
+  });
+
   it("ranks the current page first", () => {
     const candidates = computeCandidates(
       "components/Button.vue",

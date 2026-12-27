@@ -1,4 +1,4 @@
-import { type Ref, ref } from "vue";
+import { computed, type ComputedRef, type Ref, ref } from "vue";
 import {
 	MAX_ATTACHMENT_MEGABYTES,
 	MAX_ATTACHMENTS,
@@ -14,6 +14,8 @@ export interface UseComposerAttachmentsResult {
 	attachments: Ref<PendingAttachment[]>;
 	error: Ref<string>;
 	isDragging: Ref<boolean>;
+	/** A file is still being read: what is staged is not complete yet. */
+	isReading: ComputedRef<boolean>;
 	add: (files: FileList | File[]) => Promise<void>;
 	remove: (id: string) => void;
 	clear: () => void;
@@ -38,6 +40,7 @@ export function useComposerAttachments(
 	const attachments = ref<PendingAttachment[]>([]);
 	const error = ref("");
 	const isDragging = ref(false);
+	const readCount = ref(0);
 	let dragDepth = 0;
 
 	async function readOne(file: File): Promise<void> {
@@ -48,15 +51,16 @@ export function useComposerAttachments(
 			});
 			return;
 		}
+		readCount.value += 1;
 		try {
-			attachments.value = [
-				...attachments.value,
-				await readFileAsAttachment(file),
-			];
+			const attachment = await readFileAsAttachment(file);
+			attachments.value = [...attachments.value, attachment];
 		} catch {
 			error.value = t("dms_assistant.panel.composer.file_unreadable", {
 				name: file.name,
 			});
+		} finally {
+			readCount.value -= 1;
 		}
 	}
 
@@ -85,6 +89,7 @@ export function useComposerAttachments(
 		attachments,
 		error,
 		isDragging,
+		isReading: computed(() => readCount.value > 0),
 		add,
 		remove: (id) => {
 			attachments.value = attachments.value.filter((att) => att.id !== id);

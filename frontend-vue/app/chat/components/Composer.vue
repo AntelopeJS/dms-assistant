@@ -137,6 +137,7 @@ const pageLabel = computed(() => pageChipLabel(props.page));
 const isSendDisabled = computed(
 	() =>
 		props.isDisabled ||
+		files.isReading.value ||
 		(draft.value.trim() === "" && files.attachments.value.length === 0),
 );
 const modeLook = computed(

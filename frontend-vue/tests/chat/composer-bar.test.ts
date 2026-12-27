@@ -1,8 +1,8 @@
 /**
- * @fileoverview The composer's bottom row: what stays when the row is narrow.
+ * @fileoverview The composer: what its bottom row keeps when narrow, and the files it stages.
  * @vitest-environment jsdom
  */
-import { mount, type VueWrapper } from "@vue/test-utils";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import Composer from "../../app/chat/components/Composer.vue";
 import { CHAT_I18N_KEY } from "../../app/chat/composables/useChatI18n";
@@ -162,5 +162,44 @@ describe("the composer's menus", () => {
 			]),
 		);
 		panel.remove();
+	});
+});
+
+function pasteInto(bar: VueWrapper, files: File[], text = ""): Event {
+	const event = new Event("paste", { bubbles: true, cancelable: true });
+	Object.defineProperty(event, "clipboardData", {
+		value: {
+			files,
+			getData: (type: string) => (type === "text/plain" ? text : ""),
+			types: text === "" ? ["Files"] : ["text/plain", "Files"],
+		},
+	});
+	bar.get("textarea").element.dispatchEvent(event);
+	return event;
+}
+
+const textFile = (name: string) =>
+	new File([name], name, { type: "text/plain" });
+const chipNames = (bar: VueWrapper) =>
+	bar.findAll(".att__name").map((chip) => chip.text());
+
+/** Lets the FileReader of every staged file finish. */
+async function readsDone(): Promise<void> {
+	await new Promise((resolve) => setTimeout(resolve, 50));
+	await flushPromises();
+}
+
+describe("the composer's files", () => {
+	it("keeps two pastes in a row and a removal made while another file is read, and waits for the read before sending (fails a list copied before the read)", async () => {
+		const bar = mountBar();
+		pasteInto(bar, [textFile("a.txt")]);
+		pasteInto(bar, [textFile("b.txt")]);
+		await readsDone();
+		expect(chipNames(bar)).toEqual(["a.txt", "b.txt"]);
+		pasteInto(bar, [textFile("c.txt")]);
+		await bar.get('button[aria-label="Remove a.txt"]').trigger("click");
+		expect(bar.get(".composer-send").attributes("disabled")).toBeDefined();
+		await readsDone();
+		expect(chipNames(bar)).toEqual(["b.txt", "c.txt"]);
 	});
 });

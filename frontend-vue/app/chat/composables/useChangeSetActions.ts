@@ -92,10 +92,11 @@ export function useChangeSetActions(
 		changeSetId: string,
 		action: "undo" | "redo",
 		choice: Pick<ChangeSetActionMessage, "includeLater" | "dropOverlaps"> = {},
+		conversationId = options.activeId.value,
 	): void => {
 		const message: ChangeSetActionMessage = {
 			type: CLIENT_MESSAGE_TYPES.CHANGE_SET_ACTION,
-			conversationId: options.activeId.value,
+			conversationId,
 			changeSetId,
 			action,
 			...choice,
@@ -128,13 +129,14 @@ export function useChangeSetActions(
 	const undo = async (changeSetId: string): Promise<void> => {
 		if (previewing.has(changeSetId) || busyIds.value.has(changeSetId)) return;
 		previewing.add(changeSetId);
+		const conversationId = options.activeId.value;
 		const preview = await previewOf(changeSetId);
 		previewing.delete(changeSetId);
 		if (
 			preview === null ||
 			(preview.conflicts.length === 0 && preview.overlaps.alone.length === 0)
 		) {
-			act(changeSetId, "undo");
+			act(changeSetId, "undo", {}, conversationId);
 			return;
 		}
 		const number = changeSetOf(changeSetId)?.number ?? 0;

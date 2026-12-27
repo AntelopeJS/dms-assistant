@@ -237,13 +237,17 @@ const runUserMessage = onConversation(
 
 /**
  * Re-runs the last request as it was typed; its attachments are not kept, so
- * a retry carries the text alone.
+ * a retry carries the text alone. The chat offers it as soon as the turn
+ * failed, while that turn still records its change set: the retry waits for
+ * it, and gives way to whatever was sent meanwhile.
  */
 const handleRetryTurn = onConversation(
   MESSAGE_TYPES.RETRY_TURN,
   async (_s, msg, ctx) => {
     const last = lastUserMessage(ctx, msg.conversationId);
     if (last === undefined) return;
+    await ctx.pendingQueue.whenDrained(msg.conversationId);
+    if (lastUserMessage(ctx, msg.conversationId) !== last) return;
     if (!ctx.pendingQueue.tryStartDrain(msg.conversationId)) return;
     noteAsker(ctx, msg.conversationId);
     await runExclusive(ctx, msg.conversationId, () =>

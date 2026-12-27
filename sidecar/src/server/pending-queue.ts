@@ -80,7 +80,7 @@ export function createPendingQueueStore(
   },
 ): PendingQueueStore {
   const byConversation = new Map<string, QueueEntry[]>();
-  const draining = new Set<string>();
+  const draining = new Map<string, Array<() => void>>();
   const hasRoomFor = (added: QueueEntry, replaced?: QueueEntry): boolean => {
     const kept = [...byConversation.values()]
       .flat()
@@ -145,11 +145,18 @@ export function createPendingQueueStore(
     },
     tryStartDrain: (conversationId) => {
       if (draining.has(conversationId)) return false;
-      draining.add(conversationId);
+      draining.set(conversationId, []);
       return true;
     },
     endDrain: (conversationId) => {
+      const waiters = draining.get(conversationId) ?? [];
       draining.delete(conversationId);
+      for (const resolve of waiters) resolve();
+    },
+    whenDrained: (conversationId) => {
+      const waiters = draining.get(conversationId);
+      if (waiters === undefined) return Promise.resolve();
+      return new Promise((resolve) => waiters.push(resolve));
     },
     isDraining: () => draining.size > 0,
   };

@@ -310,12 +310,11 @@ jobs:
             ${{ runner.temp }}/dms-runs/*/logs
           retention-days: 7
 
-  # The journeys that open no tab, as one node:test file per journeys suite, on
-  # a run of its own per job. A shard runs every nth journey of its suite. In
-  # the merge queue a failed job's journeys run once more, as the shared
-  # workflow's test steps do.
+  # The journeys that open no tab, as node:test files on one run per job, which
+  # runs every nth journey of its suite. In the merge queue a failed job runs
+  # them once more, as the shared workflow's test steps do.
   integration:
-    name: integration (${{ matrix.suite }} ${{ matrix.shard }}/${{ matrix.shards }})
+    name: integration (${{ matrix.suite }} ${{ matrix.shard }})
     needs: select
     if: needs.select.outputs.journeys == 'true'
     runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
@@ -324,13 +323,10 @@ jobs:
       fail-fast: false
       matrix:
         suite: [assistant]
-        shard: [1, 2, 3, 4]
+        shard: [1/4, 2/4, 3/4, 4/4]
         include:
-          - suite: assistant
-            shards: 4
           - suite: builder
-            shard: 1
-            shards: 1
+            shard: 1/1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -364,7 +360,7 @@ jobs:
       - name: Run the integration journeys
         env:
           DMS_E2E_PREBUILT: "1"
-          DMS_INTEGRATION_SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          DMS_INTEGRATION_SHARD: ${{ matrix.shard }}
           FILE: tests/integration/${{ matrix.suite }}.journeys.test.mjs
           TIER: ${{ needs.select.outputs.tier }}
         run: |
@@ -380,7 +376,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: integration-evidence-${{ matrix.suite }}-${{ matrix.shard }}
+          name: integration-evidence-${{ matrix.suite }}-${{ strategy.job-index }}
           path: |
             ${{ runner.temp }}/dms-runs/*/evidence
             ${{ runner.temp }}/dms-runs/*/logs

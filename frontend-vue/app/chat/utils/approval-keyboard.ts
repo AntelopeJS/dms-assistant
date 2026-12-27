@@ -38,6 +38,11 @@ export function isTextTarget(target: EventTarget | null): boolean {
 	);
 }
 
+/** Whether the element is a button or a link, which acts on its own keys. */
+export function isControlTarget(target: EventTarget | null): boolean {
+	return target instanceof Element && target.closest("button, a") !== null;
+}
+
 /** The index after moving by `step` within `total`, wrapping around. */
 export function stepIndex(
 	current: number,

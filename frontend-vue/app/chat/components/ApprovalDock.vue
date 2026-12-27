@@ -11,6 +11,7 @@ import type {
 import type { ActiveRule } from "../types/protocol";
 import {
 	approvalKeyAction,
+	isControlTarget,
 	isTextTarget,
 	stepIndex,
 } from "../utils/approval-keyboard";
@@ -108,6 +109,7 @@ const KEY_ACTIONS = {
 };
 
 function onKeydown(event: KeyboardEvent): void {
+	if (isControlTarget(event.target)) return;
 	const action = approvalKeyAction({
 		key: event.key,
 		shiftKey: event.shiftKey,

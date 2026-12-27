@@ -9,6 +9,7 @@ import {
 	CONVERSATION_ID,
 	createHarness,
 	deliver,
+	type Harness,
 	openPanel,
 	sentOfType,
 	unmountPanel,
@@ -37,6 +38,25 @@ afterEach(() => {
 function freezeClockAt(createdAtMs: number): void {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(createdAtMs);
+}
+
+function focusOn(element: Element | undefined): HTMLElement {
+	if (!(element instanceof HTMLElement)) throw new Error("nothing to focus");
+	element.focus();
+	return element;
+}
+
+/** Presses a key as a browser does: Enter and Space click the button they land on unless the page took them. */
+function pressLikeBrowser(target: Element, key: string): void {
+	const isLeft = target.dispatchEvent(
+		new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+	);
+	const isClick = isLeft && ["Enter", " "].includes(key);
+	if (isClick && target instanceof HTMLButtonElement) target.click();
+}
+
+function decisionsOf(harness: Harness): unknown[] {
+	return sentOfType(harness, "permission_response").map((msg) => msg.decision);
 }
 
 describe("the approvals dock, from the request to the answer", () => {
@@ -123,6 +143,34 @@ describe("the approvals dock, from the request to the answer", () => {
 			feedback: "Use the Builder's validation instead",
 		});
 	});
+});
+
+describe("the approvals dock, from the keyboard", () => {
+	it.each([
+		["Deny", ["deny"]],
+		["Deny both and stop", ["deny_all"]],
+		["Deny and send", ["deny"]],
+		["Allow edit", ["allow_once"]],
+		["Cancel", []],
+	])(
+		"leaves the keys on the focused %s button to it (fails a dock that allows the request on any Enter)",
+		async (label, decisions) => {
+			const harness = createHarness();
+			const panel = await openPanel(harness);
+			deliver(harness, DIFF_REQUEST);
+			deliver(harness, COMMAND_REQUEST);
+			await nextTick();
+			await buttonWithText(panel, "Suggest a change").trigger("click");
+			await panel.find(".perm__suggest .u-textarea").setValue("Not here");
+			const dock = panel.find(".cb-approve");
+			const button = dock
+				.findAll("button")
+				.find((item) => item.text().replace(/[N↵]$/u, "").trim() === label);
+			pressLikeBrowser(focusOn(button?.element), "Enter");
+			await nextTick();
+			expect(decisionsOf(harness)).toEqual(decisions);
+		},
+	);
 });
 
 describe("the approvals dock, held calls and the rules of the chat", () => {

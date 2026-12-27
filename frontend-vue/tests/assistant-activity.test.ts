@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 import {
 	type AssistantStatusPayload,
@@ -175,6 +175,28 @@ describe("assistant activity, from the status and the stream's lists", () => {
 		await nextTick();
 		expect(activity.workingConversations.value).toBe(2);
 		activity.stop();
+	});
+
+	it("reads the status itself in a hidden tab whose stream is down, panel open or not (fails if a hidden tab is left to the application's polling, which skips it)", () => {
+		vi.useFakeTimers();
+		vi.stubGlobal("document", { visibilityState: "hidden" });
+		let reads = 0;
+		const { chat } = fakeChat("disconnected");
+		const activity = createAssistantActivity({
+			readStatus: () => ({
+				data: ref(null),
+				refresh: async () => {
+					reads += 1;
+				},
+			}),
+			chat,
+			shouldPoll: () => false,
+		});
+		vi.advanceTimersByTime(15_000);
+		activity.stop();
+		vi.unstubAllGlobals();
+		vi.useRealTimers();
+		expect(reads).toBe(1);
 	});
 });
 

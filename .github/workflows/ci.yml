@@ -323,18 +323,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        suite: [assistant]
+        shard: [1, 2, 3, 4]
         include:
           - suite: assistant
-            shard: 1
-            shards: 4
-          - suite: assistant
-            shard: 2
-            shards: 4
-          - suite: assistant
-            shard: 3
-            shards: 4
-          - suite: assistant
-            shard: 4
             shards: 4
           - suite: builder
             shard: 1

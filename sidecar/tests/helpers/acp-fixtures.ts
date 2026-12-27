@@ -43,6 +43,7 @@ export function resetMockAcp(): void {
   delete process.env[MOCK_ACP_TRACE_ENV];
   delete process.env[STOP_REASON_ENV];
   delete process.env[COMPACT_ENV];
+  delete process.env[LOAD_REFUSED_ENV];
   delete process.env[LATE_UPDATE_ENV];
   forgetAcpSignIns();
 }
@@ -59,6 +60,7 @@ export function acpMissing(...agents: AcpAgentName[]): void {
 
 const STOP_REASON_ENV = "MOCK_ACP_STOP_REASON";
 const COMPACT_ENV = "MOCK_ACP_COMPACT";
+const LOAD_REFUSED_ENV = "MOCK_ACP_LOAD_REFUSED";
 const LATE_UPDATE_ENV = "MOCK_ACP_LATE_UPDATE";
 
 /** The id of the request the stub sends after a late update, which the sidecar answers once it has handled it. */
@@ -72,6 +74,11 @@ export function acpSendsLateUpdate(text: string): void {
 /** Makes the stub end every turn with that stop reason in place of the recorded one. */
 export function acpStopsWith(stopReason: string): void {
   process.env[STOP_REASON_ENV] = stopReason;
+}
+
+/** Makes the stub answer `session/load` that it has no sign-in, and `session/new` as usual. */
+export function acpRefusesLoad(): void {
+  process.env[LOAD_REFUSED_ENV] = MOCK_ACP_FLAG_ENABLED;
 }
 
 /** Makes the stub report the conversation compacted at the end of every turn. */

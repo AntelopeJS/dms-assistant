@@ -8,10 +8,12 @@ import {
   type AcpAgentName,
 } from "../../src/constants/acp-agents.js";
 import { ACP_STOP_REASON_MESSAGES } from "../../src/constants/acp.js";
+import { acpSignInOf } from "../../src/providers/acp/sign-in.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
 import {
   ACP_LATE_PING_ID,
   acpCompacts,
+  acpRefusesLoad,
   acpSendsLateUpdate,
   acpSignedOut,
   acpStopsWith,
@@ -317,6 +319,56 @@ describe.each(ACP_AGENT_NAMES.filter(waitsForPermission))(
     );
   },
 );
+
+describe("a saved session an ACP agent refuses to reopen for its sign-in", () => {
+  async function restarted(): Promise<Session> {
+    const first = await open("gemini");
+    await runTurn(first, "gemini", "First");
+    await first.harness.stop();
+    first.client.close();
+    return open("gemini", first.harness.tmpDir);
+  }
+
+  it(
+    "gives way to a new one when the agent starts one, and the agent stays signed in (fails a provider that takes the refusal for a sign-out, so every turn after a restart fails)",
+    async () => {
+      const second = await restarted();
+      acpRefusesLoad();
+      const { client, collector } = second;
+      const seen = new Set(collector.events);
+      sendUserMessage(client, CONVERSATION_ID, "Second");
+      const first = await collector.next(
+        (e) =>
+          (e.type === "permission_request" || e.type === "run_error") &&
+          !seen.has(e),
+      );
+      expect(first.type).toBe("permission_request");
+      answerPermission(client, first, PERMISSION_DECISIONS.ALLOW_ONCE);
+      expect((await turnEnd(second, seen)).type).toBe("run_done");
+      const frames = readAcpTrace(second.trace);
+      expect(sentTo(frames, "session/load")).toHaveLength(1);
+      expect(acpSignInOf("gemini")).toBe("signed-in");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "is kept when the agent starts none either, and the turn says to sign in (fails a provider that forgets the session of a signed-out agent)",
+    async () => {
+      const second = await restarted();
+      acpSignedOut("gemini");
+      const seen = new Set(second.collector.events);
+      sendUserMessage(second.client, CONVERSATION_ID, "Second");
+      const end = await turnEnd(second, seen);
+      expect(String(end.error)).toContain("in a terminal to sign in");
+      expect(acpSignInOf("gemini")).toBe("signed-out");
+      expect(
+        second.harness.conversationStore.get(CONVERSATION_ID)?.savedSession?.id,
+      ).toBe(FIRST_SESSION_ID);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
 
 describe("a call that reads the running app on an ACP agent", () => {
   it(

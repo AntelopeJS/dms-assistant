@@ -12,6 +12,7 @@ export const HISTORY_REPLAY_TEXT = "history replayed by session/load";
 export const CANCELLED_STOP_REASON = "cancelled";
 export const SELECTED_OUTCOME = "selected";
 export const STOP_REASON_ENV = "MOCK_ACP_STOP_REASON";
+export const LOAD_REFUSED_ENV = "MOCK_ACP_LOAD_REFUSED";
 export const COMPACT_ENV = "MOCK_ACP_COMPACT";
 export const COMPACT_ENABLED = "1";
 export const LATE_UPDATE_ENV = "MOCK_ACP_LATE_UPDATE";

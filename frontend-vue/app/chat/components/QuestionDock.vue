@@ -53,7 +53,19 @@ function reset(): void {
 	choices.value = questions.value.map(() => 0);
 	customTexts.value = questions.value.map(() => "");
 	skipped.value = questions.value.map(() => false);
-	void nextTick(() => rootEl.value?.focus({ preventScroll: true }));
+	void nextTick(() => {
+		if (!isTypingElsewhere()) rootEl.value?.focus({ preventScroll: true });
+	});
+}
+
+function isTypingElsewhere(): boolean {
+	const active = document.activeElement;
+	return (
+		(active instanceof HTMLTextAreaElement ||
+			active instanceof HTMLInputElement) &&
+		active.value.trim() !== "" &&
+		rootEl.value?.contains(active) !== true
+	);
 }
 
 watch(() => props.request.requestId, reset, { immediate: true });

@@ -93,6 +93,20 @@ describe("questions, queue and modes", () => {
 		expect(record.text()).toContain("Skipped: the assistant decides");
 	});
 
+	it("leaves the focus on a message being typed when a question arrives (fails a dock that always takes the focus)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		const box = panel.find("form.composer").find("textarea");
+		box.element.focus();
+		await box.setValue("also rename the");
+		deliver(harness, QUESTIONS);
+		await nextTick();
+		await nextTick();
+		expect(document.activeElement).toBe(box.element);
+		keydown(box.element, "Enter");
+		expect(sentOfType(harness, "question_response")).toEqual([]);
+	});
+
 	it("edits, reorders and clears the queue", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ref } from "vue";
+import { useConversation } from "../../app/chat/composables/useConversation";
 import { useQuestionQueue } from "../../app/chat/composables/useQuestionQueue";
 import { useQueueActions } from "../../app/chat/composables/useQueueActions";
 import type { QueuedMessage } from "../../app/chat/types/conversation";
@@ -108,5 +109,22 @@ describe("the follow-up queue is edited from the chat", () => {
 			id: "b",
 			toIndex: 0,
 		});
+	});
+
+	it("ends the work when the only follow-up is cancelled after the turn, and keeps it while the next one starts (fails a queue that never lowers the running state)", () => {
+		const b = createEventBus(CONVERSATION_ID);
+		const conversation = useConversation(b.options);
+		conversation.sendUserMessage("first");
+		conversation.sendUserMessage("follow-up");
+		b.receive({
+			type: "queue_state",
+			items: [{ id: "q1", content: "follow-up" }],
+		});
+		b.receive({ type: "run_done" });
+		expect(conversation.isRunning.value).toBe(true);
+		b.receive({ type: "queue_state", items: [] });
+		expect(conversation.isRunning.value).toBe(false);
+		b.receive({ type: "user_message_echo", content: "follow-up" });
+		expect(conversation.isRunning.value).toBe(true);
 	});
 });

@@ -347,6 +347,8 @@ function applyQueue(state: ConversationState, event: QueueStateEvent): void {
 		content: item.content,
 		attachments: item.attachments ?? [],
 	}));
+	if (state.queued.value.length === 0 && !state.isTurnInFlight.value)
+		state.isRunning.value = false;
 }
 
 function echoUserMessage(
@@ -354,6 +356,7 @@ function echoUserMessage(
 	event: UserMessageEchoEvent,
 ): void {
 	const attachments = (event.attachments ?? []).map((meta) => ({ ...meta }));
+	state.isRunning.value = true;
 	appendMessage(
 		state,
 		buildUserMessage(

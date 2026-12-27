@@ -351,5 +351,36 @@ describe("buildNavigateToPageTool", () => {
     });
   });
 
+  it("navigates to a page registered since the registry was cached (fails a refusal answered from the cache)", async () => {
+    const deps = buildSpyDeps();
+    let registry = buildRegistry(["/orders"]);
+    const toolDef = buildTool({
+      ...deps,
+      registry: {
+        getRegistry: () => registry.getRegistry(),
+        getStaleSinceMs: () => null,
+        invalidate: () => {
+          registry = buildRegistry(["/orders", "/invoices"]);
+        },
+      },
+    });
+    const promise = toolDef.handler({ path: "/invoices" });
+    await tick();
+    deps.navigationCompleter.complete(VIEWER, "/invoices");
+    const answer = NavigatedAnswer.parse(JSON.parse(textOf(await promise)));
+    expect(answer.data.navigation).toBe("completed");
+  });
+
+  it("sends the dashboard a path it takes when the slash is missing (fails a path passed on as the agent wrote it, which the dashboard ignores)", async () => {
+    const deps = buildSpyDeps(["/orders"]);
+    const promise = buildTool(deps).handler({ path: "orders?tab=2" });
+    await tick();
+    deps.navigationCompleter.complete(VIEWER, "/orders?tab=2");
+    await promise;
+    expect(deps.calls).toEqual([
+      { type: EVENT_TYPES.HOST_COMMAND_NAVIGATE, path: "/orders?tab=2" },
+    ]);
+  });
+
   describeBlockHealth();
 });

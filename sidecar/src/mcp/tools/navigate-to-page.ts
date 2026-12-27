@@ -128,18 +128,23 @@ async function awaitBlockHealth(
 /**
  * Builds the tool that navigates the user's browser to a page. It guards
  * against guessed URLs: with a non-empty registry, a path that is not a known
- * route returns suggestions instead of navigating into a 404. It fails open
- * when the registry is empty or unreachable.
+ * route returns suggestions instead of navigating into a 404. A route the
+ * cached registry lacks is checked against a fresh one, since its page may be
+ * new. It fails open when the registry is empty or unreachable.
  */
 export function buildNavigateToPageTool(deps: NavigateToPageDeps) {
   return defineTool(
     NAVIGATE_TOOL_NAME,
     NAVIGATE_TOOL_DESCRIPTION,
     INPUT_SCHEMA,
-    async ({ path: targetPath }: { path: string }) => {
-      const knownRoutes = await safeKnownRoutes(deps.registry);
-      if (knownRoutes.length > 0 && !isKnownRoute(targetPath, knownRoutes)) {
-        return buildUnknownRouteContent(targetPath, knownRoutes);
+    async ({ path }: { path: string }) => {
+      const targetPath = `/${path.replace(/^\/+/, "")}`;
+      if (!isKnownRoute(targetPath, await safeKnownRoutes(deps.registry))) {
+        deps.registry.invalidate();
+        const knownRoutes = await safeKnownRoutes(deps.registry);
+        if (knownRoutes.length > 0 && !isKnownRoute(targetPath, knownRoutes)) {
+          return buildUnknownRouteContent(targetPath, knownRoutes);
+        }
       }
       const waitPromise = deps.waitForLanding(targetPath, NAVIGATE_TIMEOUT_MS);
       deps.sendToHost(buildNavigationEvent(targetPath));

@@ -27,4 +27,12 @@ describe("isKnownRoute", () => {
     expect(isKnownRoute("/pages?", routes)).toBe(false);
     expect(isKnownRoute("/form", routes)).toBe(false);
   });
+
+  it("takes any value for a route's parameter, and only that (fails a detail page compared as text, or a parameter that spans segments)", () => {
+    const detail = ["/orders/:id/lines"];
+    expect(isKnownRoute("/orders/42/lines?tab=2", detail)).toBe(true);
+    expect(isKnownRoute("/orders/42", detail)).toBe(false);
+    expect(isKnownRoute("/orders/42/43/lines", detail)).toBe(false);
+    expect(isKnownRoute("/invoices/42/lines", detail)).toBe(false);
+  });
 });

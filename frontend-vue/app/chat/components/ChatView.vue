@@ -52,6 +52,7 @@ import type { QuestionReply } from "../types/question";
 import type { PendingAttachment } from "../utils/attachments";
 import { changingBlock } from "../utils/block-target";
 import type { AssistantAccess } from "../utils/access";
+import { MS_PER_MINUTE } from "../utils/conversation-groups";
 import { newUuid } from "../utils/ids";
 import {
 	type MockupRequest,
@@ -164,6 +165,9 @@ const changeSetActions = useChangeSetActions({
 
 const isDrawerOpen = ref(false);
 const nowMs = useRunClock(computed(() => true));
+const historyNowMs = computed(
+	() => Math.floor(nowMs.value / MS_PER_MINUTE) * MS_PER_MINUTE,
+);
 const composerRef = ref<FocusableComposer | null>(null);
 const approvalDockRef = ref<FocusableDock | null>(null);
 const scrollEl = ref<HTMLElement | null>(null);
@@ -638,7 +642,7 @@ onBeforeUnmount(() => {
 			:active-id="activeId"
 			:shows-assistant="modes.length > 1"
 			:providers="settings.providers"
-			:now-ms="nowMs"
+			:now-ms="historyNowMs"
 			@select="switchConversation"
 			@delete="deleteConversation"
 			@new="newConversation"

@@ -71,7 +71,7 @@ export function groupConversations(
 	})).filter((group) => group.items.length > 0);
 }
 
-const MS_PER_MINUTE = 60_000;
+export const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 
 /** The drawer's time: now, minutes ago, a time today, a weekday, a date. */

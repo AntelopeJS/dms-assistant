@@ -261,6 +261,22 @@ function registerGitOutputCases(getProject: () => Project): void {
       await restarted.checkpoints.flush();
     },
   );
+
+  it("shows the diff of a text that says Binary files, and none for a binary file (fails when the words alone make a file binary)", async () => {
+    const project = getProject();
+    const record = await turn(project, "Edit", async () => {
+      await writeFile(
+        join(project.root, "a.ts"),
+        "Binary files a and b differ\n",
+      );
+      await writeFile(join(project.root, "b.bin"), Buffer.from([1, 0, 2]));
+    });
+    const details = await project.checkpoints.fileDetails(idOf(record));
+    expect(details.map(({ path, isBinary }) => [path, isBinary])).toEqual([
+      ["a.ts", false],
+      ["b.bin", true],
+    ]);
+  });
 }
 
 describe("the shadow repository", () => {

@@ -255,7 +255,7 @@ async function fileDiff(
     "--",
     file,
   ]);
-  return { text, isBinary: text.includes(BINARY_DIFF_MARKER) };
+  return { text, isBinary: text.includes(`\n${BINARY_DIFF_MARKER}`) };
 }
 
 function chunks(items: string[]): string[][] {

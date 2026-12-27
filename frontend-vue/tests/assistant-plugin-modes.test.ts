@@ -4,11 +4,15 @@
  */
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { computed, createApp, ref } from "vue";
+import { computed, createApp, inject, ref } from "vue";
 import { createI18n } from "vue-i18n";
 import { z } from "zod";
 import { assistantPlugin } from "../app/plugins/assistant";
 import * as assistantWiring from "../app/runtime/assistant-wiring";
+import {
+	ASSISTANT_SESSION_KEY,
+	type AssistantSession,
+} from "../app/runtime/assistant-session";
 import type { SidecarInfoPayload } from "../app/runtime/sidecar-status";
 import { createSidePanel } from "./support/panel-harness";
 import { siteLayoutOf } from "./support/plugin-context";
@@ -24,6 +28,10 @@ interface Started {
 	unregisterSidePanel: ReturnType<typeof vi.fn>;
 	registerCommandPaletteAssistant: ReturnType<typeof vi.fn>;
 	paletteItemIds: () => string[];
+	panel: ReturnType<typeof createSidePanel>;
+	/** Sends one sidecar frame on the tab's stream. */
+	frame: (msg: object) => void;
+	session: () => AssistantSession | null;
 }
 
 const PostedFrameSchema = z.looseObject({
@@ -33,17 +41,25 @@ const PostedFrameSchema = z.looseObject({
 
 type PostedFrame = z.infer<typeof PostedFrameSchema>;
 
+const ToastSchema = z.object({
+	actions: z.array(z.object({ onClick: z.function() })),
+});
+
 interface PaletteSource {
 	groups: () => Array<{ items: Array<{ id: string }> }>;
 }
 
+let streamController: ReadableStreamDefaultController<Uint8Array> | null = null;
+
 /** A stream that says it is ready at once, as the backend's channel does. */
 function readyStream(): Promise<Response> {
 	const body = new ReadableStream<Uint8Array>({
-		start: (controller) =>
+		start: (controller) => {
+			streamController = controller;
 			controller.enqueue(
 				encoder.encode('event: ready\ndata: {"connectionId":"c1"}\n\n'),
-			),
+			);
+		},
 	});
 	return Promise.resolve(new Response(body, { status: 200 }));
 }
@@ -84,7 +100,8 @@ async function start(
 	vi.stubGlobal("useSiteLayout", () => siteLayoutOf(["ai"]));
 	vi.stubGlobal("useAuthFetch", () => ({
 		$authFetch: async (_path: string, init?: { body?: string }) => {
-			posted.push(PostedFrameSchema.parse(JSON.parse(init?.body ?? "{}")));
+			if (init?.body !== undefined)
+				posted.push(PostedFrameSchema.parse(JSON.parse(init.body)));
 			return {};
 		},
 	}));
@@ -104,9 +121,10 @@ async function start(
 		"registerCommandPaletteAssistant",
 		registerCommandPaletteAssistant,
 	);
+	const vueApp = createApp({});
 	await assistantPlugin(async () => assistantWiring)({
 		provide: vi.fn(),
-		vueApp: createApp({}),
+		vueApp,
 		$i18n: Object.assign(
 			createI18n({ legacy: false, locale: "en-GB", messages: {} }).global,
 			{ locales: computed(() => []), setLocale: async () => {} },
@@ -133,6 +151,13 @@ async function start(
 		paletteItemIds: () =>
 			source?.groups().flatMap((group) => group.items.map((item) => item.id)) ??
 			[],
+		panel,
+		frame: (msg) =>
+			streamController?.enqueue(
+				encoder.encode(`data: ${JSON.stringify(msg)}\n\n`),
+			),
+		session: () =>
+			vueApp.runWithContext(() => inject(ASSISTANT_SESSION_KEY))?.value ?? null,
 	};
 }
 
@@ -201,5 +226,29 @@ describe("the assistant for an owner in development", () => {
 			"dms-assistant-approvals",
 			"dms-assistant-changes",
 		]);
+	});
+});
+
+describe("the toast of a request waiting while the panel is closed", () => {
+	it("opens the conversation that asks on Review (fails if a later approvals intent replaces the open one)", async () => {
+		const started = await start({
+			isRunning: true,
+			modes: ["builder", "analyst"],
+		});
+		started.panel.close();
+		started.frame({
+			type: "permission_request",
+			conversationId: "conv-2",
+			summary: "Edit a page",
+		});
+		await vi.waitFor(() => expect(started.toast).toHaveBeenCalledTimes(1));
+		const review = ToastSchema.parse(started.toast.mock.calls[0]?.[0])
+			.actions[0];
+		review?.onClick();
+		expect(started.panel.isOpen.value).toBe(true);
+		expect(started.session()?.intents.pending.value).toEqual({
+			kind: "open",
+			conversationId: "conv-2",
+		});
 	});
 });

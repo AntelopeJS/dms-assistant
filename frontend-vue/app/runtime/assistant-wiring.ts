@@ -153,7 +153,7 @@ function installToasts(
 		readSettings: () => session.api.get<unknown>(SETTINGS_API_PATH),
 		reviewApprovals: (conversationId) => {
 			if (conversationId !== undefined)
-				session.openConversation(conversationId);
+				return session.openConversation(conversationId);
 			session.intents.push({ kind: "approvals" });
 			session.panel.open();
 		},

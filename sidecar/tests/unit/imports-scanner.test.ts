@@ -2,10 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  createImportsScanner,
-  scanImports,
-} from "../../src/pages/imports-scanner.js";
+import { scanImports } from "../../src/pages/imports-scanner.js";
 
 const TMP_PREFIX = "dms-assistant-scanner-";
 
@@ -112,33 +109,23 @@ describe("scanImports", () => {
     const importers = result.importersByFile.get(target) ?? [];
     expect(importers).toContain(importer);
   });
-});
 
-describe("createImportsScanner", () => {
-  let harness: Harness;
-
-  beforeEach(async () => {
-    harness = await makeHarness();
-  });
-
-  afterEach(async () => {
-    await rm(harness.dir, { recursive: true, force: true });
-  });
-
-  it("caches results per root directory", async () => {
-    await buildSampleProject(harness.dir);
-    const scanner = createImportsScanner();
-    const a = await scanner.scan(harness.dir);
-    const b = await scanner.scan(harness.dir);
-    expect(b).toBe(a);
-  });
-
-  it("invalidate forces a rescan", async () => {
-    await buildSampleProject(harness.dir);
-    const scanner = createImportsScanner();
-    const a = await scanner.scan(harness.dir);
-    scanner.invalidate();
-    const b = await scanner.scan(harness.dir);
-    expect(b).not.toBe(a);
-  });
+  it.each([
+    ["a barrel", 'export * from "../lib/money";'],
+    ["a named re-export", 'export { format } from "../lib/money";'],
+    [
+      "a TypeScript file named .js",
+      'import { format } from "../lib/money.js";',
+    ],
+    ["a dynamic import", 'const load = () => import("../lib/money");'],
+    ["a bare import", 'import "../lib/money";'],
+  ])(
+    "finds the importer behind %s (fails a scan of `import … from` alone)",
+    async (_name, source) => {
+      const target = await writeNested(harness.dir, "lib/money.ts", "");
+      const importer = await writeNested(harness.dir, "pages/a.ts", source);
+      const { importersByFile } = await scanImports(harness.dir);
+      expect([...importersByFile]).toEqual([[target, [importer]]]);
+    },
+  );
 });

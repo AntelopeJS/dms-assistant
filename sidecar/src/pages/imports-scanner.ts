@@ -73,7 +73,7 @@ function extractImportSpecifiers(source: string): string[] {
   IMPORT_REGEX_GLOBAL.lastIndex = 0;
   let match: RegExpExecArray | null = IMPORT_REGEX_GLOBAL.exec(source);
   while (match !== null) {
-    const spec = match[1];
+    const spec = match[1] ?? match[2];
     if (spec !== undefined) specifiers.push(spec);
     match = IMPORT_REGEX_GLOBAL.exec(source);
   }
@@ -85,11 +85,12 @@ function isRelativeSpecifier(spec: string): boolean {
 }
 
 function candidatePathsFor(resolvedBase: string): string[] {
+  const typescriptSource = resolvedBase.replace(/\.js$/, ".ts");
   const direct = SCAN_EXTENSIONS.map((ext) => `${resolvedBase}${ext}`);
   const indexed = SCAN_EXTENSIONS.map((ext) =>
     path.join(resolvedBase, `index${ext}`),
   );
-  return [resolvedBase, ...direct, ...indexed];
+  return [resolvedBase, typescriptSource, ...direct, ...indexed];
 }
 
 async function pickExistingFile(

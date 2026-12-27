@@ -11,9 +11,10 @@ import {
   CLAUDE_PERMISSION_SUBTYPES,
 } from "../../constants/claude.js";
 import type { TurnSettings } from "../../state/settings-types.js";
-import { extractTokenUsage, messageToEvents } from "./adapter.js";
+import { messageToEvents } from "./adapter.js";
 import { resolvePermissionMode } from "./config.js";
 import type { InputQueue } from "./input-queue.js";
+import { createUsageMeter } from "./usage-meter.js";
 import {
   isModelRefusal,
   type ModelTrack,
@@ -120,6 +121,7 @@ export async function* toRunnerEvents(
   hooks: StreamHooks,
 ): AsyncGenerator<RunnerEvent, void> {
   let held: SDKMessage[] = [];
+  const readUsage = createUsageMeter(backend.sessionId !== null);
   while (true) {
     const result = await backend.output.next();
     if (result.done) return;
@@ -132,7 +134,7 @@ export async function* toRunnerEvents(
       backend.sessionId = message.session_id;
       hooks.onSessionSaved?.(message.session_id);
     }
-    const usage = extractTokenUsage(message);
+    const usage = readUsage(message);
     if (usage !== null) hooks.onTokenUsage?.(usage);
     observePermissions(backend.live, message, hooks);
     if (isModelRefusal(message)) {

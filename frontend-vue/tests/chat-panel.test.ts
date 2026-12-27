@@ -319,6 +319,89 @@ describe("the shared stream going away and coming back", () => {
 		expect(panel.text()).toContain("before the reload");
 		expect(panel.find(".thinking").exists()).toBe(true);
 	});
+
+	it("names the transcript it holds, and adds the messages that follow it (fails when a return asks for the whole chat, or when the held part is lost)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		const shown = () => panel.findAll(".cb-user").map((row) => row.text());
+		deliver(harness, {
+			type: "conversation_snapshot",
+			messages: [{ role: "user", content: "first", timestampMs: 1 }],
+			digest: "one",
+		});
+		harness.hub.announceReady();
+		expect(sentOfType(harness, "hello").at(-1)).toMatchObject({
+			holds: { count: 1, digest: "one" },
+		});
+		deliver(harness, {
+			type: "conversation_snapshot",
+			messages: [{ role: "user", content: "second", timestampMs: 2 }],
+			digest: "two",
+			after: 1,
+		});
+		await nextTick();
+		expect(shown()).toEqual([
+			expect.stringContaining("first"),
+			expect.stringContaining("second"),
+		]);
+		harness.hub.announceReady();
+		expect(sentOfType(harness, "hello").at(-1)).toMatchObject({
+			holds: { count: 2, digest: "two" },
+		});
+	});
+
+	it("adds what follows the same held part twice, when two hellos left before the first reply (fails when the second reply is dropped or repeats a message)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		const message = (content: string) => ({
+			role: "user",
+			content,
+			timestampMs: 1,
+		});
+		deliver(harness, {
+			type: "conversation_snapshot",
+			messages: [message("first")],
+			digest: "one",
+		});
+		harness.hub.announceReady();
+		harness.hub.announceReady();
+		for (const [digest, contents] of [
+			["two", ["second"]],
+			["three", ["second", "third"]],
+		] as const) {
+			deliver(harness, {
+				type: "conversation_snapshot",
+				messages: contents.map(message),
+				digest,
+				after: 1,
+			});
+		}
+		await nextTick();
+		expect(panel.findAll(".cb-user").map((row) => row.text())).toEqual([
+			expect.stringContaining("first"),
+			expect.stringContaining("second"),
+			expect.stringContaining("third"),
+		]);
+	});
+
+	it("leaves the chat as it is when a snapshot follows one it does not hold (fails when the first messages go missing)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, {
+			type: "conversation_snapshot",
+			messages: [{ role: "user", content: "first", timestampMs: 1 }],
+			digest: "one",
+		});
+		deliver(harness, {
+			type: "conversation_snapshot",
+			messages: [{ role: "user", content: "third", timestampMs: 3 }],
+			digest: "three",
+			after: 2,
+		});
+		await nextTick();
+		expect(panel.text()).toContain("first");
+		expect(panel.text()).not.toContain("third");
+	});
 });
 
 describe("the rail on the drawer's left edge", () => {

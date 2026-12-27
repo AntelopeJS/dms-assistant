@@ -66,19 +66,27 @@ const MAX_DENIAL_FEEDBACK_CHARS = 2000;
 /** The longest confirmation text a permission answer carries. */
 const MAX_CONFIRM_TEXT_CHARS = 500;
 const MAX_ACTOR_FIELD_CHARS = 200;
+const MAX_DIGEST_CHARS = 100;
 
 const CHANGE_SET_ACTIONS = ["undo", "redo"] as const;
 
 /**
  * Chat -> server: the opening handshake. `follow` marks a chat that follows
  * the conversation next to the one its socket shows (the command palette's
- * answer): the socket keeps receiving both.
+ * answer): the socket keeps receiving both. `holds` names the transcript a
+ * returning chat still has, by the digest its last snapshot came with.
  */
 const ClientHelloMsg = z.object({
   type: z.literal(MESSAGE_TYPES.HELLO),
   role: z.enum(ROLES),
   conversationId: z.string().optional(),
   follow: z.boolean().optional(),
+  holds: z
+    .object({
+      count: z.number().int().nonnegative(),
+      digest: z.string().max(MAX_DIGEST_CHARS),
+    })
+    .optional(),
 });
 
 const EchoMsg = z.object({

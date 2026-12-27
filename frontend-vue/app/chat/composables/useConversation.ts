@@ -12,8 +12,10 @@ import type {
 	ChangeSetSummary,
 	ClientMessage,
 	ConversationModeState,
+	HeldTranscript,
 	QuestionAnswerRecord,
 	QueuedItemRequest,
+	SnapshotMessage,
 	UserTurnExtras,
 	UserTurnMessage,
 	WireAttachment,
@@ -69,6 +71,8 @@ export interface UseConversationResult {
 	retry: () => void;
 	interrupt: () => void;
 	recordAnswers: (answers: QuestionAnswerRecord[]) => void;
+	/** The transcript the last snapshot left here, for the next hello to name. */
+	getHeld: () => HeldTranscript | undefined;
 	reset: () => void;
 }
 
@@ -91,6 +95,8 @@ export interface ConversationState {
 	 * times from here rather than from the moment of the replay.
 	 */
 	callTimes: Map<string, CallTimes>;
+	/** The last snapshot's messages as the sidecar sent them, and their digest. */
+	held: { messages: readonly SnapshotMessage[]; digest: string } | null;
 }
 
 /** When a call started and, once it did, ended, in sidecar time. */
@@ -295,6 +301,13 @@ function reset(state: ConversationState): void {
 	state.usage.value = null;
 	state.model.value = null;
 	state.callTimes.clear();
+	state.held = null;
+}
+
+function heldTranscript(state: ConversationState): HeldTranscript | undefined {
+	if (state.held === null) return undefined;
+	const { messages, digest } = state.held;
+	return { count: messages.length, digest };
 }
 
 function createConversationState(
@@ -313,6 +326,7 @@ function createConversationState(
 		usage: ref<TokenTally | null>(null),
 		model: ref<string | null>(null),
 		callTimes: new Map(),
+		held: null,
 	};
 }
 
@@ -342,6 +356,7 @@ export function useConversation(
 		retry: () => retry(state),
 		interrupt: () => interrupt(state),
 		recordAnswers: (answers) => recordAnswers(state, answers),
+		getHeld: () => heldTranscript(state),
 		reset: () => reset(state),
 	};
 }

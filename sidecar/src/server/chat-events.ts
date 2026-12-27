@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { ConversationModes } from "../agent/conversation-modes.js";
 import type { PendingRequest } from "../agent/permission-bus.js";
 import type { PendingQuestion } from "../agent/question-bus.js";
@@ -13,6 +14,7 @@ import {
   type SettingsUpdateEventType,
   type SnapshotMessageType,
 } from "../protocol/events.js";
+import type { ClientHelloMsgType } from "../protocol/messages.js";
 import type { NoticeType } from "../protocol/notices.js";
 import { storedToolItem } from "../audit/activity-target.js";
 import type { Checkpoints } from "../checkpoints/checkpoints.js";
@@ -33,6 +35,9 @@ export interface SnapshotServices {
   checkpoints: Pick<Checkpoints, "forConversation">;
   conversationModes: Pick<ConversationModes, "describe">;
 }
+
+const DIGEST_ALGORITHM = "sha256";
+const DIGEST_ENCODING = "base64url";
 
 /** Audit-only records: they drive the activity log, not the visible transcript. */
 const HIDDEN_ROLES: readonly StoredMessage["role"][] = ["permission"];
@@ -70,18 +75,49 @@ function toSnapshotMessage(message: StoredMessage): SnapshotMessageType {
   return snapshot;
 }
 
+/**
+ * What tells a message apart from any other version of itself. A stored
+ * message's content never changes (`patchMessages` cannot touch it), so its
+ * length stands for it and a long chat costs little to name.
+ */
+function fingerprintOf(message: SnapshotMessageType): string {
+  return JSON.stringify({ ...message, content: message.content.length });
+}
+
+/** The transcript to send: whole, or what follows the part the chat holds. */
+function transcriptAfter(
+  messages: SnapshotMessageType[],
+  holds: ClientHelloMsgType["holds"],
+): Pick<ConversationSnapshotEventType, "messages" | "digest" | "after"> {
+  const hash = createHash(DIGEST_ALGORITHM);
+  const held = messages.slice(0, holds?.count ?? 0);
+  const rest = messages.slice(held.length);
+  for (const message of held) hash.update(fingerprintOf(message));
+  const heldDigest = hash.copy().digest(DIGEST_ENCODING);
+  for (const message of rest) hash.update(fingerprintOf(message));
+  const digest = hash.digest(DIGEST_ENCODING);
+  return holds?.digest === heldDigest
+    ? { messages: rest, digest, after: held.length }
+    : { messages, digest };
+}
+
+/** The conversation as the chat draws it. `holds` is what a returning chat still has of it. */
 export function buildSnapshotEvent(
   services: SnapshotServices,
   conversationId: string,
+  holds?: ClientHelloMsgType["holds"],
 ): ConversationSnapshotEventType | null {
   const conversation = services.conversationStore.get(conversationId);
   if (conversation === null) return null;
   return {
     type: EVENT_TYPES.CONVERSATION_SNAPSHOT,
     conversationId,
-    messages: conversation.messages
-      .filter((m) => !HIDDEN_ROLES.includes(m.role))
-      .map(toSnapshotMessage),
+    ...transcriptAfter(
+      conversation.messages
+        .filter((m) => !HIDDEN_ROLES.includes(m.role))
+        .map(toSnapshotMessage),
+      holds,
+    ),
     changeSets: services.checkpoints.forConversation(conversationId),
     mode: services.conversationModes.describe(conversationId),
     totalTokens: conversation.tokenUsage?.totalTokens ?? 0,

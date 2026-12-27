@@ -175,4 +175,9 @@ describe("the history drawer groups and dates chats", () => {
 		expect(formatDuration(600)).toBe("0.6s");
 		expect(formatDuration(72_000)).toBe("1:12");
 	});
+
+	it("moves to the next unit when rounding reaches it (fails a unit picked before rounding)", () => {
+		expect(formatTokens(999_950)).toBe("1M");
+		expect(formatDuration(59_960)).toBe("1:00");
+	});
 });

@@ -35,6 +35,7 @@ import type { SkillSource } from "./skill-sources";
 import { isProcessAlive, terminateProcess } from "./terminate-process";
 
 interface SpawnOptions {
+  /** The folder of the project: the sidecar works in it and keeps its state under it. */
   hostProjectRoot: string;
   /**
    * Origin the sidecar's registry, logs and builder clients call the backend
@@ -283,11 +284,13 @@ function buildSpawnArgs(
   return args;
 }
 
-function trySpawnChild(args: string[], logPath: string): ChildProcess | null {
+function trySpawnChild(args: string[], root: string): ChildProcess | null {
   try {
+    const logPath = buildCachePath(root, SIDECAR_LOG_FILE_NAME);
     mkdirSync(path.dirname(logPath), { recursive: true });
     const fd = openSync(logPath, "a");
     const child = spawn(process.execPath, args, {
+      cwd: root,
       stdio: ["ignore", fd, fd],
       env: { ...process.env },
     });
@@ -338,7 +341,7 @@ function createLaunch(opts: SpawnOptions): SidecarLaunch {
     buildId,
     spawn: async () => {
       await retireLeftoverSidecar(root);
-      return trySpawnChild(args, buildCachePath(root, SIDECAR_LOG_FILE_NAME));
+      return trySpawnChild(args, root);
     },
     waitForPort: (pid) => learnPortFromLock(root, pid),
     readPort: (pid) => readPort(root, pid),

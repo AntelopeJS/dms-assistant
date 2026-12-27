@@ -27,7 +27,7 @@ const WAIT_STEP_MS = 50;
 const ANSWER_WITHIN_MS = 2_500;
 const SPAWN_TIMEOUT_WITHIN_MS = 8_000;
 
-/** The sidecar works in the backend's working directory, where it keeps its lock. */
+/** The project's folder, where the sidecar works and keeps its lock. */
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "dms-assistant-sidecar-"));
 process.chdir(root);
 const lockPath = path.join(
@@ -216,6 +216,20 @@ void test("a hot reload of the module keeps the running sidecar", async () => {
   assert.equal(second.lock.pid, first.lock.pid);
   assert.equal(second.launcher.getSidecarPort(), first.lock.port);
   assert.ok(isRunning(first.lock.pid));
+});
+
+void test("the sidecar works in the project's folder when the backend was started from another one (fails a sidecar that takes the backend's working directory for its project)", async () => {
+  const elsewhere = path.join(root, "elsewhere");
+  fs.mkdirSync(elsewhere);
+  process.chdir(elsewhere);
+  try {
+    const { launcher, lock } = await startSidecar();
+    assert.equal(launcher.getSidecarPort(), lock.port);
+    assert.equal(fs.existsSync(path.join(elsewhere, "node_modules")), false);
+  } finally {
+    process.chdir(root);
+    fs.writeFileSync(path.join(elsewhere, path.basename(stopPath)), "");
+  }
 });
 
 void test("a hot reload with a rebuilt sidecar replaces it", async () => {

@@ -589,6 +589,7 @@ onBeforeUnmount(() => {
 				:rules="permissions.rules.value"
 				:now-ms="nowMs"
 				:timeout-minutes="settings.requestTimeoutMinutes"
+				:is-history-open="isDrawerOpen"
 				@answer="permissions.respond"
 				@deny-all="permissions.denyAll"
 				@revoke-rule="permissions.revokeRule"

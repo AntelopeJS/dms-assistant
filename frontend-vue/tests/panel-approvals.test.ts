@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  * @packageDocumentation
  */
+import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import {
@@ -30,6 +31,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	unmountPanel();
+	document.body.innerHTML = "";
 	localStorage.clear();
 	vi.useRealTimers();
 });
@@ -45,6 +47,43 @@ function focusOn(element: Element | undefined): HTMLElement {
 	element.focus();
 	return element;
 }
+
+function append(tag: "input" | "div"): HTMLElement {
+	const element = document.createElement(tag);
+	document.body.append(element);
+	return element;
+}
+
+/** An empty field of the page beside the panel, or one of the chat's own, about to be typed in. */
+const FIELDS: Record<
+	string,
+	(panel: VueWrapper) => Element | Promise<Element>
+> = {
+	"an input of the page": () => append("input"),
+	"a rich text field of the page": () => {
+		const editor = append("div");
+		editor.setAttribute("contenteditable", "");
+		editor.tabIndex = 0;
+		return editor;
+	},
+	"a composer that holds a draft": async (panel) => {
+		const box = panel.find("form.composer textarea");
+		await box.setValue("Also rename");
+		return box.element;
+	},
+	"the search of the history": async (panel) => {
+		await panel.find('button[aria-label="Conversations"]').trigger("click");
+		return panel.find(".cb-drawer__search input").element;
+	},
+	"a button of the history": async (panel) => {
+		await panel.find('button[aria-label="Conversations"]').trigger("click");
+		return panel.find('.cb-drawer button[aria-label="Close"]').element;
+	},
+	"the suggestion to another request": async (panel) => {
+		await buttonWithText(panel, "Suggest a change").trigger("click");
+		return panel.find(".perm__suggest .u-textarea").element;
+	},
+};
 
 /** Presses a key as a browser does: Enter and Space click the button they land on unless the page took them. */
 function pressLikeBrowser(target: Element, key: string): void {
@@ -171,6 +210,55 @@ describe("the approvals dock, from the keyboard", () => {
 			expect(decisionsOf(harness)).toEqual(decisions);
 		},
 	);
+
+	it.each(Object.keys(FIELDS))(
+		"leaves the focus on %s when a request arrives (fails a dock that takes it, so what is typed next answers)",
+		async (name) => {
+			const harness = createHarness();
+			const panel = await openPanel(harness);
+			deliver(harness, {
+				type: "conversation_list",
+				conversations: [
+					{
+						id: "old",
+						title: "Old chat",
+						createdAtMs: 1,
+						updatedAtMs: 1,
+						messageCount: 2,
+					},
+				],
+			});
+			if (name === "the suggestion to another request")
+				deliver(harness, DIFF_REQUEST);
+			await nextTick();
+			const field = focusOn(await FIELDS[name]?.(panel));
+			deliver(harness, COMMAND_REQUEST);
+			await flushPromises();
+			expect(document.activeElement).toBe(field);
+		},
+	);
+
+	it("answers nothing from under the history, which keeps the focus on the dock while it lists no chat (fails a dock whose keys work unseen)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		deliver(harness, COMMAND_REQUEST);
+		await flushPromises();
+		await panel.find('button[aria-label="Conversations"]').trigger("click");
+		expect(document.activeElement).toBe(panel.find(".cb-approve").element);
+		pressLikeBrowser(panel.find(".cb-approve").element, "Enter");
+		expect(decisionsOf(harness)).toEqual([]);
+	});
+
+	it("takes the focus from the composer a message was just sent from, so ↵ answers (fails a dock no key reaches)", async () => {
+		const harness = createHarness();
+		const panel = await openPanel(harness);
+		focusOn(panel.find("form.composer textarea").element);
+		deliver(harness, COMMAND_REQUEST);
+		await flushPromises();
+		expect(document.activeElement).toBe(panel.find(".cb-approve").element);
+		pressLikeBrowser(panel.find(".cb-approve").element, "Enter");
+		expect(decisionsOf(harness)).toEqual(["allow_once"]);
+	});
 });
 
 describe("the approvals dock, held calls and the rules of the chat", () => {

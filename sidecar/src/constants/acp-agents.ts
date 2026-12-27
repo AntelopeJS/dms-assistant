@@ -15,8 +15,9 @@ export type AcpSettingsObject = Record<string, JsonValue>;
  * How an agent's own skill folders go off while Machine-local skills is off.
  *
  * - `settings-home`: the agent starts on a folder the sidecar keeps, which
- *   links every entry of the owner's folder except `settings.json` and holds
- *   the owner's `settings.json` with `settings` merged over it.
+ *   links every entry of the owner's folder except `settings.json`, keeps the
+ *   sessions the agent already has there, and holds the owner's
+ *   `settings.json` with `settings` merged over it.
  * - `json-env`: the agent reads a JSON object from a variable, and `value` is
  *   merged over the owner's.
  */
@@ -30,6 +31,8 @@ export type AcpLocalSkillsSwitch =
       /** Set when the variable names a home that holds `folder`, absent when it names the folder itself. */
       isHome: boolean;
       settings: AcpSettingsObject;
+      /** The entries that hold the agent's sessions: one the agent made itself stays in place of a link. */
+      sessionEntries: readonly string[];
       /** The key of `settings` that also takes the filesystem roots the agent could read a skill folder from. */
       rootsKey?: string;
     }
@@ -65,6 +68,7 @@ export const ACP_AGENTS: Record<AcpAgentName, AcpAgentConfig> = {
       folder: ".gemini",
       isHome: true,
       settings: { skills: { enabled: false } },
+      sessionEntries: ["history", "tmp"],
     },
   },
   copilot: {
@@ -79,6 +83,7 @@ export const ACP_AGENTS: Record<AcpAgentName, AcpAgentConfig> = {
       folder: ".copilot",
       isHome: false,
       settings: {},
+      sessionEntries: ["session-state", "session-store.db"],
       rootsKey: "ignoredSkillsLocations",
     },
   },

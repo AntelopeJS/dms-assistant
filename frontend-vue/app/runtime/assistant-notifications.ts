@@ -42,8 +42,8 @@ const ChangeSetFrameSchema = z.object({
 	changeSet: z.optional(NotifiedChangeSetSchema),
 });
 
-const SettingsFrameSchema = z.object({
-	settings: z.optional(z.object({ notifyRequests: z.optional(z.boolean()) })),
+const NotifySettingsSchema = z.object({
+	notifyRequests: z.optional(z.boolean()),
 });
 
 export interface AssistantNotificationsOptions {
@@ -52,6 +52,8 @@ export interface AssistantNotificationsOptions {
 	pendingApprovals: Readonly<Ref<number>>;
 	t: Translate;
 	toast: (input: ToastInput) => void;
+	/** Reads the backend's settings, whose `notifyRequests` turns the request toasts off. */
+	readSettings: () => Promise<unknown>;
 	reviewApprovals: (conversationId?: string) => void;
 	undoChangeSet: (changeSet: NotifiedChangeSet) => void;
 	reviewChangeSet: (changeSetId: string) => void;
@@ -61,7 +63,6 @@ const ICON = "i-ph-sparkle";
 
 interface NotifierState {
 	options: AssistantNotificationsOptions;
-	isEnabled: boolean;
 	announcedApprovals: number;
 	seenChangeSets: Set<string>;
 }
@@ -74,36 +75,50 @@ function approvalToast(
 	const { t, toast, reviewApprovals, pendingApprovals } = state.options;
 	const count = Math.max(pendingApprovals.value, 1);
 	state.announcedApprovals = count;
-	toast({
-		title,
-		description: t(
-			"dms_assistant.panel.toast.approvals_waiting",
-			{ count },
-			count,
-		),
-		icon: ICON,
-		color: "secondary",
-		duration: TOAST_DURATION_MS,
-		actions: [
-			{
-				label: t("dms_assistant.panel.toast.review"),
-				color: "secondary",
-				onClick: () => reviewApprovals(conversationId),
-			},
-			{
-				label: t("dms_assistant.panel.toast.later"),
-				color: "neutral",
-				variant: "outline",
-				onClick: () => undefined,
-			},
-		],
+	void areRequestsNotified(state).then((isOn) => {
+		if (!isOn || state.options.isPanelOpen.value) return;
+		toast({
+			title,
+			description: t(
+				"dms_assistant.panel.toast.approvals_waiting",
+				{ count },
+				count,
+			),
+			icon: ICON,
+			color: "secondary",
+			duration: TOAST_DURATION_MS,
+			actions: [
+				{
+					label: t("dms_assistant.panel.toast.review"),
+					color: "secondary",
+					onClick: () => reviewApprovals(conversationId),
+				},
+				{
+					label: t("dms_assistant.panel.toast.later"),
+					color: "neutral",
+					variant: "outline",
+					onClick: () => undefined,
+				},
+			],
+		});
 	});
+}
+
+async function areRequestsNotified(state: NotifierState): Promise<boolean> {
+	try {
+		const settings = NotifySettingsSchema.safeParse(
+			await state.options.readSettings(),
+		);
+		return !settings.success || settings.data.notifyRequests !== false;
+	} catch {
+		return true;
+	}
 }
 
 function onPermissionRequest(state: NotifierState, msg: TypedMessage): void {
 	const frame = PermissionRequestSchema.safeParse(msg);
 	if (!frame.success) return;
-	if (state.options.isPanelOpen.value || !state.isEnabled) return;
+	if (state.options.isPanelOpen.value) return;
 	const { conversationId, summary } = frame.data;
 	const title = summary
 		? t(state, "dms_assistant.panel.toast.request_title", { summary })
@@ -151,24 +166,17 @@ function onChangeSet(state: NotifierState, msg: TypedMessage): void {
 	});
 }
 
-function onSettingsUpdate(state: NotifierState, msg: TypedMessage): void {
-	const frame = SettingsFrameSchema.safeParse(msg);
-	if (!frame.success) return;
-	state.isEnabled = frame.data.settings?.notifyRequests !== false;
-}
-
 const FRAME_HANDLERS = new Map<
 	string,
 	(state: NotifierState, msg: TypedMessage) => void
 >([
 	["permission_request", onPermissionRequest],
 	["change_set", onChangeSet],
-	["settings_update", onSettingsUpdate],
 ]);
 
 /**
  * DMS toasts for what happens while the panel is closed: a request waiting
- * for the user (when the settings allow it) and a change set just applied,
+ * for the user (when the settings read at that moment allow it) and a change set just applied,
  * with Undo. A request the stream did not carry is caught by the polled count.
  */
 export function installAssistantNotifications(
@@ -176,7 +184,6 @@ export function installAssistantNotifications(
 ): () => void {
 	const state: NotifierState = {
 		options,
-		isEnabled: true,
 		announcedApprovals: options.pendingApprovals.value,
 		seenChangeSets: new Set(),
 	};
@@ -186,7 +193,7 @@ export function installAssistantNotifications(
 	const stopWatching = watch(options.pendingApprovals, (count) => {
 		const isNew = count > state.announcedApprovals;
 		if (!isNew) state.announcedApprovals = count;
-		if (!isNew || options.isPanelOpen.value || !state.isEnabled) return;
+		if (!isNew || options.isPanelOpen.value) return;
 		approvalToast(state, t(state, "dms_assistant.panel.toast.request_generic"));
 	});
 	return () => {

@@ -34,6 +34,7 @@ import {
 	COMMAND_PALETTE_SOURCE_ID,
 	RESTART_PATH,
 	SIDECAR_STATUS_CONNECTED,
+	SETTINGS_API_PATH,
 	SIDE_PANEL_ID,
 	STATUS_PATH,
 } from "./constants";
@@ -149,6 +150,7 @@ function installToasts(
 		pendingApprovals: session.pendingApprovals,
 		t: i18n.t,
 		toast: (input) => void toaster.add(input),
+		readSettings: () => session.api.get<unknown>(SETTINGS_API_PATH),
 		reviewApprovals: (conversationId) => {
 			if (conversationId !== undefined)
 				session.openConversation(conversationId);

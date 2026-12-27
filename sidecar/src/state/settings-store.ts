@@ -146,12 +146,17 @@ async function persistSettings(
   await writeFile(filePath, json, STATE_FILE_ENCODING);
 }
 
+/**
+ * Writes the current settings once the write before is done: two writes of the
+ * same file at once leave a mix of both, which the next start cannot read.
+ */
 function writeSettings(state: SettingsState): void {
-  state.inflight = persistSettings(state.filePath, state.current).catch(
-    (err: unknown) => {
+  const previous = state.inflight ?? Promise.resolve();
+  state.inflight = previous
+    .then(() => persistSettings(state.filePath, state.current))
+    .catch((err: unknown) => {
       console.warn(`${SETTINGS_LOG_PREFIX} write failed: ${String(err)}`);
-    },
-  );
+    });
 }
 
 export function createSettingsStore(

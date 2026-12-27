@@ -195,4 +195,21 @@ describe("the block on the Settings page", () => {
 		await flushPromises();
 		expect(wrapper.text()).toContain("Claude is connected");
 	});
+
+	it("refreshes the page's blocks once another AI is picked, so the Settings form shows it (fails if the form beside it keeps the old AI)", async () => {
+		const refreshPageBlocks = vi.fn(async () => undefined);
+		vi.stubGlobal("refreshPageBlocks", refreshPageBlocks);
+		harness = createOnboardingHarness({
+			state: onboardingState({ claude: CLAUDE_LOGIN, codex: CHATGPT }),
+		});
+		wrapper = mount(ConnectAssistant, {
+			global: { provide: harness.provide, stubs: ONBOARDING_STUBS },
+		});
+		await flushPromises();
+		expect(refreshPageBlocks).not.toHaveBeenCalled();
+		await harness.controller.useLogin("codex");
+		await flushPromises();
+		vi.unstubAllGlobals();
+		expect(refreshPageBlocks).toHaveBeenCalledTimes(1);
+	});
 });

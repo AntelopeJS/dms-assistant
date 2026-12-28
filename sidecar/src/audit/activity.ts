@@ -168,15 +168,17 @@ function categoriesOf(record: ActivityRecord): ActivityCategory[] {
   return categories;
 }
 
+/** Whether a row's target is the change set's file at `path`, relative to the project. */
+export function isTargetFile(target: string, path: string): boolean {
+  return target === path || (isAbsolute(target) && target.endsWith(`/${path}`));
+}
+
 function lineCounts(
   record: ActivityRecord,
   changeSet: ChangeSetRecord | undefined,
 ) {
-  const { target } = record;
-  const file = changeSet?.files.find(
-    (f) =>
-      target === f.path ||
-      (isAbsolute(target) && target.endsWith(`/${f.path}`)),
+  const file = changeSet?.files.find((f) =>
+    isTargetFile(record.target, f.path),
   );
   if (file === undefined) return {};
   return { added: file.added, removed: file.removed };

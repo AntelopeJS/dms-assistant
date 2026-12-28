@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   type ActivityRecord,
   buildActivityRecords,
+  isTargetFile,
 } from "../audit/activity.js";
 import {
   buildActivityDetail,
@@ -197,7 +198,7 @@ async function changeSetDiff(deps: ApiDeps, record: ActivityRecord) {
   const files = await checkpoints
     .fileDetails(record.changeSetId)
     .catch(() => []);
-  const own = files.filter((file) => record.target.endsWith(file.path));
+  const own = files.filter((file) => isTargetFile(record.target, file.path));
   const shown = own.length > 0 ? own : files;
   return shown.map((file) => ({ path: file.path, hunks: file.hunks }));
 }

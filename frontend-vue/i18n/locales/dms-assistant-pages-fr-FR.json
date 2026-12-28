@@ -165,8 +165,8 @@
 				"builder_auto": "Builder, automatique",
 				"approved": "Autorisée par vous",
 				"rule": "Autorisée par une règle",
-				"auto_approved": "Autorisé par la revue automatique",
-				"auto_denied": "Bloqué par la revue automatique",
+				"auto_approved": "Autorisée par la revue automatique",
+				"auto_denied": "Bloquée par la revue automatique",
 				"blocked": "Bloquée · mode MCP",
 				"denied": "Refusée par vous",
 				"expired": "Expirée"

@@ -9,6 +9,9 @@ const PLUGIN_VERSION = "0.0.1";
 const PLUGIN_DESCRIPTION = "dms-assistant skill bundle";
 const WINDOWS_PLATFORM = "win32";
 
+/** The last write of each plugin folder, settled or not. */
+const lastWrites = new Map<string, Promise<unknown>>();
+
 export interface PluginWrapper {
   pluginPath: string;
   pluginName: string;
@@ -45,13 +48,28 @@ async function linkSkills(target: string, linkPath: string): Promise<void> {
  * Contributors ship bare skill dirs, but the SDK loads skills via *plugins*.
  * This synthesizes a minimal local-plugin dir (`.claude-plugin/plugin.json` + a
  * `skills` link to the source) so the dir can be passed as a local plugin.
- * Idempotent: safe to call on every prompt.
+ * Idempotent: safe to call on every prompt, and by two sessions at once, whose
+ * writes of one folder run one after the other.
  */
-export async function ensurePluginWrapper(
+export function ensurePluginWrapper(
   source: SkillSource,
   baseDir: string,
 ): Promise<PluginWrapper> {
   const pluginPath = path.join(baseDir, sanitizeFolder(source.module));
+  const write = (lastWrites.get(pluginPath) ?? Promise.resolve()).then(() =>
+    writePluginWrapper(source, pluginPath),
+  );
+  lastWrites.set(
+    pluginPath,
+    write.catch(() => undefined),
+  );
+  return write;
+}
+
+async function writePluginWrapper(
+  source: SkillSource,
+  pluginPath: string,
+): Promise<PluginWrapper> {
   const manifestDir = path.join(pluginPath, PLUGIN_MANIFEST_DIR);
   await mkdir(manifestDir, { recursive: true });
   const manifest = {

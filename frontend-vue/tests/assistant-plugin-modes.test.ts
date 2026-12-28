@@ -8,6 +8,7 @@ import { computed, createApp, inject, ref } from "vue";
 import { createI18n } from "vue-i18n";
 import { z } from "zod";
 import { assistantPlugin } from "../app/plugins/assistant";
+import type { HelloMessage } from "../app/chat/types/protocol";
 import * as assistantWiring from "../app/runtime/assistant-wiring";
 import {
 	ASSISTANT_SESSION_KEY,
@@ -237,6 +238,32 @@ describe("the assistant for an owner in development", () => {
 			"dms-assistant-new",
 			"dms-assistant-approvals",
 			"dms-assistant-changes",
+		]);
+	});
+});
+
+describe("a stream that connects with the chat open", () => {
+	it("asks for the chat before it reports the page (fails a chat that waits for the host's messages to be posted)", async () => {
+		const started = await start({
+			isRunning: true,
+			modes: ["builder", "analyst"],
+		});
+		const chat = started.session()?.chat;
+		const hello: HelloMessage = {
+			type: "hello",
+			role: "chat",
+			conversationId: "conv-1",
+		};
+		chat?.onReady(() => chat.send(hello));
+		started.posted.length = 0;
+		chat?.reconnect();
+		await vi.waitFor(() =>
+			expect(typesPosted(started)).toContain("host_state_update"),
+		);
+		expect(started.posted.map(({ type, role }) => role ?? type)).toEqual([
+			"chat",
+			"host",
+			"host_state_update",
 		]);
 	});
 });

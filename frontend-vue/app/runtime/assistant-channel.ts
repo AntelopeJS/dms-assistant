@@ -54,6 +54,7 @@ export function createAssistantChannel(deps: ChannelDeps): AssistantChannel {
 	const client = createChannelClient({
 		post: deps.post,
 		onReady: () => {
+			chat.announceReady();
 			if (deps.isHost) {
 				const hello: HostHelloMessage = {
 					type: HELLO_MESSAGE_TYPE,
@@ -62,7 +63,6 @@ export function createAssistantChannel(deps: ChannelDeps): AssistantChannel {
 				client.send(hello);
 				client.send(buildCurrentPageUpdate(window.location.href));
 			}
-			chat.announceReady();
 		},
 		onFrame: createFrameRouter({
 			host: deps.dispatchHostCommand,

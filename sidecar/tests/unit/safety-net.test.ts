@@ -79,6 +79,29 @@ describe("collectBuildIssues", () => {
     delay: async () => {},
   };
 
+  it("lets the host settle while it checks, and reads its logs once both are done (fails when the wait starts after the check, or when the logs are read before it ends)", async () => {
+    const steps: string[] = [];
+    await inspectBuild({
+      ...base,
+      delay: async () => {
+        steps.push("wait starts");
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        steps.push("wait ends");
+      },
+      runTypecheckFn: async () => {
+        steps.push("checked");
+        return clean;
+      },
+      logsClient: {
+        getLogs: async () => {
+          steps.push("logs read");
+          return [];
+        },
+      },
+    });
+    expect(steps).toEqual(["wait starts", "checked", "wait ends", "logs read"]);
+  });
+
   it("returns null when the build is healthy", async () => {
     const result = await collectBuildIssues({
       ...base,

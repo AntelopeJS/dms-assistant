@@ -182,16 +182,17 @@ function errorLines({ typeErrors, hostLog, designLint }: Findings): string[] {
 }
 
 /**
- * Typechecks and design-lints the edited roots and reads the host's reload
- * errors.
+ * Typechecks and design-lints the edited roots while the host reloads, then
+ * reads the host's reload errors.
  */
 export async function inspectBuild(
   deps: CollectIssuesDeps,
 ): Promise<BuildReport> {
+  const delay = deps.delay ?? defaultDelay;
+  const hostSettled = delay(deps.settleMs ?? HOST_LOG_SETTLE_MS);
   const { summaries, typecheck } = await typecheckRoots(deps);
   const designLint = await designLintRoots(deps);
-  const delay = deps.delay ?? defaultDelay;
-  await delay(deps.settleMs ?? HOST_LOG_SETTLE_MS);
+  await hostSettled;
   const logs = await deps.logsClient.getLogs({
     since: deps.sinceMs,
     level: LOG_LEVEL_ERROR,

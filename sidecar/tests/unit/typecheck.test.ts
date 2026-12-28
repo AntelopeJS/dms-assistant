@@ -1,6 +1,9 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdtemp, rm, stat, truncate, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   parseTscOutput,
@@ -12,6 +15,9 @@ import {
   TYPECHECK_NO_TSCONFIG_MESSAGE,
   TYPECHECK_UNAVAILABLE_MESSAGE,
 } from "../../src/constants/typecheck.js";
+
+const BUILD_INFO = "node_modules/.cache/dms-assistant/typecheck.tsbuildinfo";
+const REAL_TSC_TIMEOUT_MS = 60_000;
 
 describe("parseTscOutput", () => {
   it("extracts error TS lines and counts them", () => {
@@ -114,4 +120,41 @@ describe("runTypecheck", () => {
     expect(result.ok).toBe(true);
     expect(result.summary).toBe(TYPECHECK_UNAVAILABLE_MESSAGE);
   });
+
+  it(
+    "answers from the last check, the errors it left included, and from scratch when that was cut short (fails a check that forgets an old error, misses a file its change broke, or trusts a half-written build info)",
+    async () => {
+      const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
+      const check = async () => {
+        const { errorCount, summary } = await runTypecheck({
+          targetRoot: dir,
+          exec: (_command, [, , ...args], options) =>
+            promisify(execFile)(process.execPath, [tsc, ...args], options),
+        });
+        return { errorCount, files: summary.match(/^\w+\.ts/gm) ?? [] };
+      };
+      const write = (file: string, source: string) =>
+        writeFile(join(dir, file), source);
+      const brokenOnly = { errorCount: 1, files: ["broken.ts"] };
+      await write("tsconfig.json", '{"compilerOptions":{"types":[]}}');
+      await write("price.ts", "export const price = 1;");
+      await write(
+        "total.ts",
+        'import { price } from "./price"; export const total: number = price;',
+      );
+      await write("broken.ts", "export const name: string = 1;");
+      expect(await check()).toEqual(brokenOnly);
+      expect(await check()).toEqual(brokenOnly);
+      await write("price.ts", 'export const price = "1";');
+      expect(await check()).toEqual({
+        errorCount: 2,
+        files: ["broken.ts", "total.ts"],
+      });
+      await write("price.ts", "export const price = 1;");
+      const { size } = await stat(join(dir, BUILD_INFO));
+      await truncate(join(dir, BUILD_INFO), Math.floor(size / 2));
+      expect(await check()).toEqual(brokenOnly);
+    },
+    REAL_TSC_TIMEOUT_MS,
+  );
 });

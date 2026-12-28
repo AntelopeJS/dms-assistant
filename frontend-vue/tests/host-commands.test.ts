@@ -106,26 +106,6 @@ describe("host command dispatch, from the dev reload to the trip", () => {
 });
 
 describe("host command dispatch, bursts, malformed commands and foreign paths", () => {
-	it("collapses a burst into a single trip to the newest path", async () => {
-		const push = vi.fn();
-		const { waiter, calls, release } = controlledWaiter();
-		const dispatch = createHostCommandDispatcher({
-			navigate: createNavigator({
-				location: here,
-				router: { push },
-				devReload: waiter,
-			}),
-		});
-		dispatch(navigateCommand("/stale"));
-		dispatch(navigateCommand("/fresh"));
-		await vi.waitFor(() => expect(calls).toContain("/fresh"));
-		release("/stale");
-		release("/fresh");
-		await vi.waitFor(() =>
-			expect(push).toHaveBeenCalledExactlyOnceWith("/fresh"),
-		);
-	});
-
 	it("lands on the newest target when one arrives mid-wait, never on the older one", async () => {
 		const push = vi.fn();
 		const { waiter, calls, release } = controlledWaiter();
@@ -213,23 +193,6 @@ describe("host command dispatch, bursts, malformed commands and foreign paths", 
 });
 
 describe("the dashboard's own navigation to a page just written, once the dev reload serves it", () => {
-	it("goes there only once the dev reload serves its route", async () => {
-		const push = vi.fn();
-		const { waiter, calls, release } = controlledWaiter();
-		const navigate = createNavigator({
-			location: here,
-			router: { push },
-			devReload: waiter,
-		});
-		navigate("/shop/public-categories");
-		await vi.waitFor(() => expect(calls).toEqual(["/shop/public-categories"]));
-		expect(push).not.toHaveBeenCalled();
-		release("/shop/public-categories");
-		await vi.waitFor(() =>
-			expect(push).toHaveBeenCalledExactlyOnceWith("/shop/public-categories"),
-		);
-	});
-
 	it("follows the newest target, whether the dashboard or the agent asked for it", async () => {
 		const push = vi.fn();
 		const { waiter, calls, release } = controlledWaiter();

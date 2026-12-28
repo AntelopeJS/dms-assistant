@@ -59,11 +59,6 @@ describe("chat transport", () => {
 		expect(messages).toEqual([{ type: "run_done" }]);
 		error.mockRestore();
 	});
-
-	it("publishes nothing on the window: no other document borrows it any more", () => {
-		hub();
-		expect(Reflect.has(globalThis, "dmsAssistantChatTransport")).toBe(false);
-	});
 });
 
 describe("frame routing on the tab's one stream", () => {

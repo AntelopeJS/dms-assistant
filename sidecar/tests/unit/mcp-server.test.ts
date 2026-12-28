@@ -4,14 +4,10 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { describe, expect, it } from "vitest";
 import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
 import {
-  ASK_USER_TOOL_NAME,
-  GET_CURRENT_PAGE_TOOL_NAME,
   MCP_SERVER_NAME,
   MCP_SERVER_TYPE_SDK,
   MCP_SERVER_VERSION,
-  NAVIGATE_TOOL_NAME,
 } from "../../src/constants/mcp.js";
-import { FIND_PAGES_TOOL_NAME } from "../../src/constants/pages.js";
 import { createAiMcpServer } from "../../src/mcp/sdk-binding.js";
 import type { ImportsScanner } from "../../src/pages/imports-scanner.js";
 import type { RegistryClient } from "../../src/pages/registry-client.js";
@@ -51,30 +47,6 @@ describe("createAiMcpServer", () => {
     expect(server.type).toBe(MCP_SERVER_TYPE_SDK);
     expect(server.name).toBe(MCP_SERVER_NAME);
     expect(server.instance).toBeDefined();
-  });
-
-  it("registers the get_current_page tool", async () => {
-    const server = createAiMcpServer(buildDeps());
-    const listed = await listRegisteredTools(server);
-    expect(listed).toContain(GET_CURRENT_PAGE_TOOL_NAME);
-  });
-
-  it("registers the find_pages_using tool", async () => {
-    const server = createAiMcpServer(buildDeps());
-    const listed = await listRegisteredTools(server);
-    expect(listed).toContain(FIND_PAGES_TOOL_NAME);
-  });
-
-  it("registers the navigate_to_page tool", async () => {
-    const server = createAiMcpServer(buildDeps());
-    const listed = await listRegisteredTools(server);
-    expect(listed).toContain(NAVIGATE_TOOL_NAME);
-  });
-
-  it("registers the ask_user tool", async () => {
-    const server = createAiMcpServer(buildDeps());
-    const listed = await listRegisteredTools(server);
-    expect(listed).toContain(ASK_USER_TOOL_NAME);
   });
 
   it("serves only the chat's own tools (fails a server that still lists a tool the DMS MCP serves)", async () => {

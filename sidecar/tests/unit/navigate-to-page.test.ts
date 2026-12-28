@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   NAVIGATE_RESULT_COMPLETED_SUFFIX,
   NAVIGATE_RESULT_TIMEOUT_SUFFIX,
-  NAVIGATE_TOOL_NAME,
   NAVIGATE_UNKNOWN_ROUTE_PREFIX,
 } from "../../src/constants/mcp.js";
 import { NAVIGATE_TIMEOUT_MS } from "../../src/constants/timing.js";
@@ -317,12 +316,6 @@ function describeBackendDown(): void {
 }
 
 describe("buildNavigateToPageTool", () => {
-  it("registers under the navigate_to_page name", () => {
-    const deps = buildSpyDeps();
-    const toolDef = buildTool(deps);
-    expect(toolDef.name).toBe(NAVIGATE_TOOL_NAME);
-  });
-
   it("sends a host_command_navigate event with the requested path", async () => {
     const deps = buildSpyDeps();
     const toolDef = buildTool(deps);

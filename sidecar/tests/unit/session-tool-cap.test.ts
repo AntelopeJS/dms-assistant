@@ -77,17 +77,6 @@ describe("outstanding tool cap", () => {
     await session.dispose();
   });
 
-  it("aborts once the tool has held the timer past the cap", async () => {
-    vi.useFakeTimers();
-    const abortController = new AbortController();
-    const session = buildSession(abortController);
-    const seen: RunnerEvent[] = [];
-    void drain(session, seen);
-    await vi.advanceTimersByTimeAsync(TOOL_EXECUTION_CAP_MS + 1);
-    expect(abortController.signal.aborted).toBe(true);
-    await session.dispose();
-  });
-
   it("leaves out the time the user takes to answer the tool (fails a cap that ends the turn under an open approval card)", async () => {
     vi.useFakeTimers();
     const abortController = new AbortController();

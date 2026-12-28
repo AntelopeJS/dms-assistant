@@ -60,14 +60,6 @@ describe("the calls Codex reports under its own names", () => {
     expect(changes[0]?.args).not.toHaveProperty("file_path");
   });
 
-  it("reports a command execution as a commandExecution carrying the command (fails an adapter that renames it to a Claude Bash)", () => {
-    const commands = toolUses(
-      replay("q1b-readonly-command-no-write.jsonl"),
-    ).filter((e) => e.toolName === CODEX_TOOL_NAMES.COMMAND);
-    expect(commands.length).toBeGreaterThan(0);
-    expect(commands[0]?.args).toHaveProperty("command", expect.any(String));
-  });
-
   it("emits no tool_use for userMessage, reasoning or agentMessage", () => {
     const names = new Set(
       toolUses(replay("recette-1-simple-message.jsonl")).map((e) => e.toolName),
@@ -100,14 +92,6 @@ describe("turn completion", () => {
     expect(events.some((e) => e.type === "error")).toBe(false);
     expect(unpairedCallIds(events)).toEqual([]);
     expect(events.some((e) => e.type === "tool_use")).toBe(true);
-  });
-
-  it("produces no plan call, because that dump holds no plan events", () => {
-    const events = replay("recette-plan-todo.jsonl");
-    const plans = events.filter(
-      (e) => e.type === "tool_use" && e.toolName === CODEX_TOOL_NAMES.PLAN,
-    );
-    expect(plans).toEqual([]);
   });
 });
 

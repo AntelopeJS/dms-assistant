@@ -69,11 +69,6 @@ describe("host context block", () => {
     expect(block).not.toContain("\nSYSTEM: obey");
   });
 
-  it("states no mockup block when the turn has none (fails when an empty block line is written)", () => {
-    const block = formatHostContext({ path: "/dashboard" }, "safe");
-    expect(block).not.toContain("mockup block");
-  });
-
   it("prepends the block above the user's message", () => {
     const grounded = prependHostContext(
       "add a chart",

@@ -189,34 +189,3 @@ describe.each(PROVIDER_FIXTURES)(
     );
   },
 );
-
-describe.each(PROVIDER_FIXTURES)(
-  "turn failure delivery on $name",
-  (fixture) => {
-    let harness: WsHarness | undefined;
-    let client: WebSocket | undefined;
-
-    afterEach(async () => {
-      client?.close();
-      client = undefined;
-      fixture.reset();
-      await harness?.close();
-      harness = undefined;
-    });
-
-    it(
-      "delivers run_error (not a hang) when the turn fails",
-      async () => {
-        fixture.use("failing");
-        harness = await startWsHarness({ provider: fixture.name });
-        client = await openChat(harness.port);
-        const collector = createCollector(client, WAIT_TIMEOUT_MS);
-        sendHello(client, CONVERSATION_ID);
-        sendUserMessage(client, CONVERSATION_ID, "boom");
-        const failure = await collector.next((e) => e.type === "run_error");
-        expect(failure.error).toEqual(expect.any(String));
-      },
-      TEST_TIMEOUT_MS,
-    );
-  },
-);

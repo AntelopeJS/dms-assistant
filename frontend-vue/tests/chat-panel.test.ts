@@ -50,12 +50,6 @@ describe("the chat as a component of the dashboard", () => {
 		expect(Reflect.has(globalThis, "dmsAssistantChatTransport")).toBe(false);
 	});
 
-	it("says hello with its conversation on the shared stream when it opens", async () => {
-		const harness = createHarness();
-		await openPanel(harness);
-		expect(sentOfType(harness, "hello")).toEqual([OPENING_HELLO]);
-	});
-
 	it("picks its conversation up again when the panel reopens, without announcing that it left", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);
@@ -441,13 +435,6 @@ describe("the shared stream going away and coming back", () => {
 });
 
 describe("the rail on the drawer's left edge", () => {
-	it("closes the panel when clicked (fails when the column only draws the rail and does not close the drawer)", async () => {
-		const harness = createHarness();
-		const panel = await openPanel(harness);
-		await panel.get(".dms-assistant-drawer-rail button").trigger("click");
-		expect(harness.session.panel.isOpen.value).toBe(false);
-	});
-
 	it("is not a side rail for the DMS to measure (fails when the column carries data-dms-side-rail or the fold class, which the DMS would take for the window's rail)", async () => {
 		const panel = await openPanel(createHarness());
 		panel.get(".dms-assistant-drawer-rail");

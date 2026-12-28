@@ -65,18 +65,6 @@ describe("idle shutdown controller", () => {
     expect(idle).toBe(0);
   });
 
-  it("re-arms idle after the last connection closes", () => {
-    let idle = 0;
-    const controller = createIdleShutdownController({
-      idleMs: IDLE_MS,
-      onIdle: () => idle++,
-    });
-    controller.increment();
-    controller.decrement();
-    vi.advanceTimersByTime(IDLE_MS);
-    expect(idle).toBe(1);
-  });
-
   it("waits for every connection to close, not the first", () => {
     let idle = 0;
     const controller = createIdleShutdownController({

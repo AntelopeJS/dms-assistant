@@ -7,7 +7,7 @@ import type { NativeProviderName } from "../../src/state/types.js";
 const CLAUDE_SCRIPTS = "../fixtures/mock-claude/scripts";
 const CODEX_DUMPS = "../fixtures/codex-dumps";
 const CODEX_SCRIPTS = "../fixtures/mock-codex/scripts";
-const SCRIPT_SEPARATOR = ",";
+export const SCRIPT_SEPARATOR = "\n";
 
 /**
  * What a turn should do, named by intent rather than by file: each provider

@@ -10,8 +10,15 @@ import {
 } from "../../src/agent/item-kinds.js";
 import type { PendingRequest } from "../../src/agent/permission-bus.js";
 import type { RunnerEvent } from "../../src/agent/runner-events.js";
+import {
+  type CallDecision,
+  createCallAudit,
+} from "../../src/audit/call-audit.js";
 import { buildActivityRecords } from "../../src/audit/activity.js";
 import { diffFromArgs } from "../../src/audit/activity-query.js";
+import { CODEX_APPROVAL_DECISIONS } from "../../src/constants/codex.js";
+import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
+import type { PermissionDecisionValue } from "../../src/protocol/messages.js";
 import { messageToEvents } from "../../src/providers/claude/adapter.js";
 import { createCodexAdapter } from "../../src/providers/codex/adapter.js";
 import { createCodexPermissionHandler } from "../../src/providers/codex/permissions.js";
@@ -32,6 +39,7 @@ import type { StoredMessage } from "../../src/state/types.js";
 import { createTestBus } from "../helpers/permission-bus.js";
 import {
   readClaudeStream,
+  readCodexAnswers,
   readCodexInbound,
   recordedProjectRoot,
 } from "../helpers/tool-call-fixtures.js";
@@ -55,16 +63,56 @@ const CODEX_TURNS = [
 ];
 const PROMPT_TIMEOUT_MS = 20;
 
+/** The person's answers, by what Codex was told of them. */
+const DECISION_BY_ANSWER = new Map<string, PermissionDecisionValue>([
+  [CODEX_APPROVAL_DECISIONS.ACCEPT, PERMISSION_DECISIONS.ALLOW_ONCE],
+  ["acceptForSession", PERMISSION_DECISIONS.ALLOW_RULE],
+  [CODEX_APPROVAL_DECISIONS.DECLINE, PERMISSION_DECISIONS.DENY],
+]);
+
+/** A call decided between two events of its turn, as the sidecar records it. */
+interface DecisionStep extends CallDecision {
+  type: "decision";
+  callId: string;
+}
+
+type TurnStep = RunnerEvent | DecisionStep;
+
 interface Replayed {
-  events: RunnerEvent[];
+  steps: TurnStep[];
   prompts: PendingRequest[];
+}
+
+function eventsOf(steps: readonly TurnStep[]): RunnerEvent[] {
+  return steps.filter((step) => step.type !== "decision");
 }
 
 async function replayCodex(name: string, root: string): Promise<Replayed> {
   const adapter = createCodexAdapter();
-  const { bus, prompts } = createTestBus({
+  const steps: TurnStep[] = [];
+  const prompts: PendingRequest[] = [];
+  const answers = readCodexAnswers(name, root);
+  let answer: PermissionDecisionValue | undefined;
+  const { bus } = createTestBus({
     timeoutMs: PROMPT_TIMEOUT_MS,
     policy: { hostProjectRoot: root },
+    extra: {
+      onPromptChat: (request) => {
+        prompts.push(request);
+        if (answer === undefined) return;
+        bus.resolvePermission({
+          requestId: request.requestId,
+          decision: answer,
+          rule: request.ruleOptions[0],
+        });
+      },
+      onDecided: ({ callId, outcome, prompt }) => {
+        if (callId === undefined) return;
+        const { allowedBy } = outcome;
+        const isPrompted = prompt !== undefined;
+        steps.push({ type: "decision", callId, allowedBy, isPrompted });
+      },
+    },
   });
   const handler = createCodexPermissionHandler({
     conversationId: CONVERSATION_ID,
@@ -74,16 +122,20 @@ async function replayCodex(name: string, root: string): Promise<Replayed> {
     hostProjectRoot: root,
     moduleRoots: [],
     getPendingMcpCalls: () => adapter.pendingMcpCalls(),
+    onToolDecision: ({ callId, allowedBy }) => {
+      if (callId === undefined) return;
+      steps.push({ type: "decision", callId, allowedBy, isPrompted: false });
+    },
   });
-  const events: RunnerEvent[] = [];
-  for (const frame of readCodexInbound(name)) {
+  for (const frame of readCodexInbound(name, root)) {
     if (frame.id === undefined) {
-      events.push(...adapter.handle(frame));
+      steps.push(...adapter.handle(frame));
     } else {
+      answer = DECISION_BY_ANSWER.get(answers.get(frame.id) ?? "");
       await handler.handle({ ...frame, id: frame.id });
     }
   }
-  return { events, prompts };
+  return { steps, prompts };
 }
 
 interface PlayedTurn {
@@ -93,7 +145,7 @@ interface PlayedTurn {
   builderOps: number;
 }
 
-function playTurn(events: readonly RunnerEvent[]): PlayedTurn {
+function playTurn(steps: readonly TurnStep[]): PlayedTurn {
   const turns = createTurnRegistry();
   const turn = turns.begin({
     conversationId: CONVERSATION_ID,
@@ -103,6 +155,7 @@ function playTurn(events: readonly RunnerEvent[]): PlayedTurn {
   });
   const stored: StoredMessage[] = [];
   const editTracker = createEditTracker();
+  const callAudit = createCallAudit();
   const ignore = () => {};
   const services: TurnEventServices = {
     turns,
@@ -119,15 +172,18 @@ function playTurn(events: readonly RunnerEvent[]): PlayedTurn {
         }
       },
     },
-    callAudit: { lookup: () => undefined },
+    callAudit,
     chatSocketRegistry: { send: ignore },
     liveTurns: { append: ignore, end: ignore },
     permissionBus: { cancelCall: ignore, cancelConversation: ignore },
     questionBus: { cancelCall: ignore, cancelConversation: ignore },
   };
-  for (const event of events) {
-    if (event.type !== "done")
-      handleTurnEvent(services, CONVERSATION_ID, event);
+  for (const step of steps) {
+    if (step.type === "decision") {
+      callAudit.record(CONVERSATION_ID, step.callId, step);
+    } else if (step.type !== "done") {
+      handleTurnEvent(services, CONVERSATION_ID, step);
+    }
   }
   return {
     stored,
@@ -250,9 +306,9 @@ function turnOf(played: PlayedTurn) {
   };
 }
 
-async function providerParity(events: RunnerEvent[], root: string) {
-  const calls = callsOf(events);
-  const played = playTurn(events);
+async function providerParity(steps: TurnStep[], root: string) {
+  const calls = callsOf(eventsOf(steps));
+  const played = playTurn(steps);
   return {
     calls: calls.map(classify),
     prompts: await promptsFor(calls, root),
@@ -265,7 +321,7 @@ async function codexParity(name: string, root: string) {
   const replayed = await replayCodex(name, root);
   return {
     dump: name,
-    ...(await providerParity(replayed.events, root)),
+    ...(await providerParity(replayed.steps, root)),
     approvals: sortedPrompts(replayed.prompts),
   };
 }
@@ -348,9 +404,10 @@ async function wirePrompts(calls: readonly Call[], root: string) {
     .sort((a, b) => a.requestId.localeCompare(b.requestId));
 }
 
-async function providerWire(events: RunnerEvent[], root: string) {
+async function providerWire(steps: TurnStep[], root: string) {
+  const events = eventsOf(steps);
   return {
-    messages: snapshotMessages(playTurn(events).stored),
+    messages: snapshotMessages(playTurn(steps).stored),
     progress: progressOf(events),
     prompts: await wirePrompts(callsOf(events), root),
   };
@@ -362,7 +419,7 @@ async function wireReport(root: string) {
       const replayed = await replayCodex(name, root);
       return {
         dump: name,
-        ...(await providerWire(replayed.events, root)),
+        ...(await providerWire(replayed.steps, root)),
         approvals: replayed.prompts
           .map(wirePrompt)
           .sort((a, b) => a.requestId.localeCompare(b.requestId)),
@@ -390,6 +447,7 @@ const ESCAPED_BACKSLASH = "\\\\";
 function withoutRoot(report: string, root: string): string {
   return report
     .replaceAll(JSON.stringify(root).slice(1, -1), "<root>")
+    .replaceAll(root.replaceAll("\\", "/"), "<root>")
     .replace(ROOT_PATH, (path) => path.replaceAll(ESCAPED_BACKSLASH, "/"));
 }
 

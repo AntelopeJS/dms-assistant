@@ -29,6 +29,7 @@ import {
   CODEX_FIXTURE,
   codexScript,
   codexTurns,
+  SCRIPT_SEPARATOR,
   readCodexTrace,
   traceCodexInto,
 } from "../helpers/provider-fixtures.js";
@@ -37,7 +38,6 @@ const TEST_TIMEOUT_MS = 30_000;
 const CONVERSATION = "conv-safe-skill";
 const SIMPLE_DUMP = "recette-1-simple-message.jsonl";
 const EMPTY_SKILL_INDEX = "skills-index-empty.jsonl";
-const SCRIPT_SEPARATOR = ",";
 const TURN_START = "turn/start";
 
 const SAFE_SETTINGS: TurnSettings = {

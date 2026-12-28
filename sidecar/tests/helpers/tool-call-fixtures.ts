@@ -15,9 +15,12 @@ const PROJECT_FILES = {
   "note.txt": "alpha\nbeta\ngamma\n",
 } as const satisfies Record<string, string>;
 
+/** Short on every system: an approval's summary cuts a path at 80 characters. */
+const PROJECTS_DIR = process.platform === "win32" ? tmpdir() : "/tmp";
+
 /** A fresh project folder holding the files the recorded calls read and edit. */
 export function recordedProjectRoot(): string {
-  const root = mkdtempSync(join(tmpdir(), "recorded-project-"));
+  const root = mkdtempSync(join(PROJECTS_DIR, "recorded-project-"));
   for (const [path, content] of Object.entries(PROJECT_FILES)) {
     const target = join(root, path);
     mkdirSync(dirname(target), { recursive: true });
@@ -41,8 +44,28 @@ const CodexFrameSchema = z.object({
     id: z.union([z.number(), z.string()]).optional(),
     method: z.string().optional(),
     params: z.unknown().optional(),
+    result: z.unknown().optional(),
   }),
 });
+
+type CodexFrame = z.infer<typeof CodexFrameSchema>;
+
+const ApprovalAnswerSchema = z.object({ decision: z.string() });
+
+/**
+ * What a recording holds in place of the project folder, before a file's path.
+ * A command that names the folder alone keeps it: its summary is cut at a
+ * length, which the folder's real name would shift.
+ */
+const ROOT_PLACEHOLDER = "<HOST_PROJECT_ROOT>/";
+
+function readCodexFrames(name: string, root: string): CodexFrame[] {
+  return readFileSync(join(CODEX_DUMPS, name), "utf8")
+    .replaceAll(ROOT_PLACEHOLDER, `${root.replaceAll("\\", "/")}/`)
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .map((line) => CodexFrameSchema.parse(JSON.parse(line)));
+}
 
 /** A frame the app-server sent: a notification, or a request when it has an id. */
 export interface CodexInboundFrame {
@@ -51,14 +74,30 @@ export interface CodexInboundFrame {
   params: unknown;
 }
 
-/** Every frame a recorded Codex session received from the app-server, in order. */
-export function readCodexInbound(name: string): CodexInboundFrame[] {
-  return readFileSync(join(CODEX_DUMPS, name), "utf8")
-    .split("\n")
-    .filter((line) => line.trim() !== "")
-    .flatMap((line): CodexInboundFrame[] => {
-      const { dir, msg } = CodexFrameSchema.parse(JSON.parse(line));
-      if (dir !== "in" || msg.method === undefined) return [];
-      return [{ id: msg.id, method: msg.method, params: msg.params }];
-    });
+/** Every frame a recorded Codex session on `root` received from the app-server, in order. */
+export function readCodexInbound(
+  name: string,
+  root: string,
+): CodexInboundFrame[] {
+  return readCodexFrames(name, root).flatMap(
+    ({ dir, msg }): CodexInboundFrame[] =>
+      dir === "in" && msg.method !== undefined
+        ? [{ id: msg.id, method: msg.method, params: msg.params }]
+        : [],
+  );
+}
+
+/** What the person answered each approval of a recorded Codex session, by request id. */
+export function readCodexAnswers(
+  name: string,
+  root: string,
+): Map<CodexInboundFrame["id"], string> {
+  return new Map(
+    readCodexFrames(name, root).flatMap(({ dir, msg }) => {
+      const answer = ApprovalAnswerSchema.safeParse(msg.result);
+      return dir === "out" && answer.success
+        ? [[msg.id, answer.data.decision] as const]
+        : [];
+    }),
+  );
 }

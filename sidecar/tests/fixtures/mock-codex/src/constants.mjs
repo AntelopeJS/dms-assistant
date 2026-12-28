@@ -7,7 +7,8 @@ export const JSONRPC_VERSION = "2.0";
 export const LINE_SEPARATOR = "\n";
 
 export const SCRIPT_ENV_VAR = "MOCK_CODEX_SCRIPT";
-export const SCRIPT_SEPARATOR = ",";
+/** Between two script paths: a path may hold a comma, but no line break. */
+export const SCRIPT_SEPARATOR = "\n";
 export const TRACE_ENV_VAR = "MOCK_CODEX_TRACE";
 export const DELAY_ENV_VAR = "MOCK_CODEX_DELAY_MS";
 /** The model a resumed thread answers with: the one of its last turn. */

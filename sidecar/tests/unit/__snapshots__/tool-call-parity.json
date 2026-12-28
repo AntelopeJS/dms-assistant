@@ -3265,13 +3265,13 @@
       "prompts": [
         {
           "callId": "call_3hK5SUlNPmOoDumvK2KaarTx:0",
-          "summary": "Edit file: <HOST_PROJECT_ROOT>/hello.txt",
+          "summary": "Edit file: <root>/hello.txt",
           "kind": "edit",
           "alwaysAsk": false,
           "preview": {
             "type": "diff",
-            "path": "<root>/<HOST_PROJECT_ROOT>/hello.txt",
-            "relativePath": "<HOST_PROJECT_ROOT>/hello.txt",
+            "path": "<root>/hello.txt",
+            "relativePath": "hello.txt",
             "isNewFile": true,
             "hunks": [],
             "added": 0,
@@ -3280,11 +3280,11 @@
           "ruleOptions": [
             {
               "kind": "file",
-              "value": "<HOST_PROJECT_ROOT>/hello.txt"
+              "value": "hello.txt"
             },
             {
               "kind": "directory",
-              "value": "<HOST_PROJECT_ROOT>"
+              "value": "."
             }
           ]
         },
@@ -3306,33 +3306,33 @@
           {
             "role": "tool_use",
             "callId": "call_3hK5SUlNPmOoDumvK2KaarTx:0",
-            "allowedBy": "rule"
+            "allowedBy": "denied"
           },
           {
             "role": "tool_result",
             "callId": "call_3hK5SUlNPmOoDumvK2KaarTx:0",
             "status": "error",
-            "outcome": "failed",
-            "allowedBy": "rule"
+            "outcome": "denied",
+            "allowedBy": "denied"
           },
           {
             "role": "tool_use",
             "callId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
-            "allowedBy": "read_auto"
+            "allowedBy": "denied"
           },
           {
             "role": "tool_result",
             "callId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
             "status": "error",
-            "outcome": "failed",
-            "allowedBy": "read_auto"
+            "outcome": "denied",
+            "allowedBy": "denied"
           },
           {
             "role": "assistant"
           }
         ],
         "editedFiles": [
-          "<HOST_PROJECT_ROOT>/hello.txt"
+          "<root>/hello.txt"
         ],
         "mutatingCallIds": [
           "call_3hK5SUlNPmOoDumvK2KaarTx:0",
@@ -3343,37 +3343,37 @@
       "audit": [
         {
           "id": "conv-parity:call_3hK5SUlNPmOoDumvK2KaarTx:0",
-          "target": "<HOST_PROJECT_ROOT>/hello.txt",
+          "target": "hello.txt",
           "kind": "edit",
           "isReadOnly": false,
-          "allowedBy": "rule",
-          "result": "failed",
+          "allowedBy": "denied",
+          "result": "denied",
           "category": [
-            "failed"
+            "denied"
           ]
         },
         {
           "id": "conv-parity:call_vhYcKG0z1tz3Rdg6mv55d61c",
           "target": "/usr/bin/zsh -lc \"printf '%s ' hello > hello.txt\"",
           "kind": "command",
-          "isReadOnly": true,
-          "allowedBy": "read_auto",
-          "result": "failed",
+          "isReadOnly": false,
+          "allowedBy": "denied",
+          "result": "denied",
           "category": [
-            "failed"
+            "denied"
           ]
         }
       ],
       "approvals": [
         {
           "callId": "call_3hK5SUlNPmOoDumvK2KaarTx",
-          "summary": "Edit file: <HOST_PROJECT_ROOT>/hello.txt",
+          "summary": "Edit file: <root>/hello.txt",
           "kind": "edit",
           "alwaysAsk": false,
           "preview": {
             "type": "diff",
-            "path": "<root>/<HOST_PROJECT_ROOT>/hello.txt",
-            "relativePath": "<HOST_PROJECT_ROOT>/hello.txt",
+            "path": "<root>/hello.txt",
+            "relativePath": "hello.txt",
             "isNewFile": true,
             "hunks": [
               {
@@ -3394,11 +3394,11 @@
           "ruleOptions": [
             {
               "kind": "file",
-              "value": "<HOST_PROJECT_ROOT>/hello.txt"
+              "value": "hello.txt"
             },
             {
               "kind": "directory",
-              "value": "<HOST_PROJECT_ROOT>"
+              "value": "."
             }
           ]
         },
@@ -3599,14 +3599,14 @@
         },
         {
           "callId": "call_JKR5EEVvXxp3Sz2sf0PmKdSc:0",
-          "summary": "Edit file: <HOST_PROJECT_ROOT>/note.txt",
+          "summary": "Edit file: <root>/note.txt",
           "kind": "edit",
           "alwaysAsk": false,
           "preview": {
             "type": "diff",
-            "path": "<root>/<HOST_PROJECT_ROOT>/note.txt",
-            "relativePath": "<HOST_PROJECT_ROOT>/note.txt",
-            "isNewFile": true,
+            "path": "<root>/note.txt",
+            "relativePath": "note.txt",
+            "isNewFile": false,
             "hunks": [],
             "added": 0,
             "removed": 0
@@ -3614,11 +3614,11 @@
           "ruleOptions": [
             {
               "kind": "file",
-              "value": "<HOST_PROJECT_ROOT>/note.txt"
+              "value": "note.txt"
             },
             {
               "kind": "directory",
-              "value": "<HOST_PROJECT_ROOT>"
+              "value": "."
             }
           ]
         }
@@ -3666,7 +3666,7 @@
           }
         ],
         "editedFiles": [
-          "<HOST_PROJECT_ROOT>/note.txt"
+          "<root>/note.txt"
         ],
         "mutatingCallIds": [
           "call_CBU5Bnf8BVBBUCMF0hQGTbOu",
@@ -3696,7 +3696,7 @@
         },
         {
           "id": "conv-parity:call_JKR5EEVvXxp3Sz2sf0PmKdSc:0",
-          "target": "<HOST_PROJECT_ROOT>/note.txt",
+          "target": "note.txt",
           "kind": "edit",
           "isReadOnly": false,
           "allowedBy": "rule",
@@ -3744,14 +3744,14 @@
           {
             "role": "tool_use",
             "callId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
-            "allowedBy": "read_auto"
+            "allowedBy": "denied"
           },
           {
             "role": "tool_result",
             "callId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
             "status": "error",
-            "outcome": "failed",
-            "allowedBy": "read_auto"
+            "outcome": "denied",
+            "allowedBy": "denied"
           },
           {
             "role": "assistant"
@@ -3768,11 +3768,11 @@
           "id": "conv-parity:call_x5a2F8ONaa4EgnSSAI6Qpt87",
           "target": "/usr/bin/zsh -lc 'touch created-by-agent.txt'",
           "kind": "command",
-          "isReadOnly": true,
-          "allowedBy": "read_auto",
-          "result": "failed",
+          "isReadOnly": false,
+          "allowedBy": "denied",
+          "result": "denied",
           "category": [
-            "failed"
+            "denied"
           ]
         }
       ],
@@ -3827,14 +3827,14 @@
           {
             "role": "tool_use",
             "callId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
-            "allowedBy": "read_auto"
+            "allowedBy": "approved"
           },
           {
             "role": "tool_result",
             "callId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
             "status": "success",
             "outcome": "done",
-            "allowedBy": "read_auto"
+            "allowedBy": "approved"
           },
           {
             "role": "assistant"
@@ -3851,8 +3851,8 @@
           "id": "conv-parity:call_ADpEyWWLQ1CxktHPQdfmfsW6",
           "target": "/usr/bin/zsh -lc 'touch same.txt && touch same.txt'",
           "kind": "command",
-          "isReadOnly": true,
-          "allowedBy": "read_auto",
+          "isReadOnly": false,
+          "allowedBy": "approved",
           "result": "done",
           "category": []
         }
@@ -3903,14 +3903,14 @@
           {
             "role": "tool_use",
             "callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
-            "allowedBy": "read_auto"
+            "allowedBy": "denied"
           },
           {
             "role": "tool_result",
             "callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
             "status": "error",
-            "outcome": "failed",
-            "allowedBy": "read_auto"
+            "outcome": "denied",
+            "allowedBy": "denied"
           },
           {
             "role": "assistant"
@@ -3927,11 +3927,11 @@
           "id": "conv-parity:call_5ZVrzLrj1xTxHsA4gH71giCf",
           "target": "/usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\\" | tee y.txt && printf \\\"z.txt\\\\n\\\" | tee z.txt\"",
           "kind": "command",
-          "isReadOnly": true,
-          "allowedBy": "read_auto",
-          "result": "failed",
+          "isReadOnly": false,
+          "allowedBy": "denied",
+          "result": "denied",
           "category": [
-            "failed"
+            "denied"
           ]
         }
       ],

@@ -1,7 +1,7 @@
 const http = require("node:http");
 const path = require("node:path");
 const { after, before } = require("node:test");
-const { HTTPResult } = require("@antelopejs/interface-api");
+const { ControllerMeta, HTTPResult } = require("@antelopejs/interface-api");
 const { z } = require("zod");
 const { installRequireMocks } = require("./require-mocks.cjs");
 
@@ -98,6 +98,7 @@ function startFakeSidecar() {
 function loadControllers() {
   const decorator = () => () => undefined;
   const api = {
+    ControllerMeta,
     HTTPResult,
     /** @param {string} location */
     Controller: (location) => {

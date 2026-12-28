@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const Module = require("node:module");
 const { afterEach, test } = require("node:test");
-const { HTTPResult } = require("@antelopejs/interface-api");
+const { ControllerMeta, HTTPResult } = require("@antelopejs/interface-api");
 const { z } = require("zod");
 const {
   INTRUDER,
@@ -258,6 +258,7 @@ function loadRoutes(file, load, sidecar = {}) {
     owned.add(target);
   };
   const api = {
+    ControllerMeta,
     HTTPResult,
     /** @param {string} location */
     Controller: (location) => {

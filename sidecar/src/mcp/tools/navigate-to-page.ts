@@ -17,8 +17,12 @@ import {
   describeBlocks,
   summarizeBlocks,
 } from "../../pages/block-health.js";
-import type { RegistryClient } from "../../pages/registry-client.js";
+import {
+  entriesToFindPage,
+  type RegistryClient,
+} from "../../pages/registry-client.js";
 import { isKnownRoute } from "../../pages/route-match.js";
+import type { PagesRegistryEntry } from "../../pages/types.js";
 import { type AnyServerEventType, EVENT_TYPES } from "../../protocol/events.js";
 import type {
   LandingWait,
@@ -41,19 +45,6 @@ function buildNavigationEvent(targetPath: string): AnyServerEventType {
     type: EVENT_TYPES.HOST_COMMAND_NAVIGATE,
     path: targetPath,
   };
-}
-
-/**
- * Best-effort list of registered routes; never blocks navigation on its own
- * failure (the validation below only fires when this is non-empty).
- */
-async function safeKnownRoutes(registry: RegistryClient): Promise<string[]> {
-  try {
-    const entries = await registry.getRegistry();
-    return entries.map((e) => e.path);
-  } catch {
-    return [];
-  }
 }
 
 function textContent(text: string): McpToolResult {
@@ -139,12 +130,17 @@ export function buildNavigateToPageTool(deps: NavigateToPageDeps) {
     INPUT_SCHEMA,
     async ({ path }: { path: string }) => {
       const targetPath = `/${path.replace(/^\/+/, "")}`;
-      if (!isKnownRoute(targetPath, await safeKnownRoutes(deps.registry))) {
-        deps.registry.invalidate();
-        const knownRoutes = await safeKnownRoutes(deps.registry);
-        if (knownRoutes.length > 0 && !isKnownRoute(targetPath, knownRoutes)) {
-          return buildUnknownRouteContent(targetPath, knownRoutes);
-        }
+      const isKnown = (entries: readonly PagesRegistryEntry[]) =>
+        isKnownRoute(
+          targetPath,
+          entries.map((entry) => entry.path),
+        );
+      const entries = await entriesToFindPage(deps.registry, isKnown);
+      if (entries.length > 0 && !isKnown(entries)) {
+        return buildUnknownRouteContent(
+          targetPath,
+          entries.map((entry) => entry.path),
+        );
       }
       const waitPromise = deps.waitForLanding(targetPath, NAVIGATE_TIMEOUT_MS);
       deps.sendToHost(buildNavigationEvent(targetPath));

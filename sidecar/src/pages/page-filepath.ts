@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { RegistryClient } from "./registry-client.js";
+import { entriesToFindPage, type RegistryClient } from "./registry-client.js";
 import { normalizeRoute, servesRoute } from "./route-match.js";
 import type { PagesRegistryEntry } from "./types.js";
 
@@ -12,16 +12,6 @@ export type PageFilepathResolver = (
 export function toAbsolutePath(rootDir: string, filepath: string): string {
   if (path.isAbsolute(filepath)) return filepath;
   return path.resolve(rootDir, filepath);
-}
-
-async function readRegistrySafely(
-  registry: RegistryClient,
-): Promise<PagesRegistryEntry[]> {
-  try {
-    return await registry.getRegistry();
-  } catch {
-    return [];
-  }
 }
 
 function findPageAt(
@@ -47,11 +37,11 @@ export function createPageFilepathResolver(
   hostProjectRoot: string,
 ): PageFilepathResolver {
   return async (pagePath) => {
-    let page = findPageAt(await readRegistrySafely(registry), pagePath);
-    if (page === undefined) {
-      registry.invalidate();
-      page = findPageAt(await readRegistrySafely(registry), pagePath);
-    }
+    const entries = await entriesToFindPage(
+      registry,
+      (candidates) => findPageAt(candidates, pagePath) !== undefined,
+    );
+    const page = findPageAt(entries, pagePath);
     if (page?.filepath === undefined) return undefined;
     return toAbsolutePath(hostProjectRoot, page.filepath);
   };

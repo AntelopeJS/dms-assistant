@@ -371,10 +371,11 @@ jobs:
             ${{ runner.temp }}/dms-runs/*/logs
           retention-days: 7
 
-  # One HTML and JSON report of the shards of each suite.
+  # One HTML and JSON report of the shards of each suite, when a shard failed:
+  # the verdict waits for this job, so a green run does not pay for it.
   e2e-report:
-    needs: [select, e2e]
-    if: ${{ !cancelled() && needs.select.outputs.journeys == 'true' }}
+    needs: [e2e]
+    if: ${{ !cancelled() && needs.e2e.result == 'failure' }}
     runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 10
     steps:

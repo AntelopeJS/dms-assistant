@@ -9,16 +9,34 @@ export interface WaitingPosition {
 	requestId: string;
 }
 
+const CALL_INDEX_SEPARATOR = ":";
+
 /**
- * The pending request a call waits on: the one carrying its call id, or, for a
- * sidecar that sends none, the oldest request for the same tool while the
- * call is still open.
+ * Whether a request names the call. Codex asks once for a whole patch, whose
+ * files are the calls `<id>:0`, `<id>:1` and so on of the request's `<id>`.
+ */
+function isRequestOf(
+	request: PermissionRequestData,
+	tool: ToolCallMessage,
+): boolean {
+	const { callId } = request;
+	if (callId === undefined) return false;
+	return (
+		tool.callId === callId ||
+		tool.callId.startsWith(`${callId}${CALL_INDEX_SEPARATOR}`)
+	);
+}
+
+/**
+ * The pending request a call waits on: the one that names it, or, for a
+ * sidecar that sends no call id, the oldest request for the same tool while
+ * the call is still open.
  */
 export function findWaitingRequest(
 	tool: ToolCallMessage,
 	requests: readonly PermissionRequestData[],
 ): WaitingPosition | null {
-	const byCallId = requests.findIndex((req) => req.callId === tool.callId);
+	const byCallId = requests.findIndex((req) => isRequestOf(req, tool));
 	const index =
 		byCallId !== -1
 			? byCallId

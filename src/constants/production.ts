@@ -6,7 +6,7 @@ export const PRODUCTION_PROVIDERS = ["claude", "codex"] as const;
 
 /** Why a production project that names another agent does not start. */
 export const UNSUPPORTED_PRODUCTION_PROVIDER_MESSAGE =
-  "In production the assistant supports only Claude or Codex (dmsAssistant.provider).";
+  "In production the assistant supports only Claude or Codex. Set `provider` in the config of the dms-assistant module.";
 export const DEFAULT_MODEL = "claude-opus-5-5";
 
 export const THINKING_LEVELS = ["off", "low", "medium", "high"] as const;

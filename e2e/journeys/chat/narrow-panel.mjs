@@ -48,7 +48,7 @@ async function setPanelWidth(tab, width) {
     side.style.width = `${px - extra}px`;
     return panel.getBoundingClientRect().width;
   }, width);
-  if (Math.abs(measured - width) > 1) throw new Error(`the panel is ${measured} px wide, not ${width}`);
+  if (!(Math.abs(measured - width) <= 1)) throw new Error(`the panel is ${measured} px wide, not ${width}`);
 }
 
 /**

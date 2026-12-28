@@ -1,8 +1,10 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 import type WebSocket from "ws";
 import { z } from "zod";
+import { UNKNOWN_CHANGE_SET_MESSAGE } from "../../src/checkpoints/checkpoints.js";
 import {
   MESSAGE_TYPES,
   PermissionRuleSchema,
@@ -335,8 +337,18 @@ function mentionsOwnerData(frame: WireMessage, world: World): boolean {
     .some((secret) => text.includes(secret));
 }
 
-function isRefusal(frame: WireMessage): boolean {
-  return frame.type === "run_error" && frame.error === REFUSAL;
+/**
+ * The plain refusal, or the exact answer to an action on a change set that
+ * does not exist, which repeats only what the request named.
+ */
+function isRefusal(frame: WireMessage, asked: Frame): boolean {
+  if (frame.type === "run_error" && frame.error === REFUSAL) return true;
+  return isDeepStrictEqual(frame, {
+    type: "run_error",
+    conversationId: asked.conversationId ?? "",
+    error: UNKNOWN_CHANGE_SET_MESSAGE,
+    changeSetId: asked.changeSetId,
+  });
 }
 
 async function checkRequest(
@@ -367,7 +379,9 @@ async function checkRequest(
       .filter((msg) => msg.type !== "echo_reply");
     const asked = JSON.stringify(frame);
     expect(
-      toDana.filter((msg) => !isRefusal(msg) && mentionsOwnerData(msg, world)),
+      toDana.filter(
+        (msg) => !isRefusal(msg, frame) && mentionsOwnerData(msg, world),
+      ),
       `Dana's reply to ${asked} tells her about Camille's conversation`,
     ).toEqual([]);
     expect(

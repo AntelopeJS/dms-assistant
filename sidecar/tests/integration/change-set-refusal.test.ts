@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { UNKNOWN_CHANGE_SET_MESSAGE } from "../../src/checkpoints/checkpoints.js";
 import {
   createCollector,
+  developmentOwner,
   openChat,
   sendHello,
   sendWire,
@@ -39,6 +40,39 @@ describe("a refused change set action", () => {
         conversationId: CONVERSATION_ID,
         error: UNKNOWN_CHANGE_SET_MESSAGE,
         changeSetId: "cs-missing",
+      });
+      client.close();
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "names the change set when the conversation is another person's (fails a refusal the chat takes for the end of its turn)",
+    async () => {
+      harness = await startWsHarness({ provider: "claude", withProject: true });
+      harness.conversationStore.appendMessage(CONVERSATION_ID, {
+        role: "user",
+        content: "Dana's request",
+        timestampMs: Date.now(),
+      });
+      harness.conversationStore.claim(CONVERSATION_ID, "u-dana");
+      const client = await openChat(harness.port);
+      const collector = createCollector(client, WAIT_TIMEOUT_MS);
+      sendWire(client, {
+        type: "actor",
+        ...developmentOwner("u-camille", "Camille"),
+      });
+      sendWire(client, {
+        type: "change_set_action",
+        conversationId: CONVERSATION_ID,
+        changeSetId: "cs-of-dana",
+        action: "undo",
+      });
+      const refusal = await collector.next((e) => e.type === "run_error");
+      expect(refusal).toMatchObject({
+        conversationId: CONVERSATION_ID,
+        error: "This conversation belongs to someone else.",
+        changeSetId: "cs-of-dana",
       });
       client.close();
     },

@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import {
   TYPECHECK_ARGS,
+  TYPECHECK_BUILD_INFO_ERROR,
   TYPECHECK_CLEAN_MESSAGE,
   TYPECHECK_COMMAND,
   TYPECHECK_ERROR_LINE_REGEX,
@@ -58,6 +59,15 @@ function skipped(summary: string): TypecheckResult {
   return { ran: false, ok: true, errorCount: 0, summary };
 }
 
+function clean(): TypecheckResult {
+  return {
+    ran: true,
+    ok: true,
+    errorCount: 0,
+    summary: TYPECHECK_CLEAN_MESSAGE,
+  };
+}
+
 export async function runTypecheck(
   opts: RunTypecheckOptions,
 ): Promise<TypecheckResult> {
@@ -76,17 +86,13 @@ export async function runTypecheck(
       timeout: opts.timeoutMs ?? TYPECHECK_TIMEOUT_MS,
       maxBuffer: TYPECHECK_MAX_BUFFER_BYTES,
     });
-    return {
-      ran: true,
-      ok: true,
-      errorCount: 0,
-      summary: TYPECHECK_CLEAN_MESSAGE,
-    };
+    return clean();
   } catch (err) {
     const failure = readFailedCommand(err);
     const output = `${failure.stdout}\n${failure.stderr}`;
     const { errorCount, summary } = parseTscOutput(output);
     if (errorCount === 0) {
+      if (output.includes(TYPECHECK_BUILD_INFO_ERROR)) return clean();
       logger.warn(
         `${TYPECHECK_LOG_PREFIX} tsc did not run cleanly in ${opts.targetRoot}: ${failure.stderr || failure.code}`,
       );

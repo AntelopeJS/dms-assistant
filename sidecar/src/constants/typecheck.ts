@@ -18,7 +18,12 @@ export const TYPECHECK_TIMEOUT_MS = 60_000;
 export const TYPECHECK_MAX_BUFFER_BYTES = 8 * 1024 * 1024;
 export const TYPECHECK_MAX_SUMMARY_LINES = 30;
 
-export const TYPECHECK_ERROR_LINE_REGEX = /error TS\d+/;
+/**
+ * tsc could not write its build info, the one file `--noEmit` leaves it to
+ * write, as in a read-only `node_modules`. The check itself is complete.
+ */
+export const TYPECHECK_BUILD_INFO_ERROR = "error TS5033:";
+export const TYPECHECK_ERROR_LINE_REGEX = /error TS(?!5033:)\d+/;
 
 export const TYPECHECK_LOG_PREFIX = "[typecheck]";
 export const TYPECHECK_CLEAN_MESSAGE = "No type errors.";

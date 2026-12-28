@@ -11,7 +11,9 @@ import type { PagesRegistryEntry } from "./types.js";
 
 export interface RegistryClient {
   getRegistry(): Promise<PagesRegistryEntry[]>;
+  /** Since when the backend has not answered, or null when it answered last. */
   getStaleSinceMs(): number | null;
+  /** Has the next read ask the backend; the saved list still answers when it is down. */
   invalidate(): void;
 }
 
@@ -149,8 +151,28 @@ export function createRegistryClient(
     },
     getStaleSinceMs: () => staleState.staleSinceMs,
     invalidate: () => {
-      cache = null;
-      markFresh(staleState);
+      if (cache !== null) cache.fetchedAtMs = Number.NEGATIVE_INFINITY;
     },
   };
+}
+
+/**
+ * The registry's entries to look a page up in. A saved list where `hasPage`
+ * finds nothing is fetched again, since the page may be new. Empty when the
+ * backend cannot say whether the page exists.
+ */
+export async function entriesToFindPage(
+  registry: RegistryClient,
+  hasPage: (entries: readonly PagesRegistryEntry[]) => boolean,
+): Promise<PagesRegistryEntry[]> {
+  try {
+    const saved = await registry.getRegistry();
+    if (hasPage(saved)) return saved;
+    if (registry.getStaleSinceMs() !== null) return [];
+    registry.invalidate();
+    const fetched = await registry.getRegistry();
+    return registry.getStaleSinceMs() === null ? fetched : [];
+  } catch {
+    return [];
+  }
 }

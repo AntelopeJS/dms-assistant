@@ -62,8 +62,8 @@ interface QueueEntry {
   bytes: number;
 }
 
-function bytesOf(conversationId: string, item: QueuedItemType): number {
-  const { attachments = [], ...rest } = item;
+function bytesOf(conversationId: string, item: QueuedFollowUp): number {
+  const { attachments = [], shownBy: _shownBy, ...rest } = item;
   const files = attachments.flatMap(({ name, mimeType, data }) => [
     name,
     mimeType,

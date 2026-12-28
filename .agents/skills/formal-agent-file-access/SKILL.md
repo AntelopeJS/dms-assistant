@@ -69,10 +69,10 @@ Read the failing line: it names the provider, mode, scope, tool, argument and pa
 - A new route to a `.env` file or a configuration file: add the path to `TARGETS`, the glob to `GLOBS`, the command to `SECRET_READING_COMMANDS` or `CONFIG_WRITING_COMMANDS`, then see it fail before the fix.
 - A new mode or provider: add it to `CHAT_MODES` or `ACP_CHAT_MODES` (`sidecar/src/state/settings-types.ts`); the case lists multiply it in.
 - A fixed defect: none is recorded. A found one goes in a case marked as an expected failure with its reproduction, and in this file.
-- Sync commit: `852e655`. The covered files:
+- Sync commit: `8fe86e8f`. The covered files:
 
 ```sh
-git diff --stat 852e655 -- sidecar/src/agent sidecar/src/providers/claude sidecar/src/providers/acp/permissions.ts sidecar/src/providers/acp/call-description.ts sidecar/src/providers/codex/permissions.ts sidecar/src/providers/codex/permission-profiles.ts sidecar/src/providers/codex/config.ts sidecar/src/providers/codex/patch-directories.ts sidecar/src/constants/permissions.ts sidecar/src/constants/project-secrets.ts sidecar/src/constants/tool-kinds.ts
+git diff --stat 8fe86e8f -- sidecar/src/agent sidecar/src/providers/claude sidecar/src/providers/acp/permissions.ts sidecar/src/providers/acp/call-description.ts sidecar/src/providers/codex/permissions.ts sidecar/src/providers/codex/permission-profiles.ts sidecar/src/providers/codex/config.ts sidecar/src/providers/codex/patch-directories.ts sidecar/src/constants/permissions.ts sidecar/src/constants/project-secrets.ts sidecar/src/constants/tool-kinds.ts
 ```
 
 Move the sync commit forward only after you confirm the check describes the code at the new commit.

@@ -86,11 +86,11 @@ git diff --stat b122d6a2 -- sidecar/src/checkpoints sidecar/src/server/change-se
 
 | Model action | Code |
 | --- | --- |
-| `BeginTurn` | `beginTurn`, `markOverlaps` (sidecar/src/checkpoints/checkpoints.ts:225-257), called from `beginTurn` in sidecar/src/server/turns.ts:287 |
+| `BeginTurn` | `beginTurn`, `markOverlaps` (sidecar/src/checkpoints/checkpoints.ts), called from `beginTurn` in sidecar/src/server/turns.ts |
 | `Edit` | a mutating tool after `TurnCheckpoint.ready()` |
-| `Finish`, `TakeAfter` | `finish`, `recordTurn`, `buildRecord` (checkpoints.ts:179-223, 244), `changedFiles` (sidecar/src/checkpoints/shadow-git.ts:221) |
-| `TakeBefore` | the `before` snapshot in `beginTurn`, `snapshot` (shadow-git.ts:187) |
-| `RunLock`, `queue` | `serialize` (checkpoints.ts:153) |
-| `RequestUndo` | `undo` up to `serialize` (checkpoints.ts:371-379), `handleChangeSetAction` (sidecar/src/server/change-set-actions.ts) |
-| `RunUndo`, `Refuse`, `Later`, `Desc`, `Merge`, `UndoAll` | `undo`'s serialized task: `requireRecord`, `requireState`, `laterConflicts`, `requireNoOverlap` (checkpoints.ts:379-391), `planSteps` and `takeStep` (sidecar/src/checkpoints/steps.ts), `merge` and `write` (shadow-git.ts:372-422), `markState` (checkpoints.ts:344) |
-| `RequestRedo`, `RunRedo`, `Refuse` | `redo` (checkpoints.ts:393-407) |
+| `Finish`, `TakeAfter` | `finish`, `recordTurn`, `buildRecord` (checkpoints.ts), `changedFiles` (sidecar/src/checkpoints/shadow-git.ts) |
+| `TakeBefore` | the `before` snapshot in `beginTurn`, `snapshot` (shadow-git.ts) |
+| `RunLock`, `queue` | `serialize` (checkpoints.ts) |
+| `RequestUndo` | `undo` up to `serialize` (checkpoints.ts), `handleChangeSetAction` (sidecar/src/server/change-set-actions.ts) |
+| `RunUndo`, `Refuse`, `Later`, `Desc`, `Merge`, `UndoAll` | `undo`'s serialized task: `requireRecord`, `requireState`, `laterConflicts`, `requireNoOverlap` (checkpoints.ts), `planSteps` and `takeStep` (sidecar/src/checkpoints/steps.ts), `merge` and `write` (shadow-git.ts), `markState` (checkpoints.ts) |
+| `RequestRedo`, `RunRedo`, `Refuse` | `redo` (checkpoints.ts) |

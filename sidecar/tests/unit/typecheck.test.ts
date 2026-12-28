@@ -1,5 +1,12 @@
 import { execFile } from "node:child_process";
-import { mkdtemp, rm, stat, truncate, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  rm,
+  stat,
+  truncate,
+  writeFile,
+} from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -120,6 +127,36 @@ describe("runTypecheck", () => {
     expect(result.ok).toBe(true);
     expect(result.summary).toBe(TYPECHECK_UNAVAILABLE_MESSAGE);
   });
+
+  it(
+    "reads only the project's own errors when its build info cannot be written (fails a check that takes tsc's TS5033 for a type error, or for a compiler that could not run)",
+    async () => {
+      const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
+      const check = () =>
+        runTypecheck({
+          targetRoot: dir,
+          exec: (_command, [, , ...args], options) =>
+            promisify(execFile)(process.execPath, [tsc, ...args], options),
+        });
+      await mkdir(join(dir, BUILD_INFO), { recursive: true });
+      await writeFile(
+        join(dir, "tsconfig.json"),
+        '{"compilerOptions":{"types":[]}}',
+      );
+      await writeFile(join(dir, "price.ts"), "export const price = 1;");
+      expect(await check()).toEqual({
+        ran: true,
+        ok: true,
+        errorCount: 0,
+        summary: TYPECHECK_CLEAN_MESSAGE,
+      });
+      await writeFile(join(dir, "price.ts"), "export const price: string = 1;");
+      const broken = await check();
+      expect(broken).toMatchObject({ ran: true, ok: false, errorCount: 1 });
+      expect(broken.summary).toContain("price.ts(1,14): error TS2322");
+    },
+    REAL_TSC_TIMEOUT_MS,
+  );
 
   it(
     "answers from the last check, the errors it left included, and from scratch when that was cut short (fails a check that forgets an old error, misses a file its change broke, or trusts a half-written build info)",

@@ -9,7 +9,10 @@ import {
 import { NAVIGATE_TIMEOUT_MS } from "../../src/constants/timing.js";
 import type { McpToolResult } from "../../src/mcp/define-tool.js";
 import { buildNavigateToPageTool } from "../../src/mcp/tools/navigate-to-page.js";
-import type { RegistryClient } from "../../src/pages/registry-client.js";
+import {
+  createRegistryClient,
+  type RegistryClient,
+} from "../../src/pages/registry-client.js";
 import type { PagesRegistryEntry } from "../../src/pages/types.js";
 import {
   type AnyServerEventType,
@@ -268,6 +271,51 @@ function describeBlockHealth(): void {
   });
 }
 
+function describeBackendDown(): void {
+  describe("when the backend is down", () => {
+    const openRegistry = () => {
+      const backend = { isUp: true, requests: 0 };
+      const registry = createRegistryClient({
+        backendBaseUrl: "http://localhost:5010",
+        logger: { warn: () => {} },
+        fetchImpl: async () => {
+          backend.requests += 1;
+          if (!backend.isUp) throw new Error("backend down");
+          return Response.json([
+            { id: "orders", path: "/orders", moduleId: "shop" },
+          ]);
+        },
+      });
+      return { backend, registry };
+    };
+    const navigate = async (registry: RegistryClient, path: string) => {
+      const deps = { ...buildSpyDeps(), registry };
+      const promise = buildTool(deps).handler({ path });
+      await tick();
+      deps.navigationCompleter.complete(VIEWER, path);
+      return NavigatedAnswer.parse(JSON.parse(textOf(await promise)));
+    };
+
+    it("asks it once before it navigates (fails a second request, which doubles the wait for a timeout)", async () => {
+      const { backend, registry } = openRegistry();
+      backend.isUp = false;
+      const answer = await navigate(registry, "/invoices");
+      expect(answer.data.navigation).toBe("completed");
+      expect(backend.requests).toBe(1);
+    });
+
+    it("navigates to a page the saved list lacks, and keeps that list (fails a retry that drops it first, or a refusal from an old list)", async () => {
+      const { backend, registry } = openRegistry();
+      const saved = await registry.getRegistry();
+      backend.isUp = false;
+      const answer = await navigate(registry, "/invoices");
+      expect(answer.data.navigation).toBe("completed");
+      expect(backend.requests).toBe(2);
+      expect(await registry.getRegistry()).toEqual(saved);
+    });
+  });
+}
+
 describe("buildNavigateToPageTool", () => {
   it("registers under the navigate_to_page name", () => {
     const deps = buildSpyDeps();
@@ -381,6 +429,8 @@ describe("buildNavigateToPageTool", () => {
       { type: EVENT_TYPES.HOST_COMMAND_NAVIGATE, path: "/orders?tab=2" },
     ]);
   });
+
+  describeBackendDown();
 
   describeBlockHealth();
 });

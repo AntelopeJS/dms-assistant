@@ -95,6 +95,16 @@ describe("pending-queue store", () => {
       expect(q.enqueue("c-3", withFile("c", 6 * KIB), OTHER)).toBe(true);
     });
 
+    it("counts no byte of the socket that sent a message (fails a count that serializes the whole item)", () => {
+      const q = createPendingQueueStore(LIMITS);
+      const shownBy = {
+        readyState: 1,
+        send: () => {},
+        buffer: "x".repeat(LIMITS.userBytes),
+      };
+      expect(q.enqueue(CONV, { ...item("a"), shownBy }, USER)).toBe(true);
+    });
+
     it("holds every user to the overall limit (fails a limit per user alone)", () => {
       const q = createPendingQueueStore(LIMITS);
       expect(q.enqueue("c-1", withFile("a", 8 * KIB), USER)).toBe(true);

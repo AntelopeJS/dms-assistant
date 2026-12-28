@@ -59,10 +59,10 @@ Read the assertion message: it names the frame and what it changed. Replay the s
 - A new client message type: add it to `SCOPES` (the typecheck fails until you do), with a frame and a world.
 - A new thing the owner can observe: add it to `observe` in `chat-ownership.test.ts`.
 - A fixed defect: delete its `defect` field, and its line above.
-- Sync commit: `ad5c6f8`. The covered files:
+- Sync commit: `8fe86e8f`. The covered files:
 
 ```sh
-git diff --stat ad5c6f8 -- sidecar/src/server/routing.ts sidecar/src/server/message-gate.ts sidecar/src/server/host-command-router.ts sidecar/src/server/navigation-completer.ts sidecar/src/state/host-state.ts sidecar/src/server/change-set-actions.ts sidecar/src/protocol/messages.ts
+git diff --stat 8fe86e8f -- sidecar/src/server/routing.ts sidecar/src/server/message-gate.ts sidecar/src/server/host-command-router.ts sidecar/src/server/navigation-completer.ts sidecar/src/state/host-state.ts sidecar/src/server/change-set-actions.ts sidecar/src/protocol/messages.ts sidecar/src/checkpoints/checkpoints.ts sidecar/src/server/http-routes.ts
 ```
 
 Move the sync commit forward only after you confirm the check describes the code at the new commit.

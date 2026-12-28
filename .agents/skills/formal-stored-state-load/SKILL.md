@@ -50,10 +50,10 @@ Run the failing example by hand with `createConversationStore` or `createChangeS
 
 - A new required field in a stored record: add it to the valid generator and to the list of required keys. A new optional field needs only the generator.
 - Do not weaken a property to make it pass; set the entry aside in the code instead.
-- Sync commit: `ad5c6f8`. To see whether the check needs another look:
+- Sync commit: `8fe86e8f`. To see whether the check needs another look:
 
 ```sh
-git diff --stat ad5c6f8 -- sidecar/src/state/store.ts sidecar/src/state/change-sets.ts sidecar/src/state/stored-schemas.ts sidecar/src/state/conversations.ts sidecar/src/state/types.ts
+git diff --stat 8fe86e8f -- sidecar/src/state/store.ts sidecar/src/state/change-sets.ts sidecar/src/state/stored-schemas.ts sidecar/src/state/conversations.ts sidecar/src/state/types.ts
 ```
 
 Move the sync commit forward only after you confirm the generators describe the schemas at the new commit.

@@ -31,7 +31,7 @@ Run the tests on the Node version in `.nvmrc`: under Node 26, 51 frontend-vue te
 - The Codex acceptance suite (`CODEX_ACCEPTANCE=1 pnpm --dir sidecar test:acceptance`) reads the ChatGPT sign-in from the `CODEX_ACCEPTANCE_AUTH` secret, and warns instead of failing when the secret is missing or its sign-in is spent.
 - The ACP journeys (`e2e/journeys/acp.mjs`) run against the stub ACP agent of `sidecar/tests/fixtures/mock-acp`, which the sidecar starts in place of every agent CLI when `MOCK_ACP=1`. `MOCK_ACP_SIGNED_OUT=<agent,...>` makes those agents answer `session/new` as signed out, and `MOCK_ACP_MISSING=<agent,...>` makes their CLIs count as not installed.
 - Chat journeys need the development dashboard, so `pnpm e2e:dev` runs them and the smoke set holds only the Settings page's.
-- `pnpm --dir frontend-vue verify-source` runs the full frontend-vue typecheck; `checks` typechecks only the chat.
+- `pnpm --dir frontend-vue verify-source` runs the full frontend-vue typecheck; `checks` typechecks only the chat and the tests.
 
 ## CI
 

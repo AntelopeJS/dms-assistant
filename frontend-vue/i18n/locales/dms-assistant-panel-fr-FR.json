@@ -59,7 +59,7 @@
 				"more": "Plus",
 				"open_changes": "Ouvrir les modifications",
 				"open_activity": "Ouvrir l'activité",
-				"settings": "Paramètres"
+				"settings": "Réglages"
 			},
 			"connection": {
 				"connecting": "Connexion…",
@@ -132,7 +132,7 @@
 			},
 			"change": {
 				"applied": "Modification appliquée · n°{number}",
-				"undone": "Annulé · point de contrôle {number} restauré",
+				"undone": "Annulé · point de restauration {number} restauré",
 				"files": "{count} fichier modifié | {count} fichiers modifiés",
 				"builder_ops": "{count} opération Builder | {count} opérations Builder",
 				"hint": "{time} · {count} ligne | {time} · {count} lignes",
@@ -210,7 +210,7 @@
 				"agent_cant_run": "{agent} ne peut pas démarrer.",
 				"agent_no_fallback": "Vos messages ne sont envoyés à aucun autre agent.",
 				"codex_not_signed_in": "Connectez-vous avec ChatGPT dans Assistant › Réglages pour utiliser Codex avec votre forfait ChatGPT.",
-				"open_settings": "Ouvrir les paramètres",
+				"open_settings": "Ouvrir les réglages",
 				"acp_not_signed_in": "Exécutez `{command}` dans un terminal pour vous connecter à {agent}, puis renvoyez votre message.",
 				"acp_cli_missing": "Installez {package} pour activer {agent}.",
 				"subscription_not_linked": "Liez votre abonnement IA pour utiliser l'assistant."
@@ -370,8 +370,8 @@
 					"acceptEdits_acp": "Applique les modifications que l'agent demande, sauf les fichiers de dépendances, les hooks git et les fichiers de configuration du projet. Ses autres demandes vous sont posées."
 				},
 				"default_mode": "Par défaut pour les nouvelles conversations",
-				"usage": "{count} jetons · cette conversation",
-				"usage_cached": "{count} jetons · {cached} lus depuis le cache · cette conversation",
+				"usage": "{count} tokens · cette conversation",
+				"usage_cached": "{count} tokens · {cached} lus depuis le cache · cette conversation",
 				"usage_new": "nouvelle conversation",
 				"usage_offline": "hors ligne",
 				"remove_block": "Retirer le bloc",
@@ -400,7 +400,7 @@
 				"no_changes": "aucune modification",
 				"files": "{count} fichier | {count} fichiers",
 				"files_undone": "{count} fichier annulé | {count} fichiers annulés",
-				"tokens": "{count} jetons",
+				"tokens": "{count} tokens",
 				"delete": "Supprimer la conversation",
 				"deleted": "« {title} » supprimée. Ses modifications restent dans l'historique des modifications.",
 				"confirm_title": "Supprimer cette conversation ?",
@@ -416,7 +416,7 @@
 				"approvals_waiting": "{count} approbation en attente | {count} approbations en attente",
 				"review": "Examiner",
 				"later": "Plus tard",
-				"applied": "L'assistant a appliqué le point de contrôle {number}"
+				"applied": "L'assistant a appliqué le point de restauration {number}"
 			},
 			"title": {
 				"approval_needed": "Approbation requise"
@@ -467,8 +467,8 @@
 			"delegate": "Déléguer une tâche",
 			"propose_plan": "Proposer un plan",
 			"ask_you": "Vous demander",
-			"use_skill": "Utiliser la compétence",
-			"read_skill_file": "Lire un fichier de compétence",
+			"use_skill": "Utiliser une skill",
+			"read_skill_file": "Lire un fichier de skill",
 			"read_current_page": "Lire la page affichée",
 			"open_page": "Ouvrir la page",
 			"find_pages": "Trouver des pages",

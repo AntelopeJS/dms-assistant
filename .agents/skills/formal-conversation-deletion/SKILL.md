@@ -70,10 +70,10 @@ Read each TLC result with the pstack `/statechart` skill, on a copy of the `.tla
 - An intended code change: edit the action that maps to it, keep its comment naming the code, rerun.
 - A new behaviour: add a boolean constant, set it in all three configs, and add its row above.
 - A new finding goes into `check.mjs` with its length and into the table above.
-- Sync commit: `ad5c6f8`. To see whether the model needs another look:
+- Sync commit: `8fe86e8f`. To see whether the model needs another look:
 
 ```sh
-git diff --stat ad5c6f8 -- sidecar/src/state/conversations.ts sidecar/src/state/store.ts sidecar/src/server/routing.ts sidecar/src/server/message-gate.ts sidecar/src/server/forget-conversation.ts sidecar/src/server/turns.ts sidecar/src/server/conversation-runs.ts
+git diff --stat 8fe86e8f -- sidecar/src/state/conversations.ts sidecar/src/state/store.ts sidecar/src/server/routing.ts sidecar/src/server/message-gate.ts sidecar/src/server/forget-conversation.ts sidecar/src/server/turns.ts sidecar/src/server/conversation-runs.ts sidecar/src/server/services.ts
 ```
 
 Move the sync commit forward only after you confirm the model describes the code at the new commit.

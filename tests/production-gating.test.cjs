@@ -119,7 +119,7 @@ void test("stops a production server subscription that names another agent than 
   );
   await assert.rejects(
     refused.loaded.construct({ provider: "gemini" }),
-    /supports only Claude or Codex \(dmsAssistant\.provider\)/,
+    /supports only Claude or Codex\. Set `provider` in the config of the dms-assistant module/,
   );
   assert.deepEqual(refused.records.imported, []);
   for (const [dms, runtime, provider] of [

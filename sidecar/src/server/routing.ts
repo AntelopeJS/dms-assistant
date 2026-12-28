@@ -111,11 +111,7 @@ function sendSnapshotIfKnown(
   ctx: ConnectionContext,
   msg: ClientHelloMsgType,
 ): void {
-  if (msg.role === ROLE.HOST) {
-    send(socket, buildConversationListEvent(ctx, viewerOf(ctx)));
-    return;
-  }
-  if (msg.role === ROLE.RELOAD) return;
+  if (msg.role !== ROLE.CHAT) return;
   send(socket, buildSettingsUpdateEvent(ctx));
   if (msg.conversationId === undefined) return;
   const closure = ctx.conversationStore.closure(msg.conversationId);
@@ -164,6 +160,9 @@ const handleHello = on(MESSAGE_TYPES.HELLO, (socket, msg, ctx) => {
   console.log(`${WS_LOG_PREFIX} hello role=${msg.role}`);
   registerSocket(socket, msg, ctx);
   sendSnapshotIfKnown(socket, ctx, msg);
+  if (msg.role === ROLE.HOST || (msg.list === true && msg.follow !== true)) {
+    send(socket, buildConversationListEvent(ctx, viewerOf(ctx)));
+  }
 });
 
 const handleEcho = on(MESSAGE_TYPES.ECHO, (socket, msg) => {

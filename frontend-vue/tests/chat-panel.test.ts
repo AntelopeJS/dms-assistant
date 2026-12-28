@@ -20,6 +20,14 @@ import { PANEL_STUBS } from "./support/stubs";
 
 const STALL_AFTER_MS = 20_000;
 
+/** What the chat says on each connection: its conversation, and the list with it. */
+const OPENING_HELLO = {
+	type: "hello",
+	role: "chat",
+	conversationId: CONVERSATION_ID,
+	list: true,
+};
+
 beforeEach(() => {
 	localStorage.setItem("dms-assistant-conversation-id", CONVERSATION_ID);
 });
@@ -45,9 +53,7 @@ describe("the chat as a component of the dashboard", () => {
 	it("says hello with its conversation on the shared stream when it opens", async () => {
 		const harness = createHarness();
 		await openPanel(harness);
-		expect(sentOfType(harness, "hello")).toEqual([
-			{ type: "hello", role: "chat", conversationId: CONVERSATION_ID },
-		]);
+		expect(sentOfType(harness, "hello")).toEqual([OPENING_HELLO]);
 	});
 
 	it("picks its conversation up again when the panel reopens, without announcing that it left", async () => {
@@ -61,8 +67,8 @@ describe("the chat as a component of the dashboard", () => {
 		harness.session.panel.toggle();
 		await flushPromises();
 		expect(sentOfType(harness, "hello")).toEqual([
-			{ type: "hello", role: "chat", conversationId: CONVERSATION_ID },
-			{ type: "hello", role: "chat", conversationId: CONVERSATION_ID },
+			OPENING_HELLO,
+			OPENING_HELLO,
 		]);
 		deliver(harness, {
 			type: "conversation_snapshot",
@@ -89,10 +95,11 @@ describe("the chat as a component of the dashboard", () => {
 		const harness = createHarness();
 		harness.setChannelStatus("connecting");
 		await openPanel(harness);
-		expect(sentOfType(harness, "list_conversations")).toEqual([]);
+		expect(harness.sent).toEqual([]);
 		harness.setChannelStatus("connected");
+		harness.hub.announceReady();
 		await nextTick();
-		expect(sentOfType(harness, "list_conversations")).toHaveLength(1);
+		expect(harness.sent).toEqual([OPENING_HELLO]);
 	});
 
 	it("closes from its rail, and stays open on a click elsewhere: docked, it is part of the page", async () => {
@@ -152,6 +159,37 @@ describe("the chat as a component of the dashboard", () => {
 		harness.sidecarStatus.value = "connected";
 		await nextTick();
 		expect(panel.find(".dms-assistant-panel-status").exists()).toBe(false);
+	});
+});
+
+describe("what the chat sends to show its conversation and the list", () => {
+	it("sends one message when it opens, when the stream comes back and when the panel reopens (fails a chat that asks for the list in a message of its own)", async () => {
+		const harness = createHarness();
+		await openPanel(harness);
+		expect(harness.sent.splice(0)).toEqual([OPENING_HELLO]);
+		harness.setChannelStatus("reconnecting");
+		await nextTick();
+		harness.setChannelStatus("connected");
+		harness.hub.announceReady();
+		await flushPromises();
+		expect(harness.sent.splice(0)).toEqual([OPENING_HELLO]);
+		harness.session.panel.close();
+		await nextTick();
+		harness.session.panel.open();
+		await flushPromises();
+		expect(harness.sent).toEqual([OPENING_HELLO]);
+	});
+
+	it("asks for no list when it switches conversation or starts one (fails a hello that always asks for the list)", async () => {
+		const harness = createHarness();
+		await openPanel(harness);
+		harness.sent.length = 0;
+		harness.session.openConversation("c-42");
+		await flushPromises();
+		harness.session.startConversation();
+		await flushPromises();
+		expect(harness.sent.map((msg) => msg.type)).toEqual(["hello", "hello"]);
+		expect(harness.sent.filter((msg) => "list" in msg)).toEqual([]);
 	});
 });
 

@@ -73,14 +73,17 @@ const CHANGE_SET_ACTIONS = ["undo", "redo"] as const;
 /**
  * Chat -> server: the opening handshake. `follow` marks a chat that follows
  * the conversation next to the one its socket shows (the command palette's
- * answer): the socket keeps receiving both. `holds` names the transcript a
- * returning chat still has, by the digest its last snapshot came with.
+ * answer): the socket keeps receiving both. `list` asks for the viewer's
+ * conversation list after the snapshot; a hello that follows gets none. `holds`
+ * names the transcript a returning chat still has, by the digest its last
+ * snapshot came with.
  */
 const ClientHelloMsg = z.object({
   type: z.literal(MESSAGE_TYPES.HELLO),
   role: z.enum(ROLES),
   conversationId: z.string().optional(),
   follow: z.boolean().optional(),
+  list: z.boolean().optional(),
   holds: z
     .object({
       count: z.number().int().nonnegative(),

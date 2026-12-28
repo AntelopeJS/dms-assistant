@@ -483,19 +483,8 @@ function refreshListAfterTurn(envelope: WireEnvelope): void {
 
 channel.onMessage(refreshListAfterTurn);
 
-/**
- * The DMS mounts the panel open on a reload, often before the tab's stream
- * is up: the list (and the chat's title) is asked for again once it is.
- */
-function refreshListOnConnect(connected: boolean): void {
-	if (connected) list.refresh();
-}
-
-watch(isConnected, refreshListOnConnect);
-
 onMounted(() => {
 	document.addEventListener("keydown", onDocumentKeydown);
-	list.refresh();
 });
 
 onBeforeUnmount(() => {

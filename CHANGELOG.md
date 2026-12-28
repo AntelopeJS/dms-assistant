@@ -2,6 +2,80 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.13.0
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.12.0...v0.13.0)
+
+### 🚀 Enhancements
+
+- Move to dms 0.34, with the corrections of the review ([#395](https://github.com/AntelopeJS/dms-assistant/pull/395))
+
+### 🔥 Performance
+
+- **sidecar:** Replay a running turn's text in one frame per passage ([#370](https://github.com/AntelopeJS/dms-assistant/pull/370))
+- **sidecar:** Save the history one conversation at a time ([#363](https://github.com/AntelopeJS/dms-assistant/pull/363))
+- **sidecar:** Scan the project's imports from the folder listing ([#368](https://github.com/AntelopeJS/dms-assistant/pull/368))
+- **sidecar:** Drop expired change sets in one git call ([#364](https://github.com/AntelopeJS/dms-assistant/pull/364))
+- **sidecar:** Read a change set's diffs in one git call ([#365](https://github.com/AntelopeJS/dms-assistant/pull/365))
+- **chat:** Keep the rows a new snapshot did not change ([#367](https://github.com/AntelopeJS/dms-assistant/pull/367))
+- **sidecar:** Count each chat's changed files in one pass ([#378](https://github.com/AntelopeJS/dms-assistant/pull/378))
+- **sidecar:** Keep a tool result's image bytes out of the history ([#371](https://github.com/AntelopeJS/dms-assistant/pull/371))
+- **chat:** Redraw the open history once a minute ([#366](https://github.com/AntelopeJS/dms-assistant/pull/366))
+- **chat:** Send a returning chat only what it lacks ([#369](https://github.com/AntelopeJS/dms-assistant/pull/369))
+- **channels:** End the browser streams before the core waits for them ([#380](https://github.com/AntelopeJS/dms-assistant/pull/380))
+- **sidecar:** Check a turn's edits while the host settles ([#382](https://github.com/AntelopeJS/dms-assistant/pull/382))
+- **pages:** Remember each page's source file across restarts ([#383](https://github.com/AntelopeJS/dms-assistant/pull/383))
+- **chat:** Ask for the open chat before reporting the page ([#384](https://github.com/AntelopeJS/dms-assistant/pull/384))
+- **chat:** Bring the conversation list with the hello ([#386](https://github.com/AntelopeJS/dms-assistant/pull/386))
+- **assistant:** Skip the member read when a platform owner's rights are checked ([#385](https://github.com/AntelopeJS/dms-assistant/pull/385))
+- **sidecar:** Stop asking the DMS what the user may do at each stream open ([#387](https://github.com/AntelopeJS/dms-assistant/pull/387))
+
+### 🩹 Fixes
+
+- **deps:** Update dependency @anthropic-ai/claude-agent-sdk to v0.3.358 ([#361](https://github.com/AntelopeJS/dms-assistant/pull/361))
+- Defects found in the W682491ed-19 code review ([#362](https://github.com/AntelopeJS/dms-assistant/pull/362))
+- Stored history, sign-in, approvals and deletions ([#377](https://github.com/AntelopeJS/dms-assistant/pull/377))
+- **settings:** Write one save after the other ([#376](https://github.com/AntelopeJS/dms-assistant/pull/376))
+- **codex:** Send a Stop pressed before Codex reports the turn started ([#388](https://github.com/AntelopeJS/dms-assistant/pull/388))
+- **chat:** Show a Codex edit as waiting while its patch waits for approval ([#389](https://github.com/AntelopeJS/dms-assistant/pull/389))
+- **sidecar:** Repair five defects of the slop audit ([#390](https://github.com/AntelopeJS/dms-assistant/pull/390))
+- **onboarding:** Correct the Copied label, a config key and French wording ([#392](https://github.com/AntelopeJS/dms-assistant/pull/392))
+- **claude:** Start two chats at once without failing one ([#393](https://github.com/AntelopeJS/dms-assistant/pull/393))
+
+### 📖 Documentation
+
+- **changelog:** Upgrade notes of dms-assistant 0.12.0 ([#359](https://github.com/AntelopeJS/dms-assistant/pull/359))
+
+### 🏡 Chore
+
+- **deps:** Update non-major dependencies ([#379](https://github.com/AntelopeJS/dms-assistant/pull/379))
+
+### ✅ Tests
+
+- **sidecar:** Wait for the last save before removing its folder ([#381](https://github.com/AntelopeJS/dms-assistant/pull/381))
+- **sidecar:** Prove the secret-file guard in every approval mode ([#391](https://github.com/AntelopeJS/dms-assistant/pull/391))
+- Delete duplicate tests and stop green runs waiting for a browser report ([#394](https://github.com/AntelopeJS/dms-assistant/pull/394))
+
+### 🤖 CI
+
+- Stop saving pnpm stores that no later run restores ([#375](https://github.com/AntelopeJS/dms-assistant/pull/375))
+- Split the assistant's integration journeys over four jobs ([#372](https://github.com/AntelopeJS/dms-assistant/pull/372))
+- Skip apt when Chromium's libraries are already on the runner ([#373](https://github.com/AntelopeJS/dms-assistant/pull/373))
+- Cut the browser suites into 15 shards of equal seconds ([#374](https://github.com/AntelopeJS/dms-assistant/pull/374))
+
+#### ⚠️ Breaking Changes
+
+- Move to dms 0.34, with the corrections of the review ([#395](https://github.com/AntelopeJS/dms-assistant/pull/395))
+
+  - **Update this module together with `@antelopejs/dms` 0.34**,
+  `@antelopejs/interface-dms` 0.24 and `@antelopejs/core` 1.27.2.
+  - **A missing MySQL or MariaDB driver installs `@antelopejs/sql`**,
+  which replaces `@antelopejs/mysql`.
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.12.0
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.11.0...v0.12.0)

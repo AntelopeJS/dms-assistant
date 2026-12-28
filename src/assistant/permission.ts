@@ -56,9 +56,10 @@ async function holdsAssistantPermission(
   user: User,
   tenantId: string,
 ): Promise<boolean> {
-  const member = await GetModel(TenantMemberModel, tenantId).getByUser(
-    user._id,
-  );
+  const member =
+    user.owner === true
+      ? undefined
+      : await GetModel(TenantMemberModel, tenantId).getByUser(user._id);
   const permissions = await GetEffectiveUserPermissions(
     user,
     tenantId,

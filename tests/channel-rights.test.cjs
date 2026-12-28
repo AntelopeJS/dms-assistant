@@ -1,7 +1,16 @@
 const assert = require("node:assert/strict");
 const { afterEach, test } = require("node:test");
 const decorators = require("@antelopejs/interface-database-decorators");
+const { ImplementInterface } = require("@antelopejs/interface-core");
 const { UserModel } = require("@antelopejs/interface-dms/auth/db");
+const {
+  RoleModel,
+  TenantMemberModel,
+} = require("@antelopejs/interface-dms/db");
+const { GetPermission } = require("@antelopejs/interface-dms/permissions");
+const {
+  ApplyPermissionsResolvers,
+} = require("@antelopejs/interface-dms/permissions-resolver");
 const {
   ANALYST_RIGHTS,
   OWNER,
@@ -123,12 +132,49 @@ void test("stops checking the rights of a stream its browser left (fails a timer
   assert.equal(reads, readsAtTheEnd);
 });
 
+/** @typedef {(base: Set<string>) => Set<string>} PermissionsResolver */
+
+/** @type {PermissionsResolver} */
+const keepsEverything = (base) => base;
+/** @type {PermissionsResolver} */
+const removesWildcard = (base) => new Set([...base].filter((id) => id !== "*"));
+
 /**
- * The rights read from a DMS that holds `state`, in development.
- * @param {{ user?: { _id: string; owner?: boolean }; isAllowed?: boolean; permissions?: string[] }} state
+ * The rights read from a DMS that holds `state`, in development. The DMS's own
+ * functions compute the permissions: from the owner flag or the one role the
+ * member has, then through `resolver`. Each member read adds to `memberReads`.
+ * @param {{ user?: { _id: string; owner?: boolean }; isAllowed?: boolean; permissions?: string[]; resolver?: PermissionsResolver; memberReads?: string[] }} state
  */
-async function rightsIn({ user, isAllowed = true, permissions = [] }) {
+async function rightsIn({
+  user,
+  isAllowed = true,
+  permissions = [],
+  resolver = keepsEverything,
+  memberReads = [],
+}) {
   const file = dist("assistant/permission.js");
+  void ImplementInterface(
+    { ApplyPermissionsResolvers, GetPermission },
+    {
+      ApplyPermissionsResolvers: async (_userId, _tenantId, base) =>
+        resolver(base),
+      GetPermission: async () => undefined,
+    },
+  );
+  const models = new Map([
+    [UserModel, { get: async () => user }],
+    [
+      TenantMemberModel,
+      {
+        /** @param {string} userId */
+        getByUser: async (userId) => {
+          memberReads.push(userId);
+          return { roleIds: ["r"] };
+        },
+      },
+    ],
+    [RoleModel, { getBy: async () => [{ permissions }] }],
+  ]);
   const restoreRequire = installRequireMocks(
     new Map([
       ["../runtime-mode", { isDevelopment: async () => true }],
@@ -137,23 +183,12 @@ async function rightsIn({ user, isAllowed = true, permissions = [] }) {
         {
           ...decorators,
           /** @param {unknown} model */
-          GetModel: (model) =>
-            model === UserModel
-              ? { get: async () => user }
-              : { getByUser: async () => ({ roleIds: ["r"] }) },
+          GetModel: (model) => models.get(model),
         },
       ],
       [
         "@antelopejs/interface-dms/tenant-access",
         { CheckTenantAccess: async () => ({ allowed: isAllowed }) },
-      ],
-      [
-        "@antelopejs/interface-dms/permissions",
-        {
-          GetEffectiveUserPermissions: async () => new Set(permissions),
-          /** @param {Set<string>} held @param {string} id */
-          HasPermission: async (held, id) => held.has(id),
-        },
       ],
     ]),
   );
@@ -184,4 +219,30 @@ void test("reads no right for an account, a tenant access or a permission that i
     undefined,
   );
   assert.equal(await rightsIn({ user }), undefined);
+});
+
+void test("reads no member record for a platform owner, and still refuses one whose `*` a resolver removed (fails a read made for everyone, and an owner allowed without the resolvers)", async () => {
+  const user = { _id: "user-1", owner: true };
+  /** @type {string[]} */
+  const memberReads = [];
+  assert.equal(
+    await rightsIn({ user, resolver: removesWildcard, memberReads }),
+    undefined,
+  );
+  assert.deepEqual(await rightsIn({ user, memberReads }), BUILDER_RIGHTS);
+  assert.deepEqual(memberReads, []);
+});
+
+void test("reads a member's record once and judges them by their role (fails a read skipped for everyone)", async () => {
+  const { ASSISTANT_PERMISSION_ID } = require("../dist/constants/assistant.js");
+  const user = { _id: "user-1", owner: false };
+  /** @type {string[]} */
+  const memberReads = [];
+  const permissions = [ASSISTANT_PERMISSION_ID];
+  assert.deepEqual(
+    await rightsIn({ user, permissions, memberReads }),
+    ANALYST_RIGHTS,
+  );
+  assert.deepEqual(memberReads, ["user-1"]);
+  assert.equal(await rightsIn({ user, permissions: ["other"] }), undefined);
 });

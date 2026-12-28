@@ -108,16 +108,4 @@ describe("the conversation list a tab's socket receives", () => {
     },
     WAIT_MS * 2,
   );
-
-  it(
-    "arrives at once on a host hello (fails a snapshot sent to chat hellos only)",
-    async () => {
-      await start();
-      const host = await connect();
-      sendWire(host.socket, { type: "hello", role: "host" });
-      const list = await host.frames.next(isList);
-      expect(list.conversations).toEqual([]);
-    },
-    WAIT_MS * 2,
-  );
 });

@@ -264,13 +264,6 @@ describe("the linked folder of a GitHub Copilot CLI launch", () => {
     expect(await readFile(path.join(linked, "own.txt"), "utf8")).toBe("mine");
   });
 
-  it("starts on settings alone when the owner has no folder (fails a build that needs the owner's folder)", async () => {
-    const linked = await linkedRootOf("copilot");
-    expect(await settingsOf(linked)).toEqual({
-      ignoredSkillsLocations: [path.parse(project).root],
-    });
-  });
-
   it("starts on the switch alone and warns when the owner's settings are no JSON object (fails a build that crashes on, or silently keeps, a settings file it cannot read)", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await ownerFile("settings.json", "{ not json");

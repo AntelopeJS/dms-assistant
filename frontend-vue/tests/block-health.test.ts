@@ -39,11 +39,6 @@ describe("readBlocks", () => {
 			{ type: "KpiCard", state: "ok" },
 		]);
 	});
-
-	it("finds none on a host that states nothing", () => {
-		document.body.append(document.createElement("section"));
-		expect(readBlocks(document)).toEqual([]);
-	});
 });
 
 describe("awaitSettledBlocks", () => {

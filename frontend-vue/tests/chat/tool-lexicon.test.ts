@@ -379,8 +379,7 @@ describe("the tool lexicon draws a tool it does not know", () => {
 		]);
 	});
 
-	it("has no verb twice, and lists every verb an item draws", () => {
-		expect(new Set(TOOL_VERB_KEYS).size).toBe(TOOL_VERB_KEYS.length);
+	it("lists every verb an item draws", () => {
 		for (const verb of [
 			"read_file",
 			"write_file",

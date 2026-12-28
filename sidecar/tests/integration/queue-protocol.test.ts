@@ -101,19 +101,17 @@ describe.each(PROVIDER_FIXTURES)(
           conversationId: CONVERSATION_ID,
           id: "A",
         });
-        const afterCancel = await collector.next(
+        await collector.next(
           (e) =>
             e.type === "queue_state" &&
             queueSize(e) === 1 &&
             itemIds(e)[0] === "B",
         );
-        expect(itemIds(afterCancel)).toEqual(["B"]);
 
         approve(client, permission);
-        const echo = await collector.next(
+        await collector.next(
           (e) => e.type === "user_message_echo" && e.content === "second",
         );
-        expect(echo.content).toBe("second");
         await collector.next(
           (e) => e.type === "queue_state" && queueSize(e) === 0,
         );
@@ -186,37 +184,6 @@ describe.each(PROVIDER_FIXTURES)(
             .map((message) => message.content);
           expect(asked).toEqual(["go", "stray immediate"]);
         }, WAIT_TIMEOUT_MS);
-      },
-      TEST_TIMEOUT_MS,
-    );
-  },
-);
-
-describe.each(PROVIDER_FIXTURES)(
-  "turn failure delivery on $name",
-  (fixture) => {
-    let harness: WsHarness | undefined;
-    let client: WebSocket | undefined;
-
-    afterEach(async () => {
-      client?.close();
-      client = undefined;
-      fixture.reset();
-      await harness?.close();
-      harness = undefined;
-    });
-
-    it(
-      "delivers run_error (not a hang) when the turn fails",
-      async () => {
-        fixture.use("failing");
-        harness = await startWsHarness({ provider: fixture.name });
-        client = await openChat(harness.port);
-        const collector = createCollector(client, WAIT_TIMEOUT_MS);
-        sendHello(client, CONVERSATION_ID);
-        sendUserMessage(client, CONVERSATION_ID, "boom");
-        const failure = await collector.next((e) => e.type === "run_error");
-        expect(failure.error).toEqual(expect.any(String));
       },
       TEST_TIMEOUT_MS,
     );

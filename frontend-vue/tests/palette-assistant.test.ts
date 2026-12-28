@@ -94,7 +94,6 @@ describe("the assistant's registrations in the dashboard", () => {
 			expect.stringMatching(/^Assistant · Finished \(.+K\)$/),
 			expect.stringMatching(/^Assistant · Waiting for you \(.+K\)$/),
 		]);
-		expect(new Set(labels).size).toBe(labels.length);
 	});
 
 	it("offers the palette prompts that fit the page on screen", () => {

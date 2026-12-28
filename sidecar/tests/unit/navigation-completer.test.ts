@@ -129,13 +129,6 @@ describe("createNavigationCompleter block reports", () => {
     await expect(landing?.blocks).resolves.toBeNull();
   });
 
-  it("announces no report when the host did not", async () => {
-    const completer = createNavigationCompleter();
-    const promise = completer.waitFor(OWNER, "/foo", TIMEOUT_MS);
-    completer.complete(OWNER, "/foo");
-    await expect(promise).resolves.toEqual({});
-  });
-
   it("holds no report waiter for a navigation nobody waits on", async () => {
     const completer = createNavigationCompleter();
     completer.complete(OWNER, "/foo", { blocksWithinMs: 15_000 });

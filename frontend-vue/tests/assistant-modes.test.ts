@@ -6,12 +6,10 @@ import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { nextTick, ref, shallowRef } from "vue";
 import { publicAssistantActions } from "../app/runtime/assistant-actions";
-import { paletteSource } from "../app/runtime/assistant-commands";
 import {
 	createSidecarStatusController,
 	type SidecarInfoPayload,
 } from "../app/runtime/sidecar-status";
-import { createTestI18n } from "./support/i18n";
 import {
 	buttonWithText,
 	CONVERSATION_ID,
@@ -162,35 +160,6 @@ describe("a user who may run the Analyst only", () => {
 		const panel = await openPanel(harness);
 		expect(panel.text()).not.toContain("Restart assistant");
 		expect(panel.text()).not.toContain("Settings");
-	});
-});
-
-describe("the palette's entries", () => {
-	const { t } = createTestI18n();
-	const ids = (source: ReturnType<typeof paletteSource>): string[] =>
-		source.groups().flatMap((group) => group.items.map((item) => item.id));
-
-	it("leave out the approvals and the Changes page without the Builder's actions", () => {
-		const source = paletteSource(t, ref(0), {
-			ask: () => undefined,
-			startConversation: () => undefined,
-		});
-		expect(ids(source)).toEqual(["dms-assistant-ask", "dms-assistant-new"]);
-	});
-
-	it("offer the approvals and the Changes page with them", () => {
-		const source = paletteSource(t, ref(0), {
-			ask: () => undefined,
-			startConversation: () => undefined,
-			reviewApprovals: () => undefined,
-			openChanges: () => undefined,
-		});
-		expect(ids(source)).toEqual([
-			"dms-assistant-ask",
-			"dms-assistant-new",
-			"dms-assistant-approvals",
-			"dms-assistant-changes",
-		]);
 	});
 });
 

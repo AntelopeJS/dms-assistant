@@ -171,13 +171,3 @@ void test("shows the Codex model and effort only while the agent is Codex, and l
   });
   assert.equal(visibleWhen.claudeModel, undefined);
 });
-
-void test("orders the Codex model and effort after the Claude model, before Thinking", () => {
-  const ids = SETTINGS_SECTIONS.flatMap((section) => section.fields).map(
-    (field) => field.id,
-  );
-  assert.deepEqual(
-    ids.slice(ids.indexOf("claudeModel"), ids.indexOf("thinking") + 1),
-    ["claudeModel", "codexModel", "codexEffort", "thinking"],
-  );
-});

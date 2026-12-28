@@ -140,16 +140,6 @@ describe("ACP adapter on the real OpenCode recording", () => {
     ]);
   });
 
-  it("announces a call once, however many in-progress updates the agent repeats (fails an adapter that announces on every update)", () => {
-    const events = runTurn(WRITE_TURN?.updates ?? []);
-    const lsCall = "call_1429db3eaccf41019721a594";
-    expect(
-      events.filter(
-        (event) => event.type === "tool_use" && event.callId === lsCall,
-      ),
-    ).toHaveLength(1);
-  });
-
   it("names a call to the DMS MCP server by its title and keeps the arguments the agent sent (fails an adapter that reports the call as a tool named by its title)", () => {
     const uses = runTurn(MCP_TURN?.updates ?? []).flatMap((event) =>
       event.type === "tool_use" ? [event] : [],

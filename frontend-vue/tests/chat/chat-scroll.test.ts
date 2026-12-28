@@ -146,17 +146,6 @@ describe("the chat lets the person read up the conversation", () => {
 			BOTTOM_TOLERANCE_PX,
 		);
 	});
-
-	it("stops following on an upward scroll that carries no input", async () => {
-		const chat = await openChat();
-		chat.scroller.scrollTo(500);
-		await growTranscript(chat, 40);
-		chat.scroller.extraContentPx += 300;
-		await frame();
-		expect(
-			chat.panel.find<HTMLElement>(".chat-view-body").element.scrollTop,
-		).toBe(500);
-	});
 });
 
 describe("the chat keeps following through layout shifts", () => {

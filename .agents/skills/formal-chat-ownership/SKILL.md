@@ -15,7 +15,7 @@ The tool is Vitest on the real sidecar, not a hand model: the harness starts the
 node .agents/skills/formal-chat-ownership/check.mjs
 ```
 
-It prints nothing and exits 0 when every rule holds and every recorded defect still fails. Exit 1 means a rule changed, 2 means the tests could not run. `pnpm test` runs it through `tests/formal-chat-ownership.test.cjs`, so `pnpm run checks` covers it. The sidecar's own Vitest job runs the same file. A run takes about 30 s and needs no Java.
+It prints nothing and exits 0 when every rule holds and every recorded defect still fails. Exit 1 means a rule changed, 2 means the tests could not run. CI runs it in its own `Formal` job, and the sidecar's own Vitest job runs the same file. A run takes about 30 s and needs no Java.
 
 ## The property
 

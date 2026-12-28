@@ -151,6 +151,7 @@ export const covers = [
   "src/routes/query-text.ts",
   "src/routes/pages-registry.ts",
   "src/pages-registry.ts",
+  "src/page-files.ts",
   "src/logging/**",
   "src/sidecar/**",
   "sidecar/src/server/client-auth.ts",

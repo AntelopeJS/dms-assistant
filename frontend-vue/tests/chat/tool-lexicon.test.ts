@@ -430,6 +430,21 @@ describe("a tool row is in one of eight states", () => {
 		expect(toolRowState(tool(), false, null)).toBe("stopped");
 	});
 
+	it("has every file of a Codex patch wait on the patch's one request, and no other call (fails a match on the whole call id, or on its first characters)", () => {
+		const request = permissionRequest({
+			requestId: "r3",
+			callId: "call-1",
+			toolName: "fileChange",
+		});
+		const waitingIds = ["call-1:0", "call-1:1", "call-10:0", "call-2:0"].filter(
+			(callId) =>
+				findWaitingRequest(tool({ callId, toolName: "fileChange" }), [
+					request,
+				]) !== null,
+		);
+		expect(waitingIds).toEqual(["call-1:0", "call-1:1"]);
+	});
+
 	it("matches a request without call id by its tool", () => {
 		const request = permissionRequest({ requestId: "r2", toolName: "Edit" });
 		expect(findWaitingRequest(tool(), [request])?.requestId).toBe("r2");

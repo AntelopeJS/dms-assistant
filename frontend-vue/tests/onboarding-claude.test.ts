@@ -48,6 +48,14 @@ async function paste(token: string): Promise<void> {
 	await wrapper.find("[data-token]").setValue(token);
 }
 
+function copyButton() {
+	const button = wrapper
+		.findAll("button")
+		.find((candidate) => /^Cop(?:y|ied)$/.test(candidate.text()));
+	if (button === undefined) throw new Error("no copy button");
+	return button;
+}
+
 beforeEach(() => {
 	vi.useFakeTimers();
 	harness = createOnboardingHarness();
@@ -57,9 +65,32 @@ afterEach(() => {
 	wrapper.unmount();
 	harness.controller.stop();
 	vi.useRealTimers();
+	Reflect.deleteProperty(navigator, "clipboard");
 });
 
 describe("the Claude token step", () => {
+	it.each([
+		["the browser has no clipboard, as over plain http", undefined, "Copy"],
+		[
+			"the browser refuses",
+			async () => Promise.reject(new Error("denied")),
+			"Copy",
+		],
+		["the command was copied", async () => undefined, "Copied"],
+	])(
+		"when %s, the button says so (fails a button that says Copied whatever happened)",
+		async (_case, writeText, label) => {
+			Object.defineProperty(navigator, "clipboard", {
+				configurable: true,
+				value: writeText === undefined ? undefined : { writeText },
+			});
+			await openOnTheTokenStep();
+			await copyButton().trigger("click");
+			await flushPromises();
+			expect(copyButton().text()).toBe(label);
+		},
+	);
+
 	it("checks a pasted token with Anthropic, and offers Continue once it works", async () => {
 		await openOnTheTokenStep();
 		const answer = deferred<ClaudeTokenCheck>();

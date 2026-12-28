@@ -277,12 +277,15 @@ function createRuntime(
 		isPanelOpen: panel.isOpen,
 	});
 	const currentPage = ref<CurrentPage | null>(null);
-	const analystActions = followAnalystActions(chat.transport);
 	const assistantAccess = followAssistantAccess({
 		read: async () => parseAssistantAccess(await deps.$authFetch(ACCESS_PATH)),
 		chat: chat.transport,
 		isPanelOpen: panel.isOpen,
 	});
+	const analystActions = followAnalystActions(
+		chat.transport,
+		assistantAccess.access,
+	);
 	const runs = createMockupRuns({
 		chat: chat.transport,
 		storage: () => window.sessionStorage,

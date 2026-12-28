@@ -1,9 +1,7 @@
-import { randomUUID } from "node:crypto";
 import {
   actionPreviewOf,
   createActionConfirmation,
 } from "../agent/action-confirmation.js";
-import { ANALYST_LIST_ACTIONS_TOOL_NAME } from "../constants/analyst.js";
 import type { PermissionBus } from "../agent/permission-bus.js";
 import type { DmsDataClient } from "../mcp/dms-data-client.js";
 import {
@@ -18,14 +16,7 @@ import type { JsonValue } from "../protocol/json.js";
 export interface DataToolMirrors {
   of(conversationId: string): DataToolMirror;
   forget(conversationId: string): void;
-  /**
-   * Whether `/dms/mcp` serves the token's user its action tools, read on an
-   * MCP session of its own; undefined when the DMS cannot be asked.
-   */
-  canAct(token: string): Promise<boolean | undefined>;
 }
-
-const ACTIONS_PROBE_SESSION_PREFIX = "actions-probe-";
 
 export interface DataToolMirrorsDeps {
   client: DmsDataClient;
@@ -84,14 +75,6 @@ export function createDataToolMirrors(
     forget(conversationId) {
       byConversation.delete(conversationId);
       deps.client.forget(conversationId);
-    },
-    async canAct(token) {
-      const sessionId = `${ACTIONS_PROBE_SESSION_PREFIX}${randomUUID()}`;
-      const tools = await deps.client.listTools({ token, sessionId });
-      deps.client.forget(sessionId);
-      return tools?.some(
-        (tool) => tool.name === ANALYST_LIST_ACTIONS_TOOL_NAME,
-      );
     },
   };
 }

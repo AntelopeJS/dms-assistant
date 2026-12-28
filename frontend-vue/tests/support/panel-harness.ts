@@ -156,7 +156,7 @@ export function createHarness(
 			holdStream: () => () => undefined,
 		}),
 		currentPage: ref(page),
-		canAct: followAnalystActions(hub.transport).canAct,
+		canAct: followAnalystActions(hub.transport, access).canAct,
 		access,
 		api,
 		lastError,

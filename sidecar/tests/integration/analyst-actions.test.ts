@@ -388,6 +388,31 @@ describe("a dashboard action the DMS asks an Analyst user to confirm", () => {
   );
 });
 
+describe("an Analyst user's chat stream", () => {
+  it(
+    "asks the DMS nothing as it opens, and lists its tools once a turn starts (fails a sidecar that asks the DMS at each stream open whether the user may act)",
+    async () => {
+      const dms = forgetfulDms(previewOf());
+      const { port } = await startWith(
+        createDmsDataClient({
+          backendBaseUrl: "http://127.0.0.1:5999",
+          fetchImpl: dms.fetchImpl,
+          logger: { warn: () => {} },
+        }),
+      );
+      const ada = await connectAnalyst(port, "ada");
+      sendHello(ada.client, "c-opened");
+      await waitForHandled(ada.client, ada.collector);
+      expect(dms.declared).toEqual([]);
+      const card = await askToArchive(ada, "c-opened");
+      expect(dms.declared.length).toBeGreaterThan(0);
+      answer(ada.client, card, "deny");
+      await turnEnd(ada, "c-opened");
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
 describe("a dashboard action through a DMS instance that never saw the conversation's initialize", () => {
   it(
     "still asks the user on a card, because every request declares elicitation: a relay that declared it only at initialize would have the action run on the call",

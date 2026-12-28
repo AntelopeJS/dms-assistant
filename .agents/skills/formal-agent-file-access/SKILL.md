@@ -15,7 +15,7 @@ The tool is Vitest on the real sidecar code, not a hand model. For Claude it run
 node .agents/skills/formal-agent-file-access/check.mjs
 ```
 
-It prints nothing and exits 0 when every rule holds and every recorded defect still fails. Exit 1 means a rule changed, 2 means the tests could not run. `pnpm test` runs it through `tests/formal-agent-file-access.test.cjs`, so `pnpm run checks` covers it, and the sidecar's own Vitest job runs the same file. A run takes about 5 s and needs no Java. A failure lists each broken tuple as `provider mode/scope tool(argument) on path, standing rules: verdict`.
+It prints nothing and exits 0 when every rule holds and every recorded defect still fails. Exit 1 means a rule changed, 2 means the tests could not run. CI runs it in its own `Formal` job, and the sidecar's own Vitest job runs the same file. A run takes about 5 s and needs no Java. A failure lists each broken tuple as `provider mode/scope tool(argument) on path, standing rules: verdict`.
 
 ## The property
 

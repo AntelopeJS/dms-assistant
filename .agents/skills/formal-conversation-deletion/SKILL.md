@@ -15,7 +15,7 @@ Deleting a conversation is the owner's promise that it is gone. A turn that stil
 node .agents/skills/formal-conversation-deletion/check.mjs
 ```
 
-It needs Node 24 and Java 11 or later from `$JAVA`, else `java` on PATH, else the `eclipse-temurin:21-jre` Docker image. The first run downloads TLC 1.7.4 into `~/.cache/antelopejs-formal` and checks its SHA-256. A run takes a few seconds (41, 91 and 171 states) and then replays two traces in Vitest. `pnpm test` runs it through `tests/formal-conversation-deletion.test.cjs`, so `pnpm run checks` covers it.
+It needs Node 24 and Java 11 or later from `$JAVA`, else `java` on PATH, else the `eclipse-temurin:21-jre` Docker image. The first run downloads TLC 1.7.4 into `~/.cache/antelopejs-formal` and checks its SHA-256. A run takes a few seconds (41, 91 and 171 states) and then replays two traces in Vitest. CI runs it in its own `Formal` job: on a pull request that changes a file it models, and always in the merge queue.
 
 - Exit 0: `Current` holds every rule, and each finding still breaks with its recorded counterexample length.
 - Exit 1: a rule changed. `BROKEN` names a rule that held and now breaks, `CHANGED` a finding whose shortest counterexample changed, `HOLDS` a finding that no longer breaks, or a replay failed.

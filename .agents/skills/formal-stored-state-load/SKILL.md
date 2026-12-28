@@ -15,7 +15,7 @@ The tool is fast-check on the real stores, not a hand model: the property is abo
 node .agents/skills/formal-stored-state-load/check.mjs
 ```
 
-It prints nothing when it passes, and exits 1 when a property fails or 2 when Vitest cannot run. `pnpm test` runs it through `tests/formal-stored-state-load.test.cjs`, so `pnpm run checks` covers it. The sidecar's own Vitest job runs the same file (`sidecar/tests/formal/stored-state-load.test.ts`). A run takes about a second.
+It prints nothing when it passes, and exits 1 when a property fails or 2 when Vitest cannot run. CI runs it in its own `Formal` job, and the sidecar's own Vitest job runs the same file (`sidecar/tests/formal/stored-state-load.test.ts`). A run takes about a second.
 
 ## The properties
 

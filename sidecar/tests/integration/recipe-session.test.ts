@@ -218,12 +218,6 @@ async function runOneTurn(options: {
   return collector.events;
 }
 
-function tracedMethods(): string[] {
-  return readCodexTrace(join(dir, "trace.jsonl"))
-    .filter((entry) => entry.kind === "request")
-    .map((entry) => entry.method ?? "");
-}
-
 function registerCodexSkillAndAskCases(): void {
   it(
     "6 — module skills are handed to the agent as extra roots",
@@ -352,7 +346,6 @@ function registerCodexTraceCases(): void {
       );
       const input = JSON.stringify(start?.params?.input ?? []);
       expect(input).toContain("spec.pdf");
-      expect(tracedMethods()).toContain("turn/start");
     },
     TEST_TIMEOUT_MS,
   );

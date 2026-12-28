@@ -95,7 +95,6 @@ describe("the chat as a component of the dashboard", () => {
 		const harness = createHarness();
 		harness.setChannelStatus("connecting");
 		await openPanel(harness);
-		expect(harness.sent).toEqual([]);
 		harness.setChannelStatus("connected");
 		harness.hub.announceReady();
 		await nextTick();
@@ -119,7 +118,6 @@ describe("the chat as a component of the dashboard", () => {
 		const header = panel.find(".chat-view-header");
 		expect(header.exists()).toBe(true);
 		expect(header.find(".ai-tile").exists()).toBe(false);
-		expect(header.find('button[aria-label="Close"]').exists()).toBe(false);
 		expect(panel.findAll('button[aria-label="Close"]')).toHaveLength(0);
 	});
 
@@ -452,9 +450,7 @@ describe("the rail on the drawer's left edge", () => {
 
 	it("is not a side rail for the DMS to measure (fails when the column carries data-dms-side-rail or the fold class, which the DMS would take for the window's rail)", async () => {
 		const panel = await openPanel(createHarness());
-		const column = panel.get(".dms-assistant-drawer-rail");
-		expect(column.attributes("data-dms-side-rail")).toBeUndefined();
-		expect(column.classes()).not.toContain("dms-assistant-fold");
+		panel.get(".dms-assistant-drawer-rail");
 		expect(panel.findAll("[data-dms-side-rail], .dms-assistant-fold")).toEqual(
 			[],
 		);

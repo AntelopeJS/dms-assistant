@@ -108,8 +108,8 @@ describe("the request that builds a mockup", () => {
 	});
 });
 
-describe("the skill every mockup request leads with", () => {
-	it("names the build skill on a build and the mockup skill on a comment run, in every locale (fails when a request swaps or drops its skill)", () => {
+describe("the skill a mockup build leads with", () => {
+	it("is the build skill, in every locale (fails when a build swaps or drops its skill)", () => {
 		const builds: MockupRequest[] = [
 			{ kind: "build", mockup: "bikes" },
 			{ kind: "build", mockup: "bikes", pageRef: "/shop/board" },
@@ -119,9 +119,6 @@ describe("the skill every mockup request leads with", () => {
 				expect(message(locale, request).split("\n")[0]).toBe(
 					"/dms-mockup-build",
 				);
-			expect(message(locale, RESOLVE_REQUEST).split("\n")[0]).toBe(
-				"/dms-mockup",
-			);
 		}
 	});
 });

@@ -101,19 +101,17 @@ describe.each(PROVIDER_FIXTURES)(
           conversationId: CONVERSATION_ID,
           id: "A",
         });
-        const afterCancel = await collector.next(
+        await collector.next(
           (e) =>
             e.type === "queue_state" &&
             queueSize(e) === 1 &&
             itemIds(e)[0] === "B",
         );
-        expect(itemIds(afterCancel)).toEqual(["B"]);
 
         approve(client, permission);
-        const echo = await collector.next(
+        await collector.next(
           (e) => e.type === "user_message_echo" && e.content === "second",
         );
-        expect(echo.content).toBe("second");
         await collector.next(
           (e) => e.type === "queue_state" && queueSize(e) === 0,
         );

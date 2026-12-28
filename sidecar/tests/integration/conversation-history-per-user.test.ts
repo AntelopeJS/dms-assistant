@@ -90,6 +90,47 @@ function listed(client: Client): Promise<string[]> {
   });
 }
 
+/** What the server sends the client for one hello, in order. */
+async function answersToHello(
+  client: Client,
+  hello: { conversationId: string; list?: boolean; follow?: boolean },
+): Promise<WireMessage[]> {
+  await settle(client);
+  const before = client.frames.events.length;
+  sendWire(client.socket, { type: "hello", role: "chat", ...hello });
+  await settle(client);
+  return client.frames.events.slice(before);
+}
+
+const OPENING_ANSWERS = [
+  "conversation_snapshot",
+  "conversation_closed",
+  "conversation_list",
+];
+
+function openingTypes(answers: WireMessage[]): string[] {
+  return answers
+    .map((msg) => msg.type)
+    .filter((type) => OPENING_ANSWERS.includes(type));
+}
+
+function listedIn(answers: WireMessage[]): string[][] {
+  return answers.filter(isList).map(idsOf);
+}
+
+function seedConversation(
+  running: WsHarness,
+  conversationId: string,
+  owner: typeof CAMILLE,
+): void {
+  running.conversationStore.claim(conversationId, owner.userId);
+  running.conversationStore.appendMessage(conversationId, {
+    role: "user",
+    content: "asked earlier",
+    timestampMs: 1_000,
+  });
+}
+
 function seedLegacyConversation(running: WsHarness): void {
   running.conversationStore.appendMessage(LEGACY, {
     role: "user",
@@ -212,6 +253,76 @@ function registerReadCases(): void {
   );
 }
 
+function registerHelloCases(): void {
+  it(
+    "brings the viewer's own list after the snapshot when a hello asks for it (fails a hello that ignores `list`, sends it before the transcript or lists everyone's conversations)",
+    async () => {
+      const running = await start();
+      seedConversation(running, CAMILLE_CONVERSATION, CAMILLE);
+      seedConversation(running, DANA_CONVERSATION, DANA);
+      const dana = await connect(DANA);
+      const answers = await answersToHello(dana, {
+        conversationId: DANA_CONVERSATION,
+        list: true,
+      });
+      expect(openingTypes(answers)).toEqual([
+        "conversation_snapshot",
+        "conversation_list",
+      ]);
+      expect(listedIn(answers)).toEqual([[DANA_CONVERSATION]]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "brings the list with no snapshot too, for a closed conversation or another person's (fails a list sent only along with a transcript)",
+    async () => {
+      const running = await start();
+      seedConversation(running, CAMILLE_CONVERSATION, CAMILLE);
+      seedConversation(running, DANA_CONVERSATION, DANA);
+      seedConversation(running, DANA_SECOND_CONVERSATION, DANA);
+      running.conversationStore.delete(DANA_SECOND_CONVERSATION);
+      const dana = await connect(DANA);
+      const closed = await answersToHello(dana, {
+        conversationId: DANA_SECOND_CONVERSATION,
+        list: true,
+      });
+      expect(openingTypes(closed)).toEqual([
+        "conversation_closed",
+        "conversation_list",
+      ]);
+      expect(listedIn(closed)).toEqual([[DANA_CONVERSATION]]);
+      const foreign = await answersToHello(dana, {
+        conversationId: CAMILLE_CONVERSATION,
+        list: true,
+      });
+      expect(openingTypes(foreign)).toEqual(["conversation_list"]);
+      expect(listedIn(foreign)).toEqual([[DANA_CONVERSATION]]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "brings no list with a hello that asks for none or follows a conversation (fails a sidecar that lists on every hello)",
+    async () => {
+      const running = await start();
+      seedConversation(running, DANA_CONVERSATION, DANA);
+      const dana = await connect(DANA);
+      const switched = await answersToHello(dana, {
+        conversationId: DANA_CONVERSATION,
+      });
+      expect(openingTypes(switched)).toEqual(["conversation_snapshot"]);
+      const followed = await answersToHello(dana, {
+        conversationId: DANA_CONVERSATION,
+        follow: true,
+        list: true,
+      });
+      expect(openingTypes(followed)).toEqual(["conversation_snapshot"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+}
+
 function registerDeleteCases(): void {
   it(
     "refuses another person's delete and keeps the conversation (fails a delete that checks no owner)",
@@ -315,5 +426,6 @@ describe("a person's conversation history in the sidecar", () => {
   });
 
   registerReadCases();
+  registerHelloCases();
   registerDeleteCases();
 });

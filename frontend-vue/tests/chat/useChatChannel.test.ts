@@ -94,7 +94,10 @@ describe("the chat's side of the dashboard's stream", () => {
 		const stream = fakeStream(CONNECTION_STATUSES.CONNECTED);
 		open(stream);
 		stream.hub.announceReady();
-		expect(stream.sent).toEqual([HELLO, HELLO]);
+		expect(stream.sent).toEqual([
+			{ ...HELLO, list: true },
+			{ ...HELLO, list: true },
+		]);
 	});
 
 	it("tells the chat a message did not leave while the stream is down", () => {

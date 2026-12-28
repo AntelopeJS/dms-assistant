@@ -10,7 +10,6 @@ import { DEFAULT_SETTINGS } from "../../src/constants/settings.js";
 import { createClaudeProvider } from "../../src/providers/claude/provider.js";
 import {
   type AppSettings,
-  type TurnSettings,
   CHAT_MODES,
   type ChatMode,
 } from "../../src/state/settings-types.js";
@@ -28,6 +27,14 @@ const TURN_TIMEOUT_MS = 10_000;
 const TEST_TIMEOUT_MS = 30_000;
 const GENERATION_MODES = ["safe", "vibe"] as const;
 
+/** The CLI's own name for each mode, which the session must start in. */
+const CLI_MODES: Record<ChatMode, string> = {
+  normal: "default",
+  auto: "auto",
+  acceptEdits: "acceptEdits",
+  plan: "plan",
+};
+
 const CASES = CHAT_MODES.flatMap((mode) =>
   GENERATION_MODES.map((generationMode) => ({ mode, generationMode })),
 );
@@ -35,8 +42,12 @@ const CASES = CHAT_MODES.flatMap((mode) =>
 function settingsFor(
   mode: ChatMode,
   generationMode: AppSettings["generationMode"],
-): TurnSettings {
-  return { ...DEFAULT_SETTINGS, mode, generationMode };
+): AppSettings {
+  return {
+    ...DEFAULT_SETTINGS,
+    defaultModes: { ...DEFAULT_SETTINGS.defaultModes, claude: mode },
+    generationMode,
+  };
 }
 
 describe("the agent's file tools on a project secret file", () => {
@@ -65,9 +76,9 @@ describe("the agent's file tools on a project secret file", () => {
   });
 
   async function readTool(
-    settings: TurnSettings,
+    settings: AppSettings,
     script: string,
-  ): Promise<TracedClaudeEntry[]> {
+  ): Promise<{ sessionMode?: string; tools: TracedClaudeEntry[] }> {
     process.env.MOCK_CLAUDE_SCRIPT = join(SCRIPTS, script);
     const provider = createClaudeProvider({ timeoutMs: TURN_TIMEOUT_MS });
     runner = createAgentRunner(provider, { settings });
@@ -85,16 +96,22 @@ describe("the agent's file tools on a project secret file", () => {
       [Symbol.asyncIterator]();
     let step = await turn.next();
     while (step.done !== true) step = await turn.next();
-    return readClaudeTrace(traceFile).filter((entry) => entry.kind === "tool");
+    const trace = readClaudeTrace(traceFile);
+    return {
+      sessionMode: trace.find((entry) => entry.kind === "session")
+        ?.permissionMode,
+      tools: trace.filter((entry) => entry.kind === "tool"),
+    };
   }
 
   it.each(CASES)(
     "refuses a Read of .env through the hook, unasked, in $mode mode with $generationMode generation",
     async ({ mode, generationMode }) => {
-      const tools = await readTool(
+      const { sessionMode, tools } = await readTool(
         settingsFor(mode, generationMode),
         "read-env-file.json",
       );
+      expect(sessionMode).toBe(CLI_MODES[mode]);
       expect(tools).toEqual([
         { kind: "tool", name: "Read", decidedBy: "hook", isAllowed: false },
       ]);
@@ -106,10 +123,11 @@ describe("the agent's file tools on a project secret file", () => {
   it.each(CASES)(
     "lets a Read of the committed .env.example through in $mode mode with $generationMode generation",
     async ({ mode, generationMode }) => {
-      const tools = await readTool(
+      const { sessionMode, tools } = await readTool(
         settingsFor(mode, generationMode),
         "read-env-example.json",
       );
+      expect(sessionMode).toBe(CLI_MODES[mode]);
       expect(tools).toHaveLength(1);
       expect(tools[0]).toMatchObject({ name: "Read", isAllowed: true });
       expect(tools[0]?.decidedBy).not.toBe("hook");

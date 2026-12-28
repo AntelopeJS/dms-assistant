@@ -95,7 +95,11 @@ function edit(value: string): void {
 }
 
 async function copy(): Promise<void> {
-	await navigator.clipboard?.writeText(COMMAND).catch(() => undefined);
+	try {
+		await navigator.clipboard.writeText(COMMAND);
+	} catch {
+		return;
+	}
 	copied.value = true;
 }
 

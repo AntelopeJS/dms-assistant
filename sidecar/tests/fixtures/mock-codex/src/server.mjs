@@ -23,6 +23,7 @@ import {
   TRACE_ENV_VAR,
   TURN_COMPLETED_METHOD,
   TURN_INTERRUPT_METHOD,
+  TURN_STARTED_METHOD,
   RESUMED_MODEL_ENV_VAR,
   THREAD_RESUME_METHOD,
   THREAD_START_METHOD,
@@ -49,6 +50,7 @@ import { callMcpTool } from "./mcp.mjs";
  * @property {number} turnIndex
  * @property {number} nextRequestId
  * @property {Map<number | string, (result: unknown) => void>} pending
+ * @property {boolean} isTurnActive
  * @property {boolean} interrupted
  */
 
@@ -126,6 +128,7 @@ function createState(dump) {
     turnIndex: 0,
     nextRequestId: 0,
     pending: new Map(),
+    isTurnActive: false,
     interrupted: false,
   };
 }
@@ -212,6 +215,7 @@ async function replayFrame(state, transport, frame) {
     trace({ kind: "decision", method: frame.method, decision });
     return;
   }
+  if (frame.method === TURN_STARTED_METHOD) state.isTurnActive = true;
   transport.write(await resolveFrame(frame));
 }
 
@@ -226,6 +230,7 @@ async function replayFrame(state, transport, frame) {
 async function replayTurn(state, transport) {
   const frames = state.dump.turns[state.turnIndex] ?? [];
   state.turnIndex += 1;
+  state.isTurnActive = false;
   state.interrupted = false;
   for (const frame of frames) {
     if (state.interrupted) {
@@ -290,12 +295,23 @@ function startGrandchild() {
 }
 
 /**
+ * Codex refuses to interrupt a turn it has not reported started yet.
+ *
+ * @param {State} state
+ * @param {RequestFrame} frame
+ */
+function isRefused(state, frame) {
+  if (frame.method === process.env[FAIL_METHOD_ENV_VAR]) return true;
+  return frame.method === TURN_INTERRUPT_METHOD && !state.isTurnActive;
+}
+
+/**
  * @param {State} state
  * @param {Transport} transport
  * @param {RequestFrame} frame
  */
 function handleClientRequest(state, transport, frame) {
-  if (frame.method === process.env[FAIL_METHOD_ENV_VAR]) {
+  if (isRefused(state, frame)) {
     refuse(transport, frame);
     return;
   }

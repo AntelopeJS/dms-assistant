@@ -83,7 +83,7 @@ function scopeOf(text) {
 
 afterEach(closeEverything);
 
-void test("sends the sidecar a read-only member token when the stream opens, then a fresh one ahead of every frame that starts a turn (fails a relay that waits for a turn, so the chat cannot learn before it whether Analyst may act)", async () => {
+void test("sends the sidecar a read-only member token when the stream opens, then a fresh one ahead of every frame that starts a turn (fails a relay that waits for a turn, so a page reloaded during one has no token to give it)", async () => {
   const sidecar = await startSidecar();
   const credentials = fakeCredentials();
   const { connectionId } = await openOn(sidecar, undefined, credentials);

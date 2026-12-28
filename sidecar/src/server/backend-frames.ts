@@ -45,19 +45,14 @@ export const handleActor = on(MESSAGE_TYPES.ACTOR, (socket, msg, ctx) => {
 
 /**
  * The backend hands the socket the member token its user reads data with. The
- * first one also learns whether the DMS serves the user its action tools, so
- * the chat says so before any turn.
+ * first one also goes to the turns a closed page of theirs left running.
  */
 export const handleMemberToken = on(
   MESSAGE_TYPES.MEMBER_TOKEN,
   (_socket, msg, ctx) => {
     const isFirst = ctx.credential.token === undefined;
     ctx.credential.receive(msg.token, msg.scope);
-    if (!isFirst) return;
-    renewTurnCredentials(ctx);
-    void ctx.dataToolMirrors.canAct(msg.token).then((canAct) => {
-      if (canAct !== undefined) ctx.credential.noteCanAct(canAct);
-    });
+    if (isFirst) renewTurnCredentials(ctx);
   },
 );
 

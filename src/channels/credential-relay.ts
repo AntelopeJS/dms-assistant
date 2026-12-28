@@ -36,9 +36,9 @@ interface TokenRequest {
 /** Hands the sidecar the member tokens one stream's turns read data with, and the member's own agent credential. */
 export interface CredentialRelay {
   /**
-   * Sends the stream's first token, once the sidecar knows its user, so it
-   * learns before any turn whether the DMS serves them its action tools. It
-   * is not renewed until a turn starts.
+   * Sends the stream's first token, once the sidecar knows its user, so a
+   * turn that was running when they reloaded the page goes on with it. It is
+   * not renewed until a turn starts.
    */
   start(): void;
   /** Sends a fresh token ahead of a browser frame that starts a turn. */

@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
+import type { AssistantAccess } from "../app/chat/utils/access";
 import { createChatTransport } from "../app/runtime/chat-transport";
 import { installDashboardRefresh } from "../app/runtime/dashboard-actions";
 import {
@@ -12,6 +13,16 @@ import {
 	openPanel,
 	unmountPanel,
 } from "./support/panel-harness";
+
+const ACCESS: AssistantAccess = {
+	read: "data",
+	act: false,
+	subscription: "server",
+	linked: true,
+	configured: true,
+	production: true,
+	isOwner: false,
+};
 
 beforeEach(() => {
 	localStorage.setItem("dms-assistant-conversation-id", CONVERSATION_ID);
@@ -35,6 +46,32 @@ describe("Analyst's empty chat", () => {
 		harness.hub.deliver({ type: "analyst_actions", canAct: false });
 		await nextTick();
 		expect(text()).toContain("change nothing");
+	});
+
+	it("says Analyst proposes changes before any turn once the user's access both reads data and acts (fails a chat that waits for the sidecar to say so, or that reads act alone)", async () => {
+		const harness = createHarness(["analyst"]);
+		const panel = await openPanel(harness);
+		const text = () => panel.find(".cb-empty p").text();
+		harness.access.value = { ...ACCESS, read: false, act: true };
+		await nextTick();
+		expect(text()).toContain("change nothing");
+		harness.access.value = { ...ACCESS, read: "data", act: true };
+		await nextTick();
+		expect(text()).toContain("can propose changes");
+	});
+
+	it("follows whichever of the access and the sidecar spoke last (fails a chat where one always outranks the other)", async () => {
+		const harness = createHarness(["analyst"]);
+		const panel = await openPanel(harness);
+		const text = () => panel.find(".cb-empty p").text();
+		harness.hub.deliver({ type: "analyst_actions", canAct: true });
+		harness.access.value = { ...ACCESS, read: "data", act: false };
+		await nextTick();
+		expect(text()).toContain("change nothing");
+		harness.access.value = { ...ACCESS, read: "data", act: false };
+		harness.hub.deliver({ type: "analyst_actions", canAct: true });
+		await nextTick();
+		expect(text()).toContain("can propose changes");
 	});
 });
 

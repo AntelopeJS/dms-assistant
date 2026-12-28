@@ -82,3 +82,9 @@ export const MEMBER_AI_CREDENTIAL_FRAME_TYPE = "member_ai_credential";
 export const MEMBER_TOKEN_REQUEST_FRAME_TYPE = "member_token_request";
 /** The browser frames that start a turn: each gets a fresh member token first. */
 export const TURN_START_FRAME_TYPES = ["user_message", "retry_turn"] as const;
+
+/** Where the sidecar tells whether any conversation has a turn running or waiting. */
+export const SIDECAR_BUSY_PATH = "/busy";
+export const CHANNEL_DRAIN_POLL_INTERVAL_MS = 100;
+/** How long the core waits for the modules to drain before it stops them. */
+export const CHANNEL_DRAIN_TIMEOUT_MS = 5_000;

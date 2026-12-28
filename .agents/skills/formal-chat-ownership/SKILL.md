@@ -22,7 +22,7 @@ It prints nothing and exits 0 when every rule holds and every recorded defect st
 For each message type, in a world where Camille's conversation has a turn paused on a permission prompt, a pending question and a queued follow-up (`paused`), or a finished turn with a change set and a standing rule (`settled`), every frame in `SCOPES` that Dana sends must:
 
 1. leave Camille's observable state as it was: the stored conversation, its closure, the queue, the rules, the pending prompts and questions, the modes, whether a turn runs, the auto-fix flag, the change sets, Camille's current page, and the navigation and block reports her agent waits for;
-2. tell Dana only the refusal `This conversation belongs to someone else.` or nothing: no frame of hers may carry the conversation id, Camille's text or request ids;
+2. tell Dana only the refusal `This conversation belongs to someone else.`, the exact answer to a change set that does not exist, or nothing: no frame of hers may carry the conversation id, Camille's text or request ids;
 3. send nothing to Camille's chat socket or to Camille's host socket.
 
 Answers by request id (`permission_response`, `question_response`) count as conversation requests: the owner is looked up from the request. Types with no conversation and no request id (`echo`, `actor`, `set_settings`) are classified `none` with the reason.

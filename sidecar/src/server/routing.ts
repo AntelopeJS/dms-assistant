@@ -508,6 +508,7 @@ const handleChangeSet = on(
         type: EVENT_TYPES.RUN_ERROR,
         conversationId: msg.conversationId ?? "",
         error: refusal,
+        changeSetId: msg.changeSetId,
       });
       return;
     }

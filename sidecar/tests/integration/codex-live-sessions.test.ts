@@ -17,6 +17,15 @@ import { buildRunner, type RunnerHandle } from "../helpers/provider-runner.js";
 const TEST_TIMEOUT_MS = 30_000;
 /** Keeps the first turn running while the others open and end. */
 const SLOW_FRAME_MS = "150";
+/** Leaves time to press Stop between the answer to a request and the first frame of its turn. */
+const LATE_START_MS = "500";
+const STOP_REQUESTS = ["turn/interrupt", "thread/backgroundTerminals/clean"];
+
+function lastTwoRequests(trace: string) {
+  return readCodexTrace(trace)
+    .map((entry) => entry.method)
+    .slice(-2);
+}
 
 describe("the app-servers of several conversations", () => {
   let dir: string;
@@ -103,6 +112,27 @@ describe("the app-servers of several conversations", () => {
   );
 
   it(
+    "stops a turn whose Stop came before Codex reported it started, and keeps its app-server (fails a Stop dropped there, or sent before Codex accepts one)",
+    async () => {
+      const trace = join(dir, "trace.jsonl");
+      traceCodexInto(trace);
+      process.env.MOCK_CODEX_DELAY_MS = LATE_START_MS;
+      const turn = runTurn("conv-1");
+      await vi.waitFor(() =>
+        expect(readCodexTrace(trace).at(-1)?.method).toBe("turn/start"),
+      );
+      const pids = await readRecordedPids(stateDir);
+      handle.runner.interruptSession("conv-1");
+      expect(await turn).toEqual({ type: "done" });
+      await vi.waitFor(() =>
+        expect(lastTwoRequests(trace)).toEqual(STOP_REQUESTS),
+      );
+      expect(await readRecordedPids(stateDir)).toEqual(pids);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
     "ends the commands of a stopped turn with it (fails a Stop that leaves an approved command running)",
     async () => {
       const trace = join(dir, "trace.jsonl");
@@ -115,11 +145,7 @@ describe("the app-servers of several conversations", () => {
         return Promise.resolve();
       });
       await vi.waitFor(() =>
-        expect(
-          readCodexTrace(trace)
-            .map((entry) => entry.method)
-            .slice(-2),
-        ).toEqual(["turn/interrupt", "thread/backgroundTerminals/clean"]),
+        expect(lastTwoRequests(trace)).toEqual(STOP_REQUESTS),
       );
     },
     TEST_TIMEOUT_MS,

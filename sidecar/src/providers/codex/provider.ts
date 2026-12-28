@@ -94,6 +94,8 @@ interface CodexBackend {
   process: CodexProcess;
   threadId: string;
   turnId: string | null;
+  /** The user stopped a turn Codex has not reported started, which it refuses to interrupt. */
+  isStopPending: boolean;
   live: LiveSettings;
   conversationId: string;
   hostProjectRoot: string;
@@ -172,6 +174,7 @@ async function submitTurn(
   input: TurnInput,
 ): Promise<void> {
   backend.turnId = null;
+  backend.isStopPending = false;
   assertSafeModeSkillAvailable(backend);
   await syncDmsAccess(backend);
   backend.resumeApprovals();
@@ -198,11 +201,7 @@ async function submitTurn(
   if (systemPrompt !== null && systemPrompt !== backend.sentSystemPrompt) {
     turn.additionalContext = buildSystemPromptContext(systemPrompt);
   }
-  const started = await backend.process.client.request(
-    CODEX_TURN_START_METHOD,
-    turn,
-  );
-  backend.turnId = turnIdOf(started) ?? backend.turnId;
+  await backend.process.client.request(CODEX_TURN_START_METHOD, turn);
   backend.sentSystemPrompt = systemPrompt;
 }
 
@@ -218,13 +217,18 @@ function systemPromptOf(backend: CodexBackend): Promise<string | null> {
 /**
  * Interrupts the running turn. It is a request, not a notification: sent as a
  * notification it is dropped and the turn runs to completion. The server also
- * rejects a call without turnId, so the id of the running turn is tracked from
- * the answer to turn/start and from turn/started. The request may fail because the turn finished on its own
- * between the stop and this call, which is ignored. A command the user approved
- * outlives the turn that ran it, so the thread's commands are ended after it.
+ * rejects a call without turnId, and any call before it reported the turn in
+ * turn/started, so a stop that comes earlier waits for that notification. The
+ * request may fail because the turn finished on its own between the stop and
+ * this call, which is ignored. A command the user approved outlives the turn
+ * that ran it, so the thread's commands are ended after it.
  */
 function interruptTurn(backend: CodexBackend): void {
-  if (backend.turnId === null) return;
+  if (backend.turnId === null) {
+    backend.isStopPending = true;
+    return;
+  }
+  backend.isStopPending = false;
   const { client } = backend.process;
   const { threadId, turnId } = backend;
   void client
@@ -246,19 +250,17 @@ function isFromSubAgent(
   return params.success && params.data.threadId !== backendRef.current.threadId;
 }
 
-/** The turn that a `turn/start` answer or a `turn/started` notification names. */
-function turnIdOf(message: unknown): string | undefined {
-  return turnStartedSchema.safeParse(message).data?.turn.id;
-}
-
-function trackTurnId(
+/** Notes the turn a `turn/started` notification names, and sends the stop that waited for it. */
+function trackTurnStart(
   backendRef: BackendRef,
   notification: JsonRpcNotification,
 ): void {
   if (notification.method !== CODEX_TURN_STARTED_NOTIFICATION) return;
-  const turnId = turnIdOf(notification.params);
-  if (turnId === undefined || backendRef.current === null) return;
-  backendRef.current.turnId = turnId;
+  const started = turnStartedSchema.safeParse(notification.params);
+  const backend = backendRef.current;
+  if (!started.success || backend === null) return;
+  backend.turnId = started.data.turn.id;
+  if (backend.isStopPending) interruptTurn(backend);
 }
 
 function announceToolCall(ctx: ProviderSessionContext, event: RunnerEvent) {
@@ -458,7 +460,7 @@ async function createProviderSession(
     await openCodexProcess(options, ctx, {
       onNotification: (notification) => {
         const isSubAgent = isFromSubAgent(backendRef, notification);
-        if (!isSubAgent) trackTurnId(backendRef, notification);
+        if (!isSubAgent) trackTurnStart(backendRef, notification);
         reportTokenUsage(
           ctx,
           notification,
@@ -483,6 +485,7 @@ async function createProviderSession(
     process: codexProcess,
     threadId,
     turnId: null,
+    isStopPending: false,
     live: { settings: ctx.settings },
     conversationId: ctx.conversationId,
     hostProjectRoot: ctx.hostProjectRoot,

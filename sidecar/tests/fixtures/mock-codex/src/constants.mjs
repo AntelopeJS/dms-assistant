@@ -77,6 +77,7 @@ export const THREAD_START_METHOD = "thread/start";
 export const THREAD_RESUME_METHOD = "thread/resume";
 export const TURN_START_METHOD = "turn/start";
 export const TURN_INTERRUPT_METHOD = "turn/interrupt";
+export const TURN_STARTED_METHOD = "turn/started";
 export const TURN_COMPLETED_METHOD = "turn/completed";
 export const ITEM_COMPLETED_METHOD = "item/completed";
 export const MCP_TOOL_CALL_ITEM = "mcpToolCall";

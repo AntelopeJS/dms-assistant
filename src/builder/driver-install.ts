@@ -71,9 +71,9 @@ export function installCommand(
   return `${ADD_VERBS[manager]} ${spec}`;
 }
 
-/** The driver package whose `probe` checks a database of `engine`. */
+/** The driver package whose `probe` checks a database of `engine`. `@antelopejs/sql` replaces `@antelopejs/mysql`. */
 export function driverPackageName(engine: DatabaseEngine): string {
-  return `@antelopejs/${engine}`;
+  return `@antelopejs/${engine === "mysql" ? "sql" : engine}`;
 }
 
 /** Whether `access` is the answer of a check that found no driver of `driver` to probe the database with. */

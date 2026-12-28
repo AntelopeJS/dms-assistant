@@ -90,13 +90,23 @@ function webText(preview: WebPreview, t: Translate): PermissionCardText {
 	};
 }
 
+/** Every file a patch touches, a move with its destination. */
+function changedFiles(req: PermissionRequestData): string {
+	if (req.item.type !== "file_change") return "";
+	return req.item.changes
+		.map(({ path, movePath }) =>
+			movePath === undefined ? path : `${path} → ${movePath}`,
+		)
+		.join(", ");
+}
+
 function genericText(
 	req: PermissionRequestData,
 	t: Translate,
 ): PermissionCardText {
 	return {
 		title: verbAndTarget(req, t),
-		sub: "",
+		sub: changedFiles(req),
 		onceLabel: t("dms_assistant.panel.approvals.once_time"),
 		allowLabel: t("dms_assistant.panel.approvals.allow"),
 		why:
@@ -154,21 +164,21 @@ function heldWhy(preview: HeldPreview, t: Translate): string {
 }
 
 /**
- * Every value of a held call's preview on a row of its own, in full: nested
+ * Every value of a card's arguments on a row of its own, in full: nested
  * keys joined by dots, list items by index, text such as a diff as it is.
  */
-export function heldPreviewRows(
+export function fullArgumentRows(
 	details: JsonValue,
 	name = "",
 ): NamedArgument[] {
 	if (Array.isArray(details) && details.length > 0)
 		return details.flatMap((item, index) =>
-			heldPreviewRows(item, `${name}[${index}]`),
+			fullArgumentRows(item, `${name}[${index}]`),
 		);
 	const entries = Object.entries(toJsonObject(details));
 	if (entries.length > 0)
 		return entries.flatMap(([key, value]) =>
-			heldPreviewRows(value, name === "" ? key : `${name}.${key}`),
+			fullArgumentRows(value, name === "" ? key : `${name}.${key}`),
 		);
 	return [{ name, value: toText(details) ?? JSON.stringify(details) }];
 }

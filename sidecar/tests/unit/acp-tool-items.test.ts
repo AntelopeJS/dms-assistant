@@ -13,7 +13,7 @@ import { toolItemOf } from "../../src/providers/tool-items.js";
 /** What the chat shows of a call the agent sent as `fields`, read back the way a stored call is. */
 function itemOf(fields: Partial<ToolCallFields>): ToolItem {
   const { toolName, args } = describeCall(
-    openCall({ toolCallId: "c1", ...fields }),
+    openCall({ toolCallId: "c1", ...fields }, true),
   );
   return toolItemOf(toolName, args);
 }
@@ -163,12 +163,15 @@ describe("ACP call to an MCP tool", () => {
   it("maps the title OpenCode gives an MCP call, `dms_echo_note` of kind `other`, to `mcp__dms__echo_note` (fails a mapping that stops reading the real title)", () => {
     expect(
       describeCall(
-        openCall({
-          toolCallId: "c1",
-          kind: "other",
-          title: "dms_echo_note",
-          rawInput: { text: "hello" },
-        }),
+        openCall(
+          {
+            toolCallId: "c1",
+            kind: "other",
+            title: "dms_echo_note",
+            rawInput: { text: "hello" },
+          },
+          true,
+        ),
       ),
     ).toEqual({ toolName: "mcp__dms__echo_note", args: { text: "hello" } });
   });

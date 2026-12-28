@@ -15,7 +15,7 @@ import {
 	matchesConfirmText,
 } from "../utils/action-preview";
 import {
-	heldPreviewRows,
+	fullArgumentRows,
 	isStackedRow,
 	permissionCardText,
 	permissionIcon,
@@ -41,6 +41,12 @@ const emit = defineEmits<Emits>();
 const { t, locale } = useChatI18n();
 
 const ONCE_SCOPE = "once";
+/** The previews whose rows show their values in full, in a box that scrolls. */
+const FULL_PREVIEWS: ReadonlySet<string> = new Set([
+	"action",
+	"generic",
+	"held",
+]);
 const CONFIRM_UI = {
 	container: "mt-0",
 	label: "text-xs font-normal text-toned",
@@ -67,8 +73,10 @@ function namedRows(): NamedArgument[] {
 	if (preview.value.type === "action")
 		return actionPreviewRows(preview.value, t, locale.value);
 	if (preview.value.type === "held")
-		return heldPreviewRows(preview.value.details);
-	if (preview.value.type === "generic" || preview.value.type === "held_tool")
+		return fullArgumentRows(preview.value.details);
+	if (preview.value.type === "generic")
+		return fullArgumentRows(preview.value.args);
+	if (preview.value.type === "held_tool")
 		return namedArguments(preview.value.args);
 	return isDestructive.value ? namedArguments(props.request.args) : [];
 }
@@ -214,7 +222,7 @@ onBeforeUnmount(() => emit("handle", null));
 					v-else-if="argumentRows.length > 0"
 					class="perm__kv"
 					:class="{
-						'is-full': preview.type === 'held' || preview.type === 'action',
+						'is-full': FULL_PREVIEWS.has(preview.type),
 					}"
 				>
 					<template v-for="arg in argumentRows" :key="arg.name">

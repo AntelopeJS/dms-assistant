@@ -1,3 +1,4 @@
+import { realpath } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import {
@@ -31,8 +32,10 @@ export const threadStartResponseSchema = z.object({
 });
 
 export interface SkillNeutralizationInput {
+  /** The folders of our sources, in source order. */
   extraRoots: readonly string[];
-  allowLocalSkills: boolean;
+  /** The skills of the user's own that stay on: none when `allowLocalSkills` is off. */
+  localSkillPaths: ReadonlySet<string>;
 }
 
 /**
@@ -45,6 +48,26 @@ export function buildSkillExtraRoots(
   const seen = new Set<string>();
   for (const source of sources) seen.add(path.resolve(source.dir));
   return [...seen];
+}
+
+/**
+ * Each root as given, then as its real path: Codex lists a skill by the latter,
+ * and a package pnpm installed is reached through a link.
+ */
+export async function withRealRoots(
+  roots: readonly string[],
+): Promise<string[]> {
+  const pairs = await Promise.all(
+    roots.map(async (root) => [root, await realpath(root).catch(() => root)]),
+  );
+  return pairs.flat();
+}
+
+/** The path Codex gives every skill it listed. */
+export function listedSkillPaths(
+  entries: readonly ListedSkillsEntry[],
+): Set<string> {
+  return new Set(collectListedSkills(entries).map((skill) => skill.path));
 }
 
 function collectListedSkills(
@@ -76,7 +99,7 @@ function isForeign(
 ): boolean {
   if (sourceIndex(skill, input.extraRoots) !== undefined) return false;
   if (CODEX_OWNED_SKILL_SCOPES.includes(skill.scope)) return true;
-  return !input.allowLocalSkills;
+  return !input.localSkillPaths.has(skill.path);
 }
 
 function inSourceOrder(
@@ -95,7 +118,8 @@ function inSourceOrder(
  * Skills to switch off before the first turn. Codex scans `$CWD/.agents/skills`
  * and its own system scope natively, and neither an isolated CODEX_HOME nor a
  * dedicated HOME hides those — only a per-path disable does. Without this the
- * `allowLocalSkills` setting would be a lie on the Codex path. Codex also
+ * `allowLocalSkills` setting would be a lie on the Codex path. A skill that a
+ * link in a package's folder leads to is neither ours nor the user's. Codex also
  * lists every copy of a name, so each copy after the first in source order is
  * switched off too, leaving the copy the Claude path loads.
  */

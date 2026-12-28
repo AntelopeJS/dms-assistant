@@ -62,7 +62,7 @@ import {
   isCodexInstallationUsable,
   resolveCodexInstallation,
 } from "./resolve-binary.js";
-import { configureSkills } from "./skill-setup.js";
+import { configureSkills, sessionSkillRoots } from "./skill-setup.js";
 import { openThread } from "./threads.js";
 import { reportTokenUsage } from "./token-usage.js";
 
@@ -399,6 +399,7 @@ async function openCodexProcess(
       mcpToken,
       hostProjectRoot: ctx.hostProjectRoot,
       moduleRoots: options.moduleRoots ?? [],
+      skillRoots: await sessionSkillRoots(options, ctx.settings),
       dmsAccess: dmsMcpAccessFor(ctx.settings),
       accessTokenUrl:
         accessTokenUrl ??

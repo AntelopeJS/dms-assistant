@@ -20,9 +20,14 @@ const LocalPathSchema = z.string().min(1);
 
 const FALLBACK_PLUGIN_NAME = "skills";
 
+/** The sidecar's name for `~/.claude/skills`, whose links it follows: no package may take it. */
+const MACHINE_LOCAL_NAME = "local";
+const PACKAGE_NAMED_LOCAL = "local-package";
+
 function sanitizePluginName(name: string): string {
   const cleaned = name.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
   const trimmed = cleaned.replace(/^-+|-+$/g, "");
+  if (trimmed === MACHINE_LOCAL_NAME) return PACKAGE_NAMED_LOCAL;
   return trimmed.length > 0 ? trimmed : FALLBACK_PLUGIN_NAME;
 }
 

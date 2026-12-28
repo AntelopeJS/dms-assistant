@@ -132,6 +132,7 @@ async function readCatalogFromAppServer(
     mcpToken: randomBytes(CODEX_CATALOG_TOKEN_BYTES).toString("hex"),
     hostProjectRoot: host.hostProjectRoot,
     moduleRoots: host.moduleRoots,
+    skillRoots: [],
     dmsAccess: "safe",
     accessTokenUrl: new URL(CHATGPT_ACCESS_TOKEN_PATH, mcpUrl).toString(),
     handlers: {

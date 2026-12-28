@@ -13,7 +13,9 @@ import {
 	approvalKeyAction,
 	isControlTarget,
 	isTextTarget,
+	isTypingKey,
 	stepIndex,
+	UNREAD_CARD_MS,
 } from "../utils/approval-keyboard";
 import { formatClock } from "../utils/format";
 import { describeTool, toolVerb } from "../utils/tool-lexicon";
@@ -45,6 +47,9 @@ const { t } = useChatI18n();
 const rootEl = ref<HTMLElement | null>(null);
 const focusedId = ref<string | null>(null);
 const cards = new Map<string, CardHandle>();
+/** The composer the dock last took the focus from. */
+let emptiedComposer: HTMLTextAreaElement | null = null;
+let shownAtMs = 0;
 
 const focusedIndex = computed(() => {
 	const index = props.requests.findIndex(
@@ -73,7 +78,9 @@ function expiredVerb(request: ExpiredRequest): string {
 	return toolVerb(describeTool(request.item), t);
 }
 
-function isEmptyComposer(active: Element | null): boolean {
+function isEmptyComposer(
+	active: Element | null,
+): active is HTMLTextAreaElement {
 	return (
 		active instanceof HTMLTextAreaElement &&
 		active.value.trim() === "" &&
@@ -84,14 +91,15 @@ function isEmptyComposer(active: Element | null): boolean {
 /**
  * Focuses the dock, whose keys then answer the request, unless the history
  * covers it or a text field has the focus: what is typed there next would
- * answer too. Only an empty composer, left so by the message just sent, gives
- * its focus up.
+ * answer too. Only an empty composer gives its focus up, and gets it back when
+ * the person types.
  */
 async function takeFocus(): Promise<void> {
 	await nextTick();
 	const active = document.activeElement;
 	if (props.isHistoryOpen) return;
-	if (isTextTarget(active) && !isEmptyComposer(active)) return;
+	if (isEmptyComposer(active)) emptiedComposer = active;
+	else if (isTextTarget(active)) return;
 	rootEl.value?.focus({ preventScroll: true });
 }
 
@@ -117,23 +125,28 @@ function focusedCard(): CardHandle | undefined {
 }
 
 const KEY_ACTIONS = {
-	allow: () => focusedCard()?.allow(),
+	allow: () => {
+		if (performance.now() - shownAtMs >= UNREAD_CARD_MS) focusedCard()?.allow();
+	},
 	deny: () => focusedCard()?.deny(),
 	next: () => move(1),
 	previous: () => move(-1),
 };
 
 function onKeydown(event: KeyboardEvent): void {
-	if (event.repeat || isControlTarget(event.target)) return;
-	const action = approvalKeyAction({
+	if (event.repeat || isControlTarget(event.target) || props.isHistoryOpen)
+		return;
+	const input = {
 		key: event.key,
 		shiftKey: event.shiftKey,
 		metaKey: event.metaKey,
 		ctrlKey: event.ctrlKey,
 		altKey: event.altKey,
 		isTextTarget: isTextTarget(event.target),
-	});
-	if (action === null || props.isHistoryOpen) return;
+	};
+	if (isTypingKey(input)) emptiedComposer?.focus();
+	const action = approvalKeyAction(input);
+	if (action === null) return;
 	event.preventDefault();
 	KEY_ACTIONS[action]();
 }
@@ -152,6 +165,14 @@ watch(
 		if (hasNew) void takeFocus();
 	},
 	{ immediate: true },
+);
+
+watch(
+	() => focused.value?.requestId,
+	() => {
+		shownAtMs = performance.now();
+	},
+	{ immediate: true, flush: "post" },
 );
 
 defineExpose({ focusRequest });

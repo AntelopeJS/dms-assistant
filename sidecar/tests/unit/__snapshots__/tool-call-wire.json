@@ -6383,7 +6383,8 @@
           "callId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
           "toolName": "commandExecution",
           "args": {
-            "command": "/usr/bin/zsh -lc \"printf '%s\n' hello > hello.txt\""
+            "command": "/usr/bin/zsh -lc \"printf '%s\n' hello > hello.txt\"",
+            "cwd": "<HOST_PROJECT_ROOT>"
           },
           "item": {
             "type": "command",
@@ -6395,7 +6396,7 @@
           "preview": {
             "type": "command",
             "command": "/usr/bin/zsh -lc \"printf '%s\n' hello > hello.txt\"",
-            "cwd": "<root>"
+            "cwd": "<HOST_PROJECT_ROOT>"
           },
           "ruleOptions": [],
           "createdAtMs": 0,
@@ -6941,7 +6942,8 @@
           "callId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
           "toolName": "commandExecution",
           "args": {
-            "command": "/usr/bin/zsh -lc 'touch created-by-agent.txt'"
+            "command": "/usr/bin/zsh -lc 'touch created-by-agent.txt'",
+            "cwd": "<HOST_PROJECT_ROOT>"
           },
           "item": {
             "type": "command",
@@ -6953,7 +6955,7 @@
           "preview": {
             "type": "command",
             "command": "/usr/bin/zsh -lc 'touch created-by-agent.txt'",
-            "cwd": "<root>"
+            "cwd": "<HOST_PROJECT_ROOT>"
           },
           "ruleOptions": [
             {
@@ -7063,7 +7065,8 @@
           "callId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
           "toolName": "commandExecution",
           "args": {
-            "command": "/usr/bin/zsh -lc 'touch same.txt && touch same.txt'"
+            "command": "/usr/bin/zsh -lc 'touch same.txt && touch same.txt'",
+            "cwd": "<HOST_PROJECT_ROOT>"
           },
           "item": {
             "type": "command",
@@ -7075,7 +7078,7 @@
           "preview": {
             "type": "command",
             "command": "/usr/bin/zsh -lc 'touch same.txt && touch same.txt'",
-            "cwd": "<root>"
+            "cwd": "<HOST_PROJECT_ROOT>"
           },
           "ruleOptions": [],
           "createdAtMs": 0,
@@ -7180,7 +7183,8 @@
           "callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
           "toolName": "commandExecution",
           "args": {
-            "command": "/usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\\" | tee y.txt && printf \\\"z.txt\\\\n\\\" | tee z.txt\""
+            "command": "/usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\\" | tee y.txt && printf \\\"z.txt\\\\n\\\" | tee z.txt\"",
+            "cwd": "<HOST_PROJECT_ROOT>"
           },
           "item": {
             "type": "command",
@@ -7192,7 +7196,7 @@
           "preview": {
             "type": "command",
             "command": "/usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\\" | tee y.txt && printf \\\"z.txt\\\\n\\\" | tee z.txt\"",
-            "cwd": "<root>"
+            "cwd": "<HOST_PROJECT_ROOT>"
           },
           "ruleOptions": [],
           "createdAtMs": 0,

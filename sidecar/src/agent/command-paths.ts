@@ -1,6 +1,6 @@
-import { globSync } from "node:fs";
+import { globSync, lstatSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { isLeadingKeyword, namedPaths } from "./command-analysis.js";
 import { asTheCliReadsIt } from "./read-access.js";
 import {
@@ -40,6 +40,7 @@ const MAX_SPELLINGS = 64;
 const MAX_FOLDERS = 32;
 const MAX_GLOB_ENTRIES = 2000;
 const HOME = "HOME";
+const HOME_FOLDER = "~/";
 
 const BRACE_LIST = /\{([^{}]*,[^{}]*)\}/;
 const BRACE_NUMBERS = /\{-?\d+\.\.-?\d+(?:\.\.-?\d+)?\}/g;
@@ -79,7 +80,20 @@ const OTHER_SHELLS: ReadonlySet<string> = new Set([
   "tcsh",
 ]);
 const PRINTING_COMMANDS: ReadonlySet<string> = new Set(["echo", "printf"]);
+const SOURCING_COMMANDS: ReadonlySet<string> = new Set([".", "source"]);
+const STANDARD_INPUT = "/dev/stdin";
+const SHELL_OPTION = /^[-+]./;
+const OPTIONS_END = "--";
 const SCRIPT_FLAG = /^-\w*c\w*$/;
+/** `-s`, which makes a shell read its script from its input whatever follows. */
+const INPUT_FLAG = /^-\w*s\w*$/;
+/** Shell options that take the next word as their value. */
+const SHELL_VALUE_FLAG = /^(?:[-+]\w*[oO]\w*|--(?:rcfile|init-file))$/;
+/** Short options, whose last one may hold its value: `-T.env`, `-sofile`. */
+const SHORT_OPTIONS = /^-[A-Za-z0-9]+/;
+/** What a program reads a path after: `@.env`, `HEAD:.env`, not `https://`. */
+const PATH_MARKS = /@|:(?!\/\/)/g;
+const FILE_URL = /file:\//i;
 
 function combine(heads: readonly string[], tails: readonly string[]): string[] {
   const texts = heads.flatMap((head) => tails.map((tail) => head + tail));
@@ -177,13 +191,30 @@ function enterFolder(reading: Reading, word: ShellWord | undefined): void {
   if (reading.folders.size > MAX_FOLDERS) throw new UncertainCommandError();
 }
 
+/** The options a shell is started with, and the word after them. */
+function shellStart(args: readonly ShellWord[]) {
+  const options: string[] = [];
+  let at = 0;
+  for (;;) {
+    const option = textOf(args[at]) ?? "";
+    if (!SHELL_OPTION.test(option)) break;
+    at += SHELL_VALUE_FLAG.test(option) ? 2 : 1;
+    if (option === OPTIONS_END) break;
+    options.push(option);
+  }
+  return { options, operand: args[at] };
+}
+
 function readShellScript(reading: Reading, args: readonly ShellWord[]): void {
-  const flag = args.findIndex((word) => SCRIPT_FLAG.test(textOf(word) ?? ""));
-  const operand = args
-    .slice(flag + 1)
-    .find((word) => !/^[-+]/.test(textOf(word) ?? ""));
-  if (operand === undefined) throw new UncertainCommandError();
-  if (flag < 0) return;
+  const { options, operand } = shellStart(args);
+  const isScriptGiven = options.some((option) => SCRIPT_FLAG.test(option));
+  const readsInput =
+    options.some((option) => INPUT_FLAG.test(option)) ||
+    ["-", STANDARD_INPUT].includes(textOf(operand) ?? "");
+  if (operand === undefined || (readsInput && !isScriptGiven)) {
+    throw new UncertainCommandError();
+  }
+  if (!isScriptGiven) return;
   for (const script of spellings(reading, operand)) {
     readCommand(reading, unquotedText(script));
   }
@@ -212,6 +243,12 @@ function readWords(reading: Reading, words: readonly ShellWord[]): void {
     }
     if (POSIX_SHELLS.has(name))
       readShellScript(reading, words.slice(index + 1));
+    if (
+      SOURCING_COMMANDS.has(text) &&
+      textOf(words[index + 1]) === STANDARD_INPUT
+    ) {
+      throw new UncertainCommandError();
+    }
     if (name === "cd" || name === "chdir" || text === "-C") {
       enterFolder(reading, words[index + 1]);
     }
@@ -246,24 +283,72 @@ function reassignsVariable({ variables, words }: Reading): boolean {
   });
 }
 
+function isLink(path: string): boolean {
+  return lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() === true;
+}
+
+/** The files `glob` names, a folder it reaches through a link included. */
+function globFiles(
+  glob: string,
+  cwd: string,
+  exclude: () => boolean,
+): string[] {
+  const segments = glob.split("/");
+  const throughLinks = segments.slice(0, -1).flatMap((segment, index) => {
+    if (!GLOB.test(segment)) return [];
+    const folder = segments.slice(0, index + 1).join("/");
+    const rest = segments.slice(index + 1).join("/");
+    return globSync(folder, { cwd, exclude })
+      .filter((found) => isLink(resolve(cwd, found)))
+      .flatMap((link) => {
+        if (GLOB.test(link)) throw new UncertainCommandError();
+        return globFiles(`${link}/${rest}`, cwd, exclude);
+      });
+  });
+  return [...globSync(glob, { cwd, exclude }), ...throughLinks];
+}
+
 /** The files the shell replaces the glob `pattern` with, taken from `cwd`. */
 function expandedGlob(pattern: string, cwd: string): string[] {
+  const rooted = pattern.startsWith(HOME_FOLDER)
+    ? join(homedir(), pattern.slice(HOME_FOLDER.length))
+    : pattern;
   let seen = 0;
   const countEntry = (): boolean => {
     seen += 1;
     if (seen > MAX_GLOB_ENTRIES) throw new UncertainCommandError();
     return false;
   };
-  const globs = new Set([pattern, pattern.replace(RECURSIVE_GLOB, "*")]);
-  return [...globs].flatMap((glob) =>
-    globSync(glob, { cwd, exclude: countEntry }),
+  const globs = new Set([rooted, rooted.replace(RECURSIVE_GLOB, "*")]);
+  return [...globs].flatMap((glob) => globFiles(glob, cwd, countEntry));
+}
+
+/** Each value the short options of `word` may hold: `.env` in `-T.env`. */
+function optionValues(word: string): string[] {
+  const letters = SHORT_OPTIONS.exec(word)?.[0].length ?? 0;
+  if (letters > MAX_SPELLINGS) throw new UncertainCommandError();
+  return Array.from({ length: Math.max(0, letters - 1) }, (_, index) =>
+    word.slice(index + 2),
   );
+}
+
+/** The paths a program may read inside `word`, after an option, an `@` or a `:`. */
+function attachedPaths(word: string): string[] {
+  if (FILE_URL.test(word)) throw new UncertainCommandError();
+  const values = optionValues(word);
+  const marked = [...word.matchAll(PATH_MARKS)].map((mark) =>
+    word.slice(mark.index + 1),
+  );
+  return [...values, ...marked].filter((path) => path !== "");
 }
 
 function pathsOf(text: string, cwd: string): CommandPath[] {
   const word = unquotedText(text);
   const tokens = [...new Set(namedPaths(word))];
-  const named = tokens.length === 0 ? [] : [word, ...tokens];
+  const named =
+    tokens.length === 0
+      ? []
+      : [word, ...tokens, ...tokens.flatMap(attachedPaths)];
   const isGlob = GLOB.test(text);
   if (isGlob && hasQuotedCharacter(text)) throw new UncertainCommandError();
   const files = isGlob ? expandedGlob(text, cwd) : [];

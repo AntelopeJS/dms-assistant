@@ -24,6 +24,8 @@ import {
 export interface CallRecord {
   id: string;
   title: string;
+  /** Whether the agent's titles name an MCP call's server and tool. */
+  hasToolNameInTitle: boolean;
   kind: ToolCallKind;
   status: ToolCallStatus;
   content: ToolContent[];
@@ -39,11 +41,15 @@ export interface DescribedCall {
 }
 
 /** A call the agent has just announced: what the first frame says, `pending` unless it says otherwise. */
-export function openCall(fields: ToolCallFields): CallRecord {
+export function openCall(
+  fields: ToolCallFields,
+  hasToolNameInTitle: boolean,
+): CallRecord {
   return mergeCall(
     {
       id: fields.toolCallId,
       title: "",
+      hasToolNameInTitle,
       kind: "other",
       status: "pending",
       content: [],
@@ -55,9 +61,24 @@ export function openCall(fields: ToolCallFields): CallRecord {
   );
 }
 
+function isEmptyObject(value: JsonValue): boolean {
+  return JSON.stringify(value) === "{}";
+}
+
+/** What the call works on: what the update says of it, unless it says nothing. */
+function mergedInput(
+  call: CallRecord,
+  { rawInput }: ToolCallFields,
+): JsonValue | undefined {
+  if (rawInput === undefined || rawInput === null) return call.rawInput;
+  return isEmptyObject(rawInput) ? (call.rawInput ?? rawInput) : rawInput;
+}
+
 /**
  * The call with an update folded in. A field an update leaves out, or sends as
- * null, keeps what the call had; a list it sends replaces the old one.
+ * null, keeps what the call had; a list it sends replaces the old one. An agent
+ * may ask for permission with no place and an empty input: the call keeps those
+ * it was announced with.
  */
 export function mergeCall(
   call: CallRecord,
@@ -65,6 +86,7 @@ export function mergeCall(
 ): CallRecord {
   return {
     id: call.id,
+    hasToolNameInTitle: call.hasToolNameInTitle,
     title: update.title ?? call.title,
     kind: update.kind ?? call.kind,
     status: update.status ?? call.status,
@@ -72,9 +94,10 @@ export function mergeCall(
       update.content === undefined || update.content === null
         ? call.content
         : toolContentOf(update.content),
-    locations:
-      update.locations?.map((location) => location.path) ?? call.locations,
-    rawInput: update.rawInput ?? call.rawInput,
+    locations: update.locations?.length
+      ? update.locations.map((location) => location.path)
+      : call.locations,
+    rawInput: mergedInput(call, update),
     rawOutput: update.rawOutput ?? call.rawOutput,
   };
 }
@@ -198,14 +221,26 @@ function inputChange(
   return [change];
 }
 
-function locationChanges(call: CallRecord, kind: AcpChangeKind): ChangeArgs[] {
-  return call.locations.map((path) => ({ path, kind }));
+const DIFF_HUNKS = /^@@/m;
+const DIFF_SOURCE = /^--- (?:a(?=\/))?([^\t\n]+)/m;
+const NO_FILE = "/dev/null";
+
+/** The file a diff in the arguments starts from, which a patch that moves it names nowhere else. */
+function diffSource(input: ItemArgs): string[] {
+  const [header = ""] = textArg(input, "diff").split(DIFF_HUNKS);
+  const source = DIFF_SOURCE.exec(header)?.[1];
+  return source === undefined || source === NO_FILE ? [] : [source];
+}
+
+function isSamePath(a: string, b: string): boolean {
+  return a === b || a.endsWith(`/${b}`) || b.endsWith(`/${a}`);
 }
 
 /**
  * The files a call changes, from the most exact account the agent gave: the
- * diffs it reported, else its own arguments, else the places it said it works
- * in. A call that names no file yields no change.
+ * diffs it reported, else its own arguments. Every other place it said it works
+ * in counts too, such as the file a patch moves. A call that names no file
+ * yields no change.
  */
 function changesOf(
   call: CallRecord,
@@ -213,9 +248,15 @@ function changesOf(
   kind: AcpChangeKind,
 ): ChangeArgs[] {
   const diffs = diffChanges(call);
-  if (diffs.length > 0) return diffs;
-  const fromInput = inputChange(call, input, kind);
-  return fromInput.length > 0 ? fromInput : locationChanges(call, kind);
+  const told = diffs.length > 0 ? diffs : inputChange(call, input, kind);
+  const named = told.flatMap(({ path, move_path }) => [
+    path,
+    move_path ?? path,
+  ]);
+  const others = [...call.locations, ...diffSource(input)]
+    .filter((place) => !named.some((path) => isSamePath(path, place)))
+    .map((path) => ({ path, kind }));
+  return [...told, ...others];
 }
 
 function readPath(call: CallRecord, input: ItemArgs): string {
@@ -273,7 +314,10 @@ function genericName(call: CallRecord): string {
  */
 export function describeCall(call: CallRecord): DescribedCall {
   const input = itemArgs(call.rawInput ?? {});
-  const mcp = call.kind === "other" ? firstPartyMcpCall(call.title) : undefined;
+  const mcp =
+    call.kind === "other" && call.hasToolNameInTitle
+      ? firstPartyMcpCall(call.title)
+      : undefined;
   if (mcp !== undefined) {
     return { toolName: mcpToolName(mcp.server, mcp.tool), args: input };
   }

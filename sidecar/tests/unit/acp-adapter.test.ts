@@ -15,7 +15,7 @@ const MCP_TURN = TURNS.find((turn) => turn.match === "echo_note");
 const WRITE_TURN = TURNS.find((turn) => turn.match === "");
 
 function runTurn(updates: readonly SessionUpdate[]): RunnerEvent[] {
-  const adapter = createAcpAdapter();
+  const adapter = createAcpAdapter(true);
   return [
     ...updates.flatMap((update) => adapter.handleUpdate(update)),
     ...adapter.finishTurn(),
@@ -260,7 +260,7 @@ describe("ACP adapter call states", () => {
 
 describe("ACP adapter calls named by a permission request", () => {
   it("announces a call a permission request names, once, and not again when it starts (fails an adapter that asks about a call the chat has not shown, or shows it twice)", () => {
-    const adapter = createAcpAdapter();
+    const adapter = createAcpAdapter(true);
     const named = adapter.nameCall({
       toolCallId: "c1",
       kind: "edit",
@@ -280,7 +280,7 @@ describe("ACP adapter calls named by a permission request", () => {
   });
 
   it("names a call it already announced without announcing it twice (fails an adapter that announces again when a permission names the call)", () => {
-    const adapter = createAcpAdapter();
+    const adapter = createAcpAdapter(true);
     adapter.handleUpdate(
       call({ kind: "execute", status: "in_progress", title: "ls" }),
     );
@@ -290,7 +290,7 @@ describe("ACP adapter calls named by a permission request", () => {
   });
 
   it("describes a named call by what the agent has said of it so far, and announces it to the chat as it was first described (fails an adapter that freezes the description of the announcement for the permission, or rewrites the announcement)", () => {
-    const adapter = createAcpAdapter();
+    const adapter = createAcpAdapter(true);
     const announced = adapter.handleUpdate(
       call({ kind: "edit", status: "in_progress", title: "Edit" }),
     );
@@ -316,7 +316,7 @@ describe("ACP adapter calls named by a permission request", () => {
   });
 
   it("asks for the project prompt again after a compaction, once (fails an adapter that forgets a compaction, or reports it on every turn after)", () => {
-    const adapter = createAcpAdapter();
+    const adapter = createAcpAdapter(true);
     adapter.handleUpdate({ kind: "compaction", status: "in_progress" });
     expect(adapter.takeCompaction()).toBe(false);
     adapter.handleUpdate({ kind: "compaction", status: "completed" });

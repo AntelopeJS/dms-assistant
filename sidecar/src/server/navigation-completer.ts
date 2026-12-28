@@ -104,10 +104,11 @@ const NORMALIZE_BASE = "http://navigation.invalid";
 /**
  * The form a navigation target and a landed page are compared in: the pathname
  * without a trailing slash, then the query string. The hash is dropped because
- * the host never reports it.
+ * the host never reports it. A path no page can have, such as `//`, stays as it is.
  */
 function normalizeNavigationPath(path: string): string {
-  const url = new URL(path, NORMALIZE_BASE);
+  const url = URL.parse(path, NORMALIZE_BASE);
+  if (url === null) return path;
   const pathname =
     url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
   return `${pathname === "" ? "/" : pathname}${url.search}`;

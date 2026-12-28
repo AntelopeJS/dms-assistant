@@ -18,7 +18,7 @@ const DATABASE = "mongodb";
 
 export default defineConfig({
   name: "verify-computed-name",
-  modules: { [DATABASE]: { source: { type: "package", package: "@antelopejs/mongodb", version: "~1.8.11" } } },
+  modules: { [DATABASE]: { source: { type: "package", package: "@antelopejs/mongodb", version: "~1.11.0" } } },
 });
 `;
 

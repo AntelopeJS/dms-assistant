@@ -6,11 +6,17 @@ import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import {
+	decisionsOf,
+	focusOn,
+	holdTheReadingClock,
+	pressLikeBrowser,
+	readCard,
+} from "./support/approval-keys";
+import {
 	buttonWithText,
 	CONVERSATION_ID,
 	createHarness,
 	deliver,
-	type Harness,
 	openPanel,
 	sentOfType,
 	unmountPanel,
@@ -27,6 +33,7 @@ import {
 
 beforeEach(() => {
 	localStorage.setItem("dms-assistant-conversation-id", CONVERSATION_ID);
+	holdTheReadingClock();
 });
 
 afterEach(() => {
@@ -34,18 +41,13 @@ afterEach(() => {
 	document.body.innerHTML = "";
 	localStorage.clear();
 	vi.useRealTimers();
+	vi.restoreAllMocks();
 });
 
 /** The countdown reads the clock: frozen at the request's creation, it shows the full grace period however slow the run is. */
 function freezeClockAt(createdAtMs: number): void {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(createdAtMs);
-}
-
-function focusOn(element: Element | undefined): HTMLElement {
-	if (!(element instanceof HTMLElement)) throw new Error("nothing to focus");
-	element.focus();
-	return element;
 }
 
 const CONVERSATION_LIST = {
@@ -97,24 +99,6 @@ const FIELDS = new Map(
 	}),
 );
 
-/** Presses a key as a browser does: Enter and Space click the button they land on unless the page took them. */
-function pressLikeBrowser(target: Element, key: string, repeat = false): void {
-	const isLeft = target.dispatchEvent(
-		new KeyboardEvent("keydown", {
-			key,
-			repeat,
-			bubbles: true,
-			cancelable: true,
-		}),
-	);
-	const isClick = isLeft && ["Enter", " "].includes(key);
-	if (isClick && target instanceof HTMLButtonElement) target.click();
-}
-
-function decisionsOf(harness: Harness): unknown[] {
-	return sentOfType(harness, "permission_response").map((msg) => msg.decision);
-}
-
 describe("the approvals dock, from the request to the answer", () => {
 	it("previews a diff with line numbers and allows a scope with ↵", async () => {
 		freezeClockAt(DIFF_REQUEST.createdAtMs);
@@ -137,6 +121,7 @@ describe("the approvals dock, from the request to the answer", () => {
 		]);
 		expect(dock.text()).toContain("Every edit under crm/customers/");
 		await panel.findAll(".perm.is-focused .scope-opt input")[2].setValue(true);
+		readCard();
 		keydown(dock.element, "Enter");
 		await nextTick();
 		expect(sentOfType(harness, "permission_response")[0]).toEqual({
@@ -257,6 +242,7 @@ describe("the approvals dock, from the keyboard", () => {
 			const rule = panel.findAll(".scope-opt input")[1];
 			focusOn(rule?.element);
 			await rule?.setValue(true);
+			readCard();
 			pressLikeBrowser(panel.find(".scope-opt input:focus").element, key);
 			expect(decisionsOf(harness)).toEqual([decision]);
 		},
@@ -274,8 +260,10 @@ describe("the approvals dock, from the keyboard", () => {
 			deliver(harness, COMMAND_REQUEST);
 			await flushPromises();
 			const dock = panel.find(".cb-approve").element;
+			readCard();
 			pressLikeBrowser(dock, key);
 			await flushPromises();
+			readCard();
 			pressLikeBrowser(dock, key, true);
 			pressLikeBrowser(dock, key, true);
 			expect(decisionsOf(harness)).toEqual([decision]);
@@ -301,6 +289,7 @@ describe("the approvals dock, from the keyboard", () => {
 		await flushPromises();
 		await panel.find('button[aria-label="Conversations"]').trigger("click");
 		expect(document.activeElement).toBe(panel.find(".cb-approve").element);
+		readCard();
 		pressLikeBrowser(panel.find(".cb-approve").element, "Enter");
 		expect(decisionsOf(harness)).toEqual([]);
 	});
@@ -312,6 +301,7 @@ describe("the approvals dock, from the keyboard", () => {
 		deliver(harness, COMMAND_REQUEST);
 		await flushPromises();
 		expect(document.activeElement).toBe(panel.find(".cb-approve").element);
+		readCard();
 		pressLikeBrowser(panel.find(".cb-approve").element, "Enter");
 		expect(decisionsOf(harness)).toEqual(["allow_once"]);
 	});
@@ -371,6 +361,7 @@ describe("Enter, Space and Escape, wherever the focus is while a request waits a
 			const isInHistory = place === "history search";
 			if (isInHistory)
 				await panel.find('button[aria-label="Conversations"]').trigger("click");
+			readCard();
 			pressLikeBrowser(focusOn(PLACES.get(place)?.(panel)), key);
 			await flushPromises();
 			expect(decisionsOf(harness)).toEqual(decisions);
@@ -451,6 +442,7 @@ describe("the approvals dock, held calls and deletions", () => {
 			},
 		});
 		await flushPromises();
+		readCard();
 		pressLikeBrowser(panel.find(".cb-approve").element, "Enter");
 		expect(decisionsOf(harness)).toEqual([]);
 		await buttonWithText(panel.find(".perm"), "Delete").trigger("click");

@@ -236,6 +236,7 @@ async function prepareAnalystHome(
     mcpUrl: `http://127.0.0.1:${sidecar.port}/mcp`,
     hostProjectRoot: work,
     moduleRoots: [],
+    readable: { repositoryRoot: undefined, toolPaths: [], guardedFolders: [] },
     nodePath: process.execPath,
     dmsAccess: dmsMcpAccessFor(TURN_SETTINGS),
     analystCatalogPath: await ensureAnalystCatalog(

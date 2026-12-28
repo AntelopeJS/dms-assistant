@@ -15,6 +15,7 @@ import {
   type McpHttpRegistry,
 } from "../../src/mcp/http-binding.js";
 import { createCodexProvider } from "../../src/providers/codex/provider.js";
+import type { SkillSource } from "../../src/skills/types.js";
 import type { ChatMode, TurnSettings } from "../../src/state/settings-types.js";
 import type { TokenUsage } from "../../src/state/types.js";
 import {
@@ -64,6 +65,12 @@ export interface RealCodexRunOptions {
   directory?: string;
   /** The session id the earlier run reported: the session opens on that thread. */
   savedSessionId?: string;
+  /** The skills the session loads. */
+  skillDirs?: SkillSource[];
+  /** Whether the session also loads the machine's own skills; not when left out. */
+  allowsLocalSkills?: boolean;
+  /** The person's answer to every permission prompt; approved when left out. */
+  isApproved?: boolean;
 }
 
 /** What a turn of the real app-server did, as the person and the project saw it. */
@@ -107,15 +114,24 @@ export async function openRealCodexRun(
   const checkpoints: boolean[] = [];
   const cards: QuestionRequest[] = [];
   const tokenUsages: TokenUsage[] = [];
+  const sessionSettings = {
+    ...TURN_SETTINGS,
+    allowLocalSkills: options.allowsLocalSkills ?? false,
+  };
   let prompts = 0;
   const { bus } = createTestBus();
   vi.spyOn(bus, "requestPermission").mockImplementation(() => {
     prompts += 1;
-    return Promise.resolve({ isAllowed: true, allowedBy: "approved" });
+    return Promise.resolve(
+      options.isApproved === false
+        ? { isAllowed: false, allowedBy: "denied" }
+        : { isAllowed: true, allowedBy: "approved" },
+    );
   });
   const registry: McpHttpRegistry = createMcpHttpRegistry();
   const provider = createCodexProvider({
-    settings: TURN_SETTINGS,
+    settings: sessionSettings,
+    skillDirs: options.skillDirs,
     stateDir: join(directory, ".state"),
     mcpHttpRegistry: registry,
     createMcpDeps: buildInertMcpDeps,
@@ -126,7 +142,7 @@ export async function openRealCodexRun(
     conversationId: CONVERSATION,
     hostProjectRoot: directory,
     getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
-    settings: TURN_SETTINGS,
+    settings: sessionSettings,
     permissionBus: bus,
     savedSessionId: options.savedSessionId,
     onSessionSaved: (id) => {
@@ -155,7 +171,7 @@ export async function openRealCodexRun(
     tokenUsages: () => tokenUsages,
     runTurn: async (mode, text = "write the file") => {
       const settings: TurnSettings = {
-        ...TURN_SETTINGS,
+        ...sessionSettings,
         generationMode: "vibe",
         mode,
         codexModel: CHOSEN_MODEL,

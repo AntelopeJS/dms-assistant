@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseSkillFile } from "./frontmatter.js";
+import { skillsLinkedOutside } from "./outside-links.js";
 import type { SkillSource } from "./types.js";
 
 export interface SkillCatalogItem {
@@ -28,13 +29,13 @@ export interface SkillCatalog {
 }
 
 /**
- * Reads every `<name>/SKILL.md` under a source directory. Symlinked skill
- * directories are accepted too: `~/.claude/skills` entries are commonly
- * symlinks (e.g. into a shared `~/.agents/skills`), and `withFileTypes`
- * reports those as symlinks, not directories. A bad target just fails the
- * SKILL.md read and is skipped. The id is `module:name`, the same string the
- * loader's `skills` allowlist needs (`plugin:skill`, plugin name = module), so
- * the two must stay in lockstep.
+ * Reads every `<name>/SKILL.md` under a source directory, except those
+ * `skillsLinkedOutside` names. Other symlinked skill directories are accepted:
+ * `~/.claude/skills` entries are commonly symlinks (e.g. into a shared
+ * `~/.agents/skills`), and `withFileTypes` reports those as symlinks, not
+ * directories. A bad target just fails the SKILL.md read and is skipped. The id
+ * is `module:name`, the same string the loader's `skills` allowlist needs
+ * (`plugin:skill`, plugin name = module), so the two must stay in lockstep.
  */
 async function scanDir(src: SkillSource): Promise<SkillCatalogItem[]> {
   let entries: import("node:fs").Dirent[];
@@ -43,8 +44,10 @@ async function scanDir(src: SkillSource): Promise<SkillCatalogItem[]> {
   } catch {
     return [];
   }
+  const outside = await skillsLinkedOutside(src);
   const items: SkillCatalogItem[] = [];
   for (const e of entries) {
+    if (outside.has(e.name)) continue;
     if (!e.isDirectory() && !e.isSymbolicLink()) continue;
     const dir = path.join(src.dir, e.name);
     const file = path.join(dir, "SKILL.md");

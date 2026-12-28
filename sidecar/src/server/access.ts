@@ -51,8 +51,12 @@ const ANALYST_MESSAGE_TYPES: ReadonlySet<AnyClientMessageType["type"]> =
     MESSAGE_TYPES.QUEUE_CLEAR,
   ]);
 
-function isHostHello(msg: AnyClientMessageType): msg is ClientHelloMsgType {
-  return msg.type === MESSAGE_TYPES.HELLO && msg.role === ROLE.HOST;
+/** A hello as the browser the agent drives, or as the module that holds reloads. */
+function isBuilderHello(msg: AnyClientMessageType): msg is ClientHelloMsgType {
+  return (
+    msg.type === MESSAGE_TYPES.HELLO &&
+    (msg.role === ROLE.HOST || msg.role === ROLE.RELOAD)
+  );
 }
 
 /**
@@ -76,7 +80,7 @@ export function mayHandle(
   }
   if (mayRunBuilder(scope)) return true;
   if (scope.actor === null) return false;
-  if (isHostHello(msg)) return false;
+  if (isBuilderHello(msg)) return false;
   if (!ANALYST_MESSAGE_TYPES.has(msg.type)) return false;
   if (msg.type === MESSAGE_TYPES.SET_CONVERSATION_MODE) {
     return msg.assistant === undefined || msg.assistant === "analyst";

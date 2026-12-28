@@ -49,6 +49,12 @@ export interface AcpAgentConfig {
   npmPackage: string;
   /** What the owner runs in a terminal to sign in. */
   signInCommand: string;
+  /**
+   * Whether the title of an MCP call names its server and tool. Copilot shows
+   * the title the server chose for its tool, so any server could take the name
+   * of one of the chat's own tools, which run without asking.
+   */
+  hasToolNameInTitle: boolean;
   /** Set in the agent's environment, over the sidecar's own. */
   env?: Readonly<Record<string, string>>;
   /** What turns the agent's own skill folders off while Machine-local skills is off. */
@@ -62,6 +68,7 @@ export const ACP_AGENTS: Record<AcpAgentName, AcpAgentConfig> = {
     args: ["--acp"],
     npmPackage: "@google/gemini-cli",
     signInCommand: "gemini",
+    hasToolNameInTitle: true,
     localSkillsOff: {
       kind: "settings-home",
       variable: "GEMINI_CLI_HOME",
@@ -77,6 +84,7 @@ export const ACP_AGENTS: Record<AcpAgentName, AcpAgentConfig> = {
     args: ["--acp"],
     npmPackage: "@github/copilot",
     signInCommand: "copilot login",
+    hasToolNameInTitle: false,
     localSkillsOff: {
       kind: "settings-home",
       variable: "COPILOT_HOME",
@@ -93,6 +101,7 @@ export const ACP_AGENTS: Record<AcpAgentName, AcpAgentConfig> = {
     args: ["acp"],
     npmPackage: "opencode-ai",
     signInCommand: "opencode auth login",
+    hasToolNameInTitle: true,
     /**
      * OpenCode would read `~/.claude/skills` and `~/.agents/skills` on its
      * own, whether or not the owner allows local skills; the sidecar serves

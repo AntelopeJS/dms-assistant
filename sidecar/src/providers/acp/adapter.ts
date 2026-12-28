@@ -155,7 +155,7 @@ function composing(record: CallRecord): RunnerEvent {
  * made of. Each tool call is followed by id through its phases; message and
  * thought chunks are stateless.
  */
-export function createAcpAdapter(): AcpAdapter {
+export function createAcpAdapter(hasToolNameInTitle: boolean): AcpAdapter {
   const calls = new Map<string, TrackedCall>();
   let isCompacted = false;
   let answer = "";
@@ -174,7 +174,9 @@ export function createAcpAdapter(): AcpAdapter {
   function track(fields: ToolCallFields, floor: CallPhase): Step {
     const known = calls.get(fields.toolCallId);
     const record =
-      known === undefined ? openCall(fields) : mergeCall(known.record, fields);
+      known === undefined
+        ? openCall(fields, hasToolNameInTitle)
+        : mergeCall(known.record, fields);
     const phase = PHASE_OF_STATUS[record.status];
     const reached = rankOf(phase) >= rankOf(floor) ? phase : floor;
     const step = advance(

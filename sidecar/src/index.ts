@@ -22,7 +22,6 @@ import { MCP_HTTP_PORT_TOKEN, MCP_HTTP_URL_TEMPLATE } from "./constants/mcp.js";
 import { STATE_DIR_SEGMENTS } from "./constants/paths.js";
 import { RANDOM_PORT } from "./constants/ports.js";
 import { SETTINGS_FILE_NAME } from "./constants/settings.js";
-import { SKILL_NAME_COLLISION_WARNING } from "./constants/skills.js";
 import { STATE_FILE_NAME } from "./constants/state.js";
 import { ensureScratchDir } from "./host/scratch-dir.js";
 import { createLogsClient } from "./logs/logs-client.js";
@@ -56,8 +55,8 @@ import {
 } from "./server/idle-shutdown.js";
 import { createNavigationCompleter } from "./server/navigation-completer.js";
 import { attachWsServer } from "./server/ws.js";
-import { buildSkillCatalog } from "./skills/build-catalog.js";
 import { resolveSkillSources } from "./skills/resolve-sources.js";
+import { warnAboutSkills } from "./skills/skill-warnings.js";
 import type { SkillSource } from "./skills/types.js";
 import {
   type ConversationStore,
@@ -421,14 +420,6 @@ function buildWsStack({
   });
 }
 
-async function warnOnDuplicateSkillNames(
-  sources: SkillSource[],
-): Promise<void> {
-  const { duplicateNames } = await buildSkillCatalog(sources);
-  if (duplicateNames.length === 0) return;
-  console.warn(`${SKILL_NAME_COLLISION_WARNING} ${duplicateNames.join(", ")}`);
-}
-
 /**
  * Boots the sidecar. The settings applier created here only persists; buildWsStack
  * rebinds it to also apply the change to the live runner and permission bus and
@@ -458,7 +449,7 @@ async function main(): Promise<void> {
     onIdle: () => holder.run(),
     isBusy: () => bridge.services?.pendingQueue.isDraining() === true,
   });
-  await warnOnDuplicateSkillNames(
+  await warnAboutSkills(
     resolveSkillSources(
       args.skillDirs,
       settingsStore.get().allowLocalSkills,

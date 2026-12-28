@@ -126,6 +126,33 @@ describe("command rules", () => {
     expect(commandRulePrefix(command)).toBeNull();
   });
 
+  it.each([
+    "bash -o pipefail -c 'pnpm test'",
+    "bash -x script.sh",
+    "CI=1 bash -c 'pnpm test'",
+    "env CI=1 pnpm test",
+    "timeout 60 pnpm test",
+    "write_stdin --session-id 7 ls",
+    "time pnpm test",
+    "npm -w web test",
+    "pnpm --filter web test",
+    "yarn workspace web test",
+    "CI=1",
+  ])(
+    "offers no rule when the first words do not say what runs: %s (fails a rule on any first two words)",
+    (command) => {
+      expect(commandRulePrefix(command)).toBeNull();
+    },
+  );
+
+  it("keeps the variables a command sets ahead of its first two words", () => {
+    const prefix = commandRulePrefix("CI=1 pnpm test --run");
+    expect(prefix).toBe("CI=1 pnpm test");
+    expect(isCommandCovered("CI=1 pnpm add zod", ["CI=1 pnpm test"])).toBe(
+      false,
+    );
+  });
+
   it("offers a rule on a script file a shell runs", () => {
     expect(commandRulePrefix("bash scripts/build.sh")).toBe(
       "bash scripts/build.sh",

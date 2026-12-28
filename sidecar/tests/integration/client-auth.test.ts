@@ -1,4 +1,5 @@
 import { once } from "node:events";
+import { connect } from "node:net";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -107,6 +108,23 @@ function putSettings(port: number, body: SettingsBody) {
   });
 }
 
+/** What nothing caught while clients asked for an upgrade, then reset their connection. */
+async function failuresOfResetUpgrades(port: number): Promise<Error[]> {
+  const failures: Error[] = [];
+  const onFailure = (error: Error) => failures.push(error);
+  process.prependListener("uncaughtException", onFailure);
+  for (const path of [WS_PATH, "/elsewhere"]) {
+    const socket = connect(port, "127.0.0.1");
+    await once(socket, "connect");
+    const head = `GET ${path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n`;
+    await new Promise<void>((sent) => socket.write(head, () => sent()));
+    socket.resetAndDestroy();
+    await new Promise((settled) => setTimeout(settled, 100));
+  }
+  process.removeListener("uncaughtException", onFailure);
+  return failures;
+}
+
 describe("sidecar client authentication", () => {
   let server: Awaited<ReturnType<typeof startServer>>;
   const clients: WebSocket[] = [];
@@ -116,6 +134,10 @@ describe("sidecar client authentication", () => {
   afterEach(async () => {
     clients.splice(0).forEach((client) => client.terminate());
     await server.close();
+  });
+
+  it("outlives an unauthorized upgrade whose client resets the connection (fails a socket with no error listener)", async () => {
+    expect(await failuresOfResetUpgrades(server.port)).toEqual([]);
   });
 
   it("rejects unauthorized API reads and mutations without changing settings", async () => {

@@ -195,6 +195,11 @@ describe("a call that could read a secret file is refused, in every provider, mo
     const profile = buildPermissionProfile({
       hostProjectRoot: project.root,
       moduleRoots: [],
+      readable: {
+        repositoryRoot: undefined,
+        toolPaths: [],
+        guardedFolders: [],
+      },
     });
     const reached = (name: string): boolean =>
       profile.unreadableGlobs.some((glob) =>

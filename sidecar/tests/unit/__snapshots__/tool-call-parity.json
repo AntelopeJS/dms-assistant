@@ -3410,7 +3410,7 @@
           "preview": {
             "type": "command",
             "command": "/usr/bin/zsh -lc \"printf '%s\n' hello > hello.txt\"",
-            "cwd": "<root>"
+            "cwd": "<HOST_PROJECT_ROOT>"
           },
           "ruleOptions": []
         }
@@ -3785,7 +3785,7 @@
           "preview": {
             "type": "command",
             "command": "/usr/bin/zsh -lc 'touch created-by-agent.txt'",
-            "cwd": "<root>"
+            "cwd": "<HOST_PROJECT_ROOT>"
           },
           "ruleOptions": [
             {
@@ -3866,7 +3866,7 @@
           "preview": {
             "type": "command",
             "command": "/usr/bin/zsh -lc 'touch same.txt && touch same.txt'",
-            "cwd": "<root>"
+            "cwd": "<HOST_PROJECT_ROOT>"
           },
           "ruleOptions": []
         }
@@ -3944,7 +3944,7 @@
           "preview": {
             "type": "command",
             "command": "/usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\\" | tee y.txt && printf \\\"z.txt\\\\n\\\" | tee z.txt\"",
-            "cwd": "<root>"
+            "cwd": "<HOST_PROJECT_ROOT>"
           },
           "ruleOptions": []
         }

@@ -83,6 +83,7 @@ export function pickedOf(answer: JsonValue): string {
 export function buildAcpHandler(
   current: TurnSettings,
   outcome: PermissionOutcome = APPROVED,
+  hasToolNameInTitle = true,
 ) {
   const { bus } = createTestBus();
   const order: string[] = [];
@@ -94,7 +95,7 @@ export function buildAcpHandler(
     });
   const cancelConversation = vi.spyOn(bus, "cancelConversation");
   const decisions: ToolDecision[] = [];
-  const adapter = createAcpAdapter();
+  const adapter = createAcpAdapter(hasToolNameInTitle);
   const heldCalls = createHeldCalls();
   const handler = createAcpPermissionHandler({
     conversationId: ACP_CONVERSATION,

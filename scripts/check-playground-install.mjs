@@ -27,9 +27,9 @@ const buildFailures = requirements
 
 const DATABASE_DRIVERS = [
   "@antelopejs/mongodb",
-  "@antelopejs/mysql",
   "@antelopejs/postgres",
   "@antelopejs/rethinkdb",
+  "@antelopejs/sql",
 ];
 
 const ManifestSchema = z.object({

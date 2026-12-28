@@ -206,6 +206,19 @@ describe("an Analyst user in development", () => {
   );
 
   it(
+    "never hands the reload holds to an Analyst user (fails a check of the host role alone)",
+    async () => {
+      const { port } = await start(true);
+      const ada = await connect(port, { userId: "ada", modes: ["analyst"] });
+      sendWire(ada.client, { type: "hello", role: "reload" });
+      await quiet();
+      const types = ada.collector.events.map((e) => e.type);
+      expect(types).not.toContain("reload_hold");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
     "leaves settings, change sets and the host browser to Builder users",
     async () => {
       const { port, settingsStore } = await start(true);

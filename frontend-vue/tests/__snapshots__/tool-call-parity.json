@@ -1538,7 +1538,7 @@
 					"icon": "i-ph-pencil-simple-line",
 					"card": {
 						"title": "dms_assistant.panel.approvals.create_file",
-						"sub": "<HOST_PROJECT_ROOT>/hello.txt",
+						"sub": "hello.txt",
 						"onceLabel": "dms_assistant.panel.approvals.once_edit",
 						"allowLabel": "dms_assistant.panel.approvals.allow_edit",
 						"why": ""
@@ -1564,7 +1564,7 @@
 					"icon": "i-ph-pencil-simple-line",
 					"card": {
 						"title": "dms_assistant.panel.approvals.create_file",
-						"sub": "<HOST_PROJECT_ROOT>/hello.txt",
+						"sub": "hello.txt",
 						"onceLabel": "dms_assistant.panel.approvals.once_edit",
 						"allowLabel": "dms_assistant.panel.approvals.allow_edit",
 						"why": ""
@@ -1725,8 +1725,8 @@
 					"verb": "dms_assistant.tools.edit_file",
 					"icon": "i-ph-pencil-simple-line",
 					"card": {
-						"title": "dms_assistant.panel.approvals.create_file",
-						"sub": "<HOST_PROJECT_ROOT>/note.txt",
+						"title": "dms_assistant.panel.approvals.edit_file",
+						"sub": "note.txt",
 						"onceLabel": "dms_assistant.panel.approvals.once_edit",
 						"allowLabel": "dms_assistant.panel.approvals.allow_edit",
 						"why": ""

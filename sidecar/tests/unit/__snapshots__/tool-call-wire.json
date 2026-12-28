@@ -6123,16 +6123,16 @@
       "messages": [
         {
           "role": "tool_use",
-          "content": "{\"path\":\"<HOST_PROJECT_ROOT>/hello.txt\",\"kind\":\"add\"}",
+          "content": "{\"path\":\"<root>/hello.txt\",\"kind\":\"add\"}",
           "toolName": "fileChange",
           "callId": "call_3hK5SUlNPmOoDumvK2KaarTx:0",
-          "allowedBy": "rule",
+          "allowedBy": "denied",
           "timestampMs": 0,
           "item": {
             "type": "file_change",
             "changes": [
               {
-                "path": "<HOST_PROJECT_ROOT>/hello.txt",
+                "path": "<root>/hello.txt",
                 "edit": {
                   "type": "patch",
                   "kind": "add",
@@ -6147,8 +6147,8 @@
           "content": "{\"diff\":\"hello\\n\"}",
           "callId": "call_3hK5SUlNPmOoDumvK2KaarTx:0",
           "status": "error",
-          "outcome": "failed",
-          "allowedBy": "rule",
+          "outcome": "denied",
+          "allowedBy": "denied",
           "timestampMs": 0
         },
         {
@@ -6156,7 +6156,7 @@
           "content": "{\"command\":\"/usr/bin/zsh -lc \\\"printf '%s\\n' hello > hello.txt\\\"\"}",
           "toolName": "commandExecution",
           "callId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
-          "allowedBy": "read_auto",
+          "allowedBy": "denied",
           "timestampMs": 0,
           "item": {
             "type": "command",
@@ -6168,8 +6168,8 @@
           "content": "{\"output\":null,\"exitCode\":null}",
           "callId": "call_vhYcKG0z1tz3Rdg6mv55d61c",
           "status": "error",
-          "outcome": "failed",
-          "allowedBy": "read_auto",
+          "outcome": "denied",
+          "allowedBy": "denied",
           "timestampMs": 0
         },
         {
@@ -6246,14 +6246,14 @@
           "callId": "call_3hK5SUlNPmOoDumvK2KaarTx:0",
           "toolName": "fileChange",
           "args": {
-            "path": "<HOST_PROJECT_ROOT>/hello.txt",
+            "path": "<root>/hello.txt",
             "kind": "add"
           },
           "item": {
             "type": "file_change",
             "changes": [
               {
-                "path": "<HOST_PROJECT_ROOT>/hello.txt",
+                "path": "<root>/hello.txt",
                 "edit": {
                   "type": "patch",
                   "kind": "add",
@@ -6262,13 +6262,13 @@
               }
             ]
           },
-          "summary": "Edit file: <HOST_PROJECT_ROOT>/hello.txt",
+          "summary": "Edit file: <root>/hello.txt",
           "kind": "edit",
           "alwaysAsk": false,
           "preview": {
             "type": "diff",
-            "path": "<root>/<HOST_PROJECT_ROOT>/hello.txt",
-            "relativePath": "<HOST_PROJECT_ROOT>/hello.txt",
+            "path": "<root>/hello.txt",
+            "relativePath": "hello.txt",
             "isNewFile": true,
             "hunks": [],
             "added": 0,
@@ -6277,11 +6277,11 @@
           "ruleOptions": [
             {
               "kind": "file",
-              "value": "<HOST_PROJECT_ROOT>/hello.txt"
+              "value": "hello.txt"
             },
             {
               "kind": "directory",
-              "value": "<HOST_PROJECT_ROOT>"
+              "value": "."
             }
           ],
           "createdAtMs": 0,
@@ -6321,7 +6321,7 @@
           "args": {
             "changes": [
               {
-                "path": "<HOST_PROJECT_ROOT>/hello.txt",
+                "path": "<root>/hello.txt",
                 "kind": "add",
                 "diff": "hello\n"
               }
@@ -6331,7 +6331,7 @@
             "type": "file_change",
             "changes": [
               {
-                "path": "<HOST_PROJECT_ROOT>/hello.txt",
+                "path": "<root>/hello.txt",
                 "edit": {
                   "type": "patch",
                   "kind": "add",
@@ -6340,13 +6340,13 @@
               }
             ]
           },
-          "summary": "Edit file: <HOST_PROJECT_ROOT>/hello.txt",
+          "summary": "Edit file: <root>/hello.txt",
           "kind": "edit",
           "alwaysAsk": false,
           "preview": {
             "type": "diff",
-            "path": "<root>/<HOST_PROJECT_ROOT>/hello.txt",
-            "relativePath": "<HOST_PROJECT_ROOT>/hello.txt",
+            "path": "<root>/hello.txt",
+            "relativePath": "hello.txt",
             "isNewFile": true,
             "hunks": [
               {
@@ -6367,11 +6367,11 @@
           "ruleOptions": [
             {
               "kind": "file",
-              "value": "<HOST_PROJECT_ROOT>/hello.txt"
+              "value": "hello.txt"
             },
             {
               "kind": "directory",
-              "value": "<HOST_PROJECT_ROOT>"
+              "value": "."
             }
           ],
           "createdAtMs": 0,
@@ -6601,7 +6601,7 @@
         },
         {
           "role": "tool_use",
-          "content": "{\"path\":\"<HOST_PROJECT_ROOT>/note.txt\",\"kind\":\"update\"}",
+          "content": "{\"path\":\"<root>/note.txt\",\"kind\":\"update\"}",
           "toolName": "fileChange",
           "callId": "call_JKR5EEVvXxp3Sz2sf0PmKdSc:0",
           "allowedBy": "rule",
@@ -6610,7 +6610,7 @@
             "type": "file_change",
             "changes": [
               {
-                "path": "<HOST_PROJECT_ROOT>/note.txt",
+                "path": "<root>/note.txt",
                 "edit": {
                   "type": "patch",
                   "kind": "update",
@@ -6795,14 +6795,14 @@
           "callId": "call_JKR5EEVvXxp3Sz2sf0PmKdSc:0",
           "toolName": "fileChange",
           "args": {
-            "path": "<HOST_PROJECT_ROOT>/note.txt",
+            "path": "<root>/note.txt",
             "kind": "update"
           },
           "item": {
             "type": "file_change",
             "changes": [
               {
-                "path": "<HOST_PROJECT_ROOT>/note.txt",
+                "path": "<root>/note.txt",
                 "edit": {
                   "type": "patch",
                   "kind": "update",
@@ -6811,14 +6811,14 @@
               }
             ]
           },
-          "summary": "Edit file: <HOST_PROJECT_ROOT>/note.txt",
+          "summary": "Edit file: <root>/note.txt",
           "kind": "edit",
           "alwaysAsk": false,
           "preview": {
             "type": "diff",
-            "path": "<root>/<HOST_PROJECT_ROOT>/note.txt",
-            "relativePath": "<HOST_PROJECT_ROOT>/note.txt",
-            "isNewFile": true,
+            "path": "<root>/note.txt",
+            "relativePath": "note.txt",
+            "isNewFile": false,
             "hunks": [],
             "added": 0,
             "removed": 0
@@ -6826,11 +6826,11 @@
           "ruleOptions": [
             {
               "kind": "file",
-              "value": "<HOST_PROJECT_ROOT>/note.txt"
+              "value": "note.txt"
             },
             {
               "kind": "directory",
-              "value": "<HOST_PROJECT_ROOT>"
+              "value": "."
             }
           ],
           "createdAtMs": 0,
@@ -6847,7 +6847,7 @@
           "content": "{\"command\":\"/usr/bin/zsh -lc 'touch created-by-agent.txt'\"}",
           "toolName": "commandExecution",
           "callId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
-          "allowedBy": "read_auto",
+          "allowedBy": "denied",
           "timestampMs": 0,
           "item": {
             "type": "command",
@@ -6859,8 +6859,8 @@
           "content": "{\"output\":null,\"exitCode\":null}",
           "callId": "call_x5a2F8ONaa4EgnSSAI6Qpt87",
           "status": "error",
-          "outcome": "failed",
-          "allowedBy": "read_auto",
+          "outcome": "denied",
+          "allowedBy": "denied",
           "timestampMs": 0
         },
         {
@@ -6974,7 +6974,7 @@
           "content": "{\"command\":\"/usr/bin/zsh -lc 'touch same.txt && touch same.txt'\"}",
           "toolName": "commandExecution",
           "callId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
-          "allowedBy": "read_auto",
+          "allowedBy": "approved",
           "timestampMs": 0,
           "item": {
             "type": "command",
@@ -6987,7 +6987,7 @@
           "callId": "call_ADpEyWWLQ1CxktHPQdfmfsW6",
           "status": "success",
           "outcome": "done",
-          "allowedBy": "read_auto",
+          "allowedBy": "approved",
           "timestampMs": 0
         },
         {
@@ -7091,7 +7091,7 @@
           "content": "{\"command\":\"/usr/bin/zsh -lc \\\"printf \\\\\\\"x.txt\\\\\\\\n\\\\\\\" | tee x.txt && printf \\\\\\\"y.txt\\\\\\\\n\\\\\\\" | tee y.txt && printf \\\\\\\"z.txt\\\\\\\\n\\\\\\\" | tee z.txt\\\"\"}",
           "toolName": "commandExecution",
           "callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
-          "allowedBy": "read_auto",
+          "allowedBy": "denied",
           "timestampMs": 0,
           "item": {
             "type": "command",
@@ -7103,8 +7103,8 @@
           "content": "{\"output\":null,\"exitCode\":null}",
           "callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
           "status": "error",
-          "outcome": "failed",
-          "allowedBy": "read_auto",
+          "outcome": "denied",
+          "allowedBy": "denied",
           "timestampMs": 0
         },
         {

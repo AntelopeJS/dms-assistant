@@ -5,15 +5,18 @@ const { UserModel } = require("@antelopejs/interface-dms/auth/db");
 const {
   ANALYST_RIGHTS,
   OWNER,
+  actorOf,
   closeEverything,
   delay,
   dist,
+  fakeContext,
   openOn,
   parseEvents,
   post,
   startSidecar,
   waitFor,
 } = require("./helpers/channels.cjs");
+const { openChannel } = require("../dist/channels/channel-service.js");
 const { installRequireMocks } = require("./helpers/require-mocks.cjs");
 
 /** @typedef {import("../dist/assistant/permission.js").AssistantRights} AssistantRights */
@@ -101,6 +104,27 @@ void test("ends a stream whose user's rights cannot be read, without telling the
   await waitFor(() => opened.output.ended, "the stream to end");
   await waitFor(() => sidecar.closed === 1, "the socket to close");
   assert.equal(sidecar.actors.length, 1);
+});
+
+void test("never checks the rights of a stream whose browser left while it opened (fails a watch started after the bridge closed)", async () => {
+  const sidecar = await startSidecar();
+  const context = fakeContext();
+  let reads = 0;
+  const rights = {
+    read: async () => {
+      reads += 1;
+      return ANALYST_RIGHTS;
+    },
+    intervalMs: CHECK_MS,
+  };
+  await openChannel(context.ctx, actorOf(OWNER), rights, async () => {
+    const socket = await sidecar.connect();
+    context.leave();
+    return socket;
+  });
+  await waitFor(() => sidecar.closed === 1, "the socket to close");
+  await delay(SEVERAL_CHECKS_MS);
+  assert.equal(reads, 0);
 });
 
 void test("stops checking the rights of a stream its browser left (fails a timer that outlives the stream)", async () => {

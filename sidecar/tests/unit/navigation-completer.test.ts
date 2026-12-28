@@ -52,6 +52,14 @@ describe("createNavigationCompleter", () => {
     await expect(promise).resolves.toEqual({});
   });
 
+  it.each(["//", "//a:b"])(
+    "takes the landing %s, which is no address (fails a parse that throws in the socket's listener)",
+    (path) => {
+      const completer = createNavigationCompleter();
+      expect(() => completer.complete(OWNER, path)).not.toThrow();
+    },
+  );
+
   it("routes the block report by the same normalized path", async () => {
     const completer = createNavigationCompleter();
     const landing = completer.waitFor(OWNER, "/mockup/?name=shop", TIMEOUT_MS);

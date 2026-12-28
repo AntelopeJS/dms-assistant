@@ -32,7 +32,11 @@ import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
 const HOST_ROOT = path.resolve("/srv/app");
 const MODULE_ROOT = path.join(HOST_ROOT, "node_modules", "dms-builder");
-const WORKSPACE = { hostProjectRoot: HOST_ROOT, moduleRoots: [MODULE_ROOT] };
+const WORKSPACE = {
+  hostProjectRoot: HOST_ROOT,
+  moduleRoots: [MODULE_ROOT],
+  readable: { repositoryRoot: undefined, toolPaths: [], guardedFolders: [] },
+};
 
 function settings(overrides: Partial<TurnSettings>): TurnSettings {
   return { ...TURN_SETTINGS, generationMode: "vibe", ...overrides };

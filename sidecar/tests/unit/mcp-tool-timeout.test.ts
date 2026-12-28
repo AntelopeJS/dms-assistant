@@ -40,6 +40,11 @@ describe("MCP tool timeout", () => {
       mcpUrl: "http://127.0.0.1:4321/mcp",
       hostProjectRoot: "/srv/app",
       moduleRoots: [],
+      readable: {
+        repositoryRoot: undefined,
+        toolPaths: [],
+        guardedFolders: [],
+      },
       dmsAccess: "full",
       nodePath: process.execPath,
     });

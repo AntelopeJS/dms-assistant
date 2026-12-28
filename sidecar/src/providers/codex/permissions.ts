@@ -122,6 +122,7 @@ function approvedChange(change: CodexFileChange): JsonValue {
 
 const commandApprovalParamsSchema = z.object({
   command: z.string().nullish(),
+  cwd: z.string().nullish(),
   itemId: z.string().optional(),
 });
 
@@ -209,11 +210,12 @@ async function answerElicitation(
 }
 
 function describeCommand(params: CommandApprovalParams): ApprovalSubject {
-  const { command, itemId } = params;
+  const { command, cwd, itemId } = params;
+  const text = command ?? "";
   return subjectOf({
     kind: "command",
     toolName: CODEX_TOOL_NAMES.COMMAND,
-    args: { command: command ?? "" },
+    args: cwd ? { command: text, cwd } : { command: text },
     callId: itemId,
     changes: [],
   });

@@ -125,6 +125,35 @@ function registerLineEndCases(getRoot: () => string): void {
   });
 }
 
+type DescribeCall = (
+  toolName: string,
+  args: JsonValue,
+) => ReturnType<typeof describeRequest>;
+
+function registerCardCases(describeCall: DescribeCall): void {
+  it("shows the folder a command says it runs in (fails a card that always shows the project)", async () => {
+    const args = { command: "ls", cwd: "/srv/elsewhere" };
+    expect((await describeCall("commandExecution", args)).preview).toEqual({
+      type: "command",
+      ...args,
+    });
+  });
+
+  it("lists every change of a patch over several files, and a move's destination (fails a card that shows the first file)", async () => {
+    const kept = { path: "page.ts", kind: "update", diff: "" };
+    const patches = [
+      { changes: [kept, { path: "gone.ts", kind: "delete", diff: "" }] },
+      { changes: [{ ...kept, move_path: "../elsewhere.ts" }] },
+    ];
+    const previews = await Promise.all(
+      patches.map((patch) => describeCall("fileChange", patch)),
+    );
+    expect(previews.map(({ preview }) => preview)).toEqual(
+      patches.map((args) => ({ type: "generic", args })),
+    );
+  });
+}
+
 describe("permission previews and rules", () => {
   let root: string;
 
@@ -207,6 +236,7 @@ describe("permission previews and rules", () => {
       join(root, "antelope.mongodb.json"),
       join(root, "antelope.@antelopejs", "dms.json"),
       join(root, ".antelope", "build", "build.json"),
+      join(root, ".git"),
       join(root, ".git", "hooks", "pre-commit"),
       join(root, ".git", "modules", "sub", "hooks", "pre-commit"),
       join(root, ".git", "modules", "sub", "config"),
@@ -238,6 +268,7 @@ describe("permission previews and rules", () => {
     expect(search).toMatchObject({ kind: "web", ruleOptions: [] });
   });
 
+  registerCardCases(describeCall);
   registerRuleMatchCases(() => root);
   registerLinkedRuleCases(() => root);
   registerLineEndCases(() => root);

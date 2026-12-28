@@ -32,6 +32,7 @@ import {
 import {
   isAssistantStateFile,
   isDependencyFile,
+  isGitFile,
   isGitHookFile,
   isProjectConfigFile,
 } from "./always-ask-files.js";
@@ -174,12 +175,14 @@ function plannedDiff(edit: FileEdit, current: string | null): DiffStats {
   }
 }
 
+/** The diff of an edit of one file; null for a move or several files, whose card lists every change. */
 async function diffPreview(
   options: ParsedOptions,
   item: ToolItemOf<"file_change">,
 ): Promise<DiffPreviewType | null> {
-  const [change] = item.changes;
+  const [change, ...others] = item.changes;
   if (change === undefined || change.path === "") return null;
+  if (others.length > 0 || change.movePath !== undefined) return null;
   const path = resolveInProject(options.hostProjectRoot, change.path);
   const current = await readCurrent(path);
   const isAdded = change.edit.type === "patch" && change.edit.kind === "add";
@@ -200,7 +203,7 @@ function commandPreview(
   const preview: CommandPreviewType = {
     type: "command",
     command: item.command,
-    cwd: options.hostProjectRoot,
+    cwd: readString(options.args, "cwd") || options.hostProjectRoot,
   };
   if (change === null) return preview;
   return { ...preview, effect: change.effect, touches: change.touches };
@@ -326,6 +329,7 @@ export function isAlwaysAsk(subject: AlwaysAskSubject): boolean {
   return (
     resolvedEditedPaths(subject).some(
       (path) =>
+        isGitFile(path) ||
         isGitHookFile(path) ||
         isProjectConfigFile(path) ||
         isAssistantStateFile(path),

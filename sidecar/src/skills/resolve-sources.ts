@@ -1,8 +1,7 @@
 import path from "node:path";
+import { LOCAL_SKILLS_PROVENANCE } from "../constants/skills.js";
 import { loadedSkills } from "./build-catalog.js";
 import type { SkillSource } from "./types.js";
-
-export const LOCAL_SKILLS_PROVENANCE = "local";
 
 /**
  * The final set of skill dirs the agent loads and the catalog scans: the

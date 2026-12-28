@@ -22,6 +22,7 @@ import {
   resolveCodexInstallation,
 } from "../../src/providers/codex/resolve-binary.js";
 import {
+  listedSkillPaths,
   selectSkillsToDisable,
   skillsListResponseSchema,
 } from "../../src/providers/codex/skills.js";
@@ -116,6 +117,7 @@ describe.skipIf(installation === undefined)("codex app-server process", () => {
         mcpToken: FAKE_TOKEN,
         hostProjectRoot: stateDir,
         moduleRoots: [],
+        skillRoots: [],
         dmsAccess: "full",
         accessTokenUrl: "http://127.0.0.1:1/codex/access-token",
         handlers: {
@@ -167,6 +169,7 @@ describe.skipIf(installation === undefined)("codex app-server process", () => {
         mcpToken: FAKE_TOKEN,
         hostProjectRoot: stateDir,
         moduleRoots: [],
+        skillRoots: [],
         dmsAccess: "full",
         accessTokenUrl: "http://127.0.0.1:1/codex/access-token",
         handlers: {
@@ -197,7 +200,7 @@ describe.skipIf(installation === undefined)("codex app-server process", () => {
 
       const disabled = selectSkillsToDisable(listed.data, {
         extraRoots: [],
-        allowLocalSkills: true,
+        localSkillPaths: listedSkillPaths(listed.data),
       });
       expect(new Set(disabled.map((entry) => entry.path))).toEqual(
         new Set(owned.map((skill) => skill.path)),
@@ -205,7 +208,7 @@ describe.skipIf(installation === undefined)("codex app-server process", () => {
 
       const withoutLocals = selectSkillsToDisable(listed.data, {
         extraRoots: [],
-        allowLocalSkills: false,
+        localSkillPaths: new Set(),
       });
       expect(withoutLocals.length).toBe(seeded.length);
     },
@@ -243,6 +246,7 @@ describe.skipIf(installation === undefined)(
           mcpToken: FAKE_TOKEN,
           hostProjectRoot: project,
           moduleRoots: [],
+          skillRoots: [],
           dmsAccess: "full",
           accessTokenUrl: "http://127.0.0.1:1/codex/access-token",
           handlers: {
@@ -309,6 +313,7 @@ describe("codex app-server spawn failure", () => {
           mcpToken: FAKE_TOKEN,
           hostProjectRoot: stateDir,
           moduleRoots: [],
+          skillRoots: [],
           dmsAccess: "full",
           accessTokenUrl: "http://127.0.0.1:1/codex/access-token",
           handlers: {
@@ -371,6 +376,7 @@ describe("codex app-server teardown", () => {
       mcpToken: FAKE_TOKEN,
       hostProjectRoot: dir,
       moduleRoots: [],
+      skillRoots: [],
       dmsAccess: "full",
       accessTokenUrl: "http://127.0.0.1:1/codex/access-token",
       handlers: {

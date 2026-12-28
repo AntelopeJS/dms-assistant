@@ -1,5 +1,6 @@
-import { cp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { skillsLinkedOutside } from "./outside-links.js";
 import type { SkillSource } from "./types.js";
 
 const PLUGIN_MANIFEST_DIR = ".claude-plugin";
@@ -30,17 +31,35 @@ function sanitizeFolder(module: string): string {
 }
 
 /**
- * Links the skills directory into the wrapper. Platforms or filesystems without
- * symlink support fall back to a copy so the SDK can still discover the skills
- * under `<wrapper>/skills`.
+ * Links a file or a directory. Platforms or filesystems without symlink support
+ * fall back to a copy so the SDK can still discover the skills under
+ * `<wrapper>/skills`.
  */
-async function linkSkills(target: string, linkPath: string): Promise<void> {
-  await rm(linkPath, { recursive: true, force: true });
+async function link(target: string, linkPath: string): Promise<void> {
   const type = process.platform === WINDOWS_PLATFORM ? "junction" : "dir";
   try {
     await symlink(target, linkPath, type);
   } catch {
     await cp(target, linkPath, { recursive: true });
+  }
+}
+
+/**
+ * Links the skills directory into the wrapper, or, when a link takes some of its
+ * entries outside, each of the others: the SDK runs any skill it finds there
+ * when the user types its `/plugin:skill` name, on the allowlist or not.
+ */
+async function linkSkills(
+  source: SkillSource,
+  linkPath: string,
+): Promise<void> {
+  await rm(linkPath, { recursive: true, force: true });
+  const outside = await skillsLinkedOutside(source);
+  if (outside.size === 0) return link(source.dir, linkPath);
+  await mkdir(linkPath);
+  for (const name of await readdir(source.dir)) {
+    if (outside.has(name)) continue;
+    await link(path.join(source.dir, name), path.join(linkPath, name));
   }
 }
 
@@ -82,6 +101,6 @@ async function writePluginWrapper(
     JSON.stringify(manifest, null, 2),
     "utf8",
   );
-  await linkSkills(source.dir, path.join(pluginPath, PLUGIN_SKILLS_DIR));
+  await linkSkills(source, path.join(pluginPath, PLUGIN_SKILLS_DIR));
   return { pluginPath, pluginName: source.module };
 }

@@ -58,6 +58,7 @@ export const CODEX_MCP_TOKEN_ENV_VAR = "DMS_ASSISTANT_MCP_TOKEN";
 export const CODEX_HOME_ENV_VAR = "CODEX_HOME";
 export const CODEX_HOME_DIR_NAME = "codex-home";
 export const CODEX_CONFIG_FILE_NAME = "config.toml";
+export const CODEX_TEMPORARY_FOLDER_PREFIX = "dms-assistant-codex-tmp-";
 export const CODEX_HOME_INSTRUCTIONS_FILE_NAME = "AGENTS.md";
 export const CODEX_PROJECT_INSTRUCTION_FILE_NAMES = [
   "AGENTS.md",

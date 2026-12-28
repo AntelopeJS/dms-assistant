@@ -44,9 +44,27 @@ const SHELL_SCRIPT =
   /^\s*(?:\/(?:usr\/|usr\/local\/|opt\/homebrew\/)?bin\/)?(?:ba|da|k|z)?sh\s+-l?c\s+((?:'[^']*'|"(?:\\[^]|[^"\\$`])*"|\\[^]|[\w./:=@%+,-])+)\s*$/;
 const QUOTED_PARTS = /'([^']*)'|"((?:\\[^]|[^"\\])*)"|\\([^])/g;
 const DOUBLE_QUOTE_ESCAPES = /\\([\\"$`])/g;
-/** A shell started on a script given as its argument, on any platform. */
+/** A shell started with an option, or on a script given as its argument, on any platform. */
 const RUNS_SCRIPT_ARGUMENT =
-  /^(?:"[^"]*[\\/]|'[^']*[\\/]|\S*[\\/])?(?:\w*sh|powershell|cmd)(?:\.exe)?["']?\s+(?:[-/]\S+\s+)*[-/]\w*c(?:ommand)?(?:\s|$)/i;
+  /^(?:"[^"]*[\\/]|'[^']*[\\/]|\S*[\\/])?(?:\w*sh|powershell|cmd)(?:\.exe)?["']?\s+(?:[-+]|(?:\/\S+\s+)*\/\w*c(?:ommand)?(?:\s|$))/i;
+const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
+/** Commands that only run the command their arguments name. */
+const LAUNCHERS: ReadonlySet<string> = new Set([
+  "command",
+  "corepack",
+  "env",
+  "exec",
+  "nice",
+  "nohup",
+  "sudo",
+  "timeout",
+  "write_stdin",
+]);
+/** What `yarn workspace web add` names before its verb. */
+const WORKSPACE_VERBS: ReadonlySet<string> = new Set([
+  "workspace",
+  "workspaces",
+]);
 const WHITESPACE = /\s+/;
 const FLAG_PREFIX = "-";
 /** Words of a command a "command" rule keeps: `pnpm test`, `git status`. */
@@ -230,9 +248,18 @@ export function namedPaths(command: string): string[] {
     .filter((token) => token.length > 0 && !DEVICE_PATHS.has(token));
 }
 
+/** Whether the first two words of a command leave open what it runs. */
+function hidesItsVerb(name: string, next: string | undefined): boolean {
+  if (LEADING_KEYWORDS.has(name) || LAUNCHERS.has(name)) return true;
+  if (next === undefined || !LOCKFILE_BY_MANAGER.has(name)) return false;
+  return next.startsWith(FLAG_PREFIX) || WORKSPACE_VERBS.has(next);
+}
+
 /**
- * The prefix a "command" rule for this command would allow, if any. A shell
- * given a script this module cannot read has none: its prefix names no command.
+ * The prefix a "command" rule for this command would allow, if any: the
+ * variables it sets, then its first two words. A command whose first words do
+ * not say what it runs has none, such as a shell started with an option,
+ * `env`, or a package manager given an option before its verb.
  */
 export function commandRulePrefix(command: string): string | null {
   const script = scriptOf(command);
@@ -240,9 +267,12 @@ export function commandRulePrefix(command: string): string | null {
   const segments = splitSegments(script);
   const [segment] = segments;
   if (segments.length !== 1 || segment === undefined) return null;
-  if (RUNS_SCRIPT_ARGUMENT.test(segment)) return null;
-  const prefix = words(segment).slice(0, COMMAND_RULE_WORDS).join(" ");
-  return prefix.length > 0 ? prefix : null;
+  const all = words(segment);
+  const start = all.findIndex((word) => !ASSIGNMENT.test(word));
+  const [name, next] = all.slice(start);
+  if (start < 0 || name === undefined || hidesItsVerb(name, next)) return null;
+  if (RUNS_SCRIPT_ARGUMENT.test(all.slice(start).join(" "))) return null;
+  return all.slice(0, start + COMMAND_RULE_WORDS).join(" ");
 }
 
 function startsWithWords(segment: string, prefix: string): boolean {

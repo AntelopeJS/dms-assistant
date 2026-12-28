@@ -1,6 +1,7 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import {
@@ -20,6 +21,7 @@ import {
   CODEX_JSON_RPC_MESSAGES,
   CODEX_STRICT_CONFIG_FLAG,
   CODEX_SURVIVED_STOP_MESSAGE,
+  CODEX_TEMPORARY_FOLDER_PREFIX,
   PROCESS_QUERY_BY_PLATFORM,
 } from "../../constants/codex.js";
 import { PLATFORM_LINUX } from "../../constants/platform.js";
@@ -44,6 +46,7 @@ import {
   type LoopbackModelProviderBaseUrl,
 } from "./config.js";
 import type { DmsMcpAccess } from "../../mcp/dms-server.js";
+import { codexReadablePaths } from "./readable-paths.js";
 import type { CodexInstallation } from "./resolve-binary.js";
 import {
   isWindowsHost,
@@ -61,6 +64,8 @@ export interface CodexProcessOptions {
   mcpToken: string;
   hostProjectRoot: string;
   moduleRoots: readonly string[];
+  /** The folders the session's skills are in, which its commands may read. */
+  skillRoots: readonly string[];
   /** The access the DMS MCP starts with. */
   dmsAccess: DmsMcpAccess;
   /** The sidecar route the app-server's auth command reads its token from. */
@@ -313,7 +318,16 @@ function forgetPid(stateDir: string, pid: number): Promise<void> {
   );
 }
 
-function prepareCodexHome(options: CodexProcessOptions): Promise<string> {
+async function prepareCodexHome(
+  options: CodexProcessOptions,
+  temporaryFolder: string,
+): Promise<string> {
+  const readable = await codexReadablePaths({
+    temporaryFolder,
+    hostProjectRoot: options.hostProjectRoot,
+    codexBinary: options.installation.binaryPath,
+    skillRoots: options.skillRoots,
+  });
   return prepareHome(
     options.stateDir,
     options.conversationId,
@@ -324,6 +338,7 @@ function prepareCodexHome(options: CodexProcessOptions): Promise<string> {
       mcpUrl: options.mcpUrl,
       hostProjectRoot: options.hostProjectRoot,
       moduleRoots: options.moduleRoots,
+      readable,
       dmsAccess: options.dmsAccess,
       modelProviderBaseUrl: options.modelProviderBaseUrl,
       nodePath: process.execPath,
@@ -386,6 +401,7 @@ interface ProcessTeardown {
   watchdog: Watchdog;
   child: ChildProcess;
   graces: StopGraces | undefined;
+  temporaryFolder: string;
 }
 
 async function disposeProcess(teardown: ProcessTeardown): Promise<void> {
@@ -394,6 +410,9 @@ async function disposeProcess(teardown: ProcessTeardown): Promise<void> {
     new Error(`${CODEX_LOG_PREFIX} ${CODEX_CLIENT_ABORTED_MESSAGE}`),
   );
   await retireChild(teardown.stateDir, teardown.child, teardown.graces);
+  await rm(teardown.temporaryFolder, { recursive: true, force: true }).catch(
+    () => undefined,
+  );
 }
 
 /**
@@ -443,7 +462,10 @@ async function registerPid(
 export async function spawnCodexProcess(
   options: CodexProcessOptions,
 ): Promise<CodexProcess> {
-  const codexHome = await prepareCodexHome(options);
+  const temporaryFolder = await mkdtemp(
+    path.join(tmpdir(), CODEX_TEMPORARY_FOLDER_PREFIX),
+  );
+  const codexHome = await prepareCodexHome(options, temporaryFolder);
   const child = spawnChild(options, codexHome);
   const watchdog = watchChild(
     child,
@@ -468,6 +490,7 @@ export async function spawnCodexProcess(
     watchdog,
     child,
     graces: options.stopGraces,
+    temporaryFolder,
   });
   await registerPid(options.stateDir, spawned);
   return spawned;

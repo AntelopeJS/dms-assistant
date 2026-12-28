@@ -135,6 +135,7 @@ function missingDriverRoute(access, projectPath) {
               package: "@antelopejs/postgres",
               version: ">=0.4.2 <0.5.0",
             },
+            mysql: { package: "@antelopejs/sql", version: ">=0.3.0 <0.4.0" },
           },
         },
         changes: [],
@@ -179,6 +180,29 @@ void test("a check that misses the driver answers the command that installs it w
       install: {
         package: "@antelopejs/postgres",
         command: 'yarn add "@antelopejs/postgres@>=0.4.2 <0.5.0"',
+      },
+    },
+  );
+});
+
+void test("a MySQL check that misses its driver answers the command that installs @antelopejs/sql", async (t) => {
+  const project = projectWith({ "pnpm-lock.yaml": "" });
+  t.after(() => rmSync(project, { recursive: true }));
+  const missing = {
+    ...MISSING_POSTGRES,
+    reason:
+      "Install @antelopejs/sql to connect a MySQL or MariaDB database. It replaces @antelopejs/mysql, which gets no more releases.",
+  };
+  assert.deepEqual(
+    await missingDriverRoute(missing, project).callAsUi(OWNER, {
+      engine: "mysql",
+      url: "mysql://u@h/db",
+    }),
+    {
+      ...missing,
+      install: {
+        package: "@antelopejs/sql",
+        command: 'pnpm add --save-prefix=~ "@antelopejs/sql@>=0.3.0 <0.4.0"',
       },
     },
   );

@@ -25,6 +25,16 @@ const UNKNOWN_METHOD = "item/unknown/requestApproval";
 beforeAll(() => setBuilderAvailable(true));
 afterAll(() => setBuilderAvailable(false));
 
+it("passes on the folder a command runs in (fails a request read without its cwd)", async () => {
+  const { handler, requestPermission } = buildHandler(settings({}));
+  const params = { itemId: ITEM_ID, command: "ls", cwd: "/srv/elsewhere" };
+  await handler.handle({ ...COMMAND_REQUEST, params });
+  expect(requestPermission.mock.calls[0]?.[0].args).toEqual({
+    command: "ls",
+    cwd: "/srv/elsewhere",
+  });
+});
+
 describe("patch paths", () => {
   it("lists a rename's destination among the patch's paths", async () => {
     const destination = `${PROJECT_ROOT}/antelope.config.ts`;

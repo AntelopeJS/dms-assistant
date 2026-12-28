@@ -1,11 +1,12 @@
 /**
- * @fileoverview The cards of the calls the DMS holds until the person confirms them.
+ * @fileoverview The cards of the calls the DMS holds until the person confirms them, and of a patch over several files.
  * @vitest-environment jsdom
  */
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import PermissionCard from "../../app/chat/components/PermissionCard.vue";
 import { CHAT_I18N_KEY } from "../../app/chat/composables/useChatI18n";
+import type { JsonValue } from "../../app/chat/types/json";
 import type { PermissionRequestData } from "../../app/chat/types/permission";
 import en from "../../i18n/locales/dms-assistant-panel-en-GB.json";
 import fr from "../../i18n/locales/dms-assistant-panel-fr-FR.json";
@@ -141,5 +142,62 @@ describe("the card of a configuration change the DMS holds", () => {
 	it("titles the change by its verb alone, with no bare count of its steps (fails a title that appends the number of steps)", () => {
 		const card = mountCard(CONFIGURE_REQUEST, en);
 		expect(card.find(".perm__title").text()).toBe("Configure project");
+	});
+});
+
+const LONG_DIFF = "+export const row = 1;\n".repeat(40);
+
+const PATCH_CHANGES: JsonValue = [
+	{ path: "page.ts", kind: "update", diff: LONG_DIFF },
+	{ path: "gone.ts", kind: "delete", diff: "" },
+	{ path: "a.ts", kind: "update", diff: "", move_path: "../elsewhere.ts" },
+];
+
+const PATCH_REQUEST: PermissionRequestData = {
+	...OTHER_MAP_REQUEST,
+	requestId: "r8",
+	callId: "c8",
+	toolName: "fileChange",
+	item: {
+		type: "file_change",
+		changes: [
+			{
+				path: "page.ts",
+				edit: { type: "patch", kind: "update", diff: LONG_DIFF },
+			},
+			{ path: "gone.ts", edit: { type: "patch", kind: "delete", diff: "" } },
+			{
+				path: "a.ts",
+				movePath: "../elsewhere.ts",
+				edit: { type: "patch", kind: "update", diff: "" },
+			},
+		],
+	},
+	args: { changes: PATCH_CHANGES },
+	summary: "page.ts",
+	kind: "edit",
+	preview: { type: "generic", args: { changes: PATCH_CHANGES } },
+};
+
+describe("the card of a patch over several files", () => {
+	it("names every file under its title and lists every change in full, behind a long first diff too (fails a card that cuts its arguments short)", () => {
+		const card = mountCard(PATCH_REQUEST, en);
+		expect(card.find(".perm__sub").text()).toBe(
+			"page.ts, gone.ts, a.ts → ../elsewhere.ts",
+		);
+		const rows = card.find(".perm__kv.is-full");
+		const values = rows.findAll("dd").map((node) => node.text());
+		expect(values).toEqual([
+			"page.ts",
+			"update",
+			LONG_DIFF.trim(),
+			"gone.ts",
+			"delete",
+			"",
+			"a.ts",
+			"update",
+			"",
+			"../elsewhere.ts",
+		]);
 	});
 });

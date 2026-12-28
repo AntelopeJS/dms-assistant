@@ -1,5 +1,8 @@
 import { storedToolItem } from "../audit/activity-target.js";
-import { SKILL_FILE_NAME } from "../constants/skills.js";
+import {
+  LOCAL_SKILLS_PROVENANCE,
+  SKILL_FILE_NAME,
+} from "../constants/skills.js";
 import type { ToolItem } from "../protocol/tool-items.js";
 import type { ConversationEntry } from "../state/conversations.js";
 import {
@@ -7,7 +10,6 @@ import {
   type SkillCatalog,
   type SkillCatalogItem,
 } from "./build-catalog.js";
-import { LOCAL_SKILLS_PROVENANCE } from "./resolve-sources.js";
 
 const MS_PER_DAY = 86_400_000;
 const USAGE_WINDOW_DAYS = 30;

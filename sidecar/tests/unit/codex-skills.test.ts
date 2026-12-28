@@ -57,7 +57,7 @@ describe("selectSkillsToDisable", () => {
   it("never disables a skill we contributed", () => {
     const disabled = selectSkillsToDisable(listing([contributed]), {
       extraRoots: [MODULE_ROOT],
-      allowLocalSkills: false,
+      localSkillPaths: new Set(),
     });
     expect(disabled).toEqual([]);
   });
@@ -65,7 +65,7 @@ describe("selectSkillsToDisable", () => {
   it("disables local and repo skills when allowLocalSkills is off", () => {
     const disabled = selectSkillsToDisable(
       listing([contributed, localSkill, repoSkill]),
-      { extraRoots: [MODULE_ROOT], allowLocalSkills: false },
+      { extraRoots: [MODULE_ROOT], localSkillPaths: new Set() },
     );
     expect(disabled).toEqual([
       { path: localSkill.path, enabled: false },
@@ -76,7 +76,10 @@ describe("selectSkillsToDisable", () => {
   it("keeps local and repo skills when allowLocalSkills is on", () => {
     const disabled = selectSkillsToDisable(
       listing([contributed, localSkill, repoSkill]),
-      { extraRoots: [MODULE_ROOT], allowLocalSkills: true },
+      {
+        extraRoots: [MODULE_ROOT],
+        localSkillPaths: new Set([localSkill.path, repoSkill.path]),
+      },
     );
     expect(disabled).toEqual([]);
   });
@@ -84,7 +87,7 @@ describe("selectSkillsToDisable", () => {
   it("disables Codex's own system skills whatever the setting says", () => {
     const disabled = selectSkillsToDisable(listing([systemSkill]), {
       extraRoots: [MODULE_ROOT],
-      allowLocalSkills: true,
+      localSkillPaths: new Set([systemSkill.path]),
     });
     expect(disabled).toEqual([{ path: systemSkill.path, enabled: false }]);
   });
@@ -96,7 +99,7 @@ describe("selectSkillsToDisable", () => {
     const fromDms = skill("dms-pages", dmsRoot, "user");
     const disabled = selectSkillsToDisable(listing([fromAcme, fromDms]), {
       extraRoots: [dmsRoot, acmeRoot],
-      allowLocalSkills: false,
+      localSkillPaths: new Set(),
     });
     expect(disabled).toEqual([{ path: fromAcme.path, enabled: false }]);
   });
@@ -105,7 +108,7 @@ describe("selectSkillsToDisable", () => {
     const local = skill(SAFE_MODE_SKILL_NAME, HOME_AGENT_SKILLS, "user");
     const disabled = selectSkillsToDisable(listing([local, contributed]), {
       extraRoots: [MODULE_ROOT],
-      allowLocalSkills: true,
+      localSkillPaths: new Set([local.path]),
     });
     expect(disabled).toEqual([{ path: local.path, enabled: false }]);
   });
@@ -114,7 +117,7 @@ describe("selectSkillsToDisable", () => {
     const off = skill("my-notes", HOME_AGENT_SKILLS, "user", false);
     const disabled = selectSkillsToDisable(listing([off]), {
       extraRoots: [MODULE_ROOT],
-      allowLocalSkills: false,
+      localSkillPaths: new Set(),
     });
     expect(disabled).toEqual([]);
   });

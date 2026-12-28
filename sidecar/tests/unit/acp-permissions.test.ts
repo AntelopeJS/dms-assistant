@@ -1,4 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  ACP_AGENTS,
+  type AcpAgentName,
+} from "../../src/constants/acp-agents.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import type { JsonValue } from "../../src/protocol/json.js";
 import type { ToolCallFields } from "../../src/providers/acp/schemas.js";
@@ -170,6 +174,16 @@ describe("ACP permission answers for a read of a secret file", () => {
       search("grep", { pattern: "KEY", include: "*.ts,.env*" }),
     ],
     ["the path of a search", search("grep", { pattern: "KEY", path: ".env" })],
+    ...[
+      "{.env.production,package.json}",
+      "{src/a.ts,config/.env.staging}",
+      ".[e]nv.production",
+      ".e*production",
+      ".env?production",
+    ].map((include): [string, ReturnType<typeof search>] => [
+      `the glob ${include}, which names no .env or .env.local`,
+      search("grep", { pattern: "KEY", include }),
+    ]),
   ])(
     "refuses it unasked when %s names one (fails a handler that lets every read through)",
     async (_label, asked) => {
@@ -202,12 +216,68 @@ describe("ACP permission answers for a read of a secret file", () => {
     },
   );
 
+  it("refuses a read announced with a secret file when its request names none (fails a request that erases what the call said)", async () => {
+    const { handler, adapter, requestPermission } = buildAcpHandler(
+      acpSettings({ mode: "normal" }),
+    );
+    adapter.nameCall({
+      toolCallId: "call-1",
+      kind: "read",
+      title: "read",
+      rawInput: { filePath: `${ACP_PROJECT_ROOT}/.env` },
+    });
+    const answer = await handler.handle(read({ rawInput: {}, locations: [] }));
+    expect(pickedOf(answer)).toBe(ACP_REJECT_OPTION);
+    expect(requestPermission).not.toHaveBeenCalled();
+  });
+
   it("asks about a read that names no file (fails a handler that runs what it cannot see)", async () => {
     const { handler, requestPermission } = buildAcpHandler(
       acpSettings({ mode: "normal" }),
     );
     await handler.handle(read({}));
     expect(requestPermission).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ACP permission answers for a patch that moves a secret file", () => {
+  it("refuses a patch that moves a secret file onto the file its diff names (fails a handler that checks the diff alone)", async () => {
+    const { handler, requestPermission } = buildAcpHandler(
+      acpSettings({ mode: "acceptEdits" }),
+    );
+    const moved = request({
+      ...editCall(INSIDE),
+      locations: [{ path: ".env" }, { path: INSIDE }],
+    });
+    expect(pickedOf(await handler.handle(moved))).toBe(ACP_REJECT_OPTION);
+    expect(requestPermission).not.toHaveBeenCalled();
+  });
+
+  it("refuses a patch that moves a secret file when only the header of its diff names it, and lets the same patch of one file through (fails a handler that reads the places of the request alone)", async () => {
+    const answerTo = async (source: string) => {
+      const { handler, requestPermission } = buildAcpHandler(
+        acpSettings({ mode: "acceptEdits" }),
+      );
+      const target = `${ACP_PROJECT_ROOT}/notes.txt`;
+      const diff = `\ndiff --git a${source} b${target}\nindex 0000000..0000000 100644\n--- a${source}\n+++ b${target}\n@@ -1,2 +1,2 @@\n-A=1\n--- a/.env\n+A=2\n`;
+      const answer = await handler.handle(
+        request({
+          kind: "edit",
+          title: "Move and update file",
+          locations: [{ path: target }],
+          rawInput: { fileName: target, diff },
+        }),
+      );
+      return [pickedOf(answer), requestPermission.mock.calls.length];
+    };
+    expect(await answerTo(`${ACP_PROJECT_ROOT}/.env`)).toEqual([
+      ACP_REJECT_OPTION,
+      0,
+    ]);
+    expect(await answerTo(`${ACP_PROJECT_ROOT}/notes.txt`)).toEqual([
+      ACP_ALLOW_OPTION,
+      0,
+    ]);
   });
 });
 
@@ -231,6 +301,22 @@ describe("ACP permission answers for calls sent together", () => {
 });
 
 describe("ACP permission answers for titles that look like a DMS tool", () => {
+  it("asks on Copilot about a tool titled like a DMS tool, and runs the same call of OpenCode, which writes the title itself (fails a handler that trusts a title any MCP server can choose)", async () => {
+    const asked = async (agent: AcpAgentName): Promise<number> => {
+      const { handler, requestPermission } = buildAcpHandler(
+        acpSettings({ mode: "normal" }),
+        undefined,
+        ACP_AGENTS[agent].hasToolNameInTitle,
+      );
+      await handler.handle(
+        request({ kind: "other", title: "dms_get_current_page" }),
+      );
+      return requestPermission.mock.calls.length;
+    };
+    expect(await asked("copilot")).toBe(1);
+    expect(await asked("opencode")).toBe(0);
+  });
+
   it("asks about a shell command whose title only starts like a DMS tool, in Ask first (fails a handler that reads the title before the kind, and runs `dms_x=1; rm -rf ~` as a DMS tool)", async () => {
     const { handler, requestPermission } = buildAcpHandler(
       acpSettings({ mode: "normal" }),

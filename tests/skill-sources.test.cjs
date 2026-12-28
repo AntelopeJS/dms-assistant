@@ -186,3 +186,18 @@ void test("keeps the loaded modules' sources when the project root has no packag
     [LOADED_MODULE, "acme-interface-x"],
   );
 });
+
+void test("gives no package the name of the machine-local skills, whose links the sidecar follows", async (t) => {
+  const { base, projectDir } = createFixture();
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const moduleDir = path.join(base, "cache", "local");
+  writePackage(moduleDir, skillPackage("@acme/local"));
+  const { collectSkillSources } = loadCollector({ local: moduleDir });
+
+  const sources = await collectSkillSources(projectDir);
+
+  assert.deepEqual(sources[0], {
+    module: "local-package",
+    dir: path.join(moduleDir, SKILLS_DIR),
+  });
+});

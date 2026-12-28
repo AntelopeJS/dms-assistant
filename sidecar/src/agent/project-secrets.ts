@@ -15,6 +15,9 @@ type Environment = Record<string, string | undefined>;
 const PATH_SEPARATOR = /[\\/]/;
 const GLOB_SYNTAX = /[*?[{]/;
 const MAX_GLOB_LENGTH = 1024;
+const MAX_GLOB_CHOICES = 256;
+const BRACE_LIST = /\{([^{}]*,[^{}]*)\}/;
+const GLOB_PIECE = /^(?:\[[^\]]+\]|[^])/;
 
 /** `text` as a glob that matches it in any letter case, such as `.[eE][nN][vV]`. */
 export function caselessGlob(text: string): string {
@@ -53,22 +56,60 @@ export async function reachesSecretFile(
   return target === undefined || isSecretFile(target);
 }
 
+/** `pattern` once for each choice its braces list; undefined when there are too many. */
+function braceChoices(pattern: string): string[] | undefined {
+  const list = BRACE_LIST.exec(pattern);
+  if (list === null) return [pattern];
+  const head = pattern.slice(0, list.index);
+  const tail = pattern.slice(list.index + list[0].length);
+  const choices: string[] = [];
+  for (const choice of (list[1] ?? "").split(",")) {
+    const texts = braceChoices(head + choice + tail);
+    if (texts === undefined) return undefined;
+    choices.push(...texts);
+    if (choices.length > MAX_GLOB_CHOICES) return undefined;
+  }
+  return choices;
+}
+
+/** Whether some `.env` or `.env.<name>` matches the brace-free glob `name`. */
+function canMatchSecretFile(name: string): boolean {
+  let rest = name;
+  for (const [index, character] of SECRET_FILE_NAME_PREFIX.split(
+    "",
+  ).entries()) {
+    if (rest === "") return index === SECRET_FILE_NAME.length;
+    const piece = GLOB_PIECE.exec(rest)?.[0] ?? "";
+    if (piece === "*") return index > 0;
+    if (index === 0 && piece === "?") return false;
+    if (!matchesGlob(`x${character}`, `x${piece}`)) return false;
+    rest = rest.slice(piece.length);
+  }
+  return true;
+}
+
 /**
- * True when the file-name glob `pattern` matches a secret file: its last
- * segment, in any letter case, matches `.env`, a `.env.<name>` or the literal
- * start it opens with. A wildcard does not match the leading dot, so `*` and
+ * True when the file-name glob `pattern` matches a secret file: the last
+ * segment of one of its brace choices, in any letter case, matches `.env` or a
+ * `.env.<name>`. A wildcard does not match the leading dot, so `*` and
  * `**` do not reach `.env`, and an exclusion such as `!.env` reaches nothing.
  * A glob too long to match counts as one that does.
  */
 export function globReachesSecretFile(pattern: string): boolean {
   if (pattern.startsWith("!")) return false;
-  const name = (pattern.split(PATH_SEPARATOR).at(-1) ?? "").toLowerCase();
-  if (!GLOB_SYNTAX.test(name)) return isSecretFile(name);
-  if (name.length > MAX_GLOB_LENGTH) return true;
-  const literalStart = name.split(GLOB_SYNTAX)[0] ?? "";
-  return [SECRET_FILE_NAME, SECRET_FILE_SAMPLE_NAME, literalStart].some(
-    (candidate) => isSecretFile(candidate) && matchesGlob(candidate, name),
-  );
+  if (!GLOB_SYNTAX.test(pattern)) return isSecretFile(pattern);
+  const choices =
+    pattern.length > MAX_GLOB_LENGTH ? undefined : braceChoices(pattern);
+  if (choices === undefined) return true;
+  return choices.some((choice) => {
+    const name = (choice.split(PATH_SEPARATOR).at(-1) ?? "").toLowerCase();
+    if (!GLOB_SYNTAX.test(name)) return isSecretFile(name);
+    return (
+      matchesGlob(SECRET_FILE_NAME, name) ||
+      matchesGlob(SECRET_FILE_SAMPLE_NAME, name) ||
+      canMatchSecretFile(name)
+    );
+  });
 }
 
 function globPatterns(glob: string): string[] {

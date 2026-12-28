@@ -104,6 +104,17 @@ export function isGitHookFile(path: string): boolean {
   return leadsTo(path, namesGitHook);
 }
 
+const GIT_FILE_NAME = ".git";
+
+/**
+ * Whether `path`, resolved, is the `.git` file of a worktree or a submodule, by
+ * its own name or through a link. It names the folder git reads its hooks and
+ * its config from, so writing it can make git run code.
+ */
+export function isGitFile(path: string): boolean {
+  return leadsTo(path, (named) => pathSegments(named).at(-1) === GIT_FILE_NAME);
+}
+
 function namesDependencyFile(path: string): boolean {
   return (
     DEPENDENCY_FILE_NAMES.has(basename(path).toLowerCase()) ||

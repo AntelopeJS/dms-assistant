@@ -1,7 +1,13 @@
 export const SKILL_NAME_COLLISION_WARNING =
   "[dms-assistant] duplicate skill names across modules; Codex keys skills by bare name and keeps only one:";
 
+export const SKILL_OUTSIDE_LINK_WARNING =
+  "[dms-assistant] not loaded, because each links outside the skills folder of its package:";
+
 export const SKILL_FILE_NAME = "SKILL.md";
+
+/** The module name of the machine-local source, `~/.claude/skills`. The host gives no package this name. */
+export const LOCAL_SKILLS_PROVENANCE = "local";
 
 export const LOAD_SKILL_TOOL_NAME = "load_skill";
 export const LOAD_SKILL_TOOL_DESCRIPTION =

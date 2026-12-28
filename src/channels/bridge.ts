@@ -195,7 +195,7 @@ export function openBridge(options: BridgeOptions): ChannelBridge {
   relayFrames(socket, stream, credentials);
   socket.send(actorFrame(actor));
   credentials.start();
-  stopWatching = watchRights(bridge, options.rights);
+  if (!stream.isClosed()) stopWatching = watchRights(bridge, options.rights);
   stream.send(
     CHANNEL_EVENTS.READY,
     JSON.stringify({ connectionId: bridge.id }),

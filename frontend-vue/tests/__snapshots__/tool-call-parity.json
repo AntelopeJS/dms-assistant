@@ -1576,7 +1576,7 @@
 					"icon": "i-ph-terminal-window",
 					"card": {
 						"title": "dms_assistant.panel.approvals.run",
-						"sub": "<root>",
+						"sub": "<HOST_PROJECT_ROOT>",
 						"onceLabel": "dms_assistant.panel.approvals.once_command",
 						"allowLabel": "dms_assistant.panel.approvals.allow_command",
 						"why": ""
@@ -1776,7 +1776,7 @@
 					"icon": "i-ph-terminal-window",
 					"card": {
 						"title": "dms_assistant.panel.approvals.run",
-						"sub": "<root>",
+						"sub": "<HOST_PROJECT_ROOT>",
 						"onceLabel": "dms_assistant.panel.approvals.once_command",
 						"allowLabel": "dms_assistant.panel.approvals.allow_command",
 						"why": ""
@@ -1825,7 +1825,7 @@
 					"icon": "i-ph-terminal-window",
 					"card": {
 						"title": "dms_assistant.panel.approvals.run",
-						"sub": "<root>",
+						"sub": "<HOST_PROJECT_ROOT>",
 						"onceLabel": "dms_assistant.panel.approvals.once_command",
 						"allowLabel": "dms_assistant.panel.approvals.allow_command",
 						"why": ""
@@ -1874,7 +1874,7 @@
 					"icon": "i-ph-terminal-window",
 					"card": {
 						"title": "dms_assistant.panel.approvals.run",
-						"sub": "<root>",
+						"sub": "<HOST_PROJECT_ROOT>",
 						"onceLabel": "dms_assistant.panel.approvals.once_command",
 						"allowLabel": "dms_assistant.panel.approvals.allow_command",
 						"why": ""

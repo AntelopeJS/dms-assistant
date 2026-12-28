@@ -34,7 +34,14 @@ export interface FakeUserInputQuestion {
 export type FakeModelTurn =
   | { kind: "say"; text: string }
   | { kind: "apply_patch"; patch: string }
+  | { kind: "command"; command: string; escalates: boolean }
   | { kind: "request_user_input"; questions: FakeUserInputQuestion[] };
+
+const ToolOutputPart = z.looseObject({ text: z.string().catch("") });
+
+function joinTexts(parts: z.infer<typeof ToolOutputPart>[]): string {
+  return parts.map((part) => part.text).join("\n");
+}
 
 const RequestBody = z.looseObject({
   model: z.string(),
@@ -42,7 +49,10 @@ const RequestBody = z.looseObject({
   input: z.array(
     z.looseObject({
       type: z.string().optional(),
-      output: z.string().optional().catch(undefined),
+      output: z
+        .union([z.string(), z.array(ToolOutputPart).transform(joinTexts)])
+        .optional()
+        .catch(undefined),
     }),
   ),
 });
@@ -89,14 +99,21 @@ type ServerEvent =
       response: { id: string; usage: typeof USAGE };
     };
 
-/** Code mode's `exec` custom tool, whose nested `apply_patch` takes the patch as free text. */
-function execCall(patch: string, index: number): ExecCall {
+function commandScript(command: string, escalates: boolean): string {
+  const call = escalates
+    ? { cmd: command, sandbox_permissions: "require_escalated" }
+    : { cmd: command };
+  return `text(await tools.exec_command(${JSON.stringify(call)}));`;
+}
+
+/** Code mode's `exec` custom tool, which runs `script` with the other tools nested in it. */
+function execCall(script: string, index: number): ExecCall {
   return {
     type: "custom_tool_call",
     id: `call-item-${index}`,
     call_id: `call-${index}`,
     name: "exec",
-    input: `await tools.apply_patch(${JSON.stringify(patch)});`,
+    input: script,
   };
 }
 
@@ -118,7 +135,12 @@ function itemFor(turn: FakeModelTurn, index: number) {
     case "say":
       return sayItem(turn.text);
     case "apply_patch":
-      return execCall(turn.patch, index);
+      return execCall(
+        `await tools.apply_patch(${JSON.stringify(turn.patch)});`,
+        index,
+      );
+    case "command":
+      return execCall(commandScript(turn.command, turn.escalates), index);
     case "request_user_input":
       return userInputCall(turn.questions, index);
   }

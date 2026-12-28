@@ -50,7 +50,7 @@ const ALLOW_OPTION = "allow";
 
 /** Asks through the ACP handler, with the request an agent sends for a command. */
 const askThroughAcp: AskThroughBinding = async (bus) => {
-  const adapter = createAcpAdapter();
+  const adapter = createAcpAdapter(true);
   const handler = createAcpPermissionHandler({
     conversationId: CONVERSATION,
     permissionBus: bus,

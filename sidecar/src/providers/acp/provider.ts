@@ -377,7 +377,9 @@ async function createProviderSession(
   ctx: ProviderSessionContext,
 ): Promise<ProviderSession> {
   const stream = createRunnerEventStream();
-  const adapter = createAcpAdapter();
+  const adapter = createAcpAdapter(
+    ACP_AGENTS[options.agent].hasToolNameInTitle,
+  );
   const state: OpenState = { sessionId: null, isTurnRunning: false };
   const backendRef: BackendRef = { current: null };
   const sessionRef: SessionRef = { current: null };

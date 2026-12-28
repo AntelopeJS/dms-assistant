@@ -258,6 +258,7 @@ function makeUpgradeHandler(
   clientToken: string,
 ): (req: IncomingMessage, socket: Duplex, head: Buffer) => void {
   return (req, socket, head) => {
+    socket.on("error", () => socket.destroy());
     if (!isClientAuthorized(req, clientToken)) {
       socket.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
       return;

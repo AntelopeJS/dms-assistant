@@ -233,7 +233,7 @@ export async function acpVerdict(options: {
   const { project, mode, request } = options;
   const settings = turnSettings(mode, "vibe");
   const asked = askingBus(project, "none");
-  const adapter = createAcpAdapter();
+  const adapter = createAcpAdapter(true);
   const handler = createAcpPermissionHandler({
     conversationId: CONVERSATION,
     permissionBus: asked.bus,

@@ -334,6 +334,7 @@ export const covers = [
   "sidecar/src/server/live-turns.ts",
   "sidecar/src/server/navigation-completer.ts",
   "sidecar/src/server/pending-queue.ts",
+  "sidecar/src/state/queue-file.ts",
   "sidecar/src/server/permission-events.ts",
   "sidecar/src/server/raw-data.ts",
   "sidecar/src/server/reload-hold.ts",

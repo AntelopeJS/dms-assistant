@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { join } from "node:path";
+import { QUEUE_FILE_NAME } from "../constants/state.js";
 import { WS_LOG_PREFIX } from "../constants/ws.js";
 import {
   EVENT_TYPES,
@@ -19,6 +21,21 @@ import { runTurnWithHealing } from "./turns.js";
 
 /** Whom a socket no backend named queues for: the development tooling's. */
 const UNNAMED_USER = "";
+
+/**
+ * Takes back the messages that were queued when the sidecar last stopped, and
+ * keeps the queues in `stateDir` from then on.
+ */
+export function keepQueuesOnDisk(
+  services: SidecarServices,
+  stateDir: string,
+): Promise<void> {
+  const { conversationStore, pendingQueue } = services;
+  return pendingQueue.keepIn(
+    join(stateDir, QUEUE_FILE_NAME),
+    (conversationId) => conversationStore.get(conversationId) !== null,
+  );
+}
 
 export function buildQueueStateEvent(
   services: SidecarServices,

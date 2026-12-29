@@ -47,6 +47,7 @@ import {
   type SettingsApplier,
   type SidecarBridge,
 } from "./server/http.js";
+import { keepQueuesOnDisk } from "./server/conversation-runs.js";
 import { createChangeSetStore } from "./state/change-sets.js";
 import {
   createIdleShutdownController,
@@ -244,6 +245,7 @@ interface ShutdownDeps {
   conversationStore: ConversationStore;
   settingsStore: SettingsStore;
   checkpoints: Checkpoints;
+  bridge: SidecarBridge;
   root: string;
 }
 
@@ -265,6 +267,7 @@ async function gracefulShutdown(
   await deps.conversationStore.flush().catch(() => undefined);
   await deps.settingsStore.flush().catch(() => undefined);
   await deps.checkpoints.flush().catch(() => undefined);
+  await deps.bridge.services?.pendingQueue.flush();
   await removeLock(deps.root);
   deps.server.close(() => process.exit(GRACEFUL_EXIT_CODE));
 }
@@ -504,6 +507,9 @@ async function main(): Promise<void> {
     checkpoints,
     bridge,
   });
+  if (bridge.services !== undefined) {
+    await keepQueuesOnDisk(bridge.services, stateDirFor(args.root));
+  }
   const guard: ShutdownGuard = { done: false };
   const deps: ShutdownDeps = {
     server,
@@ -511,6 +517,7 @@ async function main(): Promise<void> {
     conversationStore,
     settingsStore,
     checkpoints,
+    bridge,
     root: args.root,
   };
   holder.run = () => void gracefulShutdown(deps, guard);

@@ -19,6 +19,7 @@ import {
 } from "../../src/providers/registry.js";
 import type { ProviderHostRuntime } from "../../src/providers/types.js";
 import type { IdleShutdownController } from "../../src/server/idle-shutdown.js";
+import { keepQueuesOnDisk } from "../../src/server/conversation-runs.js";
 import { createHostSocketRegistry } from "../../src/server/host-socket-registry.js";
 import {
   checkpointExcludes,
@@ -276,10 +277,14 @@ export async function startWsHarness(
     chatSocketRegistry: options.chatSocketRegistry,
     idleController: options.idleController,
   });
+  const services = requireValue(bridge.services);
+  await keepQueuesOnDisk(services, tmpDir);
+  const { pendingQueue } = services;
   const stop = async (): Promise<void> => {
     await ws.close();
     await mcpHttpRegistry.dispose();
     await conversationStore.flush();
+    await pendingQueue.flush();
     await checkpoints?.flush();
     await new Promise<void>((done) => server.close(() => done()));
   };
@@ -293,6 +298,7 @@ export async function startWsHarness(
     shutdown: async () => {
       await ws.close();
       await conversationStore.flush();
+      await pendingQueue.flush();
       await checkpoints?.flush();
     },
     stop,

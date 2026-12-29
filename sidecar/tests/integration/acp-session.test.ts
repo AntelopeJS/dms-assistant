@@ -374,7 +374,7 @@ describe("a call that reads the running app on an ACP agent", () => {
   it(
     "releases the reloads the turn holds as soon as the agent names the call, before it runs (fails a provider that releases them only when the agent asks permission for the call)",
     async () => {
-      const session = await open("gemini");
+      const session = await open("opencode");
       const host = await startFakeReloadHost(session.harness.port);
       const { client, collector } = session;
       const seen = new Set(collector.events);

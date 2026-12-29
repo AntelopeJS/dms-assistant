@@ -56,9 +56,10 @@ export interface AcpAgentConfig {
   /** What the owner runs in a terminal to sign in. */
   signInCommand: string;
   /**
-   * Whether the title of an MCP call names its server and tool. Copilot shows
-   * the title the server chose for its tool, so any server could take the name
-   * of one of the chat's own tools, which run without asking.
+   * Whether the title of an MCP call names its server and tool, which is how
+   * the chat knows its own tools, and runs them without asking. Copilot shows
+   * the title the server chose for its tool, and Gemini CLI's titles name no
+   * server.
    */
   hasToolNameInTitle: boolean;
   /**
@@ -79,7 +80,7 @@ export const ACP_AGENTS: Record<AcpAgentName, AcpAgentConfig> = {
     args: ["--acp"],
     npmPackage: "@google/gemini-cli",
     signInCommand: "gemini",
-    hasToolNameInTitle: true,
+    hasToolNameInTitle: false,
     hidesAskUser: true,
     localSkillsOff: {
       kind: "settings-home",

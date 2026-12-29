@@ -3,8 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { RunnerEvent } from "../../src/agent/runner-events.js";
+import { CHILD_EXITED_MESSAGE } from "../../src/constants/child-process.js";
 import {
-  CODEX_EXITED_MESSAGE,
+  CODEX_APP_SERVER_LABEL,
   CODEX_TRANSPORT_CLOSED_MESSAGE,
 } from "../../src/constants/codex.js";
 import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
@@ -19,7 +20,9 @@ const TEST_TIMEOUT_MS = 30_000;
 
 function isDeathReason(message: string): boolean {
   if (message === CODEX_TRANSPORT_CLOSED_MESSAGE) return true;
-  return message.startsWith(CODEX_EXITED_MESSAGE);
+  return message.startsWith(
+    `${CODEX_APP_SERVER_LABEL} ${CHILD_EXITED_MESSAGE}`,
+  );
 }
 
 describe("an app-server that dies in the middle of a turn", () => {

@@ -7,26 +7,17 @@ export const CODEX_PROTOCOL_VERSION = "0.172.0";
 
 export type {
 	AbsolutePathBuf,
-	AgentPath,
 	CollaborationMode,
 	FunctionCallOutputBody,
 	FunctionCallOutputContentItem,
 	ImageDetail,
-	ImageGenerationFailure,
-	ImageGenerationInputImage,
-	ImageGenerationItem,
 	InputModality,
 	LegacyAppPathString,
-	MessagePhase,
 	ModeKind,
 	MultiAgentMode,
 	Personality,
 	ReasoningEffort,
 	ReasoningSummary,
 	Settings,
-	SleepItem,
-	SubAgentSource,
-	ThreadId,
-	WebSearchItem,
 } from "./common.generated.js";
 export * as v2 from "./v2.generated.js";

@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { WINDOWS_PLATFORM } from "../constants/codex.js";
+import { PLATFORM_WINDOWS } from "../constants/platform.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -20,7 +20,7 @@ const WINDOWS_SHELL_FLAGS = ["/d", "/s", "/c"] as const;
  * The commands and arguments are the sidecar's own constants.
  */
 export const defaultExec: ExecFn = (command, args, options) =>
-  process.platform === WINDOWS_PLATFORM
+  process.platform === PLATFORM_WINDOWS
     ? execFileAsync(
         process.env.ComSpec ?? WINDOWS_SHELL,
         [...WINDOWS_SHELL_FLAGS, `"${[command, ...args].join(" ")}"`],

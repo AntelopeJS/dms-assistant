@@ -7,8 +7,8 @@ import {
   CLAUDE_CLI_CREDENTIALS_FILE,
   CLAUDE_CLI_DEFAULT_DIR,
   CLAUDE_CONFIG_DIR_ENV_VAR,
-  DARWIN_PLATFORM,
 } from "../../constants/onboarding.js";
+import { PLATFORM_MACOS } from "../../constants/platform.js";
 import type { ProviderLogin } from "../login.js";
 import { type ClaudeProcessEnv, hasClaudeEnvCredential } from "./config.js";
 import { readSavedClaudeToken, type SavedClaudeToken } from "./credentials.js";
@@ -56,7 +56,7 @@ function cliLogin(sources: ClaudeLoginSources): ProviderLogin {
   const email = account?.emailAddress;
   if (oauth === undefined) {
     const isKeychainLogin =
-      sources.platform === DARWIN_PLATFORM && account !== undefined;
+      sources.platform === PLATFORM_MACOS && account !== undefined;
     return isKeychainLogin
       ? { status: "signed-in", source: "claude-cli", email }
       : { status: "signed-out" };

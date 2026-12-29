@@ -86,13 +86,6 @@ export interface HeldCalls {
   /** Ends each call let through and still open as stopped: its turn is over. */
   endTurn(conversationId: string): void;
   /**
-   * Whether the call's tool has a held call pending in the conversation,
-   * whatever the call's arguments: the DMS drops the arguments its tool does
-   * not know before it looks its hold up, so a repeat with another key can
-   * still run.
-   */
-  isHeld(conversationId: string, call: McpToolItem): boolean;
-  /**
    * How the call stands to the conversation's held calls, or `undefined` when
    * its tool has none held there.
    */
@@ -282,8 +275,6 @@ export function createHeldCalls(now: () => number = Date.now): HeldCalls {
         observe(conversationId, callId, open.call, { outcome: "stopped" });
       }
     },
-    isHeld: (conversationId, call) =>
-      holdOf(conversationId, call) !== undefined,
     holdOf,
   };
 }

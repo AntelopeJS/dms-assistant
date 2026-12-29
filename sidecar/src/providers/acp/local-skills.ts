@@ -10,12 +10,11 @@ import {
 import {
   ACP_HOME_HASH_LENGTH,
   ACP_HOMES_DIR_NAME,
-  ACP_LOG_PREFIX,
 } from "../../constants/acp.js";
 import { machineConfigDir } from "../../state/machine-config-dir.js";
 import type { AcpLaunch } from "./cli.js";
 import { buildLinkedFolder } from "./linked-folder.js";
-import { mergeSwitch, parseSettingsFile } from "./settings-file.js";
+import { mergeSwitch, parseOwnerSettings } from "./settings-file.js";
 
 /** What a launch's skills depend on: the owner's setting, the project and the machine. */
 export interface LocalSkillsContext {
@@ -101,30 +100,14 @@ async function launchOnLinkedFolder(
   return { ...launch, env: { ...launch.env, [change.variable]: root } };
 }
 
-/** What the owner set the variable to, as an object: nothing when it is unset, and nothing but a warning when it is no JSON object. */
-function ownerValueOf(
-  variable: string,
-  text: string | undefined,
-): AcpSettingsObject {
-  if (text === undefined) return {};
-  try {
-    return parseSettingsFile(text);
-  } catch {
-    console.warn(
-      `${ACP_LOG_PREFIX} ${variable} is not a JSON object, so the agent starts on the sidecar's value alone`,
-    );
-    return {};
-  }
-}
-
 function launchWithEnvSwitch(
   launch: AcpLaunch,
   change: JsonEnvSwitch,
   machine: Machine,
 ): AcpLaunch {
-  const owner = ownerValueOf(
-    change.variable,
+  const owner = parseOwnerSettings(
     valueOf(machine.env, change.variable),
+    change.variable,
   );
   const merged = mergeSwitch(owner, change.value);
   return {

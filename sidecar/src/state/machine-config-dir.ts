@@ -6,7 +6,7 @@ import {
   POSIX_CONFIG_DIR,
   XDG_CONFIG_HOME_ENV,
 } from "../constants/chatgpt.js";
-import { WINDOWS_PLATFORM } from "../constants/codex.js";
+import { PLATFORM_WINDOWS } from "../constants/platform.js";
 
 /**
  * The folder the sidecar keeps what belongs to the machine and not to a
@@ -15,7 +15,7 @@ import { WINDOWS_PLATFORM } from "../constants/codex.js";
  */
 export function machineConfigDir(): string {
   const appData = process.env[APPDATA_ENV];
-  if (process.platform === WINDOWS_PLATFORM && appData !== undefined) {
+  if (process.platform === PLATFORM_WINDOWS && appData !== undefined) {
     return path.join(appData, CHATGPT_CONFIG_DIR_NAME);
   }
   const xdg = process.env[XDG_CONFIG_HOME_ENV];

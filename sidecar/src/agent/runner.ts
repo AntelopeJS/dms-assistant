@@ -1,8 +1,6 @@
 import { effectiveGenerationMode } from "../builder/capability.js";
-import {
-  HOST_CONTEXT_UNKNOWN_VALUE,
-  RUNNER_CLOSED_MESSAGE,
-} from "../constants/agent.js";
+import { RUNNER_CLOSED_MESSAGE } from "../constants/agent.js";
+import { UNKNOWN_PAGE_PATH } from "../constants/host-state.js";
 import { DEFAULT_SETTINGS } from "../constants/settings.js";
 import type { AiMcpServer } from "../mcp/types.js";
 import type {
@@ -33,7 +31,7 @@ import type { RunnerError, RunnerEvent } from "./runner-events.js";
  * The page a turn is grounded with when the user removed the page chip.
  * Builder still states its mode line without the page; Analyst states nothing.
  */
-const WITHOUT_PAGE: CurrentPage = { path: HOST_CONTEXT_UNKNOWN_VALUE };
+const WITHOUT_PAGE: CurrentPage = { path: UNKNOWN_PAGE_PATH };
 
 export interface RunnerContext extends ToolCallHooks {
   conversationId: string;

@@ -8,8 +8,6 @@ import {
   MOCK_ACP_FLAG_ENV,
   MOCK_ACP_LIST_SEPARATOR,
   MOCK_ACP_MISSING_ENV,
-  MOCK_ACP_SIGNED_OUT_ENV,
-  MOCK_ACP_TRACE_ENV,
 } from "../../src/constants/acp.js";
 import { forgetAcpSignIns } from "../../src/providers/acp/sign-in.js";
 import {
@@ -38,9 +36,9 @@ export function useMockAcp(): void {
 /** Puts every knob of the stub back, and forgets what the sidecar recorded of each sign-in. */
 export function resetMockAcp(): void {
   delete process.env[MOCK_ACP_FLAG_ENV];
-  delete process.env[MOCK_ACP_SIGNED_OUT_ENV];
+  delete process.env[SIGNED_OUT_ENV];
   delete process.env[MOCK_ACP_MISSING_ENV];
-  delete process.env[MOCK_ACP_TRACE_ENV];
+  delete process.env[TRACE_ENV];
   delete process.env[STOP_REASON_ENV];
   delete process.env[COMPACT_ENV];
   delete process.env[LOAD_REFUSED_ENV];
@@ -50,7 +48,7 @@ export function resetMockAcp(): void {
 
 /** Makes those agents answer `session/new` with the sign-in error. Read when an agent is started. */
 export function acpSignedOut(...agents: AcpAgentName[]): void {
-  process.env[MOCK_ACP_SIGNED_OUT_ENV] = agents.join(MOCK_ACP_LIST_SEPARATOR);
+  process.env[SIGNED_OUT_ENV] = agents.join(MOCK_ACP_LIST_SEPARATOR);
 }
 
 /** Makes those agents count as not installed. */
@@ -58,6 +56,8 @@ export function acpMissing(...agents: AcpAgentName[]): void {
   process.env[MOCK_ACP_MISSING_ENV] = agents.join(MOCK_ACP_LIST_SEPARATOR);
 }
 
+const SIGNED_OUT_ENV = "MOCK_ACP_SIGNED_OUT";
+const TRACE_ENV = "MOCK_ACP_TRACE";
 const STOP_REASON_ENV = "MOCK_ACP_STOP_REASON";
 const COMPACT_ENV = "MOCK_ACP_COMPACT";
 const LOAD_REFUSED_ENV = "MOCK_ACP_LOAD_REFUSED";
@@ -88,7 +88,7 @@ export function acpCompacts(): void {
 
 /** Makes the stub append every frame it receives and sends to the file. */
 export function traceAcpInto(file: string): void {
-  process.env[MOCK_ACP_TRACE_ENV] = file;
+  process.env[TRACE_ENV] = file;
 }
 
 const TracedFrame = z.object({

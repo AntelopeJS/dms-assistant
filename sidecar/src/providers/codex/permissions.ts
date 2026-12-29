@@ -289,7 +289,7 @@ function judgeElicitation(
  * (ask, approve or decline: see `escalationAnswer`) is evaluated per request
  * rather than baked into the session, so a switch is immediate. A file change
  * is approved only when it stays under the project and its local modules
- * (`staysInRoots`) and touches nothing `asksInEveryMode` names; any other
+ * (`staysInRoots`) and touches nothing `isAlwaysAsk` names; any other
  * asks. An approved file change runs the turn's checkpoint first, so the edit
  * can be undone, then creates the directories Codex cannot create itself under
  * its read-only profile. No decision is recorded for it: the audit reads an

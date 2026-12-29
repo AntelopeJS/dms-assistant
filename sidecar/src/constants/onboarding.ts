@@ -2,7 +2,6 @@
  * Per user, not per project, like the ChatGPT store: one sign-in serves every
  * DMS project on the machine.
  */
-export const ASSISTANT_CONFIG_DIR_NAME = "dms-assistant";
 export const CLAUDE_AUTH_FILE_NAME = "claude-auth.json";
 
 /** The variables that carry a Claude credential, strongest first. */
@@ -33,4 +32,3 @@ export const CLAUDE_CONFIG_DIR_ENV_VAR = "CLAUDE_CONFIG_DIR";
 export const CLAUDE_CLI_DEFAULT_DIR = ".claude";
 export const CLAUDE_CLI_CREDENTIALS_FILE = ".credentials.json";
 export const CLAUDE_CLI_ACCOUNT_FILE = ".claude.json";
-export const DARWIN_PLATFORM = "darwin";

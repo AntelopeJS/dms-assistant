@@ -20,8 +20,8 @@ import {
   MOCK_CODEX_FLAG_ENV,
   MOCK_CODEX_NODE_ENV,
   MOCK_CODEX_VERSION,
-  WINDOWS_PLATFORM,
 } from "../../constants/codex.js";
+import { PLATFORM_WINDOWS } from "../../constants/platform.js";
 import {
   PROVIDER_INSTALLED_VERSION_TOKEN,
   PROVIDER_PINNED_VERSION_TOKEN,
@@ -47,7 +47,7 @@ function hostTriple(): string | undefined {
 }
 
 function binaryFileName(): string {
-  return process.platform === WINDOWS_PLATFORM
+  return process.platform === PLATFORM_WINDOWS
     ? CODEX_WINDOWS_BINARY_NAME
     : CODEX_BINARY_NAME;
 }

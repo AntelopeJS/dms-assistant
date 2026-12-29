@@ -8,7 +8,7 @@ export const MAX_ATTACHMENTS_PER_MESSAGE = 10;
  * Image media types Claude can perceive natively — inlined as `image` blocks.
  * Anything else image-like (e.g. svg, bmp) falls through to the on-disk path.
  */
-export const INLINE_IMAGE_MEDIA_TYPES = [
+const INLINE_IMAGE_MEDIA_TYPES = [
   "image/jpeg",
   "image/png",
   "image/gif",
@@ -16,6 +16,12 @@ export const INLINE_IMAGE_MEDIA_TYPES = [
 ] as const;
 
 export type InlineImageMediaType = (typeof INLINE_IMAGE_MEDIA_TYPES)[number];
+
+export function isInlineImage(
+  mimeType: string,
+): mimeType is InlineImageMediaType {
+  return INLINE_IMAGE_MEDIA_TYPES.some((type) => type === mimeType);
+}
 
 /**
  * PDFs are inlined as `document` blocks (native perception).

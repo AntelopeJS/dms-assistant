@@ -4,12 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { CHILD_SPAWN_FAILED_MESSAGE } from "../../src/constants/child-process.js";
 import {
+  CODEX_APP_SERVER_LABEL,
   CODEX_CLIENT_NAME,
   CODEX_CONFIG_FILE_NAME,
   CODEX_HOME_INSTRUCTIONS_FILE_NAME,
   CODEX_OWNED_SKILL_SCOPES,
-  CODEX_SPAWN_FAILED_MESSAGE,
 } from "../../src/constants/codex.js";
 import { removeCodexHome } from "../../src/providers/codex/home.js";
 import {
@@ -329,7 +330,9 @@ describe("codex app-server spawn failure", () => {
               timeoutMs: REQUEST_BUDGET_MS,
             },
           ),
-        ).rejects.toThrow(CODEX_SPAWN_FAILED_MESSAGE);
+        ).rejects.toThrow(
+          `${CODEX_APP_SERVER_LABEL} ${CHILD_SPAWN_FAILED_MESSAGE}`,
+        );
         await spawned.dispose();
         expect(uncaught).toEqual([]);
       } finally {

@@ -4,7 +4,6 @@ import type { TypecheckResult } from "../../src/agent/typecheck.js";
 import type { LogsClient } from "../../src/logs/logs-client.js";
 import type { BufferedLog } from "../../src/logs/types.js";
 import {
-  collectBuildIssues,
   inspectBuild,
   summarizeReloadErrors,
   uniqueEditedRoots,
@@ -71,7 +70,7 @@ describe("summarizeReloadErrors", () => {
   });
 });
 
-describe("collectBuildIssues", () => {
+describe("inspectBuild", () => {
   const base = {
     editedFiles: [path.join(DMS_ASSISTANT, "src", "a.ts")],
     knownRoots: KNOWN_ROOTS,
@@ -103,35 +102,35 @@ describe("collectBuildIssues", () => {
   });
 
   it("returns null when the build is healthy", async () => {
-    const result = await collectBuildIssues({
+    const { healPrompt } = await inspectBuild({
       ...base,
       logsClient: noLogs(),
       runTypecheckFn: async () => clean,
     });
-    expect(result).toBeNull();
+    expect(healPrompt).toBeNull();
   });
 
   it("returns a heal prompt when the typecheck fails", async () => {
-    const result = await collectBuildIssues({
+    const { healPrompt } = await inspectBuild({
       ...base,
       logsClient: noLogs(),
       runTypecheckFn: async () => broken,
     });
-    expect(result).not.toBeNull();
-    expect(result).toContain("error TS2322");
+    expect(healPrompt).not.toBeNull();
+    expect(healPrompt).toContain("error TS2322");
   });
 
   it("tells the agent the typecheck target of each broken module", async () => {
-    const result = await collectBuildIssues({
+    const { healPrompt } = await inspectBuild({
       ...base,
       logsClient: noLogs(),
       runTypecheckFn: async () => broken,
     });
-    expect(result).toContain(JSON.stringify({ target: DMS_ASSISTANT }));
+    expect(healPrompt).toContain(JSON.stringify({ target: DMS_ASSISTANT }));
   });
 
   it("returns a heal prompt when the host log has reload errors", async () => {
-    const result = await collectBuildIssues({
+    const { healPrompt } = await inspectBuild({
       ...base,
       logsClient: withLogs([
         {
@@ -143,8 +142,8 @@ describe("collectBuildIssues", () => {
       ]),
       runTypecheckFn: async () => clean,
     });
-    expect(result).not.toBeNull();
-    expect(result).toContain("reload failed");
+    expect(healPrompt).not.toBeNull();
+    expect(healPrompt).toContain("reload failed");
   });
 });
 

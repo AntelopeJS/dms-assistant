@@ -9,10 +9,7 @@ import {
   uploadsDirFor,
   writeDiskAttachment,
 } from "../../agent/attachment-files.js";
-import {
-  INLINE_IMAGE_MEDIA_TYPES,
-  PDF_MEDIA_TYPE,
-} from "../../constants/attachments.js";
+import { isInlineImage, PDF_MEDIA_TYPE } from "../../constants/attachments.js";
 import {
   PDF_RASTER_COMMAND,
   PDF_RASTER_DPI,
@@ -37,10 +34,6 @@ export interface CodexAttachmentContext {
 interface RenderedAttachments {
   imagePaths: string[];
   notes: string[];
-}
-
-function isPerceivableImage(mimeType: string): boolean {
-  return INLINE_IMAGE_MEDIA_TYPES.some((type) => type === mimeType);
 }
 
 async function rasterizePdf(filePath: string): Promise<string[]> {
@@ -75,7 +68,7 @@ async function renderOne(
   canOpenFiles: boolean,
   into: RenderedAttachments,
 ): Promise<void> {
-  if (isPerceivableImage(attachment.mimeType)) {
+  if (isInlineImage(attachment.mimeType)) {
     into.imagePaths.push(filePath);
     return;
   }

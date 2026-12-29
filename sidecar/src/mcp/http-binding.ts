@@ -20,7 +20,6 @@ import { buildToolDefinitions } from "./tool-definitions.js";
 import type { AiMcpServerDeps } from "./types.js";
 
 interface ConversationBinding {
-  conversationId: string;
   token: string;
   server: McpServer;
   transport: StreamableHTTPServerTransport;
@@ -160,7 +159,6 @@ export function createMcpHttpRegistry(): McpHttpRegistry {
       await server.connect(transport);
       const token = randomBytes(SIDECAR_TOKEN_BYTES).toString("hex");
       byConversation.set(deps.conversationId, {
-        conversationId: deps.conversationId,
         token,
         server,
         transport,

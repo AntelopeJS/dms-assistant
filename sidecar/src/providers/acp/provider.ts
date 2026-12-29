@@ -13,6 +13,7 @@ import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
 import { TURN_IDLE_TIMEOUT_MS } from "../../constants/agent.js";
 import { ACP_AGENTS, type AcpAgentName } from "../../constants/acp-agents.js";
 import {
+  ACP_MAX_LIVE_SESSIONS,
   ACP_SESSION_CANCEL_METHOD,
   ACP_SESSION_PROMPT_METHOD,
   ACP_SESSION_UPDATE_METHOD,
@@ -27,16 +28,16 @@ import { resolveSkillSources } from "../../skills/resolve-sources.js";
 import type { AiMcpServerDeps } from "../../mcp/types.js";
 import type { TurnSettings } from "../../state/settings-types.js";
 import { createRunnerEventStream } from "../event-stream.js";
+import {
+  announceMcpCalls,
+  createLiveSessions,
+  wrapProviderSession,
+} from "../live-sessions.js";
 import type { StopGraces } from "../stop.js";
 import type { JsonRpcNotification } from "../json-rpc.js";
 import { type AcpAdapter, createAcpAdapter } from "./adapter.js";
 import { cliMissingReason, notSignedInReason } from "./availability.js";
 import { currentLookup, resolveAcpLaunch } from "./cli.js";
-import {
-  forgetLiveSession,
-  makeRoomForSession,
-  trackLiveSession,
-} from "./live-sessions.js";
 import { applyLocalSkillsSwitch } from "./local-skills.js";
 import { mcpServersFor } from "./mcp-servers.js";
 import { createAcpPermissionHandler } from "./permissions.js";
@@ -103,15 +104,12 @@ interface OpenState {
   isTurnRunning: boolean;
 }
 
-function announceMcpCalls(
-  ctx: ProviderSessionContext,
-  events: readonly RunnerEvent[],
-): void {
-  for (const event of events) {
-    if (event.type !== "tool_use" || event.item.type !== "mcp_tool") continue;
-    ctx.onToolAnnounced?.(event.callId, event.item);
-  }
-}
+/**
+ * Every live ACP session of the sidecar, oldest first, whichever agent runs
+ * it and whichever provider opened it: each holds an agent process and its
+ * model connection, so one cap counts them all.
+ */
+const liveSessions = createLiveSessions(ACP_MAX_LIVE_SESSIONS);
 
 /**
  * The agent runs a call without waiting on the chat, so the reloads the turn
@@ -270,10 +268,6 @@ function interruptTurn(backend: AcpBackend): void {
   backend.process.client.notify(ACP_SESSION_CANCEL_METHOD, {
     sessionId: backend.sessionId,
   });
-}
-
-function resolveTimeoutMs(options: AcpProviderOptions): number {
-  return options.timeoutMs ?? TURN_IDLE_TIMEOUT_MS;
 }
 
 interface OpenedAgent {
@@ -462,29 +456,23 @@ async function createProviderSession(
     abortController,
     isWaitingForUser: ctx.isWaitingForUser,
     onDisposed: (disposal) => {
-      forgetLiveSession(session);
+      liveSessions.forget(session);
       ctx.onDisposed(disposal);
     },
   });
   sessionRef.current = session;
-  trackLiveSession(session);
-  return {
-    runTurn: (input, settings) => {
-      backend.live.settings = settings;
-      return session.sendTurn(input, resolveTimeoutMs(options));
-    },
-    interrupt: () => session.interrupt(),
-    dispose: (reason) => session.dispose(reason),
-    applySettings: (settings) => {
-      backend.live.settings = settings;
-    },
-  };
+  liveSessions.track(session);
+  return wrapProviderSession(
+    session,
+    backend.live,
+    options.timeoutMs ?? TURN_IDLE_TIMEOUT_MS,
+  );
 }
 
 export function createAcpProvider(options: AcpProviderOptions): AgentProvider {
   return {
     createSession: (ctx) => {
-      makeRoomForSession();
+      liveSessions.makeRoom();
       return createProviderSession(options, ctx);
     },
   };

@@ -5,7 +5,6 @@ import {
   CODEX_VERSION_WAIVER_ENABLED,
   CODEX_VERSION_WAIVER_ENV,
   MOCK_CODEX_VERSION,
-  MOCK_CODEX_VERSION_ENV,
 } from "../../src/constants/codex.js";
 import {
   PROVIDER_INSTALLED_VERSION_TOKEN,
@@ -18,7 +17,10 @@ import {
   readCodexBinaryVersion,
   resolveCodexInstallation,
 } from "../../src/providers/codex/resolve-binary.js";
-import { CODEX_FIXTURE } from "../helpers/provider-fixtures.js";
+import {
+  CODEX_FIXTURE,
+  MOCK_CODEX_VERSION_ENV,
+} from "../helpers/provider-fixtures.js";
 
 const DRIFTED_VERSION = "1.2.3";
 

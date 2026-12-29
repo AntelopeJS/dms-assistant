@@ -1,4 +1,4 @@
-import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import type { HookInput, PermissionMode } from "@anthropic-ai/claude-agent-sdk";
@@ -7,6 +7,7 @@ import { PRE_TOOL_USE_HOOK_EVENT } from "../../src/constants/claude.js";
 import { SDK_PERMISSION_BEHAVIOR } from "../../src/constants/permissions.js";
 import { SECRET_FILE_DENIED_MESSAGE } from "../../src/constants/project-secrets.js";
 import { withSecretFileGuard } from "../../src/providers/claude/secret-files.js";
+import { windowsShortName } from "../helpers/windows-short-name.js";
 
 async function decideIn(
   dir: string,
@@ -93,6 +94,16 @@ describe("the secret file hook on links", () => {
       const msysPath = `/${drive.replace(":", "").toLowerCase()}/${rest.join("/")}`;
       const input = { pattern: "TOKEN", [key]: msysPath };
       expect(await decide(tool, input)).toEqual(DENIAL);
+    },
+  );
+
+  it.runIf(process.platform === "win32")(
+    "refuses a Read of .env by the short name Windows also gives it (fails a guard that compares the name as written)",
+    async () => {
+      const shortName = windowsShortName(join(dir, ".env"));
+      expect(shortName).toContain("~");
+      expect(await readFile(join(dir, shortName), "utf8")).toContain("canary");
+      expect(await decide("Read", { file_path: shortName })).toEqual(DENIAL);
     },
   );
 

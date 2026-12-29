@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildSafeModeHooks } from "../../src/providers/claude/safe-mode.js";
 import { claudePlansDirectory } from "../../src/providers/claude/session-env.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
+import { windowsShortName } from "../helpers/windows-short-name.js";
 
 const ASK = "ask";
 const LEFT_TO_THE_CLASSIFIER = "none";
@@ -72,6 +73,15 @@ async function decide(command: string, shellFolder = project) {
 }
 
 describe("a shell command under Auto review", () => {
+  it.runIf(process.platform === "win32")(
+    "asks before it reads .env by the short name Windows also gives it (fails a reading that compares the name as written)",
+    async () => {
+      const shortName = windowsShortName(join(project, ".env"));
+      expect(shortName).toContain("~");
+      expect(await decide(`cat ${shortName}`)).toBe(ASK);
+    },
+  );
+
   it.each([
     "cd && cat .ssh/config",
     "cd - && cat a.txt",

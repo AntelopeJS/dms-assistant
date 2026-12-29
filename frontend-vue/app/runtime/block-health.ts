@@ -81,21 +81,18 @@ export interface AwaitSettledBlocksOptions {
 	root: Document;
 	/** Aborted when another navigation starts: the wait ends as `superseded`. */
 	signal: AbortSignal;
-	budgetMs?: number;
-	quietMs?: number;
 }
 
 /**
- * Resolves when the blocks of the page have stopped changing for `quietMs`
- * and none is loading, or at `budgetMs` with the blocks still loading named,
- * or at once when `signal` aborts.
+ * Resolves when the blocks of the page have stopped changing for
+ * {@link BLOCK_QUIET_MS} and none is loading, or at
+ * {@link BLOCK_SETTLE_BUDGET_MS} with the blocks still loading named, or at
+ * once when `signal` aborts.
  */
 export function awaitSettledBlocks(
 	options: AwaitSettledBlocksOptions,
 ): Promise<PageBlocks> {
 	const { root, signal } = options;
-	const budgetMs = options.budgetMs ?? BLOCK_SETTLE_BUDGET_MS;
-	const quietMs = options.quietMs ?? BLOCK_QUIET_MS;
 	return new Promise((resolve) => {
 		let quietTimer: ReturnType<typeof setTimeout> | undefined;
 		const finish = (status: PageBlocks["status"]): void => {
@@ -116,13 +113,16 @@ export function awaitSettledBlocks(
 		};
 		const restartQuiet = (): void => {
 			clearTimeout(quietTimer);
-			quietTimer = setTimeout(onQuiet, quietMs);
+			quietTimer = setTimeout(onQuiet, BLOCK_QUIET_MS);
 		};
 		const onAbort = (): void => finish("superseded");
 		const observer = new MutationObserver((records) => {
 			if (records.some(changesBlocks)) restartQuiet();
 		});
-		const budgetTimer = setTimeout(() => finish("timeout"), budgetMs);
+		const budgetTimer = setTimeout(
+			() => finish("timeout"),
+			BLOCK_SETTLE_BUDGET_MS,
+		);
 		if (signal.aborted) return finish("superseded");
 		signal.addEventListener("abort", onAbort);
 		observer.observe(root, {

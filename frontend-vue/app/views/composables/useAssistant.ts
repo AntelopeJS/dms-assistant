@@ -10,7 +10,6 @@ export interface AssistantActions {
 	readonly isAvailable: boolean;
 	openPanel: () => void;
 	openConversation: (conversationId: string) => void;
-	startConversation: (prompt?: string) => void;
 	/** Opens a dashboard page, as its own links do. */
 	goTo: (path: string) => void;
 }
@@ -40,7 +39,6 @@ export function useAssistant(
 		openPanel: () => session?.value?.panel.open(),
 		openConversation: (conversationId) =>
 			session?.value?.openConversation(conversationId),
-		startConversation: (prompt) => session?.value?.startConversation(prompt),
 		goTo: (path) => void router.push(path),
 	};
 }

@@ -14,9 +14,6 @@ import {
 import { ONBOARDING_CONTROLLER_KEY } from "../../app/onboarding/runtime";
 import views from "../../i18n/locales/dms-assistant-views-en-GB.json";
 import { createTestI18n } from "./i18n";
-import { UCheckbox } from "./stand-ins/UCheckbox";
-import { UFormField } from "./stand-ins/UFormField";
-import { PANEL_STUBS } from "./stubs";
 
 export const SIGNED_OUT: ProviderLogin = { status: "signed-out" };
 export const UNCHECKED: ProviderLogin = { status: "unchecked" };
@@ -122,11 +119,3 @@ export function createOnboardingHarness(
 	const controller = createConnect({ api, openTab, served: options.served });
 	return { controller, api, openTab, provide: provided(controller) };
 }
-
-/** The Nuxt UI and DMS components the connect block draws, as light stand-ins. */
-export const ONBOARDING_STUBS = {
-	...PANEL_STUBS,
-	UCheckbox,
-	UFormField,
-	DmsIconWell: true,
-};

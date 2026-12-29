@@ -24,7 +24,7 @@ function isActiveConversation(item: ConversationSummary): boolean {
 	);
 }
 
-function startOfDay(ms: number): number {
+export function startOfDay(ms: number): number {
 	const date = new Date(ms);
 	date.setHours(0, 0, 0, 0);
 	return date.getTime();

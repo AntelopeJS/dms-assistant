@@ -140,9 +140,7 @@ const isSendDisabled = computed(
 		files.isReading.value ||
 		(draft.value.trim() === "" && files.attachments.value.length === 0),
 );
-const modeLook = computed(
-	() => MODE_LOOKS[props.mode.mode] ?? MODE_LOOKS.normal,
-);
+const modeLook = computed(() => MODE_LOOKS[props.mode.mode]);
 const isBuilder = computed(() => props.mode.assistant === "builder");
 const assistantLook = computed(() => ASSISTANT_LOOKS[props.mode.assistant]);
 

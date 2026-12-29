@@ -44,17 +44,27 @@ function controlledWaiter(): ControlledWaiter {
 	};
 }
 
+function navigatorFor(
+	devReload: DevReloadWaiter,
+	location: () => string = here,
+) {
+	const push = vi.fn();
+	const navigate = createNavigator({
+		location,
+		router: { push },
+		devReload,
+	});
+	return {
+		push,
+		navigate,
+		dispatch: createHostCommandDispatcher({ navigate }),
+	};
+}
+
 describe("host command dispatch, from the dev reload to the trip", () => {
 	it("navigates only once the dev reload serves the target route", async () => {
-		const push = vi.fn();
 		const { waiter, calls, release } = controlledWaiter();
-		const dispatch = createHostCommandDispatcher({
-			navigate: createNavigator({
-				location: here,
-				router: { push },
-				devReload: waiter,
-			}),
-		});
+		const { push, dispatch } = navigatorFor(waiter);
 		dispatch(navigateCommand("/new-page"));
 		await vi.waitFor(() => expect(calls).toEqual(["/new-page"]));
 		expect(push).not.toHaveBeenCalled();
@@ -65,14 +75,7 @@ describe("host command dispatch, from the dev reload to the trip", () => {
 	});
 
 	it("navigates anyway when the route never comes back", async () => {
-		const push = vi.fn();
-		const dispatch = createHostCommandDispatcher({
-			navigate: createNavigator({
-				location: here,
-				router: { push },
-				devReload: { awaitRoute: async () => false },
-			}),
-		});
+		const { push, dispatch } = navigatorFor({ awaitRoute: async () => false });
 		dispatch(navigateCommand("/deleted"));
 		await vi.waitFor(() =>
 			expect(push).toHaveBeenCalledExactlyOnceWith("/deleted"),
@@ -80,17 +83,10 @@ describe("host command dispatch, from the dev reload to the trip", () => {
 	});
 
 	it("navigates anyway when the dev reload wait rejects", async () => {
-		const push = vi.fn();
 		const error = new Error("dev reload exploded");
 		const { waiter, calls, reject } = controlledWaiter();
 		const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-		const dispatch = createHostCommandDispatcher({
-			navigate: createNavigator({
-				location: here,
-				router: { push },
-				devReload: waiter,
-			}),
-		});
+		const { push, dispatch } = navigatorFor(waiter);
 		dispatch(navigateCommand("/broken-wait"));
 		await vi.waitFor(() => expect(calls).toEqual(["/broken-wait"]));
 		reject("/broken-wait", error);
@@ -107,15 +103,8 @@ describe("host command dispatch, from the dev reload to the trip", () => {
 
 describe("host command dispatch, bursts, malformed commands and foreign paths", () => {
 	it("lands on the newest target when one arrives mid-wait, never on the older one", async () => {
-		const push = vi.fn();
 		const { waiter, calls, release } = controlledWaiter();
-		const dispatch = createHostCommandDispatcher({
-			navigate: createNavigator({
-				location: here,
-				router: { push },
-				devReload: waiter,
-			}),
-		});
+		const { push, dispatch } = navigatorFor(waiter);
 		dispatch(navigateCommand("/first"));
 		await vi.waitFor(() => expect(calls).toEqual(["/first"]));
 		dispatch(navigateCommand("/second"));
@@ -129,15 +118,8 @@ describe("host command dispatch, bursts, malformed commands and foreign paths", 
 	});
 
 	it("ignores malformed payloads and unknown command types", async () => {
-		const push = vi.fn();
 		const awaitRoute = vi.fn(async () => true);
-		const dispatch = createHostCommandDispatcher({
-			navigate: createNavigator({
-				location: here,
-				router: { push },
-				devReload: { awaitRoute },
-			}),
-		});
+		const { push, dispatch } = navigatorFor({ awaitRoute });
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 		dispatch({ type: "host_command_unknown" });
 		expect(push).not.toHaveBeenCalled();
@@ -147,15 +129,8 @@ describe("host command dispatch, bursts, malformed commands and foreign paths", 
 	});
 
 	it("never sends the dashboard off its own origin, whatever the agent asks", async () => {
-		const push = vi.fn();
 		const awaitRoute = vi.fn(async () => true);
-		const dispatch = createHostCommandDispatcher({
-			navigate: createNavigator({
-				location: here,
-				router: { push },
-				devReload: { awaitRoute },
-			}),
-		});
+		const { push, dispatch } = navigatorFor({ awaitRoute });
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 		for (const path of [
 			"https://attacker.example/steal",
@@ -175,14 +150,7 @@ describe("host command dispatch, bursts, malformed commands and foreign paths", 
 	});
 
 	it("follows a path of the dashboard, query and hash included", async () => {
-		const push = vi.fn();
-		const dispatch = createHostCommandDispatcher({
-			navigate: createNavigator({
-				location: here,
-				router: { push },
-				devReload: { awaitRoute: async () => true },
-			}),
-		});
+		const { push, dispatch } = navigatorFor({ awaitRoute: async () => true });
 		dispatch(navigateCommand("/modules/ai/settings?tab=1#top"));
 		await vi.waitFor(() =>
 			expect(push).toHaveBeenCalledExactlyOnceWith(
@@ -194,14 +162,8 @@ describe("host command dispatch, bursts, malformed commands and foreign paths", 
 
 describe("the dashboard's own navigation to a page just written, once the dev reload serves it", () => {
 	it("follows the newest target, whether the dashboard or the agent asked for it", async () => {
-		const push = vi.fn();
 		const { waiter, calls, release } = controlledWaiter();
-		const navigate = createNavigator({
-			location: here,
-			router: { push },
-			devReload: waiter,
-		});
-		const dispatch = createHostCommandDispatcher({ navigate });
+		const { push, navigate, dispatch } = navigatorFor(waiter);
 		navigate("/first");
 		dispatch(navigateCommand("/agent"));
 		navigate("/mine");
@@ -217,14 +179,8 @@ describe("the dashboard's own navigation to a page just written, once the dev re
 	});
 
 	it("opens a page that exists at once while the agent's trip to a page not written yet still waits", async () => {
-		const push = vi.fn();
 		const { waiter, calls, release } = controlledWaiter();
-		const navigate = createNavigator({
-			location: here,
-			router: { push },
-			devReload: waiter,
-		});
-		const dispatch = createHostCommandDispatcher({ navigate });
+		const { push, navigate, dispatch } = navigatorFor(waiter);
 		dispatch(navigateCommand("/never-written"));
 		await vi.waitFor(() => expect(calls).toEqual(["/never-written"]));
 		navigate("/modules/ai/settings");
@@ -243,13 +199,8 @@ describe("the dashboard's own navigation to a page just written, once the dev re
 
 describe("the dashboard's own navigation to a page just written, while waits stall or are overtaken", () => {
 	it("waits on the page's own route and keeps its query and hash in the trip", async () => {
-		const push = vi.fn();
 		const { waiter, calls, release } = controlledWaiter();
-		const navigate = createNavigator({
-			location: here,
-			router: { push },
-			devReload: waiter,
-		});
+		const { push, navigate } = navigatorFor(waiter);
 		navigate("/modules/ai/changes?set=abc#top");
 		await vi.waitFor(() => expect(calls).toEqual(["/modules/ai/changes"]));
 		release("/modules/ai/changes");
@@ -261,14 +212,9 @@ describe("the dashboard's own navigation to a page just written, while waits sta
 	});
 
 	it("waits again while the project restart outlasts the host's own wait", async () => {
-		const push = vi.fn();
 		const answers = [false, false, true];
 		const awaitRoute = vi.fn(async (_path: string) => answers.shift() ?? true);
-		const navigate = createNavigator({
-			location: here,
-			router: { push },
-			devReload: { awaitRoute },
-		});
+		const { push, navigate } = navigatorFor({ awaitRoute });
 		navigate("/shop/public-categories");
 		await vi.waitFor(() =>
 			expect(push).toHaveBeenCalledExactlyOnceWith("/shop/public-categories"),
@@ -277,13 +223,8 @@ describe("the dashboard's own navigation to a page just written, while waits sta
 	});
 
 	it("stops waiting for a route once a newer navigation took over", async () => {
-		const push = vi.fn();
 		const { waiter, calls, release } = controlledWaiter();
-		const navigate = createNavigator({
-			location: here,
-			router: { push },
-			devReload: waiter,
-		});
+		const { push, navigate } = navigatorFor(waiter);
 		navigate("/never");
 		await vi.waitFor(() => expect(calls).toEqual(["/never"]));
 		navigate("/new");
@@ -296,14 +237,9 @@ describe("the dashboard's own navigation to a page just written, while waits sta
 	});
 
 	it("leaves the user on a page they opened while the route was awaited", async () => {
-		const push = vi.fn();
 		const { waiter, calls, release } = controlledWaiter();
 		let page = "/home";
-		const navigate = createNavigator({
-			location: () => page,
-			router: { push },
-			devReload: waiter,
-		});
+		const { push, navigate } = navigatorFor(waiter, () => page);
 		navigate("/new");
 		await vi.waitFor(() => expect(calls).toEqual(["/new"]));
 		page = "/existing";
@@ -315,11 +251,8 @@ describe("the dashboard's own navigation to a page just written, while waits sta
 	it("navigates within a minute even when one of the host's waits never settles", async () => {
 		vi.useFakeTimers();
 		try {
-			const push = vi.fn();
-			const navigate = createNavigator({
-				location: here,
-				router: { push },
-				devReload: { awaitRoute: () => new Promise<boolean>(() => undefined) },
+			const { push, navigate } = navigatorFor({
+				awaitRoute: () => new Promise<boolean>(() => undefined),
 			});
 			navigate("/new-page");
 			await vi.advanceTimersByTimeAsync(59_000);

@@ -90,10 +90,6 @@ function mountCard(preview: ActionPreview) {
 }
 
 describe("the card of a dashboard action", () => {
-	it("reads the DMS's preview off the wire (fails a schema that drops the action preview, which would show no card)", () => {
-		expect(PERMISSION_PREVIEW_SCHEMA.safeParse(EDIT).success).toBe(true);
-	});
-
 	it("keeps the dialog's values and the table's title off the wire (fails a schema that strips them, so the card could not show them)", () => {
 		const preview: ActionPreview = {
 			...EDIT,

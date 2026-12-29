@@ -122,13 +122,7 @@ export const SWITCH_ROWS: readonly SwitchRow[] = [
 /** A field of the guard rails the card saves on its own. */
 export type GuardRailField = ModeRow["field"] | SavedSwitchField;
 
-function isText(value: unknown): value is string {
-	return typeof value === "string";
-}
-
 /** The mode a radio group's value names, if it is one. */
-export function modeOf(value: unknown): ApprovalMode | undefined {
-	return isText(value)
-		? APPROVAL_MODES.find((mode) => mode === value)
-		: undefined;
+export function modeOf(value: string): ApprovalMode | undefined {
+	return APPROVAL_MODES.find((mode) => mode === value);
 }

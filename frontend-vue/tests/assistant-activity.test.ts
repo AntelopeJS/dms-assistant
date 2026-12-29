@@ -110,13 +110,8 @@ describe("assistant activity, from the status and the stream's lists", () => {
 	});
 
 	it("keeps the stream open while a question waits, from the status and from a list", async () => {
-		const data = ref<AssistantStatusPayload | null>(null);
 		const { chat, emit } = fakeChat();
-		const activity = createAssistantActivity({
-			readStatus: () => ({ data, refresh: async () => undefined }),
-			chat,
-			shouldPoll: () => true,
-		});
+		const { data, activity } = activityOver(chat);
 		data.value = { pendingQuestions: 1 };
 		await nextTick();
 		expect(activity.pendingQuestions.value).toBe(1);

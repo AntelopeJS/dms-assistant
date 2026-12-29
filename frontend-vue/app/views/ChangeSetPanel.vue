@@ -37,10 +37,6 @@ const detail = useAiData<ChangeSetDetail>(
  */
 const actions = useChangeSetActions();
 
-function load(): Promise<void> {
-	return detail.refresh();
-}
-
 const changeSet = computed<ChangeSetSummary | null>(
 	() => detail.data.value?.changeSet ?? null,
 );
@@ -120,7 +116,7 @@ function openPage(): void {
 		<UnavailableState
 			:failure="detail.failure.value"
 			:message="detail.message.value"
-			@retry="load"
+			@retry="detail.refresh()"
 		/>
 	</div>
 	<div

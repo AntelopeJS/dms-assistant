@@ -4,8 +4,7 @@
  */
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { computed, createApp, inject, ref } from "vue";
-import { createI18n } from "vue-i18n";
+import { inject, ref } from "vue";
 import { z } from "zod";
 import { assistantPlugin } from "../app/plugins/assistant";
 import type { HelloMessage } from "../app/chat/types/protocol";
@@ -17,7 +16,7 @@ import {
 import type { SidecarInfoPayload } from "../app/runtime/sidecar-status";
 import { CHANNEL_IDLE_STOP_MS, CHANNEL_PATH } from "../app/runtime/constants";
 import { createSidePanel, type SidecarEvent } from "./support/panel-harness";
-import { siteLayoutOf } from "./support/plugin-context";
+import { pluginContext, siteLayoutOf } from "./support/plugin-context";
 
 const SIDECAR_INFO_PATH = "/ai/sidecar-info";
 const STATUS_PATH = "/ai/status";
@@ -131,18 +130,12 @@ async function start(
 		"registerCommandPaletteAssistant",
 		registerCommandPaletteAssistant,
 	);
-	const vueApp = createApp({});
+	const context = pluginContext();
 	await assistantPlugin(async () => assistantWiring)({
-		provide: vi.fn(),
-		vueApp,
-		$i18n: Object.assign(
-			createI18n({ legacy: false, locale: "en-GB", messages: {} }).global,
-			{ locales: computed(() => []), setLocale: async () => {} },
-		),
+		...context,
 		hook: (_name: string, callback: () => void) => {
 			mounted = callback;
 		},
-		runWithContext: <T>(callback: () => T) => callback(),
 	});
 	await flushPromises();
 	mounted();
@@ -169,7 +162,8 @@ async function start(
 				encoder.encode(`data: ${JSON.stringify(msg)}\n\n`),
 			),
 		session: () =>
-			vueApp.runWithContext(() => inject(ASSISTANT_SESSION_KEY))?.value ?? null,
+			context.vueApp.runWithContext(() => inject(ASSISTANT_SESSION_KEY))
+				?.value ?? null,
 	};
 }
 

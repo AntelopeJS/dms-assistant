@@ -147,6 +147,17 @@ const REFUSED = Object.assign(new Error("Forbidden"), {
 	data: { code: "forbidden", message: "Send the header." },
 });
 
+function expectSaved(body: Partial<GuardRailValues>): void {
+	expect(authFetch).toHaveBeenCalledExactlyOnceWith(SETTINGS_URL, {
+		method: "PUT",
+		body: JSON.stringify(body),
+		headers: {
+			"content-type": "application/json",
+			"x-dms-ui-assistant": "1",
+		},
+	});
+}
+
 describe("saving a guard rail from the Guard rails card", () => {
 	it.each([
 		["MCP mode", SAFE_MODE, { safeMode: false }],
@@ -166,14 +177,7 @@ describe("saving a guard rail from the Guard rails card", () => {
 		async (_name, label, body) => {
 			const card = await mountCard();
 			await switchOf(card, label).trigger("click");
-			expect(authFetch).toHaveBeenCalledExactlyOnceWith(SETTINGS_URL, {
-				method: "PUT",
-				body: JSON.stringify(body),
-				headers: {
-					"content-type": "application/json",
-					"x-dms-ui-assistant": "1",
-				},
-			});
+			expectSaved(body);
 		},
 	);
 
@@ -182,19 +186,12 @@ describe("saving a guard rail from the Guard rails card", () => {
 		[1, "Plan only", { defaultModeCodex: "plan" }],
 		[1, "Accept edits", { defaultModeCodex: "acceptEdits" }],
 		[1, "Auto review", { defaultModeCodex: "auto" }],
-	])(
+	] as const)(
 		"saves the default mode of row %i, %s, on its own, with the assistant UI's header",
 		async (row, label, body) => {
 			const card = await mountCard();
 			await radioLabelled(card, row, label).trigger("click");
-			expect(authFetch).toHaveBeenCalledExactlyOnceWith(SETTINGS_URL, {
-				method: "PUT",
-				body: JSON.stringify(body),
-				headers: {
-					"content-type": "application/json",
-					"x-dms-ui-assistant": "1",
-				},
-			});
+			expectSaved(body);
 		},
 	);
 
@@ -208,12 +205,7 @@ describe("saving a guard rail from the Guard rails card", () => {
 	});
 
 	it("puts a switch back to the confirmed value when the save is refused, and says it was not saved", async () => {
-		authFetch.mockRejectedValue(
-			Object.assign(new Error("Forbidden"), {
-				statusCode: 403,
-				data: { code: "forbidden", message: "Send the header." },
-			}),
-		);
+		authFetch.mockRejectedValue(REFUSED);
 		const card = await mountCard();
 		const control = switchOf(card, LOCAL_SKILLS);
 		await control.trigger("click");
@@ -446,13 +438,6 @@ describe("the default mode of the ACP agents", () => {
 		answer = { ...SETTINGS, providers: WITH_ACP_AGENTS };
 		const card = await mountCard();
 		await radioLabelled(card, 2, "Accept edits").trigger("click");
-		expect(authFetch).toHaveBeenCalledExactlyOnceWith(SETTINGS_URL, {
-			method: "PUT",
-			body: JSON.stringify({ defaultModeAcp: "acceptEdits" }),
-			headers: {
-				"content-type": "application/json",
-				"x-dms-ui-assistant": "1",
-			},
-		});
+		expectSaved({ defaultModeAcp: "acceptEdits" });
 	});
 });

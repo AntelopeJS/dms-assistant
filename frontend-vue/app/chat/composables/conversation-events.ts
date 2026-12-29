@@ -142,7 +142,7 @@ function setMessages(
 	state.messages.value = next;
 }
 
-function appendMessage(
+export function appendMessage(
 	state: ConversationState,
 	message: ConversationMessage,
 ): void {

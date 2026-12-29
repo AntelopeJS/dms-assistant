@@ -118,6 +118,7 @@ onBeforeUnmount(() => {
 	<OnboardingFrame
 		:title="t('dms_assistant.views.onboarding.claude.title')"
 		:lede="t('dms_assistant.views.onboarding.claude.lede')"
+		can-go-back
 	>
 		<template #lead>
 			<UBadge
@@ -226,14 +227,6 @@ onBeforeUnmount(() => {
 			</li>
 		</ol>
 		<template #footer>
-			<UButton
-				:label="t('dms_assistant.views.onboarding.back')"
-				icon="i-ph-arrow-left"
-				color="neutral"
-				variant="ghost"
-				@click="onboarding.send({ type: 'back' })"
-			/>
-			<span class="flex-1" />
 			<UButton
 				:label="t('dms_assistant.views.onboarding.proceed')"
 				trailing-icon="i-ph-arrow-right"

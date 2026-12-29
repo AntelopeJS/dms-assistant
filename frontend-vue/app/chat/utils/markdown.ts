@@ -50,12 +50,12 @@ const NEWLINES = /\r\n?/g;
 const LINE_BREAK = "\n";
 
 /**
- * The parser shared by every renderer: no raw HTML, safe links opening in a
- * new tab, images shown as links, and a bare name such as `README.md` left as
- * text. `breaks` alone differs between them.
+ * The chat message parser: no raw HTML, safe links opening in a new tab,
+ * images shown as links, every newline kept as a line break, and a bare name
+ * such as `README.md` left as text.
  */
-function createParser(breaks: boolean): MarkdownIt {
-	const parser = new MarkdownIt({ html: false, linkify: true, breaks });
+function createParser(): MarkdownIt {
+	const parser = new MarkdownIt({ html: false, linkify: true, breaks: true });
 	parser.linkify.set({ fuzzyLink: false });
 	parser.validateLink = (url) => SAFE_URL.test(url.trim());
 	parser.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
@@ -87,13 +87,7 @@ function imageLinkLabel(alt: string, src: string): string {
 }
 
 /** A chat message keeps every newline the model wrote as a line break. */
-const md = createParser(true);
-
-/**
- * A document (a SKILL.md) is hard-wrapped at a fixed column: a single newline
- * inside a paragraph is a CommonMark soft break, rendered as a space.
- */
-const documentMd = createParser(false);
+const md = createParser();
 
 let purifier: Purifier | null = null;
 
@@ -130,16 +124,6 @@ function normalize(source: string): string {
  */
 export function renderMarkdown(source: string): DocumentFragment {
 	return sanitize(md.render(normalize(source)));
-}
-
-/**
- * A Markdown document (a SKILL.md) as sanitized nodes. Unlike
- * {@link renderMarkdown}, a single newline inside a paragraph is a space, so a
- * hard-wrapped source reflows to the reader's width; a blank line still starts
- * a new paragraph.
- */
-export function renderDocument(source: string): DocumentFragment {
-	return sanitize(documentMd.render(normalize(source)));
 }
 
 interface TopLevelBlock {

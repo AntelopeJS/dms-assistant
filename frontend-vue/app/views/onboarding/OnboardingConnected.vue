@@ -4,7 +4,7 @@ import { useChatI18n } from "../../chat/composables/useChatI18n";
 import type { ConnectView } from "../../onboarding/flow";
 import { useOnboarding } from "../../onboarding/runtime";
 import { loginOf } from "../../onboarding/contract";
-import { accountSummary, providerName, sourceText } from "./login-text";
+import { accountSummary, providerName, sourceKey } from "./login-text";
 import OnboardingFrame from "./OnboardingFrame.vue";
 
 /** A login works: the account the assistant runs on, with a way to pick another AI. */
@@ -36,7 +36,7 @@ const title = computed(() => {
 });
 
 const source = computed(() => {
-	const text = login.value ? sourceText(t, login.value.source) : "";
+	const text = login.value ? t(sourceKey(login.value.source)) : "";
 	return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 });
 </script>
@@ -67,7 +67,6 @@ const source = computed(() => {
 			</span>
 		</div>
 		<template #footer>
-			<span class="flex-1" />
 			<UButton
 				:label="t('dms_assistant.views.onboarding.connected.another')"
 				icon="i-ph-arrows-left-right"

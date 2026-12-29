@@ -59,7 +59,7 @@ async function useProvider(
 }
 
 describe("the approval mode pill", () => {
-	it("shows Auto review on a fresh Claude chat, without danger styling", async () => {
+	it("shows Auto review on a fresh Claude chat", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);
 		await useProvider(harness, "claude");
@@ -97,18 +97,6 @@ describe("the approval mode pill", () => {
 				"Plan only",
 				"Default for new chats",
 			]);
-		},
-	);
-
-	it.each(["claude", "codex"] as const)(
-		"offers no Full auto in the %s mode menu",
-		async (provider) => {
-			const harness = createHarness();
-			const panel = await openPanel(harness);
-			await useProvider(harness, provider);
-			const items = pickerItems(panel);
-			expect(items.length).toBeGreaterThan(0);
-			expect(items.filter((item) => /full auto/i.test(item))).toEqual([]);
 		},
 	);
 

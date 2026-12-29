@@ -108,6 +108,7 @@ async function proceed(): Promise<void> {
 	<OnboardingFrame
 		:title="t('dms_assistant.views.onboarding.ai.title')"
 		:lede="t('dms_assistant.views.onboarding.ai.lede')"
+		:can-go-back="onboarding.flow.value.history.length > 0"
 	>
 		<div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup">
 			<DmsRadioRow
@@ -164,15 +165,6 @@ async function proceed(): Promise<void> {
 			{{ hint.text }}
 		</p>
 		<template #footer>
-			<UButton
-				v-if="onboarding.flow.value.history.length > 0"
-				:label="t('dms_assistant.views.onboarding.back')"
-				icon="i-ph-arrow-left"
-				color="neutral"
-				variant="ghost"
-				@click="onboarding.send({ type: 'back' })"
-			/>
-			<span class="flex-1" />
 			<UButton
 				:label="
 					works

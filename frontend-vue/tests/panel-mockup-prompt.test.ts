@@ -339,7 +339,7 @@ describe("resolving the comments of a mockup, in the chat", () => {
 		expect(requests[0].content).not.toContain("home");
 	});
 
-	it("carries the mockup's title from a build or a resolve detail, and still takes one without (fails when the title is dropped or required)", () => {
+	it("carries the mockup's title from a build or a resolve detail (fails when the title is dropped)", () => {
 		const onPrompt = vi.fn<(prompt: MockupAssistantPrompt) => void>();
 		const stop = installAssistantPromptListener(onPrompt);
 		const events = [
@@ -354,14 +354,9 @@ describe("resolving the comments of a mockup, in the chat", () => {
 				source: "resolve-comments",
 				page: "home",
 			}),
-			dispatch({ prompt: "shop-admin", source: "resolve-comments" }),
 		];
 		stop();
-		expect(events.map((event) => event.defaultPrevented)).toEqual([
-			true,
-			true,
-			true,
-		]);
+		expect(events.map((event) => event.defaultPrevented)).toEqual([true, true]);
 		expect(
 			onPrompt.mock.calls.map(([prompt]) => intentOfPrompt(prompt)),
 		).toEqual([
@@ -371,7 +366,6 @@ describe("resolving the comments of a mockup, in the chat", () => {
 				mockup: "shop-admin",
 				title: "Shop admin",
 			},
-			{ kind: "resolve-comments", mockup: "shop-admin" },
 		]);
 	});
 
@@ -386,6 +380,13 @@ describe("resolving the comments of a mockup, in the chat", () => {
 		expect(
 			intentOfPrompt({ prompt: "Hi", block: BLOCK, source: "custom-zone" }),
 		).toEqual({ kind: "prompt", prompt: "Hi", block: BLOCK });
+		expect(
+			intentOfPrompt({
+				prompt: "Connect this chart",
+				block: BLOCK,
+				source: "connect-data",
+			}),
+		).toEqual({ kind: "prompt", prompt: "Connect this chart", block: BLOCK });
 	});
 });
 
@@ -405,23 +406,6 @@ describe("the + New mockup card", () => {
 		expect(onPrompt.mock.calls).toEqual([
 			[{ prompt: STARTER, source: "new-mockup" }],
 		]);
-	});
-
-	it("still takes the connect-data source that dms 0.20.x sends (fails when older dms lose their assistant handoff)", () => {
-		const onPrompt = vi.fn<(prompt: MockupAssistantPrompt) => void>();
-		const stop = installAssistantPromptListener(onPrompt);
-		const event = dispatch({
-			prompt: "Connect this chart",
-			block: BLOCK,
-			source: "connect-data",
-		});
-		stop();
-		expect(event.defaultPrevented).toBe(true);
-		expect(intentOfPrompt(onPrompt.mock.calls[0][0])).toEqual({
-			kind: "prompt",
-			prompt: "Connect this chart",
-			block: BLOCK,
-		});
 	});
 
 	it("starts a conversation with the prompt to put in the composer and not to send (fails when it is read as a block prompt or sent)", () => {

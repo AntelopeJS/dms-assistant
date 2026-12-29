@@ -42,6 +42,7 @@ async function checkAgain(): Promise<void> {
 	<OnboardingFrame
 		:title="t('dms_assistant.views.onboarding.acp.title', { agent })"
 		:lede="t('dms_assistant.views.onboarding.acp.lede', { agent })"
+		can-go-back
 	>
 		<template #lead>
 			<ProviderMark :provider="view.provider" size="sm" class="mb-2" />
@@ -88,14 +89,6 @@ async function checkAgain(): Promise<void> {
 			{{ t("dms_assistant.views.onboarding.acp.second_tier", { agent }) }}
 		</p>
 		<template #footer>
-			<UButton
-				:label="t('dms_assistant.views.onboarding.back')"
-				icon="i-ph-arrow-left"
-				color="neutral"
-				variant="ghost"
-				@click="onboarding.send({ type: 'back' })"
-			/>
-			<span class="flex-1" />
 			<UButton
 				:label="t('dms_assistant.views.onboarding.acp.check')"
 				trailing-icon="i-ph-arrows-clockwise"

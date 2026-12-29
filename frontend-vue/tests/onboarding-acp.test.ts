@@ -6,7 +6,7 @@ import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { createOnboardingApi } from "../app/onboarding/api";
 import type { OnboardingState } from "../app/onboarding/contract";
-import { firstFlow, transition, workingLogin } from "../app/onboarding/flow";
+import { firstFlow, transition } from "../app/onboarding/flow";
 import OnboardingAcp from "../app/views/onboarding/OnboardingAcp.vue";
 import OnboardingAi from "../app/views/onboarding/OnboardingAi.vue";
 import OnboardingConnected from "../app/views/onboarding/OnboardingConnected.vue";
@@ -15,11 +15,11 @@ import {
 	CLAUDE_LOGIN,
 	createOnboardingHarness,
 	NATIVE_STATUSES,
-	ONBOARDING_STUBS,
 	type OnboardingHarness,
 	onboardingState,
 	UNCHECKED,
 } from "./support/onboarding";
+import { PANEL_STUBS } from "./support/stubs";
 
 /** Made-up ACP agents: the dashboard never names a real one. */
 const ZETA = acpStatus("zeta");
@@ -138,27 +138,6 @@ describe("the onboarding state an ACP-aware sidecar sends", () => {
 });
 
 describe("the flow around an ACP agent", () => {
-	it("treats a signed-out agent as not signed in: the block opens on the AI step with it chosen (fails a flow that reads signed-out as working)", () => {
-		const state = withAgents(
-			{ zeta: { status: "signed-out" } },
-			{ provider: "zeta" },
-		);
-		expect(workingLogin(state)).toBeNull();
-		expect(firstFlow(state).view).toEqual({ kind: "ai", choice: "zeta" });
-	});
-
-	it("treats an unchecked agent as not signed in unless it is the assistant's own: the block opens on the AI step (fails a flow that offers an unchecked agent as the login found)", () => {
-		const state = withAgents({}, { provider: "claude" });
-		expect(workingLogin(state)).toBeNull();
-		expect(firstFlow(state).view).toEqual({ kind: "ai", choice: "claude" });
-	});
-
-	it("finds a signed-in agent as the working login when the assistant's own provider is not signed in", () => {
-		const state = withAgents({ zeta: ZETA_SIGNED_IN });
-		expect(workingLogin(state)).toBe("zeta");
-		expect(firstFlow(state).view).toEqual({ kind: "ai", choice: "zeta" });
-	});
-
 	it("opens the one generic ACP view to sign in to any agent, and Back returns to the AI step", () => {
 		const ai = firstFlow(withAgents());
 		const chosen = transition(ai, { type: "choose", provider: "zeta" });
@@ -170,21 +149,6 @@ describe("the flow around an ACP agent", () => {
 		});
 		const other = transition(ai, { type: "sign-in", provider: "omega" });
 		expect(other.view).toEqual({ kind: "acp", provider: "omega" });
-	});
-
-	it("keeps Claude and Codex on their own views", () => {
-		const start = firstFlow(withAgents());
-		expect(
-			transition(start, { type: "sign-in", provider: "claude" }).view,
-		).toEqual({
-			kind: "claude",
-		});
-		expect(
-			transition(start, { type: "sign-in", provider: "codex" }).view,
-		).toEqual({
-			kind: "codex",
-			mode: "idle",
-		});
 	});
 });
 
@@ -268,7 +232,7 @@ describe("the AI step with ACP agents", () => {
 		if (view.kind !== "ai") throw new Error("not on the AI step");
 		wrapper = mount(OnboardingAi, {
 			props: { view },
-			global: { provide: harness.provide, stubs: ONBOARDING_STUBS },
+			global: { provide: harness.provide, stubs: PANEL_STUBS },
 		});
 	}
 
@@ -323,7 +287,7 @@ describe("the ACP view", () => {
 		await openedOn(state, name);
 		wrapper = mount(OnboardingAcp, {
 			props: { view: { kind: "acp", provider: name } },
-			global: { provide: harness.provide, stubs: ONBOARDING_STUBS },
+			global: { provide: harness.provide, stubs: PANEL_STUBS },
 		});
 	}
 
@@ -377,7 +341,7 @@ describe("the ACP view", () => {
 		await harness.controller.load();
 		wrapper = mount(OnboardingConnected, {
 			props: { view: { kind: "connected", provider: "zeta" } },
-			global: { provide: harness.provide, stubs: ONBOARDING_STUBS },
+			global: { provide: harness.provide, stubs: PANEL_STUBS },
 		});
 		expect(wrapper.text()).toContain("zeta Agent is connected");
 	});

@@ -26,9 +26,10 @@ const BUILDER_MODE: ConversationModeState = {
 function mountBar(
 	mode: ConversationModeState = BUILDER_MODE,
 	assistantModes: Array<"builder" | "analyst"> = ["builder", "analyst"],
-	extra: { isRunning?: boolean; usageLabel?: string } = {},
+	extra: { isRunning?: boolean; usageLabel?: string; attachTo?: Element } = {},
 ): VueWrapper {
 	wrapper = mount(Composer, {
+		attachTo: extra.attachTo,
 		props: {
 			isDisabled: false,
 			isRunning: extra.isRunning ?? false,
@@ -128,26 +129,10 @@ describe("the composer's menus", () => {
 		const panel = document.createElement("div");
 		panel.className = "dms-assistant-panel";
 		document.body.append(panel);
-		wrapper = mount(Composer, {
+		const bar = mountBar(BUILDER_MODE, ["builder", "analyst"], {
 			attachTo: panel,
-			props: {
-				isDisabled: false,
-				isRunning: false,
-				mode: BUILDER_MODE,
-				provider: "claude",
-				builderAvailable: true,
-				isSettingsLoaded: true,
-				assistantModes: ["builder", "analyst"],
-				page: null,
-				usageLabel: "",
-				placeholder: "",
-			},
-			global: {
-				provide: { [CHAT_I18N_KEY]: createTestI18n() },
-				stubs: PANEL_STUBS,
-			},
 		});
-		const menus = wrapper.findAll(".u-dropdown");
+		const menus = bar.findAll(".u-dropdown");
 		expect(menus).toHaveLength(3);
 		for (const menu of menus) await menu.trigger("toggle");
 		expect(

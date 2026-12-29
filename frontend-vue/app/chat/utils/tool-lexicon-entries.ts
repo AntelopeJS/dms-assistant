@@ -3,7 +3,8 @@
  * named, iconised and targeted, and the readers of a call's arguments they use.
  */
 import { z } from "zod";
-import type { JsonObject, JsonValue } from "../types/json";
+import type { JsonObject } from "../types/json";
+import { ownMember, toJsonObject } from "./json.ts";
 
 export const MCP_PREFIX = /^mcp__[^_]+(?:_[^_]+)*?__/;
 const TARGET_SEPARATOR = " · ";
@@ -31,28 +32,10 @@ export interface ToolDescription {
 	isReadOnly: boolean;
 }
 
-const ARGUMENTS_SCHEMA: z.ZodType<JsonObject> = z.record(z.string(), z.json());
-const TEXT_SCHEMA = z.string();
 const TEXT_OR_NUMBER_SCHEMA = z.union([z.string(), z.number()]);
 
-/** The arguments a call carries: an empty set when they are not an object. */
-export function argumentsOf(value: JsonValue | undefined): JsonObject {
-	const parsed = ARGUMENTS_SCHEMA.safeParse(value);
-	return parsed.success ? parsed.data : {};
-}
-
-/** An argument of its own, never one the object inherits. */
-function memberOf(args: JsonObject, key: string): JsonValue | undefined {
-	return Object.hasOwn(args, key) ? args[key] : undefined;
-}
-
-export function textOf(value: JsonValue | undefined): string | null {
-	const parsed = TEXT_SCHEMA.safeParse(value);
-	return parsed.success ? parsed.data : null;
-}
-
 function readString(args: JsonObject, key: string): string {
-	const parsed = TEXT_OR_NUMBER_SCHEMA.safeParse(memberOf(args, key));
+	const parsed = TEXT_OR_NUMBER_SCHEMA.safeParse(ownMember(args, key));
 	return parsed.success ? String(parsed.data).trim() : "";
 }
 
@@ -91,13 +74,13 @@ export function hostAndPath(value: string): string {
 
 function countOf(key: string): TargetReader {
 	return (args) => {
-		const value = memberOf(args, key);
+		const value = ownMember(args, key);
 		return Array.isArray(value) ? String(value.length) : "";
 	};
 }
 
 function nested(key: string, inner: string): TargetReader {
-	return (args) => readString(argumentsOf(memberOf(args, key)), inner);
+	return (args) => readString(toJsonObject(ownMember(args, key)), inner);
 }
 
 export const none: TargetReader = () => "";

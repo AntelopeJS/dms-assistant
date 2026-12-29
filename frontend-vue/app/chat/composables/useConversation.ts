@@ -30,7 +30,10 @@ import {
 import { newUuid } from "../utils/ids";
 import type { TokenTally } from "../utils/token-tally";
 import type { WireEnvelope } from "../utils/wire-envelope";
-import { dispatchConversationEvent } from "./conversation-events";
+import {
+	appendMessage,
+	dispatchConversationEvent,
+} from "./conversation-events";
 
 export interface UseConversationOptions {
 	activeId: Ref<string>;
@@ -103,13 +106,6 @@ export interface ConversationState {
 interface CallTimes {
 	startedAtMs: number;
 	endedAtMs?: number;
-}
-
-function appendMessage(
-	state: ConversationState,
-	message: ConversationMessage,
-): void {
-	state.messages.value = [...state.messages.value, message];
 }
 
 function appendLocalError(

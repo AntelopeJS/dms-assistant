@@ -20,12 +20,9 @@ import frontendModule from "../dms.frontend";
 import type { OnboardingState } from "../app/onboarding/contract";
 import type { SidecarInfoPayload } from "../app/runtime/sidecar-status";
 import { hostRoute } from "./support/dms-frontend-module";
-import {
-	CLAUDE_LOGIN,
-	ONBOARDING_STUBS,
-	onboardingState,
-} from "./support/onboarding";
+import { CLAUDE_LOGIN, onboardingState } from "./support/onboarding";
 import { pluginContext, siteLayoutOf } from "./support/plugin-context";
+import { PANEL_STUBS } from "./support/stubs";
 
 const BLOCK = "[data-connect-assistant]";
 
@@ -90,7 +87,7 @@ interface PageLoad {
 /** The page's app on one side, once the plugins that side runs are through. */
 async function startApp(side: "server" | "browser", load: PageLoad) {
 	const app = createSSRApp(NewMockupPage);
-	Object.entries(ONBOARDING_STUBS).forEach(([name, stub]) =>
+	Object.entries(PANEL_STUBS).forEach(([name, stub]) =>
 		app.component(
 			name,
 			stub === true || stub === false ? { render: () => h("i") } : stub,

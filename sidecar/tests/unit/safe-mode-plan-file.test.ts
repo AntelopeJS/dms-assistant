@@ -65,6 +65,7 @@ describe("plan mode in MCP mode", () => {
   it("refuses a plan file whose link leaves the plans folder (fails a check of the path as written)", async () => {
     const home = await mkdtemp(join(tmpdir(), "dms-assistant-home-"));
     vi.stubEnv("HOME", home);
+    vi.stubEnv("USERPROFILE", home);
     vi.resetModules();
     const { setBuilderAvailable: setAvailable } =
       await import("../../src/builder/capability.js");

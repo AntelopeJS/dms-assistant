@@ -90,7 +90,7 @@ const SKILL_PLUGIN = join(
 );
 
 const READ_ONLY_COMMANDS: Call[] = [
-  bash(`cd ${SKILL_PLUGIN} && wc -l SPEC.md && ls mockups`),
+  bash(`cd "${SKILL_PLUGIN}" && wc -l SPEC.md && ls mockups`),
   bash("git status && git log --oneline -5 HEAD..main"),
   bash("ls src 2>/dev/null | head -20"),
   bash(`node -e "console.log(process.version)"`),
@@ -147,7 +147,7 @@ const SCRATCH = join(ROOT, ".dms", "scratch");
 
 const SCRATCH_CALLS: Call[] = [
   bash("node .dms/scratch/translate.js"),
-  bash(`node ${join(SCRATCH, "translate.js")}`),
+  bash(`node "${join(SCRATCH, "translate.js")}"`),
   bash("cd .dms/scratch && node dict.js"),
   write(join(SCRATCH, "translate.js")),
 ];

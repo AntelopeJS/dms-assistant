@@ -83,8 +83,9 @@ export function writeTarget(path: string, cwd: string): string | undefined {
  * not the folder that holds the link. A shell hands a path over as written.
  */
 export function openedTarget(path: string, cwd: string): string | undefined {
-  let current: string | undefined = isAbsolute(path) ? parse(path).root : cwd;
-  for (const segment of path.split(PATH_SEPARATOR)) {
+  const root = isAbsolute(path) ? parse(path).root : "";
+  let current: string | undefined = root === "" ? cwd : root;
+  for (const segment of path.slice(root.length).split(PATH_SEPARATOR)) {
     if (current === undefined) return undefined;
     current =
       segment === PARENT_SEGMENT

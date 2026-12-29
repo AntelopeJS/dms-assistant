@@ -2,6 +2,37 @@
 
 `@antelopejs/dms-assistant` starts at 0.1.0. It continues `@antelopejs/dms-ai` 0.10.1, whose entries follow, and `@antelopejs/dms-builder` 0.10.1, whose entries are in [its changelog](https://github.com/AntelopeJS/dms-builder/blob/main/packages/dms-builder/CHANGELOG.md).
 
+## v0.13.1
+
+[compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.13.0...v0.13.1)
+
+### 🩹 Fixes
+
+- **activity:** List an approved Codex patch once per file ([#396](https://github.com/AntelopeJS/dms-assistant/pull/396))
+- **sidecar:** Keep queued messages when the sidecar restarts ([#397](https://github.com/AntelopeJS/dms-assistant/pull/397))
+- **acp:** Let Gemini CLI ask the person a question ([#398](https://github.com/AntelopeJS/dms-assistant/pull/398))
+- **acp:** Always ask before another server's tool runs on Gemini CLI ([#399](https://github.com/AntelopeJS/dms-assistant/pull/399))
+- **approvals:** Stop asking for absolute Windows paths inside the project ([#401](https://github.com/AntelopeJS/dms-assistant/pull/401))
+- **secrets:** Refuse .env by the short name Windows also gives it ([#402](https://github.com/AntelopeJS/dms-assistant/pull/402))
+- **secrets:** Refuse .env by every name Windows opens it with ([#403](https://github.com/AntelopeJS/dms-assistant/pull/403))
+- **acp:** Run the DMS tools Gemini CLI names without a card ([#409](https://github.com/AntelopeJS/dms-assistant/pull/409))
+
+### 💅 Refactors
+
+- **sidecar:** Deduplicate unit tests, helpers, and fixtures ([#404](https://github.com/AntelopeJS/dms-assistant/pull/404))
+- **sidecar:** Deduplicate providers, agent helpers, and codex protocol types ([#405](https://github.com/AntelopeJS/dms-assistant/pull/405))
+- **frontend-vue:** Remove unused code and deduplicate helpers and tests ([#406](https://github.com/AntelopeJS/dms-assistant/pull/406))
+- **tests:** Deduplicate sidecar integration harnesses and e2e helpers ([#407](https://github.com/AntelopeJS/dms-assistant/pull/407))
+- **root:** Deduplicate lifecycle helpers, tests, and unused files ([#408](https://github.com/AntelopeJS/dms-assistant/pull/408))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#360](https://github.com/AntelopeJS/dms-assistant/pull/360))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.13.0
 
 [compare changes](https://github.com/AntelopeJS/dms-assistant/compare/v0.12.0...v0.13.0)

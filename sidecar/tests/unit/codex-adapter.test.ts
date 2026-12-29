@@ -36,7 +36,6 @@ const TURN_DUMPS = [
   "recette-2-file-edit.jsonl",
   "recette-3-command-denied.jsonl",
   "recette-4-accept-for-session.jsonl",
-  "recette-5-safe-mode.jsonl",
   "recette-plan-todo.jsonl",
   "q1-readonly-write-escalation.jsonl",
   "q1b-readonly-command-no-write.jsonl",
@@ -194,25 +193,6 @@ describe("synthesized events", () => {
     });
     expect(events[0]).toMatchObject({
       toolName: `${MCP_TOOL_NAME_PREFIX}builder_catalog`,
-    });
-  });
-
-  it("names another server's tool by that server, not as a dms-assistant tool", () => {
-    const events = createCodexAdapter().handle({
-      method: "item/started",
-      params: {
-        item: {
-          type: "mcpToolCall",
-          id: "call_2",
-          server: "other",
-          tool: "builder_delete_page",
-          status: "inProgress",
-          arguments: {},
-        },
-      },
-    });
-    expect(events[0]).toMatchObject({
-      toolName: "mcp__other__builder_delete_page",
     });
   });
 

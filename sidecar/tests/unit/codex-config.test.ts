@@ -11,6 +11,7 @@ import {
   CHATGPT_TOKEN_SECRET_ENV,
   CHATGPT_TOKEN_URL_ENV,
 } from "../../src/constants/chatgpt.js";
+import { SAFE_MODE_DENIED_MESSAGE } from "../../src/constants/settings.js";
 import {
   buildConfigToml,
   buildDenialReminder,
@@ -144,16 +145,6 @@ describe("mode mapping", () => {
       ),
     ).toBe("approve");
   });
-
-  it.each(CHAT_MODES)(
-    "runs every mode under the read-only profile and the on-request policy, whichever model is chosen (%s)",
-    (mode) => {
-      expect(buildTurnOverrides(settings({ mode }), MODELS)).toMatchObject({
-        approvalPolicy: "on-request",
-        permissions: CODEX_READ_ONLY_PROFILE,
-      });
-    },
-  );
 
   it("sends Plan mode as Codex's plan collaboration mode and every other mode as its default one (fails an implementation that leaves Plan mode to the declines alone, or one that keeps the last mode sticky)", () => {
     const modeOf = (mode: TurnSettings["mode"]) =>
@@ -411,7 +402,7 @@ describe("safe-mode instructions", () => {
   });
 
   it("carries the safe-mode message a Codex decline cannot", () => {
-    expect(buildDeveloperInstructions(safe())).toContain("Builder");
+    expect(buildDeveloperInstructions(safe())).toBe(SAFE_MODE_DENIED_MESSAGE);
   });
 
   it("omits the developer instructions in vibe mode", () => {

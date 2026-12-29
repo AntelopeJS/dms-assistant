@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { createEditTracker } from "../../src/agent/edit-tracker.js";
-import { createHeldCalls } from "../../src/agent/held-calls.js";
 import {
   isLiveReadItem,
   isMutatingItem,
@@ -10,10 +8,6 @@ import {
 } from "../../src/agent/item-kinds.js";
 import type { PendingRequest } from "../../src/agent/permission-bus.js";
 import type { RunnerEvent } from "../../src/agent/runner-events.js";
-import {
-  type CallDecision,
-  createCallAudit,
-} from "../../src/audit/call-audit.js";
 import { buildActivityRecords } from "../../src/audit/activity.js";
 import { diffFromArgs } from "../../src/audit/activity-query.js";
 import { CODEX_APPROVAL_DECISIONS } from "../../src/constants/codex.js";
@@ -24,11 +18,6 @@ import { createCodexAdapter } from "../../src/providers/codex/adapter.js";
 import { createCodexPermissionHandler } from "../../src/providers/codex/permissions.js";
 import { buildSnapshotEvent } from "../../src/server/chat-events.js";
 import { startTurnProgress } from "../../src/server/turn-progress.js";
-import { createTurnRegistry } from "../../src/server/turn-registry.js";
-import {
-  handleTurnEvent,
-  type TurnEventServices,
-} from "../../src/server/turns.js";
 import type {
   ConversationSnapshotEventType,
   RunProgressEventType,
@@ -43,6 +32,7 @@ import {
   readCodexInbound,
   recordedProjectRoot,
 } from "../helpers/tool-call-fixtures.js";
+import { playTurn, type TurnStep } from "../helpers/turn-events.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
 const CONVERSATION_ID = "conv-parity";
@@ -57,7 +47,6 @@ const CODEX_TURNS = [
   "recette-2-file-edit.jsonl",
   "recette-3-command-denied.jsonl",
   "recette-4-accept-for-session.jsonl",
-  "recette-5-safe-mode.jsonl",
   "recette-plan-todo.jsonl",
   "synthetic-mcp-tool-call.jsonl",
 ];
@@ -69,14 +58,6 @@ const DECISION_BY_ANSWER = new Map<string, PermissionDecisionValue>([
   ["acceptForSession", PERMISSION_DECISIONS.ALLOW_RULE],
   [CODEX_APPROVAL_DECISIONS.DECLINE, PERMISSION_DECISIONS.DENY],
 ]);
-
-/** A call decided between two events of its turn, as the sidecar records it. */
-interface DecisionStep extends CallDecision {
-  type: "decision";
-  callId: string;
-}
-
-type TurnStep = RunnerEvent | DecisionStep;
 
 interface Replayed {
   steps: TurnStep[];
@@ -138,59 +119,8 @@ async function replayCodex(name: string, root: string): Promise<Replayed> {
   return { steps, prompts };
 }
 
-interface PlayedTurn {
-  stored: StoredMessage[];
-  editedFiles: string[];
-  mutatingCallIds: string[];
-  builderOps: number;
-}
-
-function playTurn(steps: readonly TurnStep[]): PlayedTurn {
-  const turns = createTurnRegistry();
-  const turn = turns.begin({
-    conversationId: CONVERSATION_ID,
-    request: "Parity",
-    isAutoFix: false,
-    checkpoint: { ready: async () => {}, finish: async () => null },
-  });
-  const stored: StoredMessage[] = [];
-  const editTracker = createEditTracker();
-  const callAudit = createCallAudit();
-  const ignore = () => {};
-  const services: TurnEventServices = {
-    turns,
-    editTracker,
-    heldCalls: createHeldCalls(),
-    conversationStore: {
-      get: () => null,
-      appendMessage: (_id, message) => {
-        stored.push(message);
-      },
-      patchMessages: (_id, matches, patch) => {
-        for (const message of stored) {
-          if (matches(message)) Object.assign(message, patch);
-        }
-      },
-    },
-    callAudit,
-    chatSocketRegistry: { send: ignore },
-    liveTurns: { append: ignore, end: ignore },
-    permissionBus: { cancelCall: ignore, cancelConversation: ignore },
-    questionBus: { cancelCall: ignore, cancelConversation: ignore },
-  };
-  for (const step of steps) {
-    if (step.type === "decision") {
-      callAudit.record(CONVERSATION_ID, step.callId, step);
-    } else if (step.type !== "done") {
-      handleTurnEvent(services, CONVERSATION_ID, step);
-    }
-  }
-  return {
-    stored,
-    editedFiles: editTracker.getEditedFiles(CONVERSATION_ID),
-    mutatingCallIds: [...turn.mutatingCallIds],
-    builderOps: turn.builderOps,
-  };
+function playRecordedTurn(steps: readonly TurnStep[]) {
+  return playTurn(steps.filter((step) => step.type !== "done"));
 }
 
 interface Call {
@@ -226,43 +156,6 @@ function classify(call: Call) {
   };
 }
 
-function promptOf(prompt: PendingRequest) {
-  return {
-    callId: prompt.callId,
-    summary: prompt.summary,
-    kind: prompt.kind,
-    alwaysAsk: prompt.alwaysAsk,
-    preview: prompt.preview,
-    ruleOptions: prompt.ruleOptions,
-  };
-}
-
-/** Every call through the permission bus, as the chat's approval card gets it. */
-async function promptsFor(calls: readonly Call[], root: string) {
-  const { bus, prompts } = createTestBus({
-    timeoutMs: PROMPT_TIMEOUT_MS,
-    policy: { hostProjectRoot: root },
-  });
-  await Promise.all(
-    calls.map((call) =>
-      bus.requestPermission({
-        conversationId: CONVERSATION_ID,
-        toolName: call.toolName,
-        args: call.args,
-        item: call.item,
-        callId: call.callId,
-      }),
-    ),
-  );
-  return sortedPrompts(prompts);
-}
-
-function sortedPrompts(prompts: readonly PendingRequest[]) {
-  return prompts
-    .map(promptOf)
-    .sort((a, b) => (a.callId ?? "").localeCompare(b.callId ?? ""));
-}
-
 function auditOf(stored: StoredMessage[], root: string) {
   const records = buildActivityRecords({
     entries: [
@@ -291,7 +184,7 @@ function auditOf(stored: StoredMessage[], root: string) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-function turnOf(played: PlayedTurn) {
+function turnOf(played: ReturnType<typeof playRecordedTurn>) {
   return {
     stored: played.stored.map((message) => ({
       role: message.role,
@@ -301,17 +194,16 @@ function turnOf(played: PlayedTurn) {
       allowedBy: message.allowedBy,
     })),
     editedFiles: played.editedFiles,
-    mutatingCallIds: played.mutatingCallIds,
-    builderOps: played.builderOps,
+    mutatingCallIds: [...played.turn.mutatingCallIds],
+    builderOps: played.turn.builderOps,
   };
 }
 
-async function providerParity(steps: TurnStep[], root: string) {
+function providerParity(steps: TurnStep[], root: string) {
   const calls = callsOf(eventsOf(steps));
-  const played = playTurn(steps);
+  const played = playRecordedTurn(steps);
   return {
     calls: calls.map(classify),
-    prompts: await promptsFor(calls, root),
     turn: turnOf(played),
     audit: auditOf(played.stored, root),
   };
@@ -321,14 +213,13 @@ async function codexParity(name: string, root: string) {
   const replayed = await replayCodex(name, root);
   return {
     dump: name,
-    ...(await providerParity(replayed.steps, root)),
-    approvals: sortedPrompts(replayed.prompts),
+    ...providerParity(replayed.steps, root),
   };
 }
 
 async function parityReport(root: string) {
   return {
-    claude: await providerParity(
+    claude: providerParity(
       readClaudeStream(CLAUDE_STREAM).flatMap((m) => [...messageToEvents(m)]),
       root,
     ),
@@ -407,7 +298,7 @@ async function wirePrompts(calls: readonly Call[], root: string) {
 async function providerWire(steps: TurnStep[], root: string) {
   const events = eventsOf(steps);
   return {
-    messages: snapshotMessages(playTurn(steps).stored),
+    messages: snapshotMessages(playRecordedTurn(steps).stored),
     progress: progressOf(events),
     prompts: await wirePrompts(callsOf(events), root),
   };

@@ -66,10 +66,6 @@ function call(fields: Partial<ToolCallFields>): SessionUpdate {
   return { kind: "tool", call: { toolCallId: "c1", ...fields } };
 }
 
-function callUpdate(fields: Partial<ToolCallFields>): SessionUpdate {
-  return { kind: "tool", call: { toolCallId: "c1", ...fields } };
-}
-
 describe("ACP adapter storing the agent's text", () => {
   it("ends the text a call interrupts before that call, and starts another after it (fails an adapter that stores the whole answer after the calls)", () => {
     const text = (part: string): SessionUpdate => ({
@@ -173,11 +169,11 @@ describe("ACP adapter call states", () => {
       linesOf(
         runTurn([
           call({ title: "bash", kind: "execute", status: "pending" }),
-          callUpdate({
+          call({
             status: "in_progress",
             rawInput: { command: "ls" },
           }),
-          callUpdate({ status: "completed" }),
+          call({ status: "completed" }),
         ]),
       ),
     ).toEqual([
@@ -207,7 +203,7 @@ describe("ACP adapter call states", () => {
       linesOf(
         runTurn([
           call({ kind: "execute", status: "in_progress", title: "false" }),
-          callUpdate({ status: "failed" }),
+          call({ status: "failed" }),
         ]),
       ),
     ).toEqual(["tool_use c1 command", "tool_result c1 failed"]);
@@ -218,8 +214,8 @@ describe("ACP adapter call states", () => {
       linesOf(
         runTurn([
           call({ kind: "execute", status: "completed", title: "true" }),
-          callUpdate({ status: "in_progress" }),
-          callUpdate({ status: "completed" }),
+          call({ status: "in_progress" }),
+          call({ status: "completed" }),
         ]),
       ),
     ).toEqual(["tool_use c1 command", "tool_result c1 ok"]);
@@ -229,8 +225,8 @@ describe("ACP adapter call states", () => {
     expect(
       linesOf(
         runTurn([
-          callUpdate({ kind: "execute", status: "in_progress", title: "ls" }),
-          callUpdate({ status: "completed" }),
+          call({ kind: "execute", status: "in_progress", title: "ls" }),
+          call({ status: "completed" }),
         ]),
       ),
     ).toEqual(["tool_use c1 command", "tool_result c1 ok"]);
@@ -273,9 +269,7 @@ describe("ACP adapter calls named by a permission request", () => {
       callId: "c1",
       toolName: "acp_file_change",
     });
-    const afterwards = adapter.handleUpdate(
-      callUpdate({ status: "in_progress" }),
-    );
+    const afterwards = adapter.handleUpdate(call({ status: "in_progress" }));
     expect(afterwards).toEqual([]);
   });
 

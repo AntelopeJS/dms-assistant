@@ -1,51 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createConversationModes } from "../../src/agent/conversation-modes.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
-import { DEFAULT_SETTINGS } from "../../src/constants/settings.js";
-import {
-  type ConversationStore,
-  createConversationStore,
-} from "../../src/state/conversations.js";
-import type { SettingsStore } from "../../src/state/settings-store.js";
-import type { AppSettings } from "../../src/state/settings-types.js";
-import type { StoredState } from "../../src/state/types.js";
+import type { ConversationStore } from "../../src/state/conversations.js";
+import { buildConversationModes as build } from "../helpers/conversation-modes.js";
 
 const CONVERSATION_ID = "conv-modes";
 const OTHER_CONVERSATION_ID = "conv-modes-other";
-
-function settingsStore(settings: AppSettings): SettingsStore {
-  let current = settings;
-  return {
-    get: () => current,
-    lockedKeys: () => [],
-    set: (next) => {
-      current = next;
-    },
-    load: () => Promise.resolve(),
-    flush: () => Promise.resolve(),
-  };
-}
-
-function build(defaults: Partial<AppSettings> = {}) {
-  const conversationStore = createConversationStore({
-    store: {
-      read: async (): Promise<StoredState> => ({ conversations: {} }),
-      write: () => {},
-      flush: async () => {},
-      setAsideIds: () => [],
-      setAsideOwnedBy: () => [],
-      dropSetAside: () => {},
-    },
-  });
-  const settings = settingsStore({ ...DEFAULT_SETTINGS, ...defaults });
-  const modes = createConversationModes({
-    conversationStore,
-    settingsStore: settings,
-    defaultAssistant: "builder",
-    onChanged: () => {},
-  });
-  return { modes, conversationStore, settings };
-}
 
 function startChat(conversationStore: ConversationStore, id: string): void {
   conversationStore.appendMessage(id, {

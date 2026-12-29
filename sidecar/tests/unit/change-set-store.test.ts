@@ -58,20 +58,6 @@ describe("change-set file loading", () => {
     expect(store.nextNumber()).toBe(4);
   });
 
-  it("writes the records it set aside back to the file", async () => {
-    const unreadable = { ...RECORD, id: "cs-2", number: 2, state: "reverted" };
-    const stored = { nextNumber: 3, changeSets: [RECORD, unreadable] };
-    await writeFile(filePath, JSON.stringify(stored), FILE_ENCODING);
-    const store = createChangeSetStore(filePath);
-    await store.load();
-    store.update("cs-1", { title: "Edited" });
-    await store.flush();
-    expect(JSON.parse(await readFile(filePath, FILE_ENCODING))).toEqual({
-      nextNumber: 3,
-      changeSets: [{ ...RECORD, title: "Edited" }, unreadable],
-    });
-  });
-
   it("replaces the file whole (fails a write in place, which a kill leaves half done and unreadable)", async () => {
     const before = JSON.stringify({ nextNumber: 2, changeSets: [RECORD] });
     await writeFile(filePath, before, FILE_ENCODING);

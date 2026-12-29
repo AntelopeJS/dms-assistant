@@ -21,6 +21,7 @@ const SETTLE_BUDGET_MS = 500;
 
 interface Harness {
   client: JsonRpcClient;
+  stdin: PassThrough;
   stdout: PassThrough;
   /** Frames the client wrote, as parsed objects. */
   sent: () => Frame[];
@@ -52,7 +53,7 @@ function harness(): Harness {
       requestTimeout: REQUEST_TIMEOUT_MESSAGE,
     },
   );
-  return { client, stdout, sent: () => written, aborts: () => aborts };
+  return { client, stdin, stdout, sent: () => written, aborts: () => aborts };
 }
 
 function settles<T>(promise: Promise<T>): Promise<string> {
@@ -104,22 +105,7 @@ describe("json-rpc client end-of-life", () => {
 
 describe("json-rpc client stdin failure", () => {
   it("aborts with the stream's error when a write races the child's exit, and rejects every pending request, with no unhandled error (fails a client that listens to nothing on stdin, whose EPIPE takes the sidecar down)", async () => {
-    const stdin = new PassThrough();
-    const stdout = new PassThrough();
-    const aborts: string[] = [];
-    const client = createJsonRpcClient(
-      stdin,
-      stdout,
-      {
-        onNotification: () => {},
-        onServerRequest: async () => ({}),
-        onAbort: (reason) => aborts.push(reason.message),
-      },
-      {
-        transportClosed: TRANSPORT_CLOSED_MESSAGE,
-        requestTimeout: REQUEST_TIMEOUT_MESSAGE,
-      },
-    );
+    const { client, stdin, aborts } = harness();
     const inFlight = client.request("turn/start", {});
     const unhandled: Error[] = [];
     const record = (error: Error): void => {
@@ -138,7 +124,7 @@ describe("json-rpc client stdin failure", () => {
       process.off("uncaughtException", record);
     }
     expect(unhandled).toEqual([]);
-    expect(aborts).toEqual(["write EPIPE"]);
+    expect(aborts()).toEqual(["write EPIPE"]);
   });
 });
 

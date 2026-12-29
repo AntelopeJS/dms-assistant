@@ -14,17 +14,19 @@ import { CODEX_FILE_CHANGE_APPROVAL_METHOD } from "../../src/constants/codex.js"
 import { createCodexAdapter } from "../../src/providers/codex/adapter.js";
 import { createCodexPermissionHandler } from "../../src/providers/codex/permissions.js";
 import type { TurnSettings } from "../../src/state/settings-types.js";
+import {
+  APPROVED,
+  DENIED,
+  settings,
+} from "../helpers/codex-permission-harness.js";
 import { createTestBus } from "../helpers/permission-bus.js";
-import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
 beforeAll(() => setBuilderAvailable(true));
 afterAll(() => setBuilderAvailable(false));
 
 const ITEM_ID = "call_1";
-const APPROVED: PermissionOutcome = { isAllowed: true, allowedBy: "approved" };
-const DENIED: PermissionOutcome = { isAllowed: false, allowedBy: "denied" };
-const VIBE: TurnSettings = { ...TURN_SETTINGS, generationMode: "vibe" };
-const SAFE: TurnSettings = { ...TURN_SETTINGS, generationMode: "safe" };
+const VIBE: TurnSettings = settings({});
+const SAFE: TurnSettings = settings({ generationMode: "safe" });
 
 type Kind = { type: "add" } | { type: "update"; move_path: string | null };
 

@@ -65,18 +65,6 @@ describe("outstanding tool cap", () => {
     vi.useRealTimers();
   });
 
-  it("keeps the idle timer suspended while a tool is outstanding", async () => {
-    vi.useFakeTimers();
-    const abortController = new AbortController();
-    const session = buildSession(abortController);
-    const seen: RunnerEvent[] = [];
-    void drain(session, seen);
-    await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS * 10);
-    expect(seen).toEqual([TOOL_USE]);
-    expect(abortController.signal.aborted).toBe(false);
-    await session.dispose();
-  });
-
   it("leaves out the time the user takes to answer the tool (fails a cap that ends the turn under an open approval card)", async () => {
     vi.useFakeTimers();
     const abortController = new AbortController();

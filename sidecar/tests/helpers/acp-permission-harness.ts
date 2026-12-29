@@ -7,27 +7,14 @@ import { createAcpPermissionHandler } from "../../src/providers/acp/permissions.
 import type { ToolCallFields } from "../../src/providers/acp/schemas.js";
 import type { JsonValue } from "../../src/protocol/json.js";
 import type { TurnSettings } from "../../src/state/settings-types.js";
+import { APPROVED } from "./codex-permission-harness.js";
 import { createTestBus } from "./permission-bus.js";
-import { TURN_SETTINGS } from "./turn-settings.js";
 
 const ACP_CONVERSATION = "conv-acp-perm";
 export const ACP_PROJECT_ROOT = "/srv/app";
 export const ACP_ALLOW_OPTION = "opt-allow";
 export const ACP_ALWAYS_OPTION = "opt-always";
 export const ACP_REJECT_OPTION = "opt-reject";
-
-const APPROVED: PermissionOutcome = {
-  isAllowed: true,
-  allowedBy: "approved",
-};
-export const DENIED: PermissionOutcome = {
-  isAllowed: false,
-  allowedBy: "denied",
-};
-
-export function acpSettings(overrides: Partial<TurnSettings>): TurnSettings {
-  return { ...TURN_SETTINGS, generationMode: "vibe", ...overrides };
-}
 
 /** The options an agent offers for most requests. */
 const STANDARD_OPTIONS = [

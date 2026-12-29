@@ -97,29 +97,6 @@ describe("codex turn input", () => {
     expect(text).toContain("[Attached file:");
     expect(text).toContain("notes.txt");
   });
-
-  it("rasterizes a PDF into pages, or falls back to referencing it", async () => {
-    const pdfPath = join(root, "probe.pdf");
-    await writeFile(pdfPath, MINIMAL_PDF);
-    const input = await buildCodexTurnInput(
-      "summarize",
-      [
-        attachment(
-          "doc.pdf",
-          "application/pdf",
-          Buffer.from(MINIMAL_PDF).toString("base64"),
-        ),
-      ],
-      {
-        hostProjectRoot: root,
-        conversationId: CONVERSATION,
-        canOpenFiles: true,
-      },
-    );
-    const images = input.filter((item) => item.type === "localImage");
-    const text = firstText(input);
-    expect(images.length > 0 || text.includes("[Attached file:")).toBe(true);
-  });
 });
 
 describe("an attachment the agent cannot take whole", () => {

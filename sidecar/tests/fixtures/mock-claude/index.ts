@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import type {
   GetSessionInfoOptions,
   HookCallback,
-  McpServerConfig,
   Options,
   PermissionMode,
   Query,
@@ -86,7 +85,6 @@ interface BuildMockQueryArgs extends PermissionInputs {
   modelState: ModelState;
   prompt: string | AsyncIterable<SDKUserMessage>;
   scriptPath: string;
-  mcpServers?: Record<string, McpServerConfig>;
   configDir?: string;
 }
 
@@ -326,7 +324,6 @@ export function query(params: MockQueryParamsWithScript): Query {
     canUseTool: opts?.canUseTool,
     preToolUseHooks: collectPreToolUseHooks(opts),
     permissions: initialPermissions(opts),
-    mcpServers: opts?.mcpServers,
     configDir: opts?.env?.CLAUDE_CONFIG_DIR,
   });
 }

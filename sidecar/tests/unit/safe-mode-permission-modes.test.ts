@@ -73,17 +73,8 @@ function settingsFor(
 describe("resolvePermissionMode", () => {
   afterEach(() => setBuilderAvailable(false));
 
-  it.each(CHAT_MODES)(
-    "never hands the SDK bypassPermissions in MCP mode (%s)",
-    (mode) => {
-      setBuilderAvailable(true);
-      expect(resolvePermissionMode(settingsFor(mode, "safe"))).not.toBe(
-        BYPASS_MODE,
-      );
-    },
-  );
-
   it("runs every chat in its own mode and never in bypassPermissions", () => {
+    setBuilderAvailable(true);
     for (const mode of CHAT_MODES) {
       for (const generationMode of ["safe", "vibe"] as const) {
         const settings = conversationSettings(DEFAULT_SETTINGS, {

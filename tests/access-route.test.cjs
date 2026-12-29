@@ -106,18 +106,16 @@ void test("answers a production user nothing to read when the DMS cannot say (fa
   reset();
   sidecar.isDevelopment = false;
   dms("throws");
-  for (const state of ["throws"]) {
-    sidecarStatus({
-      production: true,
-      subscription: "member",
-      configured: true,
-    });
-    const access = z
-      .looseObject({ read: z.unknown(), act: z.boolean() })
-      .parse(await readAccess(MEMBER));
-    assert.equal(access.read, false, state);
-    assert.equal(access.act, false, state);
-  }
+  sidecarStatus({
+    production: true,
+    subscription: "member",
+    configured: true,
+  });
+  const access = z
+    .looseObject({ read: z.unknown(), act: z.boolean() })
+    .parse(await readAccess(MEMBER));
+  assert.equal(access.read, false);
+  assert.equal(access.act, false);
 });
 
 void test("answers development the machine's subscription, reading data without acting when the DMS has no say (fails a route that reports a member subscription in development)", async () => {

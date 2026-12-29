@@ -21,16 +21,9 @@ export interface DmsBuilderConfig {
 }
 
 let moduleConfig: DmsBuilderConfig = {};
-let enabled: Promise<boolean> | undefined;
 
 export function setModuleConfig(config?: DmsBuilderConfig): void {
   moduleConfig = config ?? {};
-  enabled = undefined;
-}
-
-async function resolveEnabled(): Promise<boolean> {
-  const { dev } = await GetRuntimeInfo();
-  return moduleConfig.api?.enabled ?? dev;
 }
 
 /**
@@ -44,13 +37,10 @@ async function resolveEnabled(): Promise<boolean> {
  * way to `ajs project start`, so a production deployment would have kept the
  * builder mounted. An explicit `api.enabled` overrides the default either way,
  * for an operator who really does want the builder on a running deployment.
- *
- * Memoized: the answer cannot change within a process, and both `construct()`
- * and `start()` ask.
  */
-export function isBuilderEnabled(): Promise<boolean> {
-  enabled ??= resolveEnabled();
-  return enabled;
+export async function isBuilderEnabled(): Promise<boolean> {
+  const { dev } = await GetRuntimeInfo();
+  return moduleConfig.api?.enabled ?? dev;
 }
 
 /** The `.env` of the project, the file the core loads at start and watches under `ajs project dev -w`. */

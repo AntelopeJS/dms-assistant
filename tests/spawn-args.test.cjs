@@ -1,14 +1,12 @@
 const assert = require("node:assert/strict");
-const Module = require("node:module");
 const path = require("node:path");
 const { test } = require("node:test");
+const { interceptRequire } = require("./helpers/intercept-require.cjs");
 
 const CHILD_PID = 4242;
 const SIDECAR_PORT = 39001;
 const BACKEND_URL = "http://127.0.0.1:41234";
 const SIDECAR_OWNER_KEY = Symbol.for("@antelopejs/dms-assistant/sidecar-owner");
-/** @type {{ require: (request: string) => unknown }} */
-const moduleMethods = Module.prototype;
 const SPAWN_SIDECAR_FILE = path.resolve(
   __dirname,
   "../dist/lifecycle/spawn-sidecar.js",
@@ -75,26 +73,17 @@ function loadLauncher(spawns, dev = true) {
     "./build-id": { computeBuildId: () => "" },
     "./sidecar-owner": require("../dist/lifecycle/sidecar-owner.js"),
     "./terminate-process": {
+      delay: async () => undefined,
       isProcessAlive: () => true,
       terminateProcess: async () => undefined,
     },
   };
-  const originalRequire = moduleMethods.require;
-  /**
-   * @this {Module}
-   * @param {string} request
-   * @returns {unknown}
-   */
-  function requireWithMocks(request) {
-    if (this === module) return originalRequire.call(this, request);
-    return mocks[request] ?? {};
-  }
-  Module.prototype.require = requireWithMocks;
+  const restore = interceptRequire(mocks, true, module);
   try {
     delete require.cache[SPAWN_SIDECAR_FILE];
     return require("../dist/lifecycle/spawn-sidecar.js");
   } finally {
-    Module.prototype.require = originalRequire;
+    restore();
     delete require.cache[SPAWN_SIDECAR_FILE];
   }
 }

@@ -6,10 +6,8 @@ import {
 } from "@antelopejs/agent-skills";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModuleInfo, ListModules } from "@antelopejs/interface-core/modules";
-import {
-  MODULE_ROOTS_TIMEOUT_MS,
-  SIDECAR_LOG_PREFIX,
-} from "../constants/sidecar";
+import { SIDECAR_LOG_PREFIX } from "../constants/sidecar";
+import { withTimeout } from "./module-roots";
 
 export interface SkillSource {
   module: string;
@@ -42,19 +40,15 @@ function toPluginName(name: string): string {
 }
 
 /**
- * Derives the `plugin:skill` namespace for a skill-shipping dependency from
- * the full package name, scope included (`@antelopejs/interface-x` becomes
- * `antelopejs-interface-x`), so same-named packages under different scopes
- * cannot collapse onto one plugin name.
+ * Derives the `plugin:skill` namespace for a skill package: modules keep their
+ * unscoped name, while dependencies use the full package name, scope included
+ * (`@antelopejs/interface-x` becomes `antelopejs-interface-x`), so same-named
+ * packages under different scopes cannot collapse onto one plugin name.
  */
-function toDependencyPluginName(name: string): string {
-  return sanitizePluginName(name);
-}
-
 function pluginNameOf(skillPackage: SkillPackage): string {
   return skillPackage.kind === "module"
     ? toPluginName(skillPackage.name)
-    : toDependencyPluginName(skillPackage.name);
+    : sanitizePluginName(skillPackage.name);
 }
 
 function toSkillSources(skillPackages: SkillPackage[]): SkillSource[] {
@@ -120,28 +114,8 @@ async function gather(projectRoot: string): Promise<SkillSource[]> {
  * answerable yet degrades to no skill sources rather than wedging module
  * start().
  */
-export async function collectSkillSources(
+export function collectSkillSources(
   projectRoot: string,
 ): Promise<SkillSource[]> {
-  try {
-    return await new Promise<SkillSource[]>((resolve) => {
-      const timer = setTimeout(() => resolve([]), MODULE_ROOTS_TIMEOUT_MS);
-      gather(projectRoot).then(
-        (v) => {
-          clearTimeout(timer);
-          resolve(v);
-        },
-        () => {
-          clearTimeout(timer);
-          resolve([]);
-        },
-      );
-    });
-  } catch (err) {
-    Logging.Error(
-      `${SIDECAR_LOG_PREFIX} failed to collect skill sources:`,
-      err,
-    );
-    return [];
-  }
+  return withTimeout(gather(projectRoot), []);
 }

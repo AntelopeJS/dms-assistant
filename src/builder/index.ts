@@ -17,5 +17,5 @@ export async function construct(config?: DmsBuilderConfig): Promise<void> {
   setModuleConfig(config);
   if (!(await isBuilderEnabled())) return;
   await rememberLoadedEnv(await projectEnvFile());
-  await import("./routes");
+  await import("./routes/database");
 }

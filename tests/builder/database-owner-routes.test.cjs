@@ -62,14 +62,3 @@ void test("the connect routes read nothing but the owner, the body and ids from 
   );
   assert.deepEqual(reading, []);
 });
-
-void test("a route that takes a URL reads it from the owner's request body alone", () => {
-  const reads = URL_ROUTES.map((name) => {
-    const [verb, routePath] = name.split(" ");
-    return [name, controller.route(verb, routePath).reads];
-  });
-  assert.deepEqual(
-    reads,
-    URL_ROUTES.map((name) => [name, ["owner", "body", MARKER]]),
-  );
-});

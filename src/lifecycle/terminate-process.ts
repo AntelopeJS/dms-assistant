@@ -16,7 +16,7 @@ export function isProcessAlive(pid: number): boolean {
   return signalProcess(pid, LIVENESS_SIGNAL);
 }
 
-function delay(ms: number): Promise<void> {
+export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 

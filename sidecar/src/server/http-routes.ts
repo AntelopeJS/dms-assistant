@@ -10,6 +10,7 @@ import {
   diffFromArgs,
   queryActivity,
 } from "../audit/activity-query.js";
+import { approvalsPerFile, askedPatchDiff } from "../audit/patch-approvals.js";
 import {
   CHANGE_SET_ERRORS,
   ChangeSetActionError,
@@ -123,11 +124,13 @@ function activityRecords(deps: ApiDeps): ActivityRecord[] {
   const services = deps.services();
   const entries = deps.conversationStore.entries();
   return buildActivityRecords({
-    entries,
+    ...approvalsPerFile({
+      entries,
+      pending: entries.flatMap(
+        (e) => services?.permissionBus.getPendingForConversation(e.id) ?? [],
+      ),
+    }),
     changeSets: changeSets(deps),
-    pending: entries.flatMap(
-      (e) => services?.permissionBus.getPendingForConversation(e.id) ?? [],
-    ),
     running: new Set(services?.turns.runningIds() ?? []),
     hostProjectRoot: services?.hostProjectRoot ?? "",
   });
@@ -185,9 +188,10 @@ async function activityDetailRoute(
     return;
   }
   const diff =
-    record.changeSetId === undefined
+    askedPatchDiff(record) ??
+    (record.changeSetId === undefined
       ? diffFromArgs(record)
-      : await changeSetDiff(deps, record);
+      : await changeSetDiff(deps, record));
   sendJson(res, HTTP_STATUS.OK, buildActivityDetail(record, diff));
 }
 

@@ -191,7 +191,7 @@ function changeArgs(change: FileChangeItem["changes"][number]): JsonValue {
   return movePath === undefined ? args : { ...args, move_path: movePath };
 }
 
-function changeCallId(itemId: string, index: number): string {
+export function changeCallId(itemId: string, index: number): string {
   return `${itemId}${CALL_ID_INDEX_SEPARATOR}${index}`;
 }
 

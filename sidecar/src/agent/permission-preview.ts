@@ -147,7 +147,8 @@ function replacementDiff(
   return diffTexts(fallback?.oldText ?? "", fallback?.newText ?? "");
 }
 
-function patchDiff(
+/** The diff a Codex patch makes to one file, whose content is `current` when known. */
+export function patchDiff(
   edit: Extract<FileEdit, { type: "patch" }>,
   current: string | null,
 ): DiffStats {

@@ -19,6 +19,7 @@ import {
   ACP_STOP_REASON_MESSAGES,
   ACP_TURN_ABORTED_MESSAGE,
 } from "../../constants/acp.js";
+import { ASK_USER_ALIAS_PROMPT } from "../../constants/mcp.js";
 import type { McpHttpRegistry } from "../../mcp/http-binding.js";
 import { buildSkillIndex } from "../../prompts/skill-index.js";
 import { loadedSkills } from "../../skills/build-catalog.js";
@@ -217,8 +218,15 @@ function sendPrompt(
     });
 }
 
-function withSkillIndex(systemPrompt: string, skillIndex: string): string {
-  return skillIndex === "" ? systemPrompt : `${systemPrompt}\n\n${skillIndex}`;
+function sessionPrompt(
+  agent: AcpAgentName,
+  projectPrompt: string,
+  skillIndex: string,
+): string {
+  const aliasNote = ACP_AGENTS[agent].hidesAskUser ? ASK_USER_ALIAS_PROMPT : "";
+  return [projectPrompt, aliasNote, skillIndex]
+    .filter((section) => section !== "")
+    .join("\n\n");
 }
 
 /**
@@ -236,7 +244,8 @@ async function submitTurn(
 ): Promise<void> {
   backend.resumeApprovals();
   await ctx.beforeMutation?.();
-  const systemPrompt = withSkillIndex(
+  const systemPrompt = sessionPrompt(
+    options.agent,
     await buildProjectSystemPrompt(backend.hostProjectRoot),
     backend.skillIndex,
   );

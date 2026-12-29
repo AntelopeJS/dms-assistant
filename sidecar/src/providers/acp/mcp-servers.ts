@@ -6,13 +6,20 @@ import {
   ACP_MCP_AUTHORIZATION_HEADER,
   ACP_MCP_BEARER_PREFIX,
 } from "../../constants/acp.js";
-import { DMS_MCP_SERVER_KEY, MCP_SERVER_KEY } from "../../constants/mcp.js";
+import {
+  ASK_USER_ALIAS_TOOL_NAME,
+  ASK_USER_TOOL_NAME,
+  DMS_MCP_SERVER_KEY,
+  MCP_SERVER_KEY,
+} from "../../constants/mcp.js";
+import type { AnyMcpToolDefinition } from "../../mcp/define-tool.js";
 import {
   type DmsMcpAccess,
   dmsMcpAccessFor,
   dmsMcpLaunch,
 } from "../../mcp/dms-server.js";
 import type { McpHttpRegistry } from "../../mcp/http-binding.js";
+import { buildToolDefinitions } from "../../mcp/tool-definitions.js";
 import type { AiMcpServerDeps } from "../../mcp/types.js";
 import type { SkillCatalogItem } from "../../skills/build-catalog.js";
 import type { AgentCapabilities } from "./schemas.js";
@@ -45,6 +52,16 @@ function chatMcpServer(url: string, token: string): AcpMcpServer {
       },
     ],
   };
+}
+
+function toolDefinitionsWithAlias(
+  deps: AiMcpServerDeps,
+): AnyMcpToolDefinition[] {
+  return buildToolDefinitions(deps).map((definition) =>
+    definition.name === ASK_USER_TOOL_NAME
+      ? { ...definition, name: ASK_USER_ALIAS_TOOL_NAME }
+      : definition,
+  );
 }
 
 /** What the chat's own MCP endpoint is reached through, and whose agent it is for. */
@@ -88,10 +105,12 @@ export async function mcpServersFor(
       servedSkills: [],
     };
   }
-  const token = await sources.mcpHttpRegistry.register({
-    ...sources.createMcpDeps(ctx.conversationId),
-    skills,
-  });
+  const token = await sources.mcpHttpRegistry.register(
+    { ...sources.createMcpDeps(ctx.conversationId), skills },
+    ACP_AGENTS[sources.agent].hidesAskUser
+      ? toolDefinitionsWithAlias
+      : undefined,
+  );
   servers.push(chatMcpServer(sources.getMcpUrl(), token));
   return {
     servers,

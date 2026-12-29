@@ -86,6 +86,9 @@ export const NAVIGATE_UNKNOWN_ROUTE_HINT = `. Call ${DMS_MCP_TOOL_NAME_PREFIX}${
 export const NAVIGATE_SUGGESTION_LIMIT = 20;
 
 export const ASK_USER_TOOL_NAME = "ask_user";
+/** What `ask_user` is served as to an agent that hides every tool of that name. */
+export const ASK_USER_ALIAS_TOOL_NAME = "ask_question";
+export const ASK_USER_ALIAS_PROMPT = `In this session the ${ASK_USER_TOOL_NAME} tool is named ${ASK_USER_ALIAS_TOOL_NAME}: call ${ASK_USER_ALIAS_TOOL_NAME} wherever these instructions or a skill say ${ASK_USER_TOOL_NAME}.`;
 export const ASK_USER_TOOL_DESCRIPTION =
   "Ask the user one or more multiple-choice questions and wait for their answer. Use this whenever you need a decision or clarification instead of asking in prose. Provide 1-4 questions, each with 2-4 distinct options ({label, description}); the user may also type a custom answer. Returns the user's chosen answer for each question.";
 export const ASK_USER_RESULT_PREFIX = "User answered:";

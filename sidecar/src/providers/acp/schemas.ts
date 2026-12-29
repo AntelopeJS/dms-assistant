@@ -118,6 +118,13 @@ const diffItemSchema = z.looseObject({
 const toolContentSchema = z.union([contentItemSchema, diffItemSchema]);
 export type ToolContent = z.infer<typeof toolContentSchema>;
 
+/** Where Gemini CLI names the server and the tool of an MCP call it asks permission for. */
+const geminiMetaSchema = z.looseObject({
+  "gemini-cli": z.looseObject({
+    mcp: z.looseObject({ server_name: z.string(), tool_name: z.string() }),
+  }),
+});
+
 /**
  * The fields a tool call and its updates share, every one optional but the id.
  * A kind or a status this protocol revision does not name reads as absent, so a
@@ -132,6 +139,7 @@ const toolCallFields = {
   locations: z.array(z.looseObject({ path: z.string() })).nullish(),
   rawInput: JsonValueSchema.optional(),
   rawOutput: JsonValueSchema.optional(),
+  _meta: geminiMetaSchema.nullish().catch(undefined),
 };
 
 const toolCallSchema = z.looseObject(toolCallFields);

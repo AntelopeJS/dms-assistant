@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MCP_CALL_META_KEY } from "../../constants/acp-agents.js";
 import { ACP_STOP_REASONS } from "../../constants/acp.js";
 import { JsonValueSchema } from "../../protocol/json.js";
 
@@ -118,6 +119,12 @@ const diffItemSchema = z.looseObject({
 const toolContentSchema = z.union([contentItemSchema, diffItemSchema]);
 export type ToolContent = z.infer<typeof toolContentSchema>;
 
+const mcpCallMetaSchema = z.looseObject({
+  [MCP_CALL_META_KEY]: z.looseObject({
+    mcp: z.looseObject({ server_name: z.string(), tool_name: z.string() }),
+  }),
+});
+
 /**
  * The fields a tool call and its updates share, every one optional but the id.
  * A kind or a status this protocol revision does not name reads as absent, so a
@@ -132,6 +139,7 @@ const toolCallFields = {
   locations: z.array(z.looseObject({ path: z.string() })).nullish(),
   rawInput: JsonValueSchema.optional(),
   rawOutput: JsonValueSchema.optional(),
+  _meta: mcpCallMetaSchema.nullish().catch(undefined),
 };
 
 const toolCallSchema = z.looseObject(toolCallFields);

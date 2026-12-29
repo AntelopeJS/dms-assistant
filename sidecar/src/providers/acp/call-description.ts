@@ -5,7 +5,13 @@ import {
   mcpToolName,
   textArg,
 } from "../../agent/tool-items.js";
-import { DMS_MCP_SERVER_KEY, MCP_SERVER_KEY } from "../../constants/mcp.js";
+import { MCP_CALL_META_KEY } from "../../constants/acp-agents.js";
+import {
+  ASK_USER_ALIAS_TOOL_NAME,
+  ASK_USER_TOOL_NAME,
+  DMS_MCP_SERVER_KEY,
+  MCP_SERVER_KEY,
+} from "../../constants/mcp.js";
 import type { JsonValue } from "../../protocol/json.js";
 import {
   type ToolCallFields,
@@ -26,6 +32,8 @@ export interface CallRecord {
   title: string;
   /** Whether the agent's titles name an MCP call's server and tool. */
   hasToolNameInTitle: boolean;
+  /** Whether the agent named it as a call of `ask_user` under its alias. */
+  isAliasedAskUser: boolean;
   kind: ToolCallKind;
   status: ToolCallStatus;
   content: ToolContent[];
@@ -50,6 +58,7 @@ export function openCall(
       id: fields.toolCallId,
       title: "",
       hasToolNameInTitle,
+      isAliasedAskUser: false,
       kind: "other",
       status: "pending",
       content: [],
@@ -74,6 +83,14 @@ function mergedInput(
   return isEmptyObject(rawInput) ? (call.rawInput ?? rawInput) : rawInput;
 }
 
+function namesAliasedAskUser({ _meta }: ToolCallFields): boolean {
+  const mcp = _meta?.[MCP_CALL_META_KEY].mcp;
+  return (
+    mcp?.server_name === MCP_SERVER_KEY &&
+    mcp.tool_name === ASK_USER_ALIAS_TOOL_NAME
+  );
+}
+
 /**
  * The call with an update folded in. A field an update leaves out, or sends as
  * null, keeps what the call had; a list it sends replaces the old one. An agent
@@ -87,6 +104,7 @@ export function mergeCall(
   return {
     id: call.id,
     hasToolNameInTitle: call.hasToolNameInTitle,
+    isAliasedAskUser: call.isAliasedAskUser || namesAliasedAskUser(update),
     title: update.title ?? call.title,
     kind: update.kind ?? call.kind,
     status: update.status ?? call.status,
@@ -113,9 +131,15 @@ const PLAIN_TOOL_NAME = /^[A-Za-z0-9_-]+$/;
  * is read as a tool only when it is a plain tool name: any other title is an
  * agent's free text, which a command or a path may start with.
  */
-function firstPartyMcpCall(
-  title: string,
-): { server: string; tool: string } | undefined {
+function firstPartyMcpCall({
+  title,
+  hasToolNameInTitle,
+  isAliasedAskUser,
+}: CallRecord): { server: string; tool: string } | undefined {
+  if (isAliasedAskUser) {
+    return { server: MCP_SERVER_KEY, tool: ASK_USER_TOOL_NAME };
+  }
+  if (!hasToolNameInTitle) return undefined;
   for (const server of [MCP_SERVER_KEY, DMS_MCP_SERVER_KEY]) {
     for (const prefix of [`${server}_`, `mcp_${server}_`]) {
       if (!title.startsWith(prefix)) continue;
@@ -314,10 +338,7 @@ function genericName(call: CallRecord): string {
  */
 export function describeCall(call: CallRecord): DescribedCall {
   const input = itemArgs(call.rawInput ?? {});
-  const mcp =
-    call.kind === "other" && call.hasToolNameInTitle
-      ? firstPartyMcpCall(call.title)
-      : undefined;
+  const mcp = call.kind === "other" ? firstPartyMcpCall(call) : undefined;
   if (mcp !== undefined) {
     return { toolName: mcpToolName(mcp.server, mcp.tool), args: input };
   }

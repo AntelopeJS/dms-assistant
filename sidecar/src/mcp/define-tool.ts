@@ -37,7 +37,8 @@ export type McpToolHandler<Schema extends McpToolInputSchema> = (
 export interface McpToolDefinition<
   Schema extends McpToolInputSchema = McpToolInputSchema,
 > {
-  name: McpToolName;
+  /** What the model calls it: a name of `MCP_TOOL_TITLES`, or an alias of one. */
+  name: string;
   /** What MCP clients display for the tool, from `MCP_TOOL_TITLES`. */
   title: string;
   description: string;

@@ -1,6 +1,6 @@
 {
   "agent": "gemini",
-  "provenance": "initialize is the answer recorded from gemini 0.72.0. Its sign-in is not reachable on the host or in CI, so its turns are written to the ACP v1 schema: the edit waits on a session/request_permission, and the stub writes the file only when the answer allows; the turn matched by 'Verify the page' names a call that reads the running app, then waits on a command's permission request.",
+  "provenance": "initialize is the answer recorded from gemini 0.72.0. Its sign-in is not reachable on the host or in CI, so its turns are written to the ACP v1 schema: the edit waits on a session/request_permission, and the stub writes the file only when the answer allows; the turn matched by 'Verify the page' names a call that reads the running app, then waits on a command's permission request. The turn matched by 'Pick a colour' follows what gemini 0.74.1 sends for a call of an MCP server's tool: no arguments, and the server and the tool in the permission request's _meta.",
   "signedOutMessage": "Gemini API key is missing or not configured.",
   "initialize": {
     "protocolVersion": 1,
@@ -57,6 +57,78 @@
   },
   "sessionNew": {},
   "turns": [
+    {
+      "match": "Pick a colour",
+      "steps": [
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "mcp_dms-assistant_ask_question__gemini-ask-1",
+            "title": "ask_question(questions: [1 item])",
+            "kind": "other",
+            "status": "pending",
+            "content": [],
+            "locations": []
+          }
+        },
+        {
+          "permission": {
+            "toolCall": {
+              "toolCallId": "mcp_dms-assistant_ask_question__gemini-ask-1",
+              "title": "ask_question(questions: [1 item])",
+              "kind": "other",
+              "status": "pending",
+              "content": [],
+              "locations": [],
+              "_meta": {
+                "gemini-cli": {
+                  "mcp": {
+                    "server_name": "dms-assistant",
+                    "tool_name": "ask_question"
+                  }
+                }
+              }
+            },
+            "options": [
+              {
+                "optionId": "proceed_once",
+                "name": "Allow once",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "cancel",
+                "name": "Reject",
+                "kind": "reject_once"
+              }
+            ],
+            "allowed": [
+              {
+                "mcpCall": {
+                  "toolCallId": "mcp_dms-assistant_ask_question__gemini-ask-1",
+                  "server": "dms-assistant",
+                  "tool": "ask_question",
+                  "arguments": {
+                    "questions": [
+                      {
+                        "question": "Which colour?",
+                        "header": "Colour",
+                        "multiSelect": false,
+                        "options": [
+                          { "label": "Red", "description": "Warm" },
+                          { "label": "Blue", "description": "Cold" }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "refused": []
+          }
+        }
+      ],
+      "result": { "stopReason": "end_turn" }
+    },
     {
       "match": "Verify the page",
       "steps": [

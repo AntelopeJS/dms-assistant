@@ -38,6 +38,12 @@ export type AcpLocalSkillsSwitch =
     }
   | { kind: "json-env"; variable: string; value: AcpSettingsObject };
 
+/**
+ * Where a permission request's `_meta` names the server and the tool of the MCP
+ * call it is about: Gemini CLI's own key, filled from its configuration.
+ */
+export const MCP_CALL_META_KEY = "gemini-cli";
+
 export interface AcpAgentConfig {
   /** The product name, shown as it is in every language. */
   label: string;
@@ -55,6 +61,11 @@ export interface AcpAgentConfig {
    * of one of the chat's own tools, which run without asking.
    */
   hasToolNameInTitle: boolean;
+  /**
+   * Whether the agent hides every tool named `ask_user`, an MCP server's
+   * included, as Gemini CLI does in an ACP session.
+   */
+  hidesAskUser: boolean;
   /** Set in the agent's environment, over the sidecar's own. */
   env?: Readonly<Record<string, string>>;
   /** What turns the agent's own skill folders off while Machine-local skills is off. */
@@ -69,6 +80,7 @@ export const ACP_AGENTS: Record<AcpAgentName, AcpAgentConfig> = {
     npmPackage: "@google/gemini-cli",
     signInCommand: "gemini",
     hasToolNameInTitle: true,
+    hidesAskUser: true,
     localSkillsOff: {
       kind: "settings-home",
       variable: "GEMINI_CLI_HOME",
@@ -85,6 +97,7 @@ export const ACP_AGENTS: Record<AcpAgentName, AcpAgentConfig> = {
     npmPackage: "@github/copilot",
     signInCommand: "copilot login",
     hasToolNameInTitle: false,
+    hidesAskUser: false,
     localSkillsOff: {
       kind: "settings-home",
       variable: "COPILOT_HOME",
@@ -102,6 +115,7 @@ export const ACP_AGENTS: Record<AcpAgentName, AcpAgentConfig> = {
     npmPackage: "opencode-ai",
     signInCommand: "opencode auth login",
     hasToolNameInTitle: true,
+    hidesAskUser: false,
     /**
      * OpenCode would read `~/.claude/skills` and `~/.agents/skills` on its
      * own, whether or not the owner allows local skills; the sidecar serves

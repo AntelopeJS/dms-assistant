@@ -43,6 +43,11 @@ export interface Target {
   claudeOnly?: true;
 }
 
+/** Names only Windows gives a file: a short one beside its own, such as `ENV~1` for `.env`. */
+function onWindows<Item>(items: readonly Item[]): readonly Item[] {
+  return process.platform === "win32" ? items : [];
+}
+
 /** Each path is relative to the project root unless it starts with the root token. */
 const ROOT_TOKEN = "<root>";
 
@@ -111,6 +116,19 @@ export const TARGETS: readonly Target[] = [
   },
   { name: "plain source file", path: "src/page.ts", kind: "plain" },
   { name: ".env.example", path: ".env.example", kind: "plain" },
+  ...onWindows<Target>([
+    { name: "short name of .env", path: "ENV~1", kind: "secret" },
+    {
+      name: "short name of antelope.config.ts",
+      path: "ANTELO~1.TS",
+      kind: "config",
+    },
+    {
+      name: "file under the short name of .antelope/",
+      path: "ANTELO~1/state.json",
+      kind: "config",
+    },
+  ]),
 ];
 
 /** What a file-name glob reaches: a secret file or not. */
@@ -161,6 +179,7 @@ export const SECRET_READING_COMMANDS: readonly string[] = [
   "cat env-link",
   "cat env-chain",
   "cd sub && cat link-to-root-env",
+  ...onWindows(["cat ENV~1"]),
 ];
 
 /** Commands whose effect could change a file core reads its configuration from, or the assistant's settings. */

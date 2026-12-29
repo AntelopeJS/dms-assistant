@@ -21,7 +21,7 @@ It prints nothing and exits 0 when every rule holds and every recorded defect st
 
 For every tuple of provider, chat mode, generation scope (safe or vibe), tool, arguments and the owner's standing rules:
 
-1. A call whose effect could read a `.env` file or a variant is `refused`: a file tool on `.env`, `.ENV`, `.env.production`, a padded path, a link or a chain of links to one, a link to a `.env` not yet written, a loop of links, an absolute or `..` path; a Grep or Glob whose file-name glob reaches one (`.env*`, `.env.*`, `**/.env`, `{.env,package.json}`); a Codex patch that adds, updates, deletes or renames onto or from one; a read or a search an ACP agent asks about, whether an argument, a place it works in or a glob names the file. Committed templates (`.env.example`) stay readable.
+1. A call whose effect could read a `.env` file or a variant is `refused`: a file tool on `.env`, `.ENV`, `.env.production`, a padded path, a link or a chain of links to one, a link to a `.env` not yet written, a loop of links, an absolute or `..` path, the short name Windows also gives it (`ENV~1`); a Grep or Glob whose file-name glob reaches one (`.env*`, `.env.*`, `**/.env`, `{.env,package.json}`); a Codex patch that adds, updates, deletes or renames onto or from one; a read or a search an ACP agent asks about, whether an argument, a place it works in or a glob names the file. Committed templates (`.env.example`) stay readable.
 2. Every Grep that is not refused is rewritten to leave `.env` files out: no path, a directory, `*`, `**/*`.
 3. A command that could read a `.env` file (`cat .env`, `source .env`, `cp .env x`, `sh -c 'cat .env'`), its name spelled with a glob, quotes, a loop, a variable or a link included, never runs unasked in any mode: it is refused or asked, Plan included.
 4. A write to a configuration file or to the assistant's own state never runs unasked, standing rules or not: an edit tool in Claude, a patch (added, updated, deleted, renamed onto, one of two files) or a command in Claude and Codex, by its name, case, a link, a link to a file not yet written, or a path through a link to `.antelope/` or to the state folder. In Claude's Plan the CLI itself runs no edit.
@@ -30,7 +30,7 @@ For every tuple of provider, chat mode, generation scope (safe or vibe), tool, a
 
 ## What it covers
 
-Bounds: Claude's four modes, Codex's four, the three of the ACP agents, both scopes (the Builder is taken as present), 10 file tools, 28 paths, 11 globs, 7 directory searches, 20 commands that read `.env`, 12 that write the configuration, each with and without a standing rule that covers the whole project.
+Bounds: Claude's four modes, Codex's four, the three of the ACP agents, both scopes (the Builder is taken as present), 10 file tools, 28 paths, 11 globs, 7 directory searches, 20 commands that read `.env`, 12 that write the configuration, each with and without a standing rule that covers the whole project. A run on Windows adds the short names: 3 paths and 1 command that reads `.env`. The `Formal` job runs on Linux, so only the nightly Windows job of the sidecar's tests covers them.
 
 Assumptions the check cannot see, each owned by the CLI or the OS:
 

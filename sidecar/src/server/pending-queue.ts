@@ -4,6 +4,11 @@ import {
 } from "../constants/attachments.js";
 import type { QueuedItemType } from "../protocol/messages.js";
 import { MAX_QUEUED_MESSAGES } from "../protocol/messages.js";
+import {
+  createQueueFile,
+  type QueueFile,
+  type StoredFollowUp,
+} from "../state/queue-file.js";
 import type { SocketSender } from "./host-socket-registry.js";
 
 /** What the queues of every conversation may hold together. */
@@ -48,6 +53,17 @@ export interface PendingQueueStore {
   whenDrained: (conversationId: string) => Promise<void>;
   /** Whether a turn, its safety net or a queue runs in any conversation. */
   isDraining: () => boolean;
+  /**
+   * Takes back the messages `filePath` holds for the conversations `isKept`
+   * accepts, then saves every change of the queues there. Called once, before
+   * the first chat connects. No message runs until its owner asks for a turn.
+   */
+  keepIn: (
+    filePath: string,
+    isKept: (conversationId: string) => boolean,
+  ) => Promise<void>;
+  /** Resolves once the last change of the queues is on disk. */
+  flush: () => Promise<void>;
 }
 
 /**
@@ -75,10 +91,22 @@ function bytesOf(conversationId: string, item: QueuedFollowUp): number {
   );
 }
 
+function followUpsOf(
+  queues: ReadonlyMap<string, readonly QueueEntry[]>,
+): StoredFollowUp[] {
+  return [...queues].flatMap(([conversationId, entries]) =>
+    entries.map(({ item: { shownBy: _shownBy, ...item }, userId }) => ({
+      conversationId,
+      userId,
+      item,
+    })),
+  );
+}
+
 /**
- * The server owns each conversation's follow-up queue in memory (session-scoped,
- * no disk). Because the server is the only writer that dequeues, follow-ups
- * survive a client reconnect/switch without being lost or run twice.
+ * The server owns each conversation's follow-up queue. Because the server is
+ * the only writer that dequeues, follow-ups survive a client reconnect/switch
+ * without being lost or run twice, and a restart once `keepIn` names a file.
  */
 export function createPendingQueueStore(
   limits: QueueLimits = {
@@ -88,6 +116,8 @@ export function createPendingQueueStore(
 ): PendingQueueStore {
   const byConversation = new Map<string, QueueEntry[]>();
   const draining = new Map<string, Array<() => void>>();
+  let file: QueueFile | undefined;
+  const save = (): void => file?.write(followUpsOf(byConversation));
   const hasRoomFor = (added: QueueEntry, replaced?: QueueEntry): boolean => {
     const kept = [...byConversation.values()]
       .flat()
@@ -109,6 +139,7 @@ export function createPendingQueueStore(
         return false;
       }
       byConversation.set(conversationId, [...entries, entry]);
+      save();
       return true;
     },
     cancel: (conversationId, id) => {
@@ -117,6 +148,7 @@ export function createPendingQueueStore(
       const next = entries.filter((entry) => entry.item.id !== id);
       if (next.length === 0) byConversation.delete(conversationId);
       else byConversation.set(conversationId, next);
+      save();
     },
     update: (conversationId, id, content) => {
       const entry = byConversation
@@ -127,6 +159,7 @@ export function createPendingQueueStore(
       if (!hasRoomFor({ ...entry, bytes }, entry)) return "full";
       entry.item.content = content;
       entry.bytes = bytes;
+      save();
       return "updated";
     },
     move: (conversationId, id, toIndex) => {
@@ -137,20 +170,23 @@ export function createPendingQueueStore(
       if (entry === undefined) return false;
       entries.splice(from, 1);
       entries.splice(Math.min(toIndex, entries.length), 0, entry);
+      save();
       return true;
     },
     shift: (conversationId) => {
       const entries = byConversation.get(conversationId);
       const head = entries?.shift();
       if (entries?.length === 0) byConversation.delete(conversationId);
-      return head?.item ?? null;
+      if (head === undefined) return null;
+      save();
+      return head.item;
     },
     get: (conversationId) =>
       (byConversation.get(conversationId) ?? []).map(
         ({ item: { shownBy: _shownBy, ...item } }) => item,
       ),
     clear: (conversationId) => {
-      byConversation.delete(conversationId);
+      if (byConversation.delete(conversationId)) save();
     },
     tryStartDrain: (conversationId) => {
       if (draining.has(conversationId)) return false;
@@ -168,5 +204,20 @@ export function createPendingQueueStore(
       return new Promise((resolve) => waiters.push(resolve));
     },
     isDraining: () => draining.size > 0,
+    keepIn: async (filePath, isKept) => {
+      file = createQueueFile(filePath);
+      const stored = await file.read();
+      for (const { conversationId, userId, item } of stored) {
+        if (!isKept(conversationId)) continue;
+        const entries = byConversation.get(conversationId) ?? [];
+        const bytes = bytesOf(conversationId, item);
+        byConversation.set(conversationId, [
+          ...entries,
+          { item, userId, bytes },
+        ]);
+      }
+      if (stored.length > 0) save();
+    },
+    flush: () => file?.flush() ?? Promise.resolve(),
   };
 }

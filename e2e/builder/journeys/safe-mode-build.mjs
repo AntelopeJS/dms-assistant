@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { check, list, pick, text } from "../../ai.mjs";
 import { startDmsMcp } from "../dms-mcp.mjs";
 import { guarded } from "../guard.mjs";
 import { byRunner } from "../../runner.mjs";
-import { check, list, pick, projectPath, text } from "../builder.mjs";
+import { projectPath } from "../builder.mjs";
 
 /** @typedef {import("../builder.mjs").Ctx} Ctx */
 

@@ -3,13 +3,14 @@ import type WebSocket from "ws";
 import { CLAUDE_FIXTURE } from "../helpers/provider-fixtures.js";
 import {
   createCollector,
+  developmentOwner,
   openChat,
   sendHello,
   sendUserMessage,
   sendWire,
+  setAsideConversationRecord,
   startWsHarness,
   type WsHarness,
-  developmentOwner,
 } from "../helpers/ws-harness.js";
 
 const WAIT_MS = 5_000;
@@ -21,22 +22,7 @@ const REFUSAL =
 
 const STORED_STATE = JSON.stringify({
   conversations: {
-    [SET_ASIDE_ID]: {
-      ownerId: "u-camille",
-      messages: [
-        {
-          role: "tool_result",
-          content: "",
-          toolName: "Bash",
-          callId: "call-1",
-          outcome: "done",
-          allowedBy: "full_auto",
-          timestampMs: 1,
-        },
-      ],
-      createdAtMs: 1,
-      updatedAtMs: 2,
-    },
+    [SET_ASIDE_ID]: setAsideConversationRecord("u-camille"),
   },
 });
 

@@ -1,14 +1,8 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { SettingsPatchType } from "../../src/protocol/messages.js";
-import { createHttpServer } from "../../src/server/http.js";
-import { createConversationStore } from "../../src/state/conversations.js";
 import type { ProductionProfile } from "../../src/state/production-profile.js";
-import { createSettingsStore } from "../../src/state/settings-store.js";
-import { createStore } from "../../src/state/store.js";
+import { startHttpHarness } from "../helpers/http-harness.js";
 
 const CLIENT_TOKEN = "settings-locked-credential";
 const PROFILE: ProductionProfile = {
@@ -30,29 +24,13 @@ let closeAll: (() => Promise<void>) | undefined;
 afterEach(() => closeAll?.());
 
 async function start(profile: ProductionProfile | undefined) {
-  const directory = await mkdtemp(join(tmpdir(), "dms-assistant-locked-"));
-  const conversationStore = createConversationStore({
-    store: createStore({ filePath: join(directory, "state.json") }),
-  });
-  const settingsStore = createSettingsStore({
-    filePath: join(directory, "settings.json"),
-    profile,
-  });
-  await settingsStore.load();
-  const { server, port } = await createHttpServer({
-    hostProjectRoot: process.cwd(),
+  const running = await startHttpHarness({
+    tmpPrefix: "dms-assistant-locked-",
     clientToken: CLIENT_TOKEN,
-    port: 0,
-    conversationStore,
-    settingsStore,
-    settingsApplier: { apply: (next) => settingsStore.set(next) },
     productionProfile: profile,
   });
-  closeAll = async () => {
-    await new Promise<void>((done) => server.close(() => done()));
-    await rm(directory, { recursive: true, force: true });
-  };
-  return `http://127.0.0.1:${port}`;
+  closeAll = running.close;
+  return running.base;
 }
 
 function put(base: string, body: SettingsPatchType) {

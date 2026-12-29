@@ -16,14 +16,11 @@ import {
   SAFE_MODE_SKILL_MISSING_MESSAGE,
   SAFE_MODE_SKILL_MISSING_WARNING,
 } from "../../src/constants/codex.js";
-import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 import {
-  createMcpHttpRegistry,
-  type McpHttpRegistry,
-} from "../../src/mcp/http-binding.js";
-import { buildInertMcpDeps } from "../helpers/provider-runner.js";
-import { createCodexProvider } from "../../src/providers/codex/provider.js";
+  type CodexSessionHandle,
+  openCodexSession,
+} from "../helpers/provider-runner.js";
 import type { TurnSettings } from "../../src/state/settings-types.js";
 import {
   CODEX_FIXTURE,
@@ -75,27 +72,16 @@ function missingSkillWarnings(spy: MockInstance): number {
 
 describe("codex safe-mode skill guard", () => {
   let dir: string;
-  let registry: McpHttpRegistry | undefined;
-  let session: ProviderSession | undefined;
+  let handle: CodexSessionHandle | undefined;
   let warn: MockInstance;
 
   async function openSession(settings: TurnSettings): Promise<ProviderSession> {
-    registry = createMcpHttpRegistry();
-    const provider = createCodexProvider({
-      settings,
-      stateDir: join(dir, ".state"),
-      mcpHttpRegistry: registry,
-      createMcpDeps: buildInertMcpDeps,
-      getMcpUrl: () => "http://127.0.0.1:1/mcp",
-    });
-    session = await provider.createSession({
+    handle = await openCodexSession({
       conversationId: CONVERSATION,
       hostProjectRoot: dir,
-      getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
       settings,
-      onDisposed: () => {},
     });
-    return session;
+    return handle.session;
   }
 
   beforeEach(async () => {
@@ -106,10 +92,8 @@ describe("codex safe-mode skill guard", () => {
   });
 
   afterEach(async () => {
-    await session?.dispose();
-    session = undefined;
-    await registry?.dispose();
-    registry = undefined;
+    await handle?.dispose();
+    handle = undefined;
     CODEX_FIXTURE.reset();
     setBuilderAvailable(false);
     warn.mockRestore();

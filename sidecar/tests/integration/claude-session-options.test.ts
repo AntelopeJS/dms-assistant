@@ -11,11 +11,11 @@ import {
 import {
   createCollector,
   HOST_ROOT,
+  isTerminal,
   openChat,
   sendHello,
   sendUserMessage,
   startWsHarness,
-  type WireMessage,
   type WsHarness,
 } from "../helpers/ws-harness.js";
 
@@ -52,10 +52,6 @@ const DMS_MCP_LAUNCH = {
     "--access=full",
   ],
 };
-
-function isTerminal(msg: WireMessage): boolean {
-  return msg.type === "run_done" || msg.type === "run_error";
-}
 
 async function writeSkill(dir: string, body: string): Promise<void> {
   await mkdir(join(dir, SHARED_SKILL), { recursive: true });

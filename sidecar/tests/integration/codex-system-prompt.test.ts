@@ -2,14 +2,10 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { ProviderSession } from "../../src/agent/provider.js";
-import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
 import {
-  createMcpHttpRegistry,
-  type McpHttpRegistry,
-} from "../../src/mcp/http-binding.js";
-import { createCodexProvider } from "../../src/providers/codex/provider.js";
-import { buildInertMcpDeps } from "../helpers/provider-runner.js";
+  type CodexSessionHandle,
+  openCodexSession,
+} from "../helpers/provider-runner.js";
 import {
   CODEX_FIXTURE,
   codexTurns,
@@ -31,8 +27,7 @@ function projectNamed(name: string): string {
 
 describe("codex system prompt", () => {
   let dir: string;
-  let registry: McpHttpRegistry | undefined;
-  let session: ProviderSession | undefined;
+  let handle: CodexSessionHandle | undefined;
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "dms-assistant-system-prompt-"));
@@ -40,17 +35,15 @@ describe("codex system prompt", () => {
   });
 
   afterEach(async () => {
-    await session?.dispose();
-    session = undefined;
-    await registry?.dispose();
-    registry = undefined;
+    await handle?.dispose();
+    handle = undefined;
     CODEX_FIXTURE.reset();
     await rm(dir, { recursive: true, force: true });
   });
 
   async function runTurn(text: string): Promise<void> {
-    if (session === undefined) throw new Error("no session");
-    for await (const _event of session.runTurn(
+    if (handle === undefined) throw new Error("no session");
+    for await (const _event of handle.session.runTurn(
       { text, attachments: [] },
       TURN_SETTINGS,
     )) {
@@ -66,20 +59,9 @@ describe("codex system prompt", () => {
         ...Array<string>(TURNS).fill(SIMPLE_DUMP),
       );
       await writeFile(join(dir, "package.json"), projectNamed("first-shop"));
-      registry = createMcpHttpRegistry();
-      const provider = createCodexProvider({
-        settings: TURN_SETTINGS,
-        stateDir: join(dir, ".state"),
-        mcpHttpRegistry: registry,
-        createMcpDeps: buildInertMcpDeps,
-        getMcpUrl: () => "http://127.0.0.1:1/mcp",
-      });
-      session = await provider.createSession({
+      handle = await openCodexSession({
         conversationId: CONVERSATION,
         hostProjectRoot: dir,
-        getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
-        settings: TURN_SETTINGS,
-        onDisposed: () => {},
       });
 
       await runTurn("one");

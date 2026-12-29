@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { member as createMember, OWNER_UI_HEADERS, pick } from "../ai.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -19,60 +20,6 @@ const FIXTURE = "/verify-builder";
 export const BOARD = "/shop/board";
 
 /**
- * @param {unknown} value Anything a JSON answer holds
- * @returns {value is Row} Whether it is an object
- */
-export function isRow(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/**
- * @param {unknown} value Anything a JSON answer holds
- * @returns {value is string} Whether it is a string
- */
-export function isText(value) {
-  return typeof value === "string";
-}
-
-/**
- * Reads a nested field of a JSON answer.
- *
- * @param {unknown} value The answer
- * @param {...string} path The field names, outermost first
- * @returns {unknown} The field, or undefined when a step is missing
- */
-export function pick(value, ...path) {
-  let current = value;
-  for (const step of path) {
-    if (!isRow(current)) return undefined;
-    current = current[step];
-  }
-  return current;
-}
-
-/**
- * @param {unknown} value The answer
- * @param {...string} path The field names
- * @returns {string} The field when it is a string, else the empty string
- */
-export function text(value, ...path) {
-  const found = pick(value, ...path);
-  return isText(found) ? found : "";
-}
-
-/**
- * The objects of an array field of a JSON answer.
- *
- * @param {unknown} value The answer
- * @param {...string} path The field names, outermost first
- * @returns {Row[]} The array's objects, empty when the field is not an array
- */
-export function list(value, ...path) {
-  const found = path.length === 0 ? value : pick(value, ...path);
-  return Array.isArray(found) ? found.filter(isRow) : [];
-}
-
-/**
  * The items of an array field of a JSON answer, whatever they are.
  *
  * @param {unknown} value The answer
@@ -82,18 +29,6 @@ export function list(value, ...path) {
 export function items(value, ...path) {
   const found = pick(value, ...path);
   return Array.isArray(found) ? found : [];
-}
-
-/**
- * A check, in the shape `ctx.record` takes.
- *
- * @param {string} name What is checked
- * @param {unknown} pass Whether it holds
- * @param {unknown} detail What was observed
- * @returns {Check} The check
- */
-export function check(name, pass, detail) {
-  return { name, pass: pass === true, detail: isText(detail) ? detail : (JSON.stringify(detail) ?? "undefined") };
 }
 
 /**
@@ -110,9 +45,6 @@ export function builder(ctx, label, method, path, options = {}) {
   if (method !== "POST") return ctx.api(label, { method, path: `${BUILDER}${path}`, body: options.body, as: options.as });
   return fromOwnerUi(ctx, label, `${BUILDER}${path}`, options);
 }
-
-/** The header the assistant's own UI sends on the module's POST routes; the module refuses those without it. */
-const OWNER_UI_HEADERS = { "x-dms-ui-assistant": "1" };
 
 /**
  * A POST as the assistant's own UI sends it: the account's session token and `OWNER_UI_HEADERS`. The
@@ -140,8 +72,8 @@ export async function fromOwnerUi(ctx, label, path, options) {
   let answer;
   try {
     const response = await fetch(url, { method: "POST", headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) });
-    const text = await response.text();
-    answer = { status: response.status, body: parseAnswer(text), error: null, folder };
+    const bodyText = await response.text();
+    answer = { status: response.status, body: parseJsonOrText(bodyText), error: null, folder };
   } catch (error) {
     answer = { status: null, body: null, error: String(error), folder };
   }
@@ -150,14 +82,16 @@ export async function fromOwnerUi(ctx, label, path, options) {
 }
 
 /**
- * @param {string} text A response body
+ * @param {string} raw A response body or tool text content
  * @returns {unknown} Its JSON, or the text when it is not JSON
  */
-function parseAnswer(text) {
+export function parseJsonOrText(raw) {
   try {
-    return JSON.parse(text);
+    /** @type {unknown} */
+    const parsed = JSON.parse(raw);
+    return parsed;
   } catch {
-    return text;
+    return raw;
   }
 }
 
@@ -190,27 +124,6 @@ export function readProject(ctx, label, relative) {
 }
 
 /**
- * Restarts the backend with `VERIFY_BUILDER_*` variables set (see `playground/antelope.config.ts`), runs `body`,
- * then restarts it with the variables it had, so later journeys get the module's defaults back.
- *
- * @param {Ctx} ctx The journey
- * @param {Record<string, string>} env The variables
- * @param {() => Promise<void>} body What to do under that configuration
- * @returns {Promise<void>}
- */
-export async function withConfig(ctx, env, body) {
-  const previous = { ...ctx.state.extraEnv };
-  ctx.state.extraEnv = { ...previous, ...env };
-  try {
-    await ctx.restartBackend();
-    await body();
-  } finally {
-    ctx.state.extraEnv = previous;
-    await ctx.restartBackend();
-  }
-}
-
-/**
  * Creates a member of the default tenant whose role holds the given permissions, and signs them up, so journeys act
  * as `name` with `ctx.api(..., { as: name })` and `ctx.tab(name)`.
  *
@@ -219,18 +132,6 @@ export async function withConfig(ctx, env, body) {
  * @param {string[]} permissions The role's permission ids
  * @returns {Promise<{ roleId: string, userId: string }>} The role and the user
  */
-export async function member(ctx, name, permissions) {
-  const invite = await ctx.api(`invite ${name}`, { method: "POST", path: `${FIXTURE}/member`, body: { name, permissions }, as: "anon" });
-  const email = text(invite.body, "email");
-  const password = ctx.password();
-  const signup = await ctx.api(`${name} signs up`, {
-    method: "POST",
-    path: "/api/auth/signup",
-    body: { name, email, password, lang: "en", token: text(invite.body, "token") },
-    as: "anon",
-  });
-  const userId = text(signup.body, "user", "_id");
-  ctx.addAccount(name, { email, password, userId });
-  await ctx.verify(`${name} is a member`, [check("the signup answers a session", signup.status === 200 && userId !== "", signup.status)], { critical: true });
-  return { roleId: text(invite.body, "roleId"), userId };
+export function member(ctx, name, permissions) {
+  return createMember(ctx, name, permissions, FIXTURE);
 }

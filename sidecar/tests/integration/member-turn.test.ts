@@ -186,32 +186,11 @@ describe("a turn on a member's own subscription", () => {
     },
     TEST_TIMEOUT_MS,
   );
-
-  it(
-    "opens a new Claude session when the member's token changes, not a session on the old one",
-    async () => {
-      const { port } = await start(MEMBER_PROFILE);
-      const trace = await traceFile();
-      const chat = await connect(port);
-      for (const secret of ["first-token", "second-token"]) {
-        sendWire(chat.client, {
-          type: "member_ai_credential",
-          credential: { provider: "claude", kind: "oauth-token", secret },
-        });
-        await runTurn(chat, "c-rotate");
-      }
-      const tokens = readClaudeTrace(trace)
-        .filter((e) => e.kind === "session")
-        .map((e) => e.env?.CLAUDE_CODE_OAUTH_TOKEN);
-      expect(tokens).toEqual(["first-token", "second-token"]);
-    },
-    TEST_TIMEOUT_MS,
-  );
 });
 
 describe("a member's conversation when their token changes", () => {
   it(
-    "resumes, and only on a session of that conversation (fails a lookup in the sidecar's config directory)",
+    "opens a new session on the rotated token and resumes only on a session of that conversation (fails a lookup in the sidecar's config directory)",
     async () => {
       const { port } = await start(MEMBER_PROFILE);
       const trace = await traceFile();
@@ -231,6 +210,11 @@ describe("a member's conversation when their token changes", () => {
       const sessions = readClaudeTrace(trace).filter(
         (e) => e.kind === "session",
       );
+      expect(sessions.map((e) => e.env?.CLAUDE_CODE_OAUTH_TOKEN)).toEqual([
+        "first-token",
+        "second-token",
+        "second-token",
+      ]);
       expect(sessions.map((e) => e.resume)).toEqual([
         undefined,
         expect.any(String),

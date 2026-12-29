@@ -1,8 +1,9 @@
 import { copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { check, list, text, withEnv as withConfig } from "../../ai.mjs";
 import { guarded } from "../guard.mjs";
 import { byRunner } from "../../runner.mjs";
-import { BOARD, BUILDER, builder, check, fromOwnerUi, list, member, projectPath, readProject, text, withConfig } from "../builder.mjs";
+import { BOARD, BUILDER, builder, fromOwnerUi, member, projectPath, readProject } from "../builder.mjs";
 
 /** @typedef {import("../builder.mjs").Ctx} Ctx */
 

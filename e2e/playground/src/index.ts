@@ -5,5 +5,3 @@ import "./pages";
 export function construct(): void {
   countConstruct();
 }
-
-export function start(): void {}

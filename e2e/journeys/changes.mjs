@@ -2,7 +2,7 @@ import { guarded } from "../guard.mjs";
 import { byRunner } from "../runner.mjs";
 import { ai, list, pageHas, pick, same, text, withEnv } from "../ai.mjs";
 import { seedStore } from "../seed.mjs";
-import { seedSample } from "./changes/helpers.mjs";
+import { seedSample } from "./activity/helpers.mjs";
 import { undoJourneys } from "./changes/undo.mjs";
 import { storageJourneys } from "./changes/storage.mjs";
 

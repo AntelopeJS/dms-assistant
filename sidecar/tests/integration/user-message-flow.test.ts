@@ -31,23 +31,27 @@ describe.each(PROVIDER_FIXTURES)(
       harness = undefined;
     });
 
+    async function runPlainTurn() {
+      fixture.use("plain");
+      harness = await startWsHarness({ provider: fixture.name });
+      client = await openChat(harness.port);
+      const collected = collectUntil(client, {
+        timeoutMs: RUN_TIMEOUT_MS,
+        until: isTerminal,
+        onMessage: (msg, socket) => {
+          if (msg.type !== "permission_request") return;
+          answerPermission(socket, msg, PERMISSION_DECISIONS.ALLOW_ONCE);
+        },
+      });
+      sendHello(client, CONVERSATION_ID);
+      sendUserMessage(client, CONVERSATION_ID, "list");
+      return { events: await collected, harness };
+    }
+
     it(
       "forwards runner events as wire events ending in run_done",
       async () => {
-        fixture.use("plain");
-        harness = await startWsHarness({ provider: fixture.name });
-        client = await openChat(harness.port);
-        const collected = collectUntil(client, {
-          timeoutMs: RUN_TIMEOUT_MS,
-          until: isTerminal,
-          onMessage: (msg, socket) => {
-            if (msg.type !== "permission_request") return;
-            answerPermission(socket, msg, PERMISSION_DECISIONS.ALLOW_ONCE);
-          },
-        });
-        sendHello(client, CONVERSATION_ID);
-        sendUserMessage(client, CONVERSATION_ID, "list");
-        const events = await collected;
+        const { events } = await runPlainTurn();
         const ended = events.slice(0, events.findIndex(isTerminal) + 1);
         const types = ended.map((e) => e.type);
         expect(types).toContain("assistant_message_chunk");
@@ -60,21 +64,8 @@ describe.each(PROVIDER_FIXTURES)(
     it(
       "records which provider produced the transcript",
       async () => {
-        fixture.use("plain");
-        harness = await startWsHarness({ provider: fixture.name });
-        client = await openChat(harness.port);
-        const collected = collectUntil(client, {
-          timeoutMs: RUN_TIMEOUT_MS,
-          until: isTerminal,
-          onMessage: (msg, socket) => {
-            if (msg.type !== "permission_request") return;
-            answerPermission(socket, msg, PERMISSION_DECISIONS.ALLOW_ONCE);
-          },
-        });
-        sendHello(client, CONVERSATION_ID);
-        sendUserMessage(client, CONVERSATION_ID, "list");
-        await collected;
-        expect(harness.conversationStore.get(CONVERSATION_ID)?.provider).toBe(
+        const { harness: running } = await runPlainTurn();
+        expect(running.conversationStore.get(CONVERSATION_ID)?.provider).toBe(
           fixture.name,
         );
       },
@@ -84,20 +75,7 @@ describe.each(PROVIDER_FIXTURES)(
     it(
       "pairs every tool_call_start with a tool_call_end",
       async () => {
-        fixture.use("plain");
-        harness = await startWsHarness({ provider: fixture.name });
-        client = await openChat(harness.port);
-        const collected = collectUntil(client, {
-          timeoutMs: RUN_TIMEOUT_MS,
-          until: isTerminal,
-          onMessage: (msg, socket) => {
-            if (msg.type !== "permission_request") return;
-            answerPermission(socket, msg, PERMISSION_DECISIONS.ALLOW_ONCE);
-          },
-        });
-        sendHello(client, CONVERSATION_ID);
-        sendUserMessage(client, CONVERSATION_ID, "list");
-        const events = await collected;
+        const { events } = await runPlainTurn();
         const open = new Set<string>();
         for (const event of events) {
           if (event.type === "tool_call_start") open.add(String(event.callId));

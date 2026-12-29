@@ -2,12 +2,15 @@ import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type WebSocket from "ws";
 import { z } from "zod";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { codexHomeFor } from "../../src/providers/codex/home.js";
-import type { ProviderName, SavedSession } from "../../src/state/types.js";
+import type {
+  NativeProviderName,
+  SavedSession,
+} from "../../src/state/types.js";
 import {
   CLAUDE_FIXTURE,
   CODEX_FIXTURE,
@@ -15,8 +18,7 @@ import {
   type ProviderFixture,
   readClaudeTrace,
   readCodexTrace,
-  traceClaudeInto,
-  traceCodexInto,
+  traceInto,
 } from "../helpers/provider-fixtures.js";
 import {
   createCollector,
@@ -62,10 +64,9 @@ async function traceFile(): Promise<string> {
   return join(traceDir, "trace.jsonl");
 }
 
-async function armTrace(provider: ProviderName): Promise<string> {
+async function armTrace(provider: NativeProviderName): Promise<string> {
   const file = await traceFile();
-  if (provider === "claude") traceClaudeInto(file);
-  else traceCodexInto(file);
+  traceInto(provider, file);
   return file;
 }
 
@@ -120,14 +121,6 @@ async function deleteConversation(running: WsHarness): Promise<void> {
   await createCollector(socket, WAIT_MS).next(
     (msg) => msg.type === "conversation_list",
   );
-}
-
-async function eventually(check: () => boolean): Promise<void> {
-  const deadline = Date.now() + WAIT_MS;
-  while (!check()) {
-    if (Date.now() > deadline) throw new Error("condition never held");
-    await new Promise((done) => setTimeout(done, 25));
-  }
 }
 
 const STORED_STATE = z.object({
@@ -225,8 +218,14 @@ describe("a Claude conversation across a sidecar restart", () => {
 
       await deleteConversation(running);
 
-      await eventually(() =>
-        readClaudeTrace(trace).some((entry) => entry.kind === "delete_session"),
+      await vi.waitFor(
+        () =>
+          expect(
+            readClaudeTrace(trace).some(
+              (entry) => entry.kind === "delete_session",
+            ),
+          ).toBe(true),
+        { timeout: WAIT_MS },
       );
       expect(
         readClaudeTrace(trace).filter(
@@ -372,7 +371,9 @@ describe("a Codex conversation across a sidecar restart", () => {
 
       await deleteConversation(running);
 
-      await eventually(() => !existsSync(home));
+      await vi.waitFor(() => expect(existsSync(home)).toBe(false), {
+        timeout: WAIT_MS,
+      });
       expect(running.conversationStore.get(CONVERSATION)).toBeNull();
     },
     TEST_TIMEOUT_MS,

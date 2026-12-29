@@ -44,16 +44,14 @@ const CALLS = [
  * Adds two token entries at the edge of the 14 days the Usage section counts: one in its first day (300 tokens), one
  * a day before it (700 tokens, left out).
  *
- * @param {Row} stored The conversation
+ * @param {Row & { usageLog: unknown[] }} stored The conversation
  * @param {number} now The time the sample is relative to
  * @returns {Row} The conversation with the two entries
  */
 function withUsageEdge(stored, now) {
   const startOfToday = Math.floor(now / MS_DAY) * MS_DAY;
   const entry = (/** @type {number} */ tokens, /** @type {number} */ at) => ({ inputTokens: tokens, outputTokens: 0, totalTokens: tokens, timestampMs: at });
-  /** @type {unknown[]} */
-  const log = Array.isArray(stored.usageLog) ? stored.usageLog : [];
-  return { ...stored, usageLog: [...log, entry(300, startOfToday - 13 * MS_DAY + MS_HOUR), entry(700, startOfToday - 14 * MS_DAY + 23 * MS_HOUR)] };
+  return { ...stored, usageLog: [...stored.usageLog, entry(300, startOfToday - 13 * MS_DAY + MS_HOUR), entry(700, startOfToday - 14 * MS_DAY + 23 * MS_HOUR)] };
 }
 
 /**

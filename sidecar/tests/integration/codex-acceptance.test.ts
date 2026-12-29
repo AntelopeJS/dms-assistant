@@ -22,14 +22,13 @@ import {
   createMcpHttpRegistry,
   type McpHttpRegistry,
 } from "../../src/mcp/http-binding.js";
-import type { AiMcpServerDeps } from "../../src/mcp/types.js";
 import { readAccountStatus } from "../../src/providers/codex/chatgpt/credentials.js";
 import { createCodexProvider } from "../../src/providers/codex/provider.js";
 import { resolveCodexInstallation } from "../../src/providers/codex/resolve-binary.js";
 import { createHttpServer } from "../../src/server/http.js";
 import type { TurnSettings } from "../../src/state/settings-types.js";
 import { readRecordedPids } from "../helpers/codex-pids.js";
-import { INERT_DMS_DATA } from "../helpers/dms-data.js";
+import { buildInertMcpDeps } from "../helpers/provider-runner.js";
 
 /**
  * Real model turns spend the ChatGPT plan's usage, so this suite is opt-in and
@@ -54,26 +53,6 @@ const ALLOW: PermissionOutcome = { isAllowed: true, allowedBy: "approved" };
 const DENY: PermissionOutcome = { isAllowed: false, allowedBy: "denied" };
 const PROJECT_CODEWORD = "PELICAN-17";
 const PROJECT_NAME = "acceptance-heron";
-
-function buildMcpDeps(conversationId: string): AiMcpServerDeps {
-  return {
-    getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
-    registry: {
-      getRegistry: async () => [],
-      getStaleSinceMs: () => null,
-      invalidate: () => {},
-    },
-    scanner: {
-      scan: async () => ({ importersByFile: new Map() }),
-    },
-    hostProjectRoot: "/tmp",
-    dmsData: INERT_DMS_DATA,
-    sendToHost: () => {},
-    waitForLanding: async () => null,
-    conversationId,
-    requestQuestion: async () => null,
-  };
-}
 
 interface Harness {
   root: string;
@@ -147,7 +126,7 @@ async function openSession(
     skillDirs: [],
     stateDir: harness.stateDir,
     mcpHttpRegistry: harness.registry,
-    createMcpDeps: buildMcpDeps,
+    createMcpDeps: buildInertMcpDeps,
     getMcpUrl: () => `http://127.0.0.1:${harness.port}/mcp`,
   });
   return provider.createSession({

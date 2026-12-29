@@ -23,8 +23,7 @@ import { TURN_SETTINGS } from "../helpers/turn-settings.js";
  * Proves against the real binary that an Analyst home offers the model no
  * built-in tool, and that its own tools run once the sidecar accepts Codex's
  * consent. No model is reached: Codex talks to a fake Responses endpoint that
- * records each request and refuses it or plays a scripted answer, so no
- * sign-in or plan is needed.
+ * records each request and refuses it, so no sign-in or plan is needed.
  * Opt-in like the Codex acceptance suite: `CODEX_ACCEPTANCE=1 pnpm
  * test:acceptance`.
  */
@@ -106,15 +105,7 @@ interface Capture {
 
 const tcpAddressSchema = z.object({ port: z.number() });
 
-/** What the fake Responses endpoint answers its nth request (from 0) with. */
-type CaptureAnswer = (index: number) => { status: number; body: string };
-
-const REFUSE: CaptureAnswer = () => ({
-  status: 500,
-  body: '{"error":{"message":"captured"}}',
-});
-
-function startCapture(answer: CaptureAnswer = REFUSE): Promise<Capture> {
+function startCapture(): Promise<Capture> {
   const bodies: string[] = [];
   const server = createServer((req, res) => {
     let body = "";
@@ -123,13 +114,9 @@ function startCapture(answer: CaptureAnswer = REFUSE): Promise<Capture> {
       body += chunk;
     });
     req.on("end", () => {
-      const reply = answer(bodies.length);
       if (req.url?.includes("responses") === true) bodies.push(body);
-      res.writeHead(reply.status, {
-        "content-type":
-          reply.status === 200 ? "text/event-stream" : "application/json",
-      });
-      res.end(reply.body);
+      res.writeHead(500, { "content-type": "application/json" });
+      res.end('{"error":{"message":"captured"}}');
     });
   });
   return new Promise((resolve) => {

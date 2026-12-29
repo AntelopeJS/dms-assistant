@@ -7,6 +7,7 @@ import { codexHomeFor } from "../../src/providers/codex/home.js";
 import { CLAUDE_FIXTURE } from "../helpers/provider-fixtures.js";
 import {
   callApi,
+  setAsideConversationRecord,
   STATE_FILE,
   startWsHarness,
   type WsHarness,
@@ -35,32 +36,12 @@ function readable(ownerId: string, request: string) {
   };
 }
 
-/** A record of another version: its message names an approval this one has no name for. */
-function setAside(ownerId: string) {
-  return {
-    ownerId,
-    messages: [
-      {
-        role: "tool_result",
-        content: "",
-        toolName: "Bash",
-        callId: "call-1",
-        outcome: "done",
-        allowedBy: "full_auto",
-        timestampMs: 1,
-      },
-    ],
-    createdAtMs: 1,
-    updatedAtMs: 1,
-  };
-}
-
 const STORED_STATE = JSON.stringify({
   conversations: {
     [CAMILLE_CONVERSATION]: readable(CAMILLE, "camille's request"),
-    [CAMILLE_SET_ASIDE]: setAside(CAMILLE),
+    [CAMILLE_SET_ASIDE]: setAsideConversationRecord(CAMILLE),
     [DANA_CONVERSATION]: readable(DANA, "dana's request"),
-    [DANA_SET_ASIDE]: setAside(DANA),
+    [DANA_SET_ASIDE]: setAsideConversationRecord(DANA),
   },
 });
 

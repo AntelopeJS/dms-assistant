@@ -1,112 +1,17 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import WebSocket from "ws";
+import type WebSocket from "ws";
 import { buildNavigateToPageTool } from "../../src/mcp/tools/navigate-to-page.js";
-import {
-  createHostSocketRegistry,
-  type HostSocketRegistry,
-} from "../../src/server/host-socket-registry.js";
-import { createHttpServer } from "../../src/server/http.js";
-import {
-  createNavigationCompleter,
-  type NavigationCompleter,
-} from "../../src/server/navigation-completer.js";
-import { createMcpHttpRegistry } from "../../src/mcp/http-binding.js";
-import { attachWsServer } from "../../src/server/ws.js";
-import { createConversationStore } from "../../src/state/conversations.js";
-import { createHostState } from "../../src/state/host-state.js";
-import { createStore } from "../../src/state/store.js";
 import { rawDataToText } from "../../src/server/raw-data.js";
+import {
+  type HostWsServerHandle,
+  startHostWsServer,
+} from "../helpers/host-ws-harness.js";
 import { parseWireMessage, type WireMessage } from "../helpers/ws-harness.js";
-import { INERT_DMS_DATA } from "../helpers/dms-data.js";
 
-const ARBITRARY_PORT = 0;
 const CLIENT_TOKEN = "host-navigation-test-credential";
-const TEST_HOST_ROOT = "/tmp";
-const WS_PATH = "/ws";
-const WS_HOST = "127.0.0.1";
 const TMP_PREFIX = "dms-assistant-host-cmd-navigate-";
-const STATE_FILE_NAME_TEST = "state.json";
 const SETTLE_DELAY_MS = 50;
 const NAVIGATE_TARGET = "/dashboard/settings";
-
-interface ServerHandle {
-  port: number;
-  hostSocketRegistry: HostSocketRegistry;
-  navigationCompleter: NavigationCompleter;
-  tmpDir: string;
-  close: () => Promise<void>;
-}
-
-async function startTestServer(): Promise<ServerHandle> {
-  const tmpDir = await mkdtemp(join(tmpdir(), TMP_PREFIX));
-  const store = createStore({ filePath: join(tmpDir, STATE_FILE_NAME_TEST) });
-  const conversationStore = createConversationStore({ store });
-  await conversationStore.loadFromDisk();
-  const { server, port } = await createHttpServer({
-    hostProjectRoot: process.cwd(),
-    clientToken: CLIENT_TOKEN,
-    port: ARBITRARY_PORT,
-  });
-  const hostState = createHostState();
-  const hostSocketRegistry = createHostSocketRegistry();
-  const navigationCompleter = createNavigationCompleter();
-  const mcpDeps = {
-    registry: {
-      getRegistry: async () => [],
-      getStaleSinceMs: () => null,
-      invalidate: () => {},
-    },
-    scanner: {
-      scan: async () => ({ importersByFile: new Map() }),
-    },
-    hostProjectRoot: TEST_HOST_ROOT,
-    dmsData: INERT_DMS_DATA,
-  };
-  const ws = attachWsServer(server, {
-    isDevelopment: true,
-    providerRuntime: {
-      stateDir: join(tmpdir(), "dms-assistant-ws-stub"),
-      mcpHttpRegistry: createMcpHttpRegistry(),
-      getMcpUrl: () => "http://127.0.0.1:1/mcp",
-    },
-    clientToken: CLIENT_TOKEN,
-    hostProjectRoot: TEST_HOST_ROOT,
-    conversationStore,
-    mcpDeps,
-    logsClient: { getLogs: async () => [] },
-    hostState,
-    hostSocketRegistry,
-    navigationCompleter,
-  });
-  return {
-    port,
-    hostSocketRegistry,
-    navigationCompleter,
-    tmpDir,
-    close: async () => {
-      await ws.close();
-      await conversationStore.flush();
-      await new Promise<void>((resolveClose) => {
-        server.close(() => resolveClose());
-      });
-      await rm(tmpDir, { recursive: true, force: true });
-    },
-  };
-}
-
-function buildHostUrl(port: number): string {
-  return `ws://${WS_HOST}:${port}${WS_PATH}`;
-}
-
-function waitForOpen(socket: WebSocket): Promise<void> {
-  return new Promise((resolveOpen, rejectOpen) => {
-    socket.once("open", () => resolveOpen());
-    socket.once("error", rejectOpen);
-  });
-}
 
 function waitForMessage(socket: WebSocket): Promise<WireMessage> {
   return new Promise((resolveMsg) => {
@@ -127,20 +32,24 @@ function sendHostHello(socket: WebSocket): void {
   socket.send(JSON.stringify({ type: "hello", role: "host" }));
 }
 
-function registerReportCases(getHandle: () => ServerHandle): void {
+function navigateTool(handle: HostWsServerHandle, currentPage = "unknown") {
+  return buildNavigateToPageTool({
+    sendToHost: (event) => handle.hostSocketRegistry.send(event, () => true),
+    waitForLanding: (path, timeoutMs) =>
+      handle.navigationCompleter.waitFor(null, path, timeoutMs),
+    registry: {
+      getRegistry: async () => [],
+      getStaleSinceMs: () => null,
+      invalidate: () => {},
+    },
+    getCurrentPage: () => ({ path: currentPage }),
+  });
+}
+
+function registerReportCases(getHandle: () => HostWsServerHandle): void {
   it("does not throw when no host is connected", async () => {
     const handle = getHandle();
-    const toolDef = buildNavigateToPageTool({
-      sendToHost: (event) => handle.hostSocketRegistry.send(event, () => true),
-      waitForLanding: (path, timeoutMs) =>
-        handle.navigationCompleter.waitFor(null, path, timeoutMs),
-      registry: {
-        getRegistry: async () => [],
-        getStaleSinceMs: () => null,
-        invalidate: () => {},
-      },
-      getCurrentPage: () => ({ path: "unknown" }),
-    });
+    const toolDef = navigateTool(handle);
     const handlerPromise = toolDef.handler({ path: "/x" });
     await settle();
     handle.navigationCompleter.complete(null, "/x");
@@ -150,24 +59,11 @@ function registerReportCases(getHandle: () => ServerHandle): void {
 
   it("hands the tool the block report the host sends over its socket", async () => {
     const handle = getHandle();
-    const client = new WebSocket(buildHostUrl(handle.port), {
-      headers: { Authorization: `Bearer ${CLIENT_TOKEN}` },
-    });
-    await waitForOpen(client);
+    const client = await handle.openClient();
     sendHostHello(client);
     await settle();
     const incoming = waitForMessage(client);
-    const toolDef = buildNavigateToPageTool({
-      sendToHost: (event) => handle.hostSocketRegistry.send(event, () => true),
-      waitForLanding: (path, timeoutMs) =>
-        handle.navigationCompleter.waitFor(null, path, timeoutMs),
-      registry: {
-        getRegistry: async () => [],
-        getStaleSinceMs: () => null,
-        invalidate: () => {},
-      },
-      getCurrentPage: () => ({ path: NAVIGATE_TARGET }),
-    });
+    const toolDef = navigateTool(handle, NAVIGATE_TARGET);
     const handlerPromise = toolDef.handler({ path: NAVIGATE_TARGET });
     await incoming;
     client.send(
@@ -193,10 +89,13 @@ function registerReportCases(getHandle: () => ServerHandle): void {
 }
 
 describe("navigate_to_page → host_command_navigate over host WS", () => {
-  let handle: ServerHandle;
+  let handle: HostWsServerHandle;
 
   beforeEach(async () => {
-    handle = await startTestServer();
+    handle = await startHostWsServer({
+      tmpPrefix: TMP_PREFIX,
+      clientToken: CLIENT_TOKEN,
+    });
   });
 
   afterEach(async () => {
@@ -204,24 +103,11 @@ describe("navigate_to_page → host_command_navigate over host WS", () => {
   });
 
   it("delivers the navigate event to the registered host socket", async () => {
-    const client = new WebSocket(buildHostUrl(handle.port), {
-      headers: { Authorization: `Bearer ${CLIENT_TOKEN}` },
-    });
-    await waitForOpen(client);
+    const client = await handle.openClient();
     sendHostHello(client);
     await settle();
     const incoming = waitForMessage(client);
-    const toolDef = buildNavigateToPageTool({
-      sendToHost: (event) => handle.hostSocketRegistry.send(event, () => true),
-      waitForLanding: (path, timeoutMs) =>
-        handle.navigationCompleter.waitFor(null, path, timeoutMs),
-      registry: {
-        getRegistry: async () => [],
-        getStaleSinceMs: () => null,
-        invalidate: () => {},
-      },
-      getCurrentPage: () => ({ path: "unknown" }),
-    });
+    const toolDef = navigateTool(handle);
     const handlerPromise = toolDef.handler({ path: NAVIGATE_TARGET });
     const received = await incoming;
     handle.navigationCompleter.complete(null, NAVIGATE_TARGET);
@@ -234,10 +120,7 @@ describe("navigate_to_page → host_command_navigate over host WS", () => {
   });
 
   it("reaches the dashboard's one socket, which is the chat as well as the host", async () => {
-    const client = new WebSocket(buildHostUrl(handle.port), {
-      headers: { Authorization: `Bearer ${CLIENT_TOKEN}` },
-    });
-    await waitForOpen(client);
+    const client = await handle.openClient();
     const received: unknown[] = [];
     client.on("message", (data) =>
       received.push(JSON.parse(rawDataToText(data))),
@@ -251,17 +134,7 @@ describe("navigate_to_page → host_command_navigate over host WS", () => {
       }),
     );
     await settle();
-    const toolDef = buildNavigateToPageTool({
-      sendToHost: (event) => handle.hostSocketRegistry.send(event, () => true),
-      waitForLanding: (path, timeoutMs) =>
-        handle.navigationCompleter.waitFor(null, path, timeoutMs),
-      registry: {
-        getRegistry: async () => [],
-        getStaleSinceMs: () => null,
-        invalidate: () => {},
-      },
-      getCurrentPage: () => ({ path: "unknown" }),
-    });
+    const toolDef = navigateTool(handle);
     const handlerPromise = toolDef.handler({ path: NAVIGATE_TARGET });
     await settle();
     handle.navigationCompleter.complete(null, NAVIGATE_TARGET);

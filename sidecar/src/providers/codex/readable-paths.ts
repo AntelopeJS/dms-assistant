@@ -58,7 +58,10 @@ async function gitFoldersOf(projectRoot: string): Promise<GitFolders> {
       .split("\n")
       .filter((line) => line !== "")
       .map((line) => path.resolve(line));
-    const holdsHome = isWithinDirectory(topLevel, realpathSync(homedir()));
+    const holdsHome = isWithinDirectory(
+      topLevel,
+      realpathSync.native(homedir()),
+    );
     return { repositoryRoot: holdsHome ? undefined : topLevel, gitFolders };
   } catch {
     return { repositoryRoot: undefined, gitFolders: [] };

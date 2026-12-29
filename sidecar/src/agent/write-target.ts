@@ -15,6 +15,7 @@ const MAX_LINK_HOPS = 40;
 const PARENT_SEGMENT = "..";
 const WINDOWS_SHORT_NAME = /~\d/;
 const PATH_SEPARATOR = sep === "/" ? "/" : /[\\/]/;
+const IGNORED_NAME_ENDING = /[. ]*(?::.*)?$/;
 
 const notFoundSchema = z.object({
   code: z.enum(["ENOENT", "ENOTDIR", "ENAMETOOLONG"]),
@@ -51,10 +52,26 @@ function linkText(path: string): string | undefined {
   }
 }
 
+/**
+ * `path`, resolved, without what Windows ignores after a name: a stream such as
+ * the `::$DATA` of `.env::$DATA`, which is the content of `.env`, and trailing
+ * dots and spaces.
+ */
+function withoutIgnoredEndings(path: string): string {
+  if (sep === "/") return path;
+  const { root } = parse(path);
+  const names = path.slice(root.length).split(sep);
+  return join(
+    root,
+    ...names.map((name) => name.replace(IGNORED_NAME_ENDING, "")),
+  );
+}
+
 function followLinks(path: string): string | undefined {
   let current = path;
   for (let hop = 0; hop < MAX_LINK_HOPS; hop += 1) {
-    current = join(realPath(dirname(current)), basename(current));
+    const named = withoutIgnoredEndings(current);
+    current = join(realPath(dirname(named)), basename(named));
     const link = linkText(current);
     if (link === undefined) return realPath(current);
     current = resolve(dirname(current), link);

@@ -5,14 +5,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { PreToolUseHookInput } from "@anthropic-ai/claude-agent-sdk";
 import { it } from "vitest";
-import {
-  isAssistantStateFile,
-  isGitHookFile,
-  isProjectConfigFile,
-} from "../../src/agent/always-ask-files.js";
+import { isAssistantStateFile } from "../../src/agent/always-ask-files.js";
 import { reachesSecretFile } from "../../src/agent/project-secrets.js";
 import { asTheCliReadsIt } from "../../src/agent/read-access.js";
-import { writeTarget } from "../../src/agent/write-target.js";
+import { writesUnder, writeTarget } from "../../src/agent/write-target.js";
 import { buildSafeModeHooks } from "../../src/providers/claude/safe-mode.js";
 import { claudePlansDirectory } from "../../src/providers/claude/session-env.js";
 import { machineConfigDir } from "../../src/state/machine-config-dir.js";
@@ -158,38 +154,21 @@ it.runIf(process.platform === "win32")(
       };
       console.log("PROBE secret", JSON.stringify(name), JSON.stringify(row));
     }
-    const configs = [
-      "antelope.config.ts",
-      "antelope.config.ts.",
-      "antelope.config.ts ",
-      "antelope.config.ts::$DATA",
-      "Antelope.Config.ts::$DATA",
-      ".antelope.\\state.json",
-      ".antelope \\state.json",
-      ".antelope::$INDEX_ALLOCATION\\state.json",
-      ".antelope:$I30:$INDEX_ALLOCATION\\state.json",
-      ".antelope\\state.json::$DATA",
-      ".git.\\hooks\\pre-commit",
-      ".git \\hooks\\pre-commit",
-      ".git::$INDEX_ALLOCATION\\hooks\\pre-commit",
-      ".git\\hooks\\pre-commit::$DATA",
-      ".git\\hooks\\pre-commit.",
-      ".git\\hooks.\\pre-commit",
-      `\\\\?\\${dir}\\antelope.config.ts`,
-      `\\\\localhost\\C$\\${rooted}\\antelope.config.ts`,
-    ];
-    for (const name of configs) {
-      const path = resolve(dir, name);
+    await writeFile(join(dir, "..", "outside.txt"), CANARY);
+    for (const name of [
+      "..\\outside.txt",
+      ".. \\outside.txt",
+      "...\\outside.txt",
+      ".. .\\outside.txt",
+      "sub\\.. \\..\\outside.txt",
+      "sub\\.. \\.. \\outside.txt",
+      "sub\\..::$INDEX_ALLOCATION\\..\\outside.txt",
+    ]) {
       const row = {
         ...(await openers(dir, name)),
-        guarded:
-          isProjectConfigFile(path) || isGitHookFile(path)
-            ? "asks"
-            : "LET THROUGH",
-        command: await commandAnswer(dir, `cat '${name}'`),
-        native: real(path),
+        inside: writesUnder(name, dir, [dir]) ? "INSIDE" : "outside",
       };
-      console.log("PROBE config", JSON.stringify(name), JSON.stringify(row));
+      console.log("PROBE outside", JSON.stringify(name), JSON.stringify(row));
     }
     const state = machineConfigDir();
     for (const name of [

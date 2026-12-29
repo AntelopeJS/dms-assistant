@@ -301,7 +301,7 @@ describe("ACP permission answers for calls sent together", () => {
 });
 
 describe("ACP permission answers for titles that look like a DMS tool", () => {
-  it("asks on Copilot about a tool titled like a DMS tool, and runs the same call of OpenCode, which writes the title itself (fails a handler that trusts a title any MCP server can choose)", async () => {
+  it("asks on Copilot and Gemini CLI about a tool titled like a DMS tool, and runs the same call of OpenCode, which writes the title itself (fails a handler that trusts a title that does not name the server)", async () => {
     const asked = async (agent: AcpAgentName): Promise<number> => {
       const { handler, requestPermission } = buildAcpHandler(
         acpSettings({ mode: "normal" }),
@@ -314,6 +314,7 @@ describe("ACP permission answers for titles that look like a DMS tool", () => {
       return requestPermission.mock.calls.length;
     };
     expect(await asked("copilot")).toBe(1);
+    expect(await asked("gemini")).toBe(1);
     expect(await asked("opencode")).toBe(0);
   });
 

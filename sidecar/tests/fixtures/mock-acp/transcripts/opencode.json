@@ -1,6 +1,6 @@
 {
   "agent": "opencode",
-  "provenance": "Recorded from opencode 1.19.6 over ACP on a host with no sign-in: the file-writing turn creates notes/acp-note.md, the MCP turn calls echo_note of a stdio MCP server named dms. The project root is written {{cwd}}. The skill turn, matched by \"Use the dms-pages skill\", is written to the recorded call shape of the MCP turn (a pending tool_call with empty rawInput, then an in_progress update that names the input) and is not recorded: the stub really calls load_skill on the dms-assistant HTTP server session/new named, and the result it ends the call with is what the tool returned.",
+  "provenance": "Recorded from opencode 1.19.6 over ACP on a host with no sign-in: the file-writing turn creates notes/acp-note.md, the MCP turn calls echo_note of a stdio MCP server named dms. The project root is written {{cwd}}. The skill turn, matched by \"Use the dms-pages skill\", is written to the recorded call shape of the MCP turn (a pending tool_call with empty rawInput, then an in_progress update that names the input) and is not recorded: the stub really calls load_skill on the dms-assistant HTTP server session/new named, and the result it ends the call with is what the tool returned. The turn matched by 'Verify the page' is not recorded either: it names a call that reads the running app, by the title the MCP turn has, then waits on a command's permission request.",
   "signedOutMessage": "Authentication required",
   "initialize": {
     "protocolVersion": 1,
@@ -382,6 +382,74 @@
           "cachedReadTokens": 0
         },
         "_meta": {}
+      }
+    },
+    {
+      "match": "Verify the page",
+      "steps": [
+        {
+          "update": {
+            "sessionUpdate": "tool_call",
+            "toolCallId": "opencode-verify-1",
+            "title": "dms_page_verify",
+            "kind": "other",
+            "status": "pending",
+            "rawInput": {}
+          }
+        },
+        {
+          "permission": {
+            "toolCall": {
+              "toolCallId": "opencode-shell-1",
+              "title": "bash",
+              "kind": "execute",
+              "status": "pending",
+              "rawInput": {
+                "command": "true"
+              }
+            },
+            "options": [
+              {
+                "optionId": "proceed_once",
+                "name": "Allow once",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "cancel",
+                "name": "Reject",
+                "kind": "reject_once"
+              }
+            ],
+            "allowed": [
+              {
+                "update": {
+                  "sessionUpdate": "tool_call_update",
+                  "toolCallId": "opencode-shell-1",
+                  "status": "completed"
+                }
+              }
+            ],
+            "refused": [
+              {
+                "update": {
+                  "sessionUpdate": "tool_call_update",
+                  "toolCallId": "opencode-shell-1",
+                  "status": "failed"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "update": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "opencode-verify-1",
+            "status": "completed"
+          }
+        }
+      ],
+      "result": {
+        "stopReason": "end_turn"
       }
     },
     {

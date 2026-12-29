@@ -181,7 +181,8 @@ export function waitsForPermission(agent: AcpAgentName): boolean {
   const transcript = TranscriptSchema.parse(
     JSON.parse(readTranscriptText(agent)),
   );
-  return transcript.turns.some((turn) =>
-    turn.steps.some((step) => PermissionStep.safeParse(step).success),
+  const writesNote = transcript.turns.at(-1);
+  return (writesNote?.steps ?? []).some(
+    (step) => PermissionStep.safeParse(step).success,
   );
 }

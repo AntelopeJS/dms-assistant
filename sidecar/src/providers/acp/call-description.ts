@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { firstPartyTool, mayBeHeld } from "../../agent/item-kinds.js";
 import {
   type ItemArgs,
   itemArgs,
@@ -26,14 +27,20 @@ import {
   type ChangeArgs,
 } from "./tool-items.js";
 
+/** The server and tool of an MCP call. */
+interface McpCall {
+  server: string;
+  tool: string;
+}
+
 /** What the agent has said of one tool call so far, its updates folded in. */
 export interface CallRecord {
   id: string;
   title: string;
   /** Whether the agent's titles name an MCP call's server and tool. */
   hasToolNameInTitle: boolean;
-  /** Whether the agent named it as a call of `ask_user` under its alias. */
-  isAliasedAskUser: boolean;
+  /** The MCP call the last update names in its `_meta`, `ask_user` under its own name. */
+  namedMcpCall: McpCall | undefined;
   kind: ToolCallKind;
   status: ToolCallStatus;
   content: ToolContent[];
@@ -58,7 +65,7 @@ export function openCall(
       id: fields.toolCallId,
       title: "",
       hasToolNameInTitle,
-      isAliasedAskUser: false,
+      namedMcpCall: undefined,
       kind: "other",
       status: "pending",
       content: [],
@@ -83,12 +90,34 @@ function mergedInput(
   return isEmptyObject(rawInput) ? (call.rawInput ?? rawInput) : rawInput;
 }
 
-function namesAliasedAskUser({ _meta }: ToolCallFields): boolean {
+function mcpCallNamedBy({ _meta }: ToolCallFields): McpCall | undefined {
   const mcp = _meta?.[MCP_CALL_META_KEY].mcp;
-  return (
-    mcp?.server_name === MCP_SERVER_KEY &&
-    mcp.tool_name === ASK_USER_ALIAS_TOOL_NAME
-  );
+  if (mcp === undefined) return undefined;
+  const isAliasedAskUser =
+    mcp.server_name === MCP_SERVER_KEY &&
+    mcp.tool_name === ASK_USER_ALIAS_TOOL_NAME;
+  return {
+    server: mcp.server_name,
+    tool: isAliasedAskUser ? ASK_USER_TOOL_NAME : mcp.tool_name,
+  };
+}
+
+/**
+ * Whether the person is asked about the call in every mode: its `_meta` names
+ * another server's tool, or one the DMS may hold, or nothing but a title that
+ * may be anyone's says what it is. The agent that names its calls in `_meta`
+ * sends no arguments and rewords the DMS's refusal, so the chat cannot tell
+ * the repeat that confirms a held call from its first try.
+ */
+export function mustAskPerson({
+  namedMcpCall,
+  kind,
+  hasToolNameInTitle,
+}: CallRecord): boolean {
+  if (namedMcpCall === undefined)
+    return kind === "other" && !hasToolNameInTitle;
+  const item = { type: "mcp_tool", ...namedMcpCall, args: {} } as const;
+  return firstPartyTool(item) === undefined || mayBeHeld(item);
 }
 
 /**
@@ -104,7 +133,7 @@ export function mergeCall(
   return {
     id: call.id,
     hasToolNameInTitle: call.hasToolNameInTitle,
-    isAliasedAskUser: call.isAliasedAskUser || namesAliasedAskUser(update),
+    namedMcpCall: mcpCallNamedBy(update),
     title: update.title ?? call.title,
     kind: update.kind ?? call.kind,
     status: update.status ?? call.status,
@@ -134,11 +163,7 @@ const PLAIN_TOOL_NAME = /^[A-Za-z0-9_-]+$/;
 function firstPartyMcpCall({
   title,
   hasToolNameInTitle,
-  isAliasedAskUser,
-}: CallRecord): { server: string; tool: string } | undefined {
-  if (isAliasedAskUser) {
-    return { server: MCP_SERVER_KEY, tool: ASK_USER_TOOL_NAME };
-  }
+}: CallRecord): McpCall | undefined {
   if (!hasToolNameInTitle) return undefined;
   for (const server of [MCP_SERVER_KEY, DMS_MCP_SERVER_KEY]) {
     for (const prefix of [`${server}_`, `mcp_${server}_`]) {
@@ -330,13 +355,26 @@ function genericName(call: CallRecord): string {
 }
 
 /**
- * The name and arguments a call is reported under. The kind the agent gave
- * decides, and a kind no item type describes keeps the agent's own title. A
+ * What the agent says of an MCP call it names in `_meta`: its arguments, or
+ * the title that spells them when it sends none.
+ */
+function namedMcpArgs(call: CallRecord): JsonValue {
+  return call.rawInput ?? { call: call.title };
+}
+
+/**
+ * The name and arguments a call is reported under. An MCP call named in
+ * `_meta` goes by that name, whatever its title says. Else the kind the agent
+ * gave decides, and a kind no item type describes keeps the agent's own title. A
  * call the agent files under no kind, or under `other`, whose title names a
  * tool of one of the chat's own MCP servers is an MCP call: a call of any
  * other kind is what that kind says, whatever its title starts with.
  */
 export function describeCall(call: CallRecord): DescribedCall {
+  if (call.namedMcpCall !== undefined) {
+    const { server, tool } = call.namedMcpCall;
+    return { toolName: mcpToolName(server, tool), args: namedMcpArgs(call) };
+  }
   const input = itemArgs(call.rawInput ?? {});
   const mcp = call.kind === "other" ? firstPartyMcpCall(call) : undefined;
   if (mcp !== undefined) {

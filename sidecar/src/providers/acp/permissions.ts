@@ -189,6 +189,7 @@ function createDecider(
 
   async function decide(call: AnnouncedCall): Promise<Verdict> {
     const item = toolItemOf(call.toolName, call.args);
+    if (call.mustAsk) return ask(call, item);
     if (item.type === "mcp_tool") return decideMcp(call, item);
     if (await readsSecretFile(call)) return block(call);
     if (item.type === "file_read" && call.readTargets.length === 0) {

@@ -235,7 +235,8 @@ function destructiveTitle(
 	const operation =
 		preview.operation || (req.item.type === "mcp_tool" ? req.item.tool : "");
 	const key = DESTRUCTIVE_TITLE_KEYS.get(operation);
-	if (key !== undefined) return t(key, { target: preview.target });
+	if (key !== undefined && preview.target !== "")
+		return t(key, { target: preview.target });
 	const verb = toolVerb(describeTool(req.item), t);
 	return preview.target === "" ? verb : `${verb} ${preview.target}`;
 }

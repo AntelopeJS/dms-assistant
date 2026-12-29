@@ -5,7 +5,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	createIncrementalMarkdown,
-	renderDocument,
 	renderMarkdown,
 } from "../../app/chat/utils/markdown";
 
@@ -27,10 +26,6 @@ describe("a sanitizer that yields no fragment", () => {
 
 	it("renders model output as an empty fragment, not null", () => {
 		expectEmptyFragment(renderMarkdown("hello"));
-	});
-
-	it("renders a document as an empty fragment, not null", () => {
-		expectEmptyFragment(renderDocument("hello"));
 	});
 
 	it("renders the blocks of a stream as empty fragments, not null", () => {

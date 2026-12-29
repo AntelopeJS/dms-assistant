@@ -4,13 +4,9 @@ import { useChatI18n } from "../composables/useChatI18n";
 import type { DiffHunk } from "../types/protocol";
 import { diffRows, limitRows } from "../utils/diff";
 
-interface Props {
-	hunks: DiffHunk[];
-	/** Rows shown before "Show all". */
-	limit?: number;
-}
+const DIFF_ROW_LIMIT = 40;
 
-const props = withDefaults(defineProps<Props>(), { limit: 40 });
+const props = defineProps<{ hunks: DiffHunk[] }>();
 const { t } = useChatI18n();
 
 const isFull = ref(false);
@@ -18,7 +14,7 @@ const rows = computed(() => diffRows(props.hunks));
 const shown = computed(() =>
 	isFull.value
 		? { rows: rows.value, hidden: 0 }
-		: limitRows(rows.value, props.limit),
+		: limitRows(rows.value, DIFF_ROW_LIMIT),
 );
 </script>
 

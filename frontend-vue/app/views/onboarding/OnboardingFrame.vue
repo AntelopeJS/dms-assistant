@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useChatI18n } from "../../chat/composables/useChatI18n";
 import { useOnboarding } from "../../onboarding/runtime";
 
 /**
@@ -7,11 +8,13 @@ import { useOnboarding } from "../../onboarding/runtime";
 interface Props {
 	title?: string;
 	lede?: string;
+	canGoBack?: boolean;
 }
 
 defineProps<Props>();
 
 const onboarding = useOnboarding();
+const { t } = useChatI18n();
 </script>
 
 <template>
@@ -39,9 +42,18 @@ const onboarding = useOnboarding();
 		</p>
 	</div>
 	<div
-		v-if="$slots.footer"
+		v-if="$slots.footer || canGoBack"
 		class="border-default border-t-thin flex min-h-15 shrink-0 flex-wrap items-center gap-2 px-5 py-3"
 	>
+		<UButton
+			v-if="canGoBack"
+			:label="t('dms_assistant.views.onboarding.back')"
+			icon="i-ph-arrow-left"
+			color="neutral"
+			variant="ghost"
+			@click="onboarding.send({ type: 'back' })"
+		/>
+		<span class="flex-1" />
 		<slot name="footer" />
 	</div>
 </template>

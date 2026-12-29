@@ -18,12 +18,12 @@ import {
 	CLAUDE_LOGIN,
 	createOnboardingHarness,
 	NATIVE_STATUSES,
-	ONBOARDING_STUBS,
 	type OnboardingHarness,
 	onboardingState,
 	UNCHECKED,
 } from "./support/onboarding";
 import { createHarness } from "./support/panel-harness";
+import { PANEL_STUBS } from "./support/stubs";
 
 let harness: OnboardingHarness;
 let wrapper: VueWrapper;
@@ -36,7 +36,7 @@ afterEach(() => {
 function mountSlot(state: OnboardingState): void {
 	harness = createOnboardingHarness({ state });
 	wrapper = mount(ConnectAssistantSlot, {
-		global: { provide: harness.provide, stubs: ONBOARDING_STUBS },
+		global: { provide: harness.provide, stubs: PANEL_STUBS },
 	});
 }
 
@@ -53,7 +53,7 @@ describe("the sign-in block the DMS new-mockup page draws", () => {
 			() => new Promise(() => undefined),
 		);
 		wrapper = mount(ConnectAssistantSlot, {
-			global: { provide: harness.provide, stubs: ONBOARDING_STUBS },
+			global: { provide: harness.provide, stubs: PANEL_STUBS },
 		});
 		await flushPromises();
 		expect(wrapper.find("[data-connect-assistant]").exists()).toBe(false);
@@ -64,7 +64,7 @@ describe("the sign-in block the DMS new-mockup page draws", () => {
 		wrapper = mount(ConnectAssistantSlot, {
 			global: {
 				provide: { [ONBOARDING_CONTROLLER_KEY]: shallowRef(null) },
-				stubs: ONBOARDING_STUBS,
+				stubs: PANEL_STUBS,
 			},
 		});
 		await flushPromises();
@@ -138,7 +138,7 @@ describe("the assistant actions of a tab that runs the Builder", () => {
 			state: onboardingState({ claude: CLAUDE_LOGIN }),
 		});
 		wrapper = mount(ConnectAssistantSlot, {
-			global: { provide: harness.provide, stubs: ONBOARDING_STUBS },
+			global: { provide: harness.provide, stubs: PANEL_STUBS },
 		});
 		const owner = publicAssistantActions(
 			shallowRef(createHarness().session),
@@ -158,7 +158,7 @@ describe("the assistant actions of a tab that runs the Builder", () => {
 	it("are unavailable with no session at all", () => {
 		harness = createOnboardingHarness();
 		wrapper = mount(ConnectAssistantSlot, {
-			global: { provide: harness.provide, stubs: ONBOARDING_STUBS },
+			global: { provide: harness.provide, stubs: PANEL_STUBS },
 		});
 		expect(
 			publicAssistantActions(shallowRef(null), shallowRef(null)).isAvailable,
@@ -172,7 +172,7 @@ describe("the block on the Settings page", () => {
 			state: onboardingState({ claude: CLAUDE_LOGIN }),
 		});
 		wrapper = mount(ConnectAssistant, {
-			global: { provide: harness.provide, stubs: ONBOARDING_STUBS },
+			global: { provide: harness.provide, stubs: PANEL_STUBS },
 		});
 		await harness.controller.load();
 		await flushPromises();
@@ -190,7 +190,7 @@ describe("the block on the Settings page", () => {
 			onboardingState({ claude: CLAUDE_LOGIN }),
 		);
 		wrapper = mount(ConnectAssistant, {
-			global: { provide: harness.provide, stubs: ONBOARDING_STUBS },
+			global: { provide: harness.provide, stubs: PANEL_STUBS },
 		});
 		await flushPromises();
 		expect(wrapper.text()).toContain("Claude is connected");
@@ -203,7 +203,7 @@ describe("the block on the Settings page", () => {
 			state: onboardingState({ claude: CLAUDE_LOGIN, codex: CHATGPT }),
 		});
 		wrapper = mount(ConnectAssistant, {
-			global: { provide: harness.provide, stubs: ONBOARDING_STUBS },
+			global: { provide: harness.provide, stubs: PANEL_STUBS },
 		});
 		await flushPromises();
 		expect(refreshPageBlocks).not.toHaveBeenCalled();

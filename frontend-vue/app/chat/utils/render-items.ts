@@ -10,6 +10,7 @@ import type {
 	ToolCallMessage,
 	UserMessage,
 } from "../types/conversation";
+import { startOfDay } from "./conversation-groups";
 import { isTodoCall } from "./todos";
 
 /** A day boundary in the stream. */
@@ -46,12 +47,6 @@ interface PlanItem {
 }
 
 export type RenderItem = SeparatorItem | MessageItem | ToolsItem | PlanItem;
-
-function startOfDay(ms: number): number {
-	const date = new Date(ms);
-	date.setHours(0, 0, 0, 0);
-	return date.getTime();
-}
 
 function isPlan(message: ConversationMessage): message is ToolCallMessage {
 	return message.role === MESSAGE_ROLES.TOOL && message.item.type === "plan";

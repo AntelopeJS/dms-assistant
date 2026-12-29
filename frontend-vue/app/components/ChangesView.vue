@@ -90,15 +90,6 @@ const SCOPE_ITEMS = computed(() => [
 	{ value: "vibe", label: t("dms_assistant.views.changes.filter_code") },
 ]);
 
-function reload(): Promise<void> {
-	return list.refresh();
-}
-
-/** Appends the next page; a failure keeps the sets listed and the button. */
-function loadMore(): Promise<void> {
-	return list.loadMore();
-}
-
 watch(selectedFromRoute, (id) => {
 	if (id) pickedId.value = id;
 });
@@ -146,7 +137,6 @@ const isFirstLoad = computed(
 		changeSets.value.length === 0 &&
 		(list.pending.value || list.status.value === "idle"),
 );
-const hasMore = computed(() => list.hasMore.value);
 const listLabel = computed(() =>
 	t("dms_assistant.views.changes.list_label", { count: total.value }),
 );
@@ -197,7 +187,7 @@ const emptyActions = computed(() =>
 			<UnavailableState
 				:failure="list.failure.value"
 				:message="list.message.value"
-				@retry="reload"
+				@retry="list.refresh()"
 			/>
 		</DmsCardPanel>
 		<div
@@ -247,7 +237,7 @@ const emptyActions = computed(() =>
 			</DmsMasterDetail>
 		</template>
 		<div
-			v-if="hasMore && changeSets.length > 0 && !isCheckpointOff"
+			v-if="list.hasMore.value && changeSets.length > 0 && !isCheckpointOff"
 			class="flex lg:w-95 lg:justify-center"
 		>
 			<UButton
@@ -257,7 +247,7 @@ const emptyActions = computed(() =>
 				icon="i-ph-caret-down"
 				:loading="list.loadingMore.value"
 				:label="t('dms_assistant.views.common.load_more')"
-				@click="loadMore"
+				@click="list.loadMore()"
 			/>
 		</div>
 	</div>

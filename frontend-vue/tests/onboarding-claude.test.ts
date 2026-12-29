@@ -9,10 +9,10 @@ import OnboardingClaude from "../app/views/onboarding/OnboardingClaude.vue";
 import {
 	CLAUDE_LOGIN,
 	createOnboardingHarness,
-	ONBOARDING_STUBS,
 	type OnboardingHarness,
 	onboardingState,
 } from "./support/onboarding";
+import { PANEL_STUBS } from "./support/stubs";
 
 const CHECK_DELAY_MS = 400;
 
@@ -32,7 +32,7 @@ async function openOnTheTokenStep(): Promise<void> {
 	harness.controller.send({ type: "choose-another" });
 	harness.controller.send({ type: "sign-in", provider: "claude" });
 	wrapper = mount(OnboardingClaude, {
-		global: { provide: harness.provide, stubs: ONBOARDING_STUBS },
+		global: { provide: harness.provide, stubs: PANEL_STUBS },
 	});
 }
 

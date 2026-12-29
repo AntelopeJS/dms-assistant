@@ -76,12 +76,7 @@ export function useGuardRails(): GuardRails {
 				body: JSON.stringify({ [field]: value }),
 				headers: { "content-type": JSON_CONTENT_TYPE, ...OWNER_UI_HEADERS },
 			});
-			if (confirmed.value) {
-				confirmed.value = {
-					...confirmed.value,
-					[field]: value,
-				};
-			}
+			confirmed.value = { ...confirmed.value, [field]: value };
 		} catch (error) {
 			presenter.presentError(error, {
 				fallbackKey:

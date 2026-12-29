@@ -1,4 +1,3 @@
-import type { Translate } from "../../chat/composables/useChatI18n";
 import { findProvider } from "../../chat/utils/providers";
 import type {
 	LoginSource,
@@ -29,7 +28,8 @@ function accountName(
 	return provider === "codex" ? "ChatGPT" : providerName(provider, providers);
 }
 
-function sourceKey(source: LoginSource): string {
+/** Where the login comes from, as a sentence ends with it. */
+export function sourceKey(source: LoginSource): string {
 	switch (source) {
 		case "env":
 			return "dms_assistant.views.onboarding.login.source_env";
@@ -49,11 +49,6 @@ function planName(plan: string | undefined): string | undefined {
 	const words = plan?.replace(/[_-]+/g, " ").trim();
 	if (!words) return undefined;
 	return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
-}
-
-/** Where the login comes from, as a sentence ends with it. */
-export function sourceText(t: Translate, source: LoginSource): string {
-	return t(sourceKey(source));
 }
 
 /** "Claude Max · owner@example.com": the account the assistant now runs on. */

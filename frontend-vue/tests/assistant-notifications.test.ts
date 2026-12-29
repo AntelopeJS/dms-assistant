@@ -20,7 +20,6 @@ function notifier(settings: { notifyRequests?: boolean } = {}) {
 	const pendingApprovals = ref(0);
 	const isPanelOpen = ref(false);
 	const toast = vi.fn();
-	const reviewApprovals = vi.fn();
 	stops.push(
 		installAssistantNotifications({
 			chat: hub.transport,
@@ -29,7 +28,7 @@ function notifier(settings: { notifyRequests?: boolean } = {}) {
 			t: (key) => key,
 			toast,
 			readSettings: async () => settings,
-			reviewApprovals,
+			reviewApprovals: vi.fn(),
 			undoChangeSet: vi.fn(),
 			reviewChangeSet: vi.fn(),
 		}),
@@ -39,7 +38,6 @@ function notifier(settings: { notifyRequests?: boolean } = {}) {
 		pendingApprovals,
 		isPanelOpen,
 		toast,
-		reviewApprovals,
 	};
 }
 

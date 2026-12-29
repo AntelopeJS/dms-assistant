@@ -294,11 +294,6 @@ const hint = computed<string>(() => {
 	color: var(--ui-text-dimmed);
 }
 
-.cb-change.is-undone {
-	border-color: var(--ui-border);
-	background: var(--dms-surface-card);
-}
-
 .cb-change.is-undone .cb-change__eyebrow {
 	color: var(--ui-text-muted);
 }

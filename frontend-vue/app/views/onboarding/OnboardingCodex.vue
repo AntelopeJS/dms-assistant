@@ -43,7 +43,10 @@ const isRemote = computed(() => props.view.mode === "remote");
 </script>
 
 <template>
-	<OnboardingFrame :title="t('dms_assistant.views.onboarding.codex.title')">
+	<OnboardingFrame
+		:title="t('dms_assistant.views.onboarding.codex.title')"
+		can-go-back
+	>
 		<template #lead>
 			<UBadge
 				class="mb-1 self-start"
@@ -129,14 +132,6 @@ const isRemote = computed(() => props.view.mode === "remote");
 		</div>
 
 		<template #footer>
-			<UButton
-				:label="t('dms_assistant.views.onboarding.back')"
-				icon="i-ph-arrow-left"
-				color="neutral"
-				variant="ghost"
-				@click="onboarding.send({ type: 'back' })"
-			/>
-			<span class="flex-1" />
 			<UButton
 				v-if="isRemote"
 				:label="t('dms_assistant.views.onboarding.codex.connect')"

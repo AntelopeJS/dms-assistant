@@ -13,10 +13,10 @@ import {
 	acpStatus,
 	NATIVE_STATUSES,
 	onboardingState,
+	SIGNED_OUT,
 	UNCHECKED,
 } from "./support/onboarding";
 
-const SIGNED_OUT: ProviderLogin = { status: "signed-out" };
 const CLAUDE_CLI: ProviderLogin = {
 	status: "signed-in",
 	source: "claude-cli",
@@ -24,38 +24,30 @@ const CLAUDE_CLI: ProviderLogin = {
 	plan: "max",
 };
 
-function state(
-	logins: Partial<OnboardingState["logins"]> = {},
-	provider: OnboardingState["provider"] = "claude",
-): OnboardingState {
-	return {
-		provider,
-		providers: NATIVE_STATUSES,
-		logins: { claude: SIGNED_OUT, codex: SIGNED_OUT, ...logins },
-	};
-}
-
 describe("the view the connect block opens on", () => {
 	it("is Connected on the assistant's provider while its login works", () => {
-		const flow = firstFlow(state({ claude: CLAUDE_CLI }));
+		const flow = firstFlow(onboardingState({ claude: CLAUDE_CLI }));
 		expect(flow.view).toEqual({ kind: "connected", provider: "claude" });
 		expect(flow.history).toEqual([]);
 	});
 
 	it("is the AI step with the assistant's provider chosen when no login works (fails a flow that opens on a welcome or a Continue)", () => {
-		expect(firstFlow(state()).view).toEqual({ kind: "ai", choice: "claude" });
+		expect(firstFlow(onboardingState()).view).toEqual({
+			kind: "ai",
+			choice: "claude",
+		});
 	});
 
 	it("offers the other provider's login on the AI step when the assistant's own is signed out", () => {
-		const flow = firstFlow(state({ codex: CLAUDE_CLI }));
+		const flow = firstFlow(onboardingState({ codex: CLAUDE_CLI }));
 		expect(flow.view).toEqual({ kind: "ai", choice: "codex" });
 	});
 
 	it("is the AI step for an expired login, the assistant's provider chosen", () => {
 		const expired: ProviderLogin = { status: "expired", source: "saved" };
-		const flow = firstFlow(state({ claude: expired }));
+		const flow = firstFlow(onboardingState({ claude: expired }));
 		expect(flow.view).toEqual({ kind: "ai", choice: "claude" });
-		expect(loginWorks(state({ claude: expired }))).toBe(false);
+		expect(loginWorks(onboardingState({ claude: expired }))).toBe(false);
 	});
 });
 
@@ -110,7 +102,7 @@ describe("an ACP agent nobody has checked since the sidecar started", () => {
 
 describe("moving through the connect block", () => {
 	it("lands on Connected once a sign-in works, and clears the history (fails a flow that leaves Back leading to the sign-in)", () => {
-		const ai = firstFlow(state());
+		const ai = firstFlow(onboardingState());
 		const codex = transition(
 			transition(ai, { type: "choose", provider: "codex" }),
 			{ type: "sign-in", provider: "codex" },
@@ -126,21 +118,21 @@ describe("moving through the connect block", () => {
 	});
 
 	it("lands on Connected from the AI step for a provider already signed in", () => {
-		const ai = firstFlow(state({ codex: CLAUDE_CLI }));
+		const ai = firstFlow(onboardingState({ codex: CLAUDE_CLI }));
 		expect(
 			transition(ai, { type: "signed-in", provider: "codex" }).view,
 		).toEqual({ kind: "connected", provider: "codex" });
 	});
 
 	it("offers the AI step again from Connected, and Back returns to Connected", () => {
-		const connected = firstFlow(state({ claude: CLAUDE_CLI }));
+		const connected = firstFlow(onboardingState({ claude: CLAUDE_CLI }));
 		const another = transition(connected, { type: "choose-another" });
 		expect(another.view).toEqual({ kind: "ai", choice: null });
 		expect(transition(another, { type: "back" }).view).toEqual(connected.view);
 	});
 
 	it("goes back to the view it came from, and stays when there is none (fails a flow that leaves the block on a view that no longer exists)", () => {
-		const ai = firstFlow(state());
+		const ai = firstFlow(onboardingState());
 		const token = transition(ai, { type: "sign-in", provider: "claude" });
 		expect(token.view).toEqual({ kind: "claude" });
 		expect(transition(token, { type: "back" }).view).toEqual(ai.view);
@@ -148,7 +140,7 @@ describe("moving through the connect block", () => {
 	});
 
 	it("takes the Codex mode only while on the Codex view", () => {
-		const ai = firstFlow(state());
+		const ai = firstFlow(onboardingState());
 		expect(transition(ai, { type: "codex", mode: "waiting" })).toEqual(ai);
 	});
 });

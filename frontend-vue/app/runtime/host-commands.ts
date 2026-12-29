@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import { HOST_COMMAND_NAVIGATE_TYPE, LOG_PREFIX } from "./constants";
-import { isTypedMessage, type TypedMessage } from "./typed-message";
+import type { TypedMessage } from "./typed-message";
 
 interface RouterLike {
 	push: (path: string) => void;
@@ -73,8 +73,6 @@ const NavigateCommandSchema = z.object({
 /** Takes a sidecar message already parsed; anything that is not a host command is ignored. */
 export type HostCommandDispatcher = (msg: TypedMessage) => void;
 
-type HostCommandHandler = (msg: TypedMessage, ctx: HostCommandContext) => void;
-
 const IN_APP_PATH = /^\/(?![/\\])/;
 
 /** The page's own route: the site layout lists pages without their query or hash. */
@@ -132,30 +130,16 @@ function isInAppPath(path: string): boolean {
 	}
 }
 
-function handleNavigate(msg: TypedMessage, ctx: HostCommandContext): void {
-	const command = NavigateCommandSchema.safeParse(msg);
-	if (!command.success || !isInAppPath(command.data.path)) {
-		console.warn(`${LOG_PREFIX} refused to navigate off the dashboard`);
-		return;
-	}
-	ctx.navigate(command.data.path);
-}
-
-const COMMAND_HANDLERS = new Map<string, HostCommandHandler>([
-	[HOST_COMMAND_NAVIGATE_TYPE, handleNavigate],
-]);
-
 /** Runs the agent's host commands; its navigations go through `ctx.navigate`, the dashboard's own queue. */
 export function createHostCommandDispatcher(
 	ctx: HostCommandContext,
 ): HostCommandDispatcher {
 	return (msg) => {
-		if (!isTypedMessage(msg)) return;
-		const handler = COMMAND_HANDLERS.get(msg.type);
-		if (handler === undefined) {
-			console.warn(`${LOG_PREFIX} unknown host command type=${msg.type}`);
+		const command = NavigateCommandSchema.safeParse(msg);
+		if (!command.success || !isInAppPath(command.data.path)) {
+			console.warn(`${LOG_PREFIX} refused to navigate off the dashboard`);
 			return;
 		}
-		handler(msg, ctx);
+		ctx.navigate(command.data.path);
 	};
 }

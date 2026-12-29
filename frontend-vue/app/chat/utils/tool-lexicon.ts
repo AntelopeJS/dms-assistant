@@ -9,8 +9,8 @@
  */
 import type { JsonObject, JsonValue } from "../types/json";
 import type { ToolItem, ToolItemOf } from "../types/tool-item";
+import { toJsonObject, toText } from "./json.ts";
 import {
-	argumentsOf,
 	baseName,
 	changing,
 	firstOf,
@@ -22,13 +22,10 @@ import {
 	none,
 	quote,
 	readOnly,
-	textOf,
 	type ToolDescription,
 	type ToolLexiconEntry,
 	toolQuery,
 } from "./tool-lexicon-entries.ts";
-
-export type { ToolDescription };
 
 const WORD_BOUNDARY = /([a-z0-9])([A-Z])/g;
 const SEPARATORS = /[_\s-]+/g;
@@ -205,12 +202,12 @@ export interface NamedArgument {
 const MAX_ARGUMENT_CHARS = 240;
 
 function formatArgument(value: JsonValue): string {
-	return textOf(value) ?? JSON.stringify(value);
+	return toText(value) ?? JSON.stringify(value);
 }
 
 /** The call's arguments by name, each value on one readable line. */
 export function namedArguments(args: JsonValue | undefined): NamedArgument[] {
-	return Object.entries(argumentsOf(args)).map(([name, value]) => {
+	return Object.entries(toJsonObject(args)).map(([name, value]) => {
 		const text = formatArgument(value);
 		return {
 			name,

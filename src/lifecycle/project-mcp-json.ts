@@ -12,10 +12,8 @@ import {
   MCP_JSON_PRINT_WIDTH,
   PROJECT_MCP_JSON_FILE_NAME,
 } from "../constants/project-mcp";
-import {
-  MODULE_ROOTS_TIMEOUT_MS,
-  SIDECAR_LOG_PREFIX,
-} from "../constants/sidecar";
+import { SIDECAR_LOG_PREFIX } from "../constants/sidecar";
+import { withTimeout } from "./module-roots";
 
 const JsonObjectSchema = z.record(z.string(), z.json());
 type JsonObject = z.infer<typeof JsonObjectSchema>;
@@ -107,22 +105,6 @@ async function readDmsWritesMcpJson(): Promise<boolean> {
   return false;
 }
 
-function dmsWritesMcpJson(): Promise<boolean> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(false), MODULE_ROOTS_TIMEOUT_MS);
-    readDmsWritesMcpJson().then(
-      (writes) => {
-        clearTimeout(timer);
-        resolve(writes);
-      },
-      () => {
-        clearTimeout(timer);
-        resolve(false);
-      },
-    );
-  });
-}
-
 async function isLauncherWritten(projectRoot: string): Promise<boolean> {
   try {
     return (await stat(path.join(projectRoot, DMS_MCP_LAUNCHER))).isFile();
@@ -185,7 +167,8 @@ async function syncFile(projectRoot: string, addsDms: boolean): Promise<void> {
 export async function syncProjectMcpJson(projectRoot: string): Promise<void> {
   try {
     const addsDms =
-      (await dmsWritesMcpJson()) && (await isLauncherWritten(projectRoot));
+      (await withTimeout(readDmsWritesMcpJson(), false)) &&
+      (await isLauncherWritten(projectRoot));
     await syncFile(projectRoot, addsDms);
   } catch (error) {
     Logging.Warn(

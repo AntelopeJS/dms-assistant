@@ -32,7 +32,7 @@ import { computeBuildId } from "./build-id";
 import type { ProductionProfile } from "./production-profile";
 import { getSidecarOwner, type SidecarLaunch } from "./sidecar-owner";
 import type { SkillSource } from "./skill-sources";
-import { isProcessAlive, terminateProcess } from "./terminate-process";
+import { delay, isProcessAlive, terminateProcess } from "./terminate-process";
 
 interface SpawnOptions {
   /** The folder of the project: the sidecar works in it and keeps its state under it. */
@@ -230,10 +230,6 @@ function probeHealth(port: number): Promise<boolean> {
       resolve(false);
     });
   });
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**

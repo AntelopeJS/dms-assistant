@@ -1,10 +1,6 @@
 import { z } from "zod";
-import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModuleInfo, ListModules } from "@antelopejs/interface-core/modules";
-import {
-  MODULE_ROOTS_TIMEOUT_MS,
-  SIDECAR_LOG_PREFIX,
-} from "../constants/sidecar";
+import { MODULE_ROOTS_TIMEOUT_MS } from "../constants/sidecar";
 
 const RootPathSchema = z.string().min(1);
 
@@ -18,7 +14,7 @@ const LocalSourceSchema = z.object({
  * bound the gather: a stall must not wedge module start(), just degrade to the
  * host project root alone.
  */
-function withTimeout<T>(work: Promise<T>, fallback: T): Promise<T> {
+export function withTimeout<T>(work: Promise<T>, fallback: T): Promise<T> {
   return new Promise<T>((resolve) => {
     const timer = setTimeout(() => resolve(fallback), MODULE_ROOTS_TIMEOUT_MS);
     work.then(
@@ -58,11 +54,6 @@ async function gatherModuleRoots(): Promise<string[]> {
   return [...roots];
 }
 
-export async function collectModuleRoots(): Promise<string[]> {
-  try {
-    return await withTimeout(gatherModuleRoots(), []);
-  } catch (err) {
-    Logging.Error(`${SIDECAR_LOG_PREFIX} failed to collect module roots:`, err);
-    return [];
-  }
+export function collectModuleRoots(): Promise<string[]> {
+  return withTimeout(gatherModuleRoots(), []);
 }

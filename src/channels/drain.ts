@@ -5,6 +5,7 @@ import {
   SIDECAR_BUSY_PATH,
 } from "../constants/channels";
 import { isSidecarRunning } from "../lifecycle/spawn-sidecar";
+import { delay } from "../lifecycle/terminate-process";
 import { readSidecar } from "../sidecar/http-client";
 import { closeAllBridges } from "./registry";
 
@@ -17,10 +18,6 @@ async function isTurnRunning(): Promise<boolean> {
     isBusy: false,
   });
   return isBusy;
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**

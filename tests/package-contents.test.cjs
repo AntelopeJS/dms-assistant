@@ -39,16 +39,10 @@ function pack() {
 
 const PACKED = pack();
 
-/** @returns {string[]} */
-function packedPaths() {
-  return PACKED;
-}
-
 void test("the published package carries no test file (fails a files list that packs tests/ or a spec)", () => {
-  const packed = packedPaths();
-  assert.ok(packed.includes("frontend-vue/dms.frontend.ts"));
+  assert.ok(PACKED.includes("frontend-vue/dms.frontend.ts"));
   assert.deepEqual(
-    packed.filter((file) => TEST_ONLY_FILE.test(file)),
+    PACKED.filter((file) => TEST_ONLY_FILE.test(file)),
     [],
   );
 });
@@ -59,19 +53,18 @@ const UNSHIPPED_FOLDER =
   /^(tests|docs|playground|e2e|\.agents|\.campaign|sidecar\/(src|tests))\//;
 
 void test("the package holds the entry points the manifest declares and the dashboard layer (fails a files list that drops dist or frontend-vue)", () => {
-  const packed = packedPaths();
   const { main, types } = readManifest();
   assert.deepEqual(
     [main, types, "frontend-vue/dms.frontend.ts"].filter(
-      (file) => !packed.includes(file),
+      (file) => !PACKED.includes(file),
     ),
     [],
   );
-  assert.ok(packed.some((file) => file.startsWith("frontend-vue/app/chat/")));
+  assert.ok(PACKED.some((file) => file.startsWith("frontend-vue/app/chat/")));
 });
 
 void test("the package ships the chat's two skills and nothing else under skills (fails when a builder skill or a stray file is packed)", () => {
-  const packed = packedPaths().filter((file) => file.startsWith("skills/"));
+  const packed = PACKED.filter((file) => file.startsWith("skills/"));
   assert.deepEqual(
     packed.filter((file) => !SHIPPED_SKILL_FILE.test(file)),
     [],
@@ -87,7 +80,7 @@ void test("the package ships the chat's two skills and nothing else under skills
 
 void test("the package leaves out the tests, docs sources, playgrounds and agent folders (fails a files list that names one of them)", () => {
   assert.deepEqual(
-    packedPaths().filter((file) => UNSHIPPED_FOLDER.test(file)),
+    PACKED.filter((file) => UNSHIPPED_FOLDER.test(file)),
     [],
   );
 });

@@ -1,10 +1,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const Module = require("node:module");
 const os = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
-const { z } = require("zod");
+const { interceptRequire } = require("./helpers/intercept-require.cjs");
 
 const SKILLS_DIR = "skills";
 const LOADED_MODULE = "loaded-module";
@@ -82,24 +81,12 @@ function loadCollector(modules) {
       GetModuleInfo: async (id) => ({ localPath: modules[id] }),
     },
   };
-  const originalRequire = z
-    .instanceof(Function)
-    .parse(Object.getOwnPropertyDescriptor(Module.prototype, "require")?.value);
-  /**
-   * @this {Module}
-   * @param {string} request - The specifier being required.
-   * @returns {unknown} The mock of the specifier, else the module it resolves to.
-   */
-  Module.prototype.require = function (request) {
-    return mocks[request] ?? originalRequire.call(this, request);
-  };
+  const restore = interceptRequire(mocks, false, module);
   try {
     delete require.cache[filename];
     return require("../dist/lifecycle/skill-sources.js");
   } finally {
-    Object.defineProperty(Module.prototype, "require", {
-      value: originalRequire,
-    });
+    restore();
   }
 }
 

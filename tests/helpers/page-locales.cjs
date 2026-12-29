@@ -57,7 +57,6 @@ function isTranslated(locale, key) {
 }
 
 module.exports = {
-  LocaleSchema,
   PAGE_LOCALES,
   isTranslated,
   readLocale,

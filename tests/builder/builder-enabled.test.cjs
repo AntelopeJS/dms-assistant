@@ -95,10 +95,10 @@ function bootModule(dev) {
     ...runtimeMock,
     "./config": loadModule(distFile("config.js"), runtimeMock, exposesConfig),
   };
-  Object.defineProperty(mocks, "./routes", {
+  Object.defineProperty(mocks, "./routes/database", {
     enumerable: true,
     get: () => {
-      loadedRoutes.push("./routes");
+      loadedRoutes.push("./routes/database");
       return {};
     },
   });
@@ -115,11 +115,11 @@ void test("mounts no routes when the project does not run in development", async
 void test("mounts the routes in development", async () => {
   const booted = bootModule(true);
   await booted.index.construct();
-  assert.deepEqual(booted.loadedRoutes, ["./routes"]);
+  assert.deepEqual(booted.loadedRoutes, ["./routes/database"]);
 });
 
 void test("mounts the routes when an override enables the builder outside development", async () => {
   const booted = bootModule(false);
   await booted.index.construct({ api: { enabled: true } });
-  assert.deepEqual(booted.loadedRoutes, ["./routes"]);
+  assert.deepEqual(booted.loadedRoutes, ["./routes/database"]);
 });

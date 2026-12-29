@@ -1,7 +1,3 @@
-node_modules/
-dist/
-.antelope/cache/
-.antelope/file-storage/
 .dev-session-secret
 .dev-login.json
 .env

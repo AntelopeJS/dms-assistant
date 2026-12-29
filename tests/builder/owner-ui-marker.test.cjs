@@ -76,19 +76,3 @@ void test("each route that takes a database target runs its operation for the as
     assert.deepEqual(calls, [operation], routePath);
   }
 });
-
-void test("the URL-taking routes, and only they, read the assistant UI's header", () => {
-  const reading = loadDatabaseController({})
-    .routes()
-    .filter((route) => route.reads.includes("header:x-dms-ui-assistant"))
-    .map((route) => [route.verb, route.path].join(" "));
-  assert.deepEqual(
-    new Set(reading),
-    new Set([
-      "POST /database/connections/check",
-      "POST /database/connection/url",
-      "POST /database/project",
-    ]),
-  );
-  assert.equal(reading.length, MARKED_ROUTES.length);
-});

@@ -302,25 +302,30 @@ const UnavailableSchema = z.object({
   message: z.string(),
 });
 
+const ALL_ROUTES = [
+  ...ROUTES,
+  {
+    verb: "POST",
+    path: "/database/connections/check",
+    args: [{ engine: "postgres", url: "postgres://u@h/erp" }],
+    operation: "CheckDatabaseConnection",
+  },
+];
+
 void test(
   "with no provider of the builder operations, every route answers 503 at the 10 s deadline, naming builder.enabled on the dms entry",
   { timeout: 5000 },
   async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
-    const check = {
-      verb: "POST",
-      path: "/database/connections/check",
-      args: [{ engine: "postgres", url: "postgres://u@h/erp" }],
-      operation: "CheckDatabaseConnection",
-    };
-    const rows = [...ROUTES, check];
     const unanswered = new Promise(() => {});
     const controller = loadDatabaseController(
-      Object.fromEntries(rows.map((row) => [row.operation, () => unanswered])),
+      Object.fromEntries(
+        ALL_ROUTES.map((row) => [row.operation, () => unanswered]),
+      ),
     );
     let answered = 0;
     const answers = Promise.all(
-      rows.map((row) =>
+      ALL_ROUTES.map((row) =>
         controller
           .route(row.verb, row.path)
           .callAsUi(OWNER, ...row.args)
@@ -334,7 +339,7 @@ void test(
     assert.equal(answered, 0);
     t.mock.timers.tick(1);
     for (const [index, answer] of (await answers).entries()) {
-      const name = `${rows[index].verb} ${rows[index].path}`;
+      const name = `${ALL_ROUTES[index].verb} ${ALL_ROUTES[index].path}`;
       assert.ok(answer instanceof HTTPResult, name);
       assert.equal(answer.status, 503, name);
       const { message } = UnavailableSchema.parse(answer.body);
@@ -376,19 +381,12 @@ void test(
   { timeout: 5000 },
   async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
-    const check = {
-      verb: "POST",
-      path: "/database/connections/check",
-      args: [{ engine: "postgres", url: "postgres://u@h/erp" }],
-      operation: "CheckDatabaseConnection",
-    };
-    const rows = [...ROUTES, check];
     const off = () => Promise.reject(new Error(CORE_BUILDER_DISABLED));
     const controller = loadDatabaseController({
-      ...Object.fromEntries(rows.map((row) => [row.operation, off])),
+      ...Object.fromEntries(ALL_ROUTES.map((row) => [row.operation, off])),
       GetDatabaseProject: off,
     });
-    for (const row of rows) {
+    for (const row of ALL_ROUTES) {
       const name = `${row.verb} ${row.path}`;
       const answer = await controller
         .route(row.verb, row.path)

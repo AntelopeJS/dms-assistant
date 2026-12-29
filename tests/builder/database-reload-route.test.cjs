@@ -3,23 +3,11 @@ const { mkdtempSync, rmSync, writeFileSync } = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
+const { exposesEntry } = require("./helpers/built-exports.js");
 const { loadDatabaseController } = require("./helpers/database-controller.cjs");
 const { loadModule } = require("./helpers/load-module.cjs");
 
 const OWNER = { _id: "owner" };
-
-/**
- * @param {unknown} exported
- * @returns {exported is { construct: (config?: object) => Promise<void> }}
- */
-function exposesConstruct(exported) {
-  return (
-    typeof exported === "object" &&
-    exported !== null &&
-    "construct" in exported &&
-    typeof exported.construct === "function"
-  );
-}
 
 /** @param {string} envFile */
 function loadEntry(envFile) {
@@ -31,9 +19,9 @@ function loadEntry(envFile) {
         isBuilderEnabled: async () => true,
         projectEnvFile: async () => envFile,
       },
-      "./routes": {},
+      "./routes/database": {},
     },
-    exposesConstruct,
+    exposesEntry,
   );
 }
 

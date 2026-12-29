@@ -149,10 +149,3 @@ export function agentSection(subscription: AccessSubscription): FormSection {
     ),
   };
 }
-
-/**
- * Every section of the settings forms: the agent, then the Builder. The guard
- * rails are not here: a form's save cannot send the assistant UI's header,
- * which `PUT /ai/settings` requires to write them (see the Guard rails card).
- */
-export const SETTINGS_SECTIONS: FormSection[] = [AI_SECTION, BUILDER_SECTION];

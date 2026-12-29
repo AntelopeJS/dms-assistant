@@ -152,5 +152,4 @@ export const { journeys, integrationJourneys } = byRunner(
 export const covers = [
   "src/builder/index.ts",
   "src/builder/config.ts",
-  "src/builder/routes/index.ts",
 ];

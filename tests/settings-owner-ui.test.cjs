@@ -19,7 +19,11 @@ const harness = useRouteHarness();
 const {
   DefaultDataTypes,
 } = require("@antelopejs/interface-dms/base/data-types");
-const { SETTINGS_SECTIONS } = require("../dist/pages/settings/sections.js");
+const {
+  BUILDER_SECTION,
+  agentSection,
+} = require("../dist/pages/settings/sections.js");
+const SETTINGS_SECTIONS = [agentSection("machine"), BUILDER_SECTION];
 const MARKER = "1";
 
 /** Every form a request can write a guard rail in: the form's own fields, then the sidecar's stored keys. */

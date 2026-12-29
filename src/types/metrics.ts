@@ -15,12 +15,7 @@ interface NamedSeries {
 /** What a `ChartCard` reads. */
 export interface ChartPayload {
   value: number;
-  /** Absent without a comparison period, or when it counted zero. */
-  delta?: number;
-  /** Absent without a comparison period. */
-  previousValue?: number;
   series: NamedSeries[];
-  comparisonSeries?: NamedSeries[];
 }
 
 /** Tokens of one day. */

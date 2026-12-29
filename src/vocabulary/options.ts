@@ -3,15 +3,6 @@ import { i18nKey } from "./keys";
 import { LOGGED_TOOLS } from "./tools";
 import type { Vocabulary, VocabularyOption } from "./types";
 
-/** The label key of one value of an enumeration. */
-function vocabularyLabel(
-  section: string,
-  group: string,
-  value: string,
-): string {
-  return i18nKey(section, group, value);
-}
-
 /** Select options of an enumeration, labelled under `<section>.<group>`. */
 export function vocabularyOptions(
   section: string,
@@ -20,7 +11,7 @@ export function vocabularyOptions(
 ): VocabularyOption[] {
   return Object.entries(vocabulary).map(([value, entry]) => ({
     value,
-    label: vocabularyLabel(section, group, value),
+    label: i18nKey(section, group, value),
     icon: entry.icon,
   }));
 }
@@ -32,16 +23,11 @@ export function vocabularyTones(vocabulary: Vocabulary): Record<string, Tone> {
   );
 }
 
-/** The label key of a known tool, by its bare name. */
-function toolLabel(section: string, name: string): string {
-  return i18nKey(section, "tools", name);
-}
-
 /** Select options of every known tool, by the name the log stores. */
 export function toolOptions(section: string): VocabularyOption[] {
   return LOGGED_TOOLS.map((tool) => ({
     value: tool.name,
-    label: toolLabel(section, tool.name),
+    label: i18nKey(section, "tools", tool.name),
     icon: tool.icon,
   }));
 }

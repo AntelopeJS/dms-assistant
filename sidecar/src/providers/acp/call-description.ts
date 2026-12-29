@@ -5,6 +5,7 @@ import {
   mcpToolName,
   textArg,
 } from "../../agent/tool-items.js";
+import { MCP_CALL_META_KEY } from "../../constants/acp-agents.js";
 import {
   ASK_USER_ALIAS_TOOL_NAME,
   ASK_USER_TOOL_NAME,
@@ -83,7 +84,7 @@ function mergedInput(
 }
 
 function namesAliasedAskUser({ _meta }: ToolCallFields): boolean {
-  const mcp = _meta?.["gemini-cli"].mcp;
+  const mcp = _meta?.[MCP_CALL_META_KEY].mcp;
   return (
     mcp?.server_name === MCP_SERVER_KEY &&
     mcp.tool_name === ASK_USER_ALIAS_TOOL_NAME

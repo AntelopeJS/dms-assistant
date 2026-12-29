@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MCP_CALL_META_KEY } from "../../constants/acp-agents.js";
 import { ACP_STOP_REASONS } from "../../constants/acp.js";
 import { JsonValueSchema } from "../../protocol/json.js";
 
@@ -118,9 +119,8 @@ const diffItemSchema = z.looseObject({
 const toolContentSchema = z.union([contentItemSchema, diffItemSchema]);
 export type ToolContent = z.infer<typeof toolContentSchema>;
 
-/** Where Gemini CLI names the server and the tool of an MCP call it asks permission for. */
-const geminiMetaSchema = z.looseObject({
-  "gemini-cli": z.looseObject({
+const mcpCallMetaSchema = z.looseObject({
+  [MCP_CALL_META_KEY]: z.looseObject({
     mcp: z.looseObject({ server_name: z.string(), tool_name: z.string() }),
   }),
 });
@@ -139,7 +139,7 @@ const toolCallFields = {
   locations: z.array(z.looseObject({ path: z.string() })).nullish(),
   rawInput: JsonValueSchema.optional(),
   rawOutput: JsonValueSchema.optional(),
-  _meta: geminiMetaSchema.nullish().catch(undefined),
+  _meta: mcpCallMetaSchema.nullish().catch(undefined),
 };
 
 const toolCallSchema = z.looseObject(toolCallFields);

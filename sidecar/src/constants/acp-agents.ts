@@ -38,6 +38,12 @@ export type AcpLocalSkillsSwitch =
     }
   | { kind: "json-env"; variable: string; value: AcpSettingsObject };
 
+/**
+ * Where a permission request's `_meta` names the server and the tool of the MCP
+ * call it is about: Gemini CLI's own key, filled from its configuration.
+ */
+export const MCP_CALL_META_KEY = "gemini-cli";
+
 export interface AcpAgentConfig {
   /** The product name, shown as it is in every language. */
   label: string;

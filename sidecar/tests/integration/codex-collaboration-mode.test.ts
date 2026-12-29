@@ -2,15 +2,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { ProviderSession } from "../../src/agent/provider.js";
-import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
-import {
-  createMcpHttpRegistry,
-  type McpHttpRegistry,
-} from "../../src/mcp/http-binding.js";
-import { createCodexProvider } from "../../src/providers/codex/provider.js";
 import type { TurnSettings } from "../../src/state/settings-types.js";
-import { buildInertMcpDeps } from "../helpers/provider-runner.js";
+import {
+  type CodexSessionHandle,
+  openCodexSession,
+} from "../helpers/provider-runner.js";
 import {
   CODEX_FIXTURE,
   codexTurns,
@@ -63,8 +59,7 @@ const CASES: Case[] = [
 
 describe("codex collaboration mode", () => {
   let dir: string;
-  let registry: McpHttpRegistry | undefined;
-  let session: ProviderSession | undefined;
+  let handle: CodexSessionHandle | undefined;
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "dms-assistant-collaboration-"));
@@ -72,18 +67,16 @@ describe("codex collaboration mode", () => {
   });
 
   afterEach(async () => {
-    await session?.dispose();
-    session = undefined;
-    await registry?.dispose();
-    registry = undefined;
+    await handle?.dispose();
+    handle = undefined;
     CODEX_FIXTURE.reset();
     await rm(dir, { recursive: true, force: true });
   });
 
   async function runTurn(overrides: Partial<TurnSettings>): Promise<void> {
-    if (session === undefined) throw new Error("no session");
+    if (handle === undefined) throw new Error("no session");
     const settings = { ...TURN_SETTINGS, ...overrides };
-    for await (const _event of session.runTurn(
+    for await (const _event of handle.session.runTurn(
       { text: "go", attachments: [] },
       settings,
     )) {
@@ -98,20 +91,9 @@ describe("codex collaboration mode", () => {
       process.env.MOCK_CODEX_SCRIPT = codexTurns(
         ...Array<string>(CASES.length).fill(SIMPLE_DUMP),
       );
-      registry = createMcpHttpRegistry();
-      const provider = createCodexProvider({
-        settings: TURN_SETTINGS,
-        stateDir: join(dir, ".state"),
-        mcpHttpRegistry: registry,
-        createMcpDeps: buildInertMcpDeps,
-        getMcpUrl: () => "http://127.0.0.1:1/mcp",
-      });
-      session = await provider.createSession({
+      handle = await openCodexSession({
         conversationId: CONVERSATION,
         hostProjectRoot: dir,
-        getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
-        settings: TURN_SETTINGS,
-        onDisposed: () => {},
       });
       for (const { settings } of CASES) await runTurn(settings);
 
@@ -142,20 +124,9 @@ describe("codex collaboration mode", () => {
       const trace = join(dir, "trace.jsonl");
       traceCodexInto(trace);
       process.env.MOCK_CODEX_SCRIPT = codexTurns(SIMPLE_DUMP);
-      registry = createMcpHttpRegistry();
-      const provider = createCodexProvider({
-        settings: TURN_SETTINGS,
-        stateDir: join(dir, ".state"),
-        mcpHttpRegistry: registry,
-        createMcpDeps: buildInertMcpDeps,
-        getMcpUrl: () => "http://127.0.0.1:1/mcp",
-      });
-      session = await provider.createSession({
+      handle = await openCodexSession({
         conversationId: CONVERSATION,
         hostProjectRoot: dir,
-        getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
-        settings: TURN_SETTINGS,
-        onDisposed: () => {},
       });
       const methods = readCodexTrace(trace).map((entry) => entry.method);
       expect(methods.filter((method) => method === "model/list")).toEqual([

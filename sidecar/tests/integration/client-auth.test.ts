@@ -14,7 +14,7 @@ import { createConversationStore } from "../../src/state/conversations.js";
 import { createHostState } from "../../src/state/host-state.js";
 import { createSettingsStore } from "../../src/state/settings-store.js";
 import { createStore } from "../../src/state/store.js";
-import { INERT_DMS_DATA } from "../helpers/dms-data.js";
+import { buildInertStaticMcpDeps } from "../helpers/provider-runner.js";
 
 const CLIENT_TOKEN = "client-auth-regression-credential";
 const FOREIGN_ORIGIN = "https://attacker.invalid";
@@ -44,18 +44,7 @@ function buildContext(directory: string) {
   const hostState = createHostState();
   const hostSocketRegistry = createHostSocketRegistry();
   const navigationCompleter = createNavigationCompleter();
-  const mcpDeps = {
-    registry: {
-      getRegistry: async () => [],
-      getStaleSinceMs: () => null,
-      invalidate: () => {},
-    },
-    scanner: {
-      scan: async () => ({ importersByFile: new Map() }),
-    },
-    hostProjectRoot: directory,
-    dmsData: INERT_DMS_DATA,
-  };
+  const mcpDeps = buildInertStaticMcpDeps(directory);
   return {
     clientToken: CLIENT_TOKEN,
     hostProjectRoot: directory,

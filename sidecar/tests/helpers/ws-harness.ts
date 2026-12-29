@@ -7,7 +7,6 @@ import { join } from "node:path";
 import WebSocket from "ws";
 import { z } from "zod";
 import type { Serializable } from "../../src/protocol/json.js";
-import type { PermissionBus } from "../../src/agent/permission-bus.js";
 import { DEFAULT_SETTINGS } from "../../src/constants/settings.js";
 import {
   createMcpHttpRegistry,
@@ -22,18 +21,10 @@ import type { IdleShutdownController } from "../../src/server/idle-shutdown.js";
 import { keepQueuesOnDisk } from "../../src/server/conversation-runs.js";
 import { createHostSocketRegistry } from "../../src/server/host-socket-registry.js";
 import {
-  checkpointExcludes,
-  type Checkpoints,
-  createCheckpoints,
-} from "../../src/checkpoints/checkpoints.js";
-import { createShadowGit } from "../../src/checkpoints/shadow-git.js";
-import { createChangeSetStore } from "../../src/state/change-sets.js";
-import {
   createHttpServer,
   type SettingsApplier,
   type SidecarBridge,
 } from "../../src/server/http.js";
-import type { ChatSocketRegistry } from "../../src/server/chat-socket-registry.js";
 import { createNavigationCompleter } from "../../src/server/navigation-completer.js";
 import { attachWsServer } from "../../src/server/ws.js";
 import type { SkillSource } from "../../src/skills/types.js";
@@ -50,6 +41,8 @@ import type {
 } from "../../src/state/settings-types.js";
 import { createStore } from "../../src/state/store.js";
 import type { ProviderName } from "../../src/state/types.js";
+import type { Checkpoints } from "../../src/checkpoints/checkpoints.js";
+import { openProject } from "./checkpoint-project.js";
 import { buildInertStaticMcpDeps } from "./provider-runner.js";
 
 const CLIENT_TOKEN = "ws-harness-test-credential";
@@ -70,9 +63,6 @@ export interface HarnessOptions {
    */
   withProject?: boolean;
   settings?: Partial<AppSettings>;
-  permissionBus?: PermissionBus;
-  chatSocketRegistry?: ChatSocketRegistry;
-  moduleRoots?: string[];
   skillDirs?: SkillSource[];
   /** The contents of `state.json` the conversation store loads at start. */
   storedState?: string;
@@ -174,22 +164,25 @@ const ASK_FIRST_EVERYWHERE: DefaultModes = {
 };
 
 const PROJECT_DIR = "project";
-const PROJECT_STATE_SEGMENTS = ["node_modules", ".cache", "dms-assistant"];
-const RETENTION_DAYS = 30;
 
-async function startProjectCheckpoints(root: string): Promise<Checkpoints> {
-  await mkdir(root, { recursive: true });
-  const stateDir = join(root, ...PROJECT_STATE_SEGMENTS);
-  const checkpoints = createCheckpoints({
-    git: createShadowGit({
-      gitDir: join(stateDir, "checkpoints.git"),
-      workTree: root,
-      extraExcludes: checkpointExcludes(stateDir, root),
-    }),
-    store: createChangeSetStore(join(stateDir, "change-sets.json")),
-  });
-  await checkpoints.start(RETENTION_DAYS);
-  return checkpoints;
+/** A stored conversation record of another version: its message names an approval this one has no name for. */
+export function setAsideConversationRecord(ownerId: string) {
+  return {
+    ownerId,
+    messages: [
+      {
+        role: "tool_result",
+        content: "",
+        toolName: "Bash",
+        callId: "call-1",
+        outcome: "done",
+        allowedBy: "full_auto",
+        timestampMs: 1,
+      },
+    ],
+    createdAtMs: 1,
+    updatedAtMs: 1,
+  };
 }
 
 /**
@@ -205,10 +198,11 @@ export async function startWsHarness(
   const projectRoot =
     options.withProject === true ? join(tmpDir, PROJECT_DIR) : HOST_ROOT;
   assertProviderReachable(options.provider, projectRoot);
-  const checkpoints =
-    options.withProject === true
-      ? await startProjectCheckpoints(projectRoot)
-      : undefined;
+  let checkpoints: Checkpoints | undefined;
+  if (options.withProject === true) {
+    await mkdir(projectRoot, { recursive: true });
+    checkpoints = (await openProject(projectRoot)).checkpoints;
+  }
   if (options.storedState !== undefined) {
     await writeFile(join(tmpDir, STATE_FILE), options.storedState);
   }
@@ -256,7 +250,6 @@ export async function startWsHarness(
     checkpoints,
     bridge,
     settingsApplier,
-    moduleRoots: options.moduleRoots,
     skillDirs: options.skillDirs,
     conversationStore,
     settingsStore,
@@ -273,8 +266,6 @@ export async function startWsHarness(
     hostState,
     hostSocketRegistry,
     navigationCompleter,
-    permissionBus: options.permissionBus,
-    chatSocketRegistry: options.chatSocketRegistry,
     idleController: options.idleController,
   });
   const services = requireValue(bridge.services);

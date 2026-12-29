@@ -24,7 +24,7 @@ export const OWNER_UI_HEADERS = { "x-dms-ui-assistant": "1" };
  * @param {unknown} value Anything a JSON answer holds
  * @returns {value is Row} Whether it is an object
  */
-function isRow(value) {
+export function isRow(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -32,7 +32,7 @@ function isRow(value) {
  * @param {unknown} value Anything a JSON answer holds
  * @returns {value is string} Whether it is a string
  */
-function isText(value) {
+export function isText(value) {
   return typeof value === "string";
 }
 
@@ -205,10 +205,11 @@ export function recordRaw(ctx, answer, checks) {
  * @param {Ctx} ctx The journey
  * @param {string} name The account name in the journey
  * @param {string[]} [permissions] The permission ids of the member's role
+ * @param {string} [fixturePrefix] The fixture route prefix
  * @returns {Promise<{ roleId: string, userId: string }>} The ids
  */
-export async function member(ctx, name, permissions = []) {
-  const invite = await fixture(ctx, `invite ${name}`, "POST", "/member", { name, permissions });
+export async function member(ctx, name, permissions = [], fixturePrefix = FIXTURE) {
+  const invite = await ctx.api(`invite ${name}`, { method: "POST", path: `${fixturePrefix}/member`, body: { name, permissions }, as: "anon" });
   const email = text(invite.body, "email");
   const password = ctx.password();
   const signup = await ctx.api(`${name} signs up`, {
@@ -343,10 +344,7 @@ export async function withEnv(ctx, env, body) {
  * @returns {Promise<void>}
  */
 export async function freshSidecar(ctx) {
-  const backend = ctx.state.processes.find((entry) => entry.name === "backend");
-  const lock = sidecarLock(ctx);
-  if (backend && alive(backend.pid)) process.kill(backend.pid, "SIGTERM");
-  await until(() => !(backend && alive(backend.pid)) && !(lock && alive(lock.pid)), { timeoutMs: 30_000 });
+  await stopBackend(ctx);
   rmSync(sidecarPath(ctx), { recursive: true, force: true });
   rmSync(join(ctx.state.home, ".claude"), { recursive: true, force: true });
   await ctx.restartBackend();

@@ -8,6 +8,7 @@ import {
   openChat,
   sendHello,
   sendUserMessage,
+  sendWire,
   startWsHarness,
   type WireMessage,
   type WsHarness,
@@ -21,20 +22,6 @@ const TEST_TIMEOUT_MS = 30_000;
 function autoApprove(msg: WireMessage, socket: WebSocket): void {
   if (msg.type !== "permission_request") return;
   answerPermission(socket, msg, PERMISSION_DECISIONS.ALLOW_ONCE);
-}
-
-function enqueue(
-  socket: WebSocket,
-  conversationId: string,
-  content: string,
-): void {
-  socket.send(
-    JSON.stringify({
-      type: "queue_enqueue",
-      conversationId,
-      item: { id: "q1", content },
-    }),
-  );
 }
 
 describe.each(PROVIDER_FIXTURES)(
@@ -65,7 +52,11 @@ describe.each(PROVIDER_FIXTURES)(
         });
         sendHello(client, CONVERSATION_ID);
         sendUserMessage(client, CONVERSATION_ID, "list");
-        enqueue(client, CONVERSATION_ID, FOLLOW_UP);
+        sendWire(client, {
+          type: "queue_enqueue",
+          conversationId: CONVERSATION_ID,
+          item: { id: "q1", content: FOLLOW_UP },
+        });
         const events = await collected;
 
         const types = events.map((e) => e.type);

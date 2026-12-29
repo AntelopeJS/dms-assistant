@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { check, isText, pick, text } from "../../ai.mjs";
 import { guarded } from "../guard.mjs";
 import { byRunner } from "../../runner.mjs";
-import { BUILDER, builder, check, fromOwnerUi, isText, member, pick, text } from "../builder.mjs";
+import { BUILDER, builder, fromOwnerUi, member } from "../builder.mjs";
 
 /** @typedef {import("../builder.mjs").Ctx} Ctx */
 

@@ -6,10 +6,7 @@ import { z } from "zod";
 import { CLAUDE_CREDENTIAL_ENV_VARS } from "../../src/constants/onboarding.js";
 import { claudeAuthFile } from "../../src/providers/claude/credentials.js";
 import { chatGptAuthFile } from "../../src/providers/codex/chatgpt/store.js";
-import { createHttpServer } from "../../src/server/http.js";
-import { createConversationStore } from "../../src/state/conversations.js";
-import { createSettingsStore } from "../../src/state/settings-store.js";
-import { createStore } from "../../src/state/store.js";
+import { type HttpHarness, startHttpHarness } from "../helpers/http-harness.js";
 
 const CLIENT_TOKEN = "onboarding-saved-logins-credential";
 const realFetch = globalThis.fetch;
@@ -67,8 +64,7 @@ async function writeSaved(
 describe("the logins an earlier version saved", () => {
   let directory: string;
   let fetchCalls: unknown[];
-  let close: () => Promise<void>;
-  let base: string;
+  let running: HttpHarness;
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), "dms-assistant-saved-logins-"));
@@ -84,26 +80,15 @@ describe("the logins an earlier version saved", () => {
         throw new Error("the onboarding state must not call out");
       }),
     );
-    const { server, port } = await createHttpServer({
-      hostProjectRoot: process.cwd(),
+    running = await startHttpHarness({
+      tmpPrefix: "dms-assistant-saved-logins-",
       clientToken: CLIENT_TOKEN,
-      port: 0,
-      conversationStore: createConversationStore({
-        store: createStore({ filePath: join(directory, "state.json") }),
-      }),
-      settingsStore: createSettingsStore({
-        filePath: join(directory, "settings.json"),
-      }),
-      settingsApplier: { apply: () => undefined },
+      directory,
     });
-    base = `http://127.0.0.1:${port}`;
-    close = async () => {
-      await new Promise<void>((done) => server.close(() => done()));
-    };
   });
 
   afterEach(async () => {
-    await close();
+    await running.close();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     await rm(directory, { recursive: true, force: true });
@@ -113,7 +98,7 @@ describe("the logins an earlier version saved", () => {
     await writeSaved(claudeAuthFile(), SAVED_CLAUDE);
     await writeSaved(chatGptAuthFile(), SAVED_CHATGPT);
 
-    const response = await realFetch(`${base}/onboarding`, {
+    const response = await realFetch(`${running.base}/onboarding`, {
       headers: { Authorization: `Bearer ${CLIENT_TOKEN}` },
     });
     const { logins } = LoginsSchema.parse(await response.json());
@@ -134,7 +119,7 @@ describe("the logins an earlier version saved", () => {
   });
 
   it("read as signed out where nothing was saved, so the test above sees the files and not another login", async () => {
-    const response = await realFetch(`${base}/onboarding`, {
+    const response = await realFetch(`${running.base}/onboarding`, {
       headers: { Authorization: `Bearer ${CLIENT_TOKEN}` },
     });
     const { logins } = LoginsSchema.parse(await response.json());

@@ -5,48 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { CHATGPT_CALLBACK_PATH } from "../../src/constants/chatgpt.js";
 import { writeAuthRecord } from "../../src/providers/codex/chatgpt/store.js";
-import { createHttpServer } from "../../src/server/http.js";
-import { createConversationStore } from "../../src/state/conversations.js";
-import {
-  createSettingsStore,
-  type SettingsStore,
-} from "../../src/state/settings-store.js";
-import { createStore } from "../../src/state/store.js";
 import { signedInRecord, signInForTests } from "../helpers/chatgpt-auth.js";
+import { type HttpHarness, startHttpHarness } from "../helpers/http-harness.js";
 
 const CLIENT_TOKEN = "onboarding-route-credential";
 const realFetch = globalThis.fetch;
 
-interface Running {
-  base: string;
-  settingsStore: SettingsStore;
-  close: () => Promise<void>;
-}
-
-async function start(): Promise<Running> {
-  const directory = await mkdtemp(join(tmpdir(), "dms-assistant-onboarding-"));
-  const conversationStore = createConversationStore({
-    store: createStore({ filePath: join(directory, "state.json") }),
-  });
-  const settingsStore = createSettingsStore({
-    filePath: join(directory, "settings.json"),
-  });
-  const { server, port } = await createHttpServer({
-    hostProjectRoot: process.cwd(),
+function start(): Promise<HttpHarness> {
+  return startHttpHarness({
+    tmpPrefix: "dms-assistant-onboarding-",
     clientToken: CLIENT_TOKEN,
-    port: 0,
-    conversationStore,
-    settingsStore,
-    settingsApplier: { apply: (next) => settingsStore.set(next) },
   });
-  return {
-    base: `http://127.0.0.1:${port}`,
-    settingsStore,
-    close: async () => {
-      await new Promise<void>((done) => server.close(() => done()));
-      await rm(directory, { recursive: true, force: true });
-    },
-  };
 }
 
 const StateSchema = z.looseObject({
@@ -58,7 +27,11 @@ const StateSchema = z.looseObject({
   }),
 });
 
-function call(running: Running, path: string, body?: Record<string, string>) {
+function call(
+  running: HttpHarness,
+  path: string,
+  body?: Record<string, string>,
+) {
   return realFetch(`${running.base}${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: {
@@ -70,7 +43,7 @@ function call(running: Running, path: string, body?: Record<string, string>) {
 }
 
 describe("the onboarding routes", () => {
-  let running: Running;
+  let running: HttpHarness;
   beforeEach(async () => {
     running = await start();
   });

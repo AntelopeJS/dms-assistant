@@ -20,6 +20,7 @@ import {
 } from "../helpers/provider-fixtures.js";
 import {
   createCollector,
+  isTerminal,
   openChat,
   parseWireMessage,
   sendHello,
@@ -61,10 +62,6 @@ const PDF_BASE64 =
 let harness: WsHarness | undefined;
 let client: WebSocket | undefined;
 let dir: string;
-
-function isTerminal(msg: WireMessage): boolean {
-  return msg.type === "run_done" || msg.type === "run_error";
-}
 
 describe.each(PROVIDER_FIXTURES)("recipe — session on $name", (fixture) => {
   beforeEach(async () => {

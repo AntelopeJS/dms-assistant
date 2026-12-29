@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { z } from "zod";
+import { parseJsonOrText } from "./builder.mjs";
 
 const CALL_TIMEOUT_MS = 120_000;
 
@@ -21,27 +22,13 @@ const SidecarLaunchSchema = z.object({
  */
 
 /**
- * @param {string} text A line or a tool's text content
- * @returns {unknown} Its JSON, or the text when it is not JSON
- */
-function parseJson(text) {
-  try {
-    /** @type {unknown} */
-    const parsed = JSON.parse(text);
-    return parsed;
-  } catch {
-    return text;
-  }
-}
-
-/**
  * @param {unknown} result A `tools/call` result
  * @returns {{ isError: boolean, body: unknown }} Its error flag and its first text content, parsed when it is JSON
  */
 function toolAnswer(result) {
   const parsed = ToolResultSchema.safeParse(result);
   if (!parsed.success) return { isError: true, body: result };
-  return { isError: parsed.data.isError === true, body: parseJson(parsed.data.content[0]?.text ?? "") };
+  return { isError: parsed.data.isError === true, body: parseJsonOrText(parsed.data.content[0]?.text ?? "") };
 }
 
 /**
@@ -60,7 +47,7 @@ export async function startDmsMcp(projectRoot, access) {
   const pending = new Map();
   let next = 1;
   createInterface({ input: child.stdout }).on("line", (line) => {
-    const message = AnswerSchema.safeParse(parseJson(line));
+    const message = AnswerSchema.safeParse(parseJsonOrText(line));
     if (!message.success) return;
     const waiter = pending.get(message.data.id);
     if (waiter === undefined) return;

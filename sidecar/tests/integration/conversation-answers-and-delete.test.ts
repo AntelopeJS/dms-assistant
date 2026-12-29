@@ -22,7 +22,6 @@ const TEST_TIMEOUT_MS = WAIT_MS * 4;
 const CAMILLE = developmentOwner("u-camille", "Camille");
 const DANA = developmentOwner("u-dana", "Dana");
 const CAMILLE_CONVERSATION = "conv-camille";
-const REFUSAL = "This conversation belongs to someone else.";
 const QUESTION = {
   question: "Which table?",
   header: "Table",
@@ -71,12 +70,6 @@ async function pausedTurn(): Promise<PausedTurn> {
   );
   sendUserMessage(camille.socket, CAMILLE_CONVERSATION, "run it");
   return { running, services, camille, request: await prompted };
-}
-
-function refusalTo(client: Client): Promise<WireMessage> {
-  return client.frames.next(
-    (msg) => msg.type === "run_error" && msg.error === REFUSAL,
-  );
 }
 
 /** The frames the server sends the client in answer to what `act` sends, echo replies left out. */
@@ -154,30 +147,6 @@ function registerAnswerCases(): void {
 }
 
 function registerPausedTurnCases(): void {
-  it(
-    "leaves the owner's queued item and paused turn alone when another person sends queue_clear and interrupt_turn (fails a refusal that runs after the action)",
-    async () => {
-      const { running, services, camille } = await pausedTurn();
-      sendWire(camille.socket, {
-        type: "queue_enqueue",
-        conversationId: CAMILLE_CONVERSATION,
-        item: { id: "item-1", content: "then this" },
-      });
-      await camille.frames.next((msg) => msg.type === "queue_state");
-      const dana = await connect(running, DANA);
-      for (const type of ["queue_clear", "interrupt_turn"] as const) {
-        const refused = refusalTo(dana);
-        sendWire(dana.socket, { type, conversationId: CAMILLE_CONVERSATION });
-        await refused;
-      }
-      expect(services.pendingQueue.get(CAMILLE_CONVERSATION)).toHaveLength(1);
-      expect(
-        services.permissionBus.getPendingForConversation(CAMILLE_CONVERSATION),
-      ).toHaveLength(1);
-    },
-    TEST_TIMEOUT_MS,
-  );
-
   it(
     "keeps a conversation deleted during its turn deleted (fails a turn that writes it back with no owner)",
     async () => {

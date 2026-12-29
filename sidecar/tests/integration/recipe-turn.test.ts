@@ -3,6 +3,7 @@ import type WebSocket from "ws";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { PERMISSION_DECISIONS } from "../../src/constants/permissions.js";
 import { ToolItemSchema } from "../../src/protocol/tool-items.js";
+import type { AppSettings } from "../../src/state/settings-types.js";
 import {
   PROVIDER_FIXTURES,
   type ProviderFixture,
@@ -11,6 +12,7 @@ import {
   answerPermission,
   createCollector,
   interruptTurn,
+  isTerminal,
   openChat,
   sendHello,
   sendWire,
@@ -25,10 +27,6 @@ const CONVERSATION_ID = "conv-recipe-1";
 const WAIT_TIMEOUT_MS = 20_000;
 const TEST_TIMEOUT_MS = 40_000;
 const INTERRUPT_BUDGET_MS = 5_000;
-
-function isTerminalEvent(msg: WireMessage): boolean {
-  return msg.type === "run_done" || msg.type === "run_error";
-}
 
 interface Connection {
   socket: WebSocket;
@@ -69,11 +67,14 @@ function approveEveryPrompt(connection: Connection): void {
  * second turn is recognized by its own terminal event.
  */
 function terminalCount(collector: WireCollector): number {
-  return collector.events.filter(isTerminalEvent).length;
+  return collector.events.filter(isTerminal).length;
 }
 
-async function connect(fixture: ProviderFixture): Promise<Connection> {
-  harness = await startWsHarness({ provider: fixture.name });
+async function connect(
+  fixture: ProviderFixture,
+  settings?: Partial<AppSettings>,
+): Promise<Connection> {
+  harness = await startWsHarness({ provider: fixture.name, settings });
   const socket = await openChat(harness.port);
   client = socket;
   const collector = createCollector(socket, WAIT_TIMEOUT_MS);
@@ -88,7 +89,7 @@ function registerStreamingCases(fixture: ProviderFixture): void {
       fixture.use("simple");
       const { collector, socket } = await connect(fixture);
       sendUserMessage(socket, CONVERSATION_ID, "explain");
-      const done = await collector.next(isTerminalEvent);
+      const done = await collector.next(isTerminal);
       expect(done.type).toBe("run_done");
       expect(
         collector.events.filter((e) => e.type === "assistant_message_chunk"),
@@ -106,7 +107,7 @@ function registerStreamingCases(fixture: ProviderFixture): void {
       const { collector, socket } = connection;
       sendUserMessage(socket, CONVERSATION_ID, "update the page");
       approveEveryPrompt(connection);
-      await collector.next(isTerminalEvent);
+      await collector.next(isTerminal);
       const edits = collector.events.flatMap((e) =>
         e.type === "tool_call_start" ? [ToolItemSchema.parse(e.item)] : [],
       );
@@ -132,7 +133,7 @@ function registerStreamingCases(fixture: ProviderFixture): void {
         ToolItemSchema.parse(prompt.item).type,
       );
       answerPermission(socket, prompt, PERMISSION_DECISIONS.DENY);
-      const done = await collector.next(isTerminalEvent);
+      const done = await collector.next(isTerminal);
       expect(done.type).toBe("run_done");
       expect(unpaired(collector.events)).toEqual([]);
     },
@@ -156,11 +157,11 @@ function registerPermissionCases(fixture: ProviderFixture): void {
         PERMISSION_DECISIONS.ALLOW_RULE,
         prompt.ruleOptions?.[0],
       );
-      await collector.next(isTerminalEvent);
+      await collector.next(isTerminal);
 
       sendUserMessage(socket, CONVERSATION_ID, "again");
       const second = await collector.next(
-        (e) => isTerminalEvent(e) && terminalCount(collector) === 2,
+        (e) => isTerminal(e) && terminalCount(collector) === 2,
       );
       expect(second.type).toBe("run_done");
       expect(
@@ -175,15 +176,11 @@ function registerPermissionCases(fixture: ProviderFixture): void {
     async () => {
       setBuilderAvailable(true);
       fixture.use("permission");
-      harness = await startWsHarness({
-        provider: fixture.name,
-        settings: { generationMode: "safe" },
+      const { collector, socket } = await connect(fixture, {
+        generationMode: "safe",
       });
-      client = await openChat(harness.port);
-      const collector = createCollector(client, WAIT_TIMEOUT_MS);
-      sendHello(client, CONVERSATION_ID);
-      sendUserMessage(client, CONVERSATION_ID, "create a file");
-      const done = await collector.next(isTerminalEvent);
+      sendUserMessage(socket, CONVERSATION_ID, "create a file");
+      const done = await collector.next(isTerminal);
       expect(done.type).toBe("run_done");
       expect(
         collector.events.filter((e) => e.type === "permission_request"),
@@ -202,14 +199,14 @@ function registerPermissionCases(fixture: ProviderFixture): void {
       await collector.next((e) => e.type === "assistant_message_chunk");
       const startedAt = Date.now();
       interruptTurn(socket, CONVERSATION_ID);
-      const done = await collector.next(isTerminalEvent);
+      const done = await collector.next(isTerminal);
       expect(Date.now() - startedAt).toBeLessThan(INTERRUPT_BUDGET_MS);
       expect(done.type).toBe("run_done");
       expect(unpaired(collector.events)).toEqual([]);
 
       sendUserMessage(socket, CONVERSATION_ID, "again");
       const second = await collector.next(
-        (e) => isTerminalEvent(e) && terminalCount(collector) === 2,
+        (e) => isTerminal(e) && terminalCount(collector) === 2,
       );
       expect(second.type).toBe("run_done");
     },
@@ -226,7 +223,7 @@ function registerFollowUpCases(fixture: ProviderFixture): void {
       sendUserMessage(socket, CONVERSATION_ID, "first");
       await collector.next((e) => e.type === "permission_request");
       interruptTurn(socket, CONVERSATION_ID);
-      await collector.next(isTerminalEvent);
+      await collector.next(isTerminal);
 
       sendUserMessage(socket, CONVERSATION_ID, "again");
       const prompt = await collector.next(
@@ -247,21 +244,17 @@ function registerFollowUpCases(fixture: ProviderFixture): void {
     async () => {
       setBuilderAvailable(true);
       fixture.use("permission-twice");
-      harness = await startWsHarness({
-        provider: fixture.name,
-        settings: { generationMode: "vibe" },
+      const { collector, socket } = await connect(fixture, {
+        generationMode: "vibe",
       });
-      client = await openChat(harness.port);
-      const collector = createCollector(client, WAIT_TIMEOUT_MS);
-      sendHello(client, CONVERSATION_ID);
-      sendUserMessage(client, CONVERSATION_ID, "first");
+      sendUserMessage(socket, CONVERSATION_ID, "first");
       const prompt = await collector.next(
         (e) => e.type === "permission_request",
       );
-      answerPermission(client, prompt, PERMISSION_DECISIONS.ALLOW_ONCE);
-      await collector.next(isTerminalEvent);
+      answerPermission(socket, prompt, PERMISSION_DECISIONS.ALLOW_ONCE);
+      await collector.next(isTerminal);
 
-      sendWire(client, {
+      sendWire(socket, {
         type: "set_conversation_mode",
         conversationId: CONVERSATION_ID,
         generationMode: "safe",
@@ -269,9 +262,9 @@ function registerFollowUpCases(fixture: ProviderFixture): void {
       await collector.next(
         (e) => e.type === "conversation_mode" && e.generationMode === "safe",
       );
-      sendUserMessage(client, CONVERSATION_ID, "again");
+      sendUserMessage(socket, CONVERSATION_ID, "again");
       await collector.next(
-        (e) => isTerminalEvent(e) && terminalCount(collector) === 2,
+        (e) => isTerminal(e) && terminalCount(collector) === 2,
       );
       expect(
         collector.events.filter((e) => e.type === "permission_request"),

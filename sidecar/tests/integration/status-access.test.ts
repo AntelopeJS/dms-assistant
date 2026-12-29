@@ -1,18 +1,12 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { CLAUDE_CREDENTIAL_ENV_VARS } from "../../src/constants/onboarding.js";
-import { createHttpServer } from "../../src/server/http.js";
-import { createConversationStore } from "../../src/state/conversations.js";
 import type { ProductionProfile } from "../../src/state/production-profile.js";
-import { createSettingsStore } from "../../src/state/settings-store.js";
-import { createStore } from "../../src/state/store.js";
 import {
   signInForTests,
   useTemporaryConfigHome,
 } from "../helpers/chatgpt-auth.js";
+import { startHttpHarness } from "../helpers/http-harness.js";
 
 const CLIENT_TOKEN = "status-access-credential";
 
@@ -51,27 +45,13 @@ afterEach(async () => {
 });
 
 async function accessOf(chosen: ProductionProfile | undefined) {
-  const directory = await mkdtemp(join(tmpdir(), "dms-assistant-access-"));
-  const settingsStore = createSettingsStore({
-    filePath: join(directory, "settings.json"),
-    profile: chosen,
-  });
-  const { server, port } = await createHttpServer({
-    hostProjectRoot: process.cwd(),
+  const running = await startHttpHarness({
+    tmpPrefix: "dms-assistant-access-",
     clientToken: CLIENT_TOKEN,
-    port: 0,
-    conversationStore: createConversationStore({
-      store: createStore({ filePath: join(directory, "state.json") }),
-    }),
-    settingsStore,
-    settingsApplier: { apply: (next) => settingsStore.set(next) },
     productionProfile: chosen,
   });
-  closeAll = async () => {
-    await new Promise<void>((done) => server.close(() => done()));
-    await rm(directory, { recursive: true, force: true });
-  };
-  const response = await fetch(`http://127.0.0.1:${port}/status`, {
+  closeAll = running.close;
+  const response = await fetch(`${running.base}/status`, {
     headers: { Authorization: `Bearer ${CLIENT_TOKEN}` },
   });
   return StatusSchema.parse(await response.json()).access;

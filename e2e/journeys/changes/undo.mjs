@@ -1,6 +1,7 @@
 import { ai, check, clickUntil, fixture, list, pageHas, pick, same, text, until } from "../../ai.mjs";
 import { writeProjectFile } from "../../seed.mjs";
-import { seedSample, fileText, stateOf } from "./helpers.mjs";
+import { seedSample } from "../activity/helpers.mjs";
+import { fileText, stateOf } from "./helpers.mjs";
 
 /** @typedef {import("../../ai.mjs").Ctx} Ctx */
 

@@ -4,12 +4,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ProviderSession } from "../../src/agent/provider.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
-import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
-import {
-  createMcpHttpRegistry,
-  type McpHttpRegistry,
-} from "../../src/mcp/http-binding.js";
-import { createCodexProvider } from "../../src/providers/codex/provider.js";
 import type {
   GenerationMode,
   TurnSettings,
@@ -20,7 +14,10 @@ import {
   readCodexTrace,
   traceCodexInto,
 } from "../helpers/provider-fixtures.js";
-import { buildInertMcpDeps } from "../helpers/provider-runner.js";
+import {
+  type CodexSessionHandle,
+  openCodexSession,
+} from "../helpers/provider-runner.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 
 const TEST_TIMEOUT_MS = 30_000;
@@ -51,26 +48,15 @@ async function drainTurn(
 describe("the access of a Codex chat's DMS MCP", () => {
   let dir: string;
   let trace: string;
-  let registry: McpHttpRegistry | undefined;
-  let session: ProviderSession | undefined;
+  let handle: CodexSessionHandle | undefined;
 
   async function openSession(settings: TurnSettings): Promise<ProviderSession> {
-    registry = createMcpHttpRegistry();
-    const provider = createCodexProvider({
-      settings,
-      stateDir: join(dir, ".state"),
-      mcpHttpRegistry: registry,
-      createMcpDeps: buildInertMcpDeps,
-      getMcpUrl: () => "http://127.0.0.1:1/mcp",
-    });
-    session = await provider.createSession({
+    handle = await openCodexSession({
       conversationId: CONVERSATION,
       hostProjectRoot: dir,
-      getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
       settings,
-      onDisposed: () => {},
     });
-    return session;
+    return handle.session;
   }
 
   function requests(): string[] {
@@ -112,10 +98,8 @@ describe("the access of a Codex chat's DMS MCP", () => {
   });
 
   afterEach(async () => {
-    await session?.dispose();
-    session = undefined;
-    await registry?.dispose();
-    registry = undefined;
+    await handle?.dispose();
+    handle = undefined;
     CODEX_FIXTURE.reset();
     setBuilderAvailable(false);
     await rm(dir, { recursive: true, force: true });

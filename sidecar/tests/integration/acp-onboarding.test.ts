@@ -9,13 +9,6 @@ import {
   type AcpAgentName,
 } from "../../src/constants/acp-agents.js";
 import { ProviderStatusMapSchema } from "../../src/protocol/provider-status.js";
-import { createHttpServer } from "../../src/server/http.js";
-import { createConversationStore } from "../../src/state/conversations.js";
-import {
-  createSettingsStore,
-  type SettingsStore,
-} from "../../src/state/settings-store.js";
-import { createStore } from "../../src/state/store.js";
 import { PROVIDER_NAMES } from "../../src/state/types.js";
 import {
   acpMissing,
@@ -23,43 +16,29 @@ import {
   resetMockAcp,
   useMockAcp,
 } from "../helpers/acp-fixtures.js";
+import { type HttpHarness, startHttpHarness } from "../helpers/http-harness.js";
 
 const CLIENT_TOKEN = "acp-onboarding-credential";
 
-interface Running {
-  base: string;
-  settingsStore: SettingsStore;
-  close: () => Promise<void>;
-}
-
-async function start(): Promise<Running> {
+async function start(): Promise<HttpHarness> {
   const directory = await mkdtemp(join(tmpdir(), "dms-assistant-acp-route-"));
-  const conversationStore = createConversationStore({
-    store: createStore({ filePath: join(directory, "state.json") }),
-  });
-  const settingsStore = createSettingsStore({
-    filePath: join(directory, "settings.json"),
-  });
-  const { server, port } = await createHttpServer({
-    hostProjectRoot: directory,
+  const harness = await startHttpHarness({
+    tmpPrefix: "dms-assistant-acp-route-",
     clientToken: CLIENT_TOKEN,
-    port: 0,
-    conversationStore,
-    settingsStore,
-    settingsApplier: { apply: (next) => settingsStore.set(next) },
+    directory,
+    hostProjectRoot: directory,
   });
   return {
-    base: `http://127.0.0.1:${port}`,
-    settingsStore,
+    ...harness,
     close: async () => {
-      await new Promise<void>((done) => server.close(() => done()));
+      await harness.close();
       await rm(directory, { recursive: true, force: true, maxRetries: 5 });
     },
   };
 }
 
 function call(
-  running: Running,
+  running: HttpHarness,
   method: string,
   path: string,
   body?: Record<string, string | Record<string, string>>,
@@ -81,17 +60,17 @@ const OnboardingSchema = z.looseObject({
 });
 const SettingsSchema = z.looseObject({ providers: ProviderStatusMapSchema });
 
-async function onboarding(running: Running) {
+async function onboarding(running: HttpHarness) {
   const response = await call(running, "GET", "/onboarding");
   expect(response.status).toBe(200);
   return OnboardingSchema.parse(await response.json());
 }
 
-async function check(running: Running, provider: string) {
+async function check(running: HttpHarness, provider: string) {
   return call(running, "POST", "/onboarding/acp-check", { provider });
 }
 
-let running: Running;
+let running: HttpHarness;
 
 beforeEach(async () => {
   useMockAcp();

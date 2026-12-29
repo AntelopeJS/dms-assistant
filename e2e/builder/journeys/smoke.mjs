@@ -1,6 +1,7 @@
+import { check, pick, text } from "../../ai.mjs";
 import { guarded } from "../guard.mjs";
 import { byRunner } from "../../runner.mjs";
-import { builder, check, pick, text } from "../builder.mjs";
+import { builder } from "../builder.mjs";
 
 /** @typedef {import("../builder.mjs").Ctx} Ctx */
 

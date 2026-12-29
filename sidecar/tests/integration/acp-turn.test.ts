@@ -179,9 +179,7 @@ describe.each(ACP_AGENT_NAMES)("the answer of a turn on %s", (agent) => {
         .filter((e) => e.type === "assistant_message_chunk")
         .map((e) => e.text)
         .join("");
-      const stored = requireValue(
-        harness.bridge.services,
-      ).conversationStore.get(CONVERSATION_ID);
+      const stored = harness.conversationStore.get(CONVERSATION_ID);
       const answers = requireValue(stored ?? undefined).messages.filter(
         ({ role }) => role === "assistant",
       );

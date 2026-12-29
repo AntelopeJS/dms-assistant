@@ -30,6 +30,7 @@ import {
   answerPermission,
   callApi,
   createCollector,
+  isTerminal,
   openChat,
   sendHello,
   sendUserMessage,
@@ -127,10 +128,6 @@ async function stopHarness(): Promise<void> {
   client = undefined;
   await harness?.close();
   harness = undefined;
-}
-
-function isTerminal(msg: { type: string }): boolean {
-  return msg.type === "run_done" || msg.type === "run_error";
 }
 
 async function claudeSkillIds(): Promise<string[]> {

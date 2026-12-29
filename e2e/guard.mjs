@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 /** @typedef {import("./ai.mjs").Ctx} Ctx */
 /** @typedef {import("./ai.mjs").Tab} Tab */
 
-const GONE = /signs in and leaves \/auth|ECONNREFUSED|ECONNRESET|fetch failed|socket hang up|Target closed|has been closed|browser has disconnected|terminated|UND_ERR/i;
+export const GONE = /signs in and leaves \/auth|ECONNREFUSED|ECONNRESET|fetch failed|socket hang up|Target closed|has been closed|browser has disconnected|terminated|UND_ERR/i;
 
 /**
  * Whether the run's backend and dashboard still answer, probed synchronously so any recorded step can be judged.
@@ -11,7 +11,7 @@ const GONE = /signs in and leaves \/auth|ECONNREFUSED|ECONNRESET|fetch failed|so
  * @param {Ctx} ctx The journey
  * @returns {boolean} False when either is gone
  */
-function environmentUp(ctx) {
+export function environmentUp(ctx) {
   for (const url of [`${ctx.state.apiUrl}/api/onboarding/informations`, `${ctx.state.webUrl}/dms-preview`]) {
     const probe = spawnSync("curl", ["-fsS", "-m", "5", "-o", "/dev/null", url], { encoding: "utf8" });
     if (probe.status !== 0) return false;
@@ -50,15 +50,16 @@ async function waitForHydration(tab) {
  * @param {Ctx} ctx The journey
  * @param {Tab} tab The tab to sign in
  * @param {string} account The account of the journey
+ * @param {(tab: Tab) => Promise<void>} [open] Opens the sign-in page before waiting for hydration
  * @returns {Promise<void>}
  */
-async function signInHydrated(ctx, tab, account) {
+export async function signInHydrated(ctx, tab, account, open = (t) => t.goto("/auth")) {
   const credentials = ctx.state.accounts?.[account];
   if (!credentials) {
     ctx.record(ctx.step(`${tab.label} signed in as ${account}`), [{ name: `${account} signs in and leaves /auth`, pass: false, detail: `no account ${account}` }], { critical: true });
     return;
   }
-  await tab.goto("/auth");
+  await open(tab);
   await waitForHydration(tab);
   await tab.fill({ role: "textbox", name: "Email address" }, credentials.email);
   await tab.fill({ role: "textbox", name: "Password", exact: true }, credentials.password);

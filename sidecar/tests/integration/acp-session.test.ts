@@ -142,6 +142,14 @@ async function runTurn(session: Session, agent: AcpAgentName, request: string) {
   return turnEnd(session, seen);
 }
 
+async function restarted(agent: AcpAgentName = "gemini"): Promise<Session> {
+  const first = await open(agent);
+  await runTurn(first, agent, "First");
+  await first.harness.stop();
+  first.client.close();
+  return open(agent, first.harness.tmpDir);
+}
+
 function promptTexts(trace: string): string[][] {
   return sentTo(readAcpTrace(trace), "session/prompt").map((entry) =>
     PromptParams.parse(entry.frame.params).prompt.map(
@@ -240,11 +248,7 @@ describe.each(ACP_AGENT_NAMES)("an ACP session on %s", (agent) => {
   it(
     "reopens the saved session after a restart and does not show the history the agent replays (fails a provider that starts a new session after a restart, or shows the replayed history as the turn)",
     async () => {
-      const first = await open(agent);
-      await runTurn(first, agent, "First");
-      await first.harness.stop();
-      first.client.close();
-      const second = await open(agent, first.harness.tmpDir);
+      const second = await restarted(agent);
       const done = await runTurn(second, agent, "Second");
       expect(done.type).toBe("run_done");
       const loads = sentTo(readAcpTrace(second.trace), "session/load");
@@ -321,14 +325,6 @@ describe.each(ACP_AGENT_NAMES.filter(waitsForPermission))(
 );
 
 describe("a saved session an ACP agent refuses to reopen for its sign-in", () => {
-  async function restarted(): Promise<Session> {
-    const first = await open("gemini");
-    await runTurn(first, "gemini", "First");
-    await first.harness.stop();
-    first.client.close();
-    return open("gemini", first.harness.tmpDir);
-  }
-
   it(
     "gives way to a new one when the agent starts one, and the agent stays signed in (fails a provider that takes the refusal for a sign-out, so every turn after a restart fails)",
     async () => {

@@ -2,16 +2,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { ProviderSession } from "../../src/agent/provider.js";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
-import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
 import {
-  createMcpHttpRegistry,
-  type McpHttpRegistry,
-} from "../../src/mcp/http-binding.js";
-import { buildInertMcpDeps } from "../helpers/provider-runner.js";
-import { createCodexProvider } from "../../src/providers/codex/provider.js";
+  type CodexSessionHandle,
+  openCodexSession,
+} from "../helpers/provider-runner.js";
 import type { TurnSettings } from "../../src/state/settings-types.js";
 import {
   CODEX_FIXTURE,
@@ -49,8 +45,7 @@ function turnTexts(trace: ReturnType<typeof readCodexTrace>): string[] {
 
 describe("codex denial reminder", () => {
   let dir: string;
-  let registry: McpHttpRegistry | undefined;
-  let session: ProviderSession | undefined;
+  let handle: CodexSessionHandle | undefined;
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "dms-assistant-denial-"));
@@ -59,10 +54,8 @@ describe("codex denial reminder", () => {
   });
 
   afterEach(async () => {
-    await session?.dispose();
-    session = undefined;
-    await registry?.dispose();
-    registry = undefined;
+    await handle?.dispose();
+    handle = undefined;
     CODEX_FIXTURE.reset();
     setBuilderAvailable(false);
     await rm(dir, { recursive: true, force: true });
@@ -76,24 +69,14 @@ describe("codex denial reminder", () => {
       process.env.MOCK_CODEX_SCRIPT = codexTurns(
         ...Array<string>(TURNS).fill(DENIED_DUMP),
       );
-      registry = createMcpHttpRegistry();
-      const provider = createCodexProvider({
-        settings: SAFE_SETTINGS,
-        stateDir: join(dir, ".state"),
-        mcpHttpRegistry: registry,
-        createMcpDeps: buildInertMcpDeps,
-        getMcpUrl: () => "http://127.0.0.1:1/mcp",
-      });
-      session = await provider.createSession({
+      handle = await openCodexSession({
         conversationId: CONVERSATION,
         hostProjectRoot: dir,
-        getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
         settings: SAFE_SETTINGS,
-        onDisposed: () => {},
       });
 
       for (let turn = 0; turn < TURNS; turn++) {
-        for await (const _event of session.runTurn(
+        for await (const _event of handle.session.runTurn(
           { text: `write the file, attempt ${turn}`, attachments: [] },
           SAFE_SETTINGS,
         )) {

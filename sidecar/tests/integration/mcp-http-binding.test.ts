@@ -3,7 +3,6 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, describe, expect, it } from "vitest";
 import type { QuestionRequest } from "../../src/agent/question-bus.js";
-import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
 import { HTTP_STATUS } from "../../src/constants/http.js";
 import {
   ASK_USER_TOOL_NAME,
@@ -15,16 +14,13 @@ import {
   type McpHttpRegistry,
 } from "../../src/mcp/http-binding.js";
 import type { AiMcpServerDeps } from "../../src/mcp/types.js";
-import type { ImportsScanner } from "../../src/pages/imports-scanner.js";
-import type { RegistryClient } from "../../src/pages/registry-client.js";
 import { createHttpServer } from "../../src/server/http.js";
-import { INERT_DMS_DATA } from "../helpers/dms-data.js";
+import { buildInertMcpDeps } from "../helpers/provider-runner.js";
 
 const CONVERSATION_A = "conv-mcp-a";
 const CONVERSATION_B = "conv-mcp-b";
 const ARBITRARY_PORT = 0;
 const LOOPBACK = "127.0.0.1";
-const TEST_HOST_ROOT = "/tmp";
 const CLIENT_NAME = "mcp-http-binding-test";
 const CLIENT_VERSION = "0.0.1";
 const QUESTION_HEADER = "Pick";
@@ -38,23 +34,8 @@ function buildDeps(
   conversationId: string,
   asked: AskedQuestion[],
 ): AiMcpServerDeps {
-  const registry: RegistryClient = {
-    getRegistry: async () => [],
-    getStaleSinceMs: () => null,
-    invalidate: () => {},
-  };
-  const scanner: ImportsScanner = {
-    scan: async () => ({ importersByFile: new Map() }),
-  };
   return {
-    getCurrentPage: () => ({ path: `${UNKNOWN_PAGE_PATH}/${conversationId}` }),
-    registry,
-    scanner,
-    hostProjectRoot: TEST_HOST_ROOT,
-    dmsData: INERT_DMS_DATA,
-    sendToHost: () => {},
-    waitForLanding: async () => null,
-    conversationId,
+    ...buildInertMcpDeps(conversationId),
     requestQuestion: async (req: QuestionRequest) => {
       asked.push({ conversationId: req.conversationId });
       return { answers: [ANSWER], skipped: [] };

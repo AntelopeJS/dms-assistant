@@ -13,6 +13,7 @@ import { isWithinDirectory } from "./edit-targets.js";
 
 const MAX_LINK_HOPS = 40;
 const PARENT_SEGMENT = "..";
+const WINDOWS_SHORT_NAME = /~\d/;
 const PATH_SEPARATOR = sep === "/" ? "/" : /[\\/]/;
 
 const notFoundSchema = z.object({
@@ -21,16 +22,22 @@ const notFoundSchema = z.object({
 
 class UnresolvablePathError extends Error {}
 
-/** The real path of `folder`, through links, the folders that do not exist yet kept by name. */
-function realFolder(folder: string): string {
+/**
+ * The real path of `path`, through links, the parts that do not exist yet kept
+ * by name. A part given by the short name Windows also has for it, such as
+ * `ENV~1`, gets its full name.
+ */
+function realPath(path: string): string {
   try {
-    return realpathSync(folder);
+    return WINDOWS_SHORT_NAME.test(path)
+      ? realpathSync.native(path)
+      : realpathSync(path);
   } catch (error) {
     if (!notFoundSchema.safeParse(error).success)
       throw new UnresolvablePathError();
-    const parent = dirname(folder);
-    if (parent === folder) return folder;
-    return join(realFolder(parent), basename(folder));
+    const parent = dirname(path);
+    if (parent === path) return path;
+    return join(realPath(parent), basename(path));
   }
 }
 
@@ -47,9 +54,9 @@ function linkText(path: string): string | undefined {
 function followLinks(path: string): string | undefined {
   let current = path;
   for (let hop = 0; hop < MAX_LINK_HOPS; hop += 1) {
-    current = join(realFolder(dirname(current)), basename(current));
+    current = join(realPath(dirname(current)), basename(current));
     const link = linkText(current);
-    if (link === undefined) return current;
+    if (link === undefined) return realPath(current);
     current = resolve(dirname(current), link);
   }
   return undefined;

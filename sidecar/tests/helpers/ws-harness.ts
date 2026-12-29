@@ -123,7 +123,7 @@ export interface WsHarness {
  * In-memory settings: the harness never writes them back to disk, and every
  * test that cares about a value passes it in.
  */
-function buildSettingsStore(settings: AppSettings): SettingsStore {
+export function buildSettingsStore(settings: AppSettings): SettingsStore {
   let current = settings;
   return {
     get: () => current,

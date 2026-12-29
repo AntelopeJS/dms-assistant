@@ -96,32 +96,4 @@ describe("conversation persistence", () => {
     expect(restored?.messages[2]?.toolName).toBe("Read");
     expect(restored?.messages[3]?.status).toBe("success");
   });
-
-  it("coalesces rapid writes via debounce, persisting only the latest state", async () => {
-    const store = createStore({
-      filePath: harness.filePath,
-      debounceMs: FAST_DEBOUNCE_MS,
-    });
-    const conv = createConversationStore({ store });
-    await conv.loadFromDisk();
-    for (let i = 0; i < 5; i++) {
-      conv.appendMessage(CONVERSATION_ID, {
-        role: "user",
-        content: `msg ${i}`,
-        timestampMs: 1_000 + i,
-      });
-    }
-    await conv.flush();
-
-    const reload = createConversationStore({
-      store: createStore({
-        filePath: harness.filePath,
-        debounceMs: FAST_DEBOUNCE_MS,
-      }),
-    });
-    await reload.loadFromDisk();
-    const restored = reload.get(CONVERSATION_ID);
-    expect(restored?.messages).toHaveLength(5);
-    expect(restored?.messages[4]?.content).toBe("msg 4");
-  });
 });

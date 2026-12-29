@@ -24,7 +24,6 @@ describe("plan mode in MCP mode", () => {
   const preToolUse = async (filePath: string) => {
     const { buildSafeModeHooks } =
       await import("../../src/providers/claude/safe-mode.js");
-    const { homedir } = await import("node:os");
     const hooks = buildSafeModeHooks({
       getSettings: () => ({ ...TURN_SETTINGS, generationMode: "safe" }),
       readRoots: ["/project"],

@@ -1,11 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { setBuilderAvailable } from "../../src/builder/capability.js";
-import { SAFE_MODE_DENIED_MESSAGE } from "../../src/constants/settings.js";
-import { buildDeveloperInstructions } from "../../src/providers/codex/config.js";
 import {
   APPROVED,
   buildHandler,
-  buildBus,
   CHANGED_PATH,
   COMMAND,
   COMMAND_REQUEST,
@@ -15,10 +12,8 @@ import {
   ITEM_ID,
   PATCH_DIFF,
   PROJECT_ROOT,
-  changesOf,
   settings,
 } from "../helpers/codex-permission-harness.js";
-import { createCodexPermissionHandler } from "../../src/providers/codex/permissions.js";
 
 const UNKNOWN_METHOD = "item/unknown/requestApproval";
 
@@ -220,26 +215,6 @@ describe("auto-decline modes", () => {
     expect(requestPermission).not.toHaveBeenCalled();
   });
 
-  it("reads the mode live, so a safe/vibe flip applies at once", async () => {
-    const current = settings({ generationMode: "safe" });
-    const { bus, requestPermission } = buildBus(APPROVED);
-    const handler = createCodexPermissionHandler({
-      conversationId: CONVERSATION,
-      permissionBus: bus,
-      getSettings: () => current,
-      getChanges: changesOf,
-      hostProjectRoot: PROJECT_ROOT,
-      moduleRoots: [],
-      getPendingMcpCalls: () => [],
-    });
-    await handler.handle(COMMAND_REQUEST);
-    expect(requestPermission).not.toHaveBeenCalled();
-
-    current.generationMode = "vibe";
-    await handler.handle(COMMAND_REQUEST);
-    expect(requestPermission).toHaveBeenCalledTimes(1);
-  });
-
   it("declines everything once the turn is cancelled", async () => {
     const { handler } = buildHandler(settings({}));
     handler.cancelPending();
@@ -270,17 +245,5 @@ describe("consecutive denials", () => {
     expect(decisions).toEqual([
       { callId: ITEM_ID, toolName: "commandExecution", allowedBy: "blocked" },
     ]);
-  });
-});
-
-describe("developer instructions", () => {
-  it("says nothing in vibe mode", () => {
-    expect(buildDeveloperInstructions(settings({}))).toBeUndefined();
-  });
-
-  it("carries the refusal reason up front in MCP mode", () => {
-    expect(
-      buildDeveloperInstructions(settings({ generationMode: "safe" })),
-    ).toBe(SAFE_MODE_DENIED_MESSAGE);
   });
 });

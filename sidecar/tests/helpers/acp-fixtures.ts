@@ -140,8 +140,6 @@ function readTranscriptText(agent: AcpAgentName): string {
 export interface RecordedTurn {
   match: string;
   updates: SessionUpdate[];
-  /** The raw `update` bodies, for a test that feeds the adapter by hand. */
-  rawUpdates: JsonValue[];
   result: JsonValue;
 }
 
@@ -160,7 +158,6 @@ export function recordedTurns(agent: AcpAgentName): RecordedTurn[] {
     });
     return {
       match: turn.match,
-      rawUpdates,
       updates: rawUpdates.flatMap((update) => {
         const parsed = parseSessionUpdate({ sessionId: "recorded", update });
         return parsed === undefined ? [] : [parsed.update];

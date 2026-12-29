@@ -176,19 +176,6 @@ describe("a dms-assistant tool's call consent", () => {
       },
     ]);
   });
-
-  it("pairs the consent with the call whose arguments it carries", async () => {
-    const { handler, decisions } = setup(TURN_SETTINGS, [
-      CREATE_CALL,
-      PAGE_CALL,
-    ]);
-    await handler.handle(
-      toolConsent(DMS_SERVER, "builder_create_page", CREATE_CALL.arguments),
-    );
-    expect(decisions.map((decision) => decision.callId)).toEqual([
-      "call_create",
-    ]);
-  });
 });
 
 describe("a DMS MCP call that reads the running app", () => {

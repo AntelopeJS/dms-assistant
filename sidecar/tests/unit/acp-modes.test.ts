@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createConversationModes } from "../../src/agent/conversation-modes.js";
 import {
   conversationSettings,
   defaultModeOf,
@@ -7,18 +6,16 @@ import {
 import { setBuilderAvailable } from "../../src/builder/capability.js";
 import { ACP_AGENT_NAMES } from "../../src/constants/acp-agents.js";
 import { DEFAULT_SETTINGS } from "../../src/constants/settings.js";
-import { createConversationStore } from "../../src/state/conversations.js";
 import {
   mergeSettings,
   parseSettings,
 } from "../../src/state/settings-store.js";
-import type { SettingsStore } from "../../src/state/settings-store.js";
 import type { AppSettings } from "../../src/state/settings-types.js";
 import {
   NATIVE_PROVIDER_NAMES,
   type ProviderName,
-  type StoredState,
 } from "../../src/state/types.js";
+import { buildConversationModes } from "../helpers/conversation-modes.js";
 
 beforeEach(() => setBuilderAvailable(true));
 afterEach(() => setBuilderAvailable(false));
@@ -79,39 +76,11 @@ describe.each(NATIVE_PROVIDER_NAMES)("effective modes on %s", (provider) => {
   });
 });
 
-function build(provider: ProviderName) {
-  let current: AppSettings = settingsFor(provider);
-  const settings: SettingsStore = {
-    get: () => current,
-    lockedKeys: () => [],
-    set: (next) => {
-      current = next;
-    },
-    load: () => Promise.resolve(),
-    flush: () => Promise.resolve(),
-  };
-  const conversationStore = createConversationStore({
-    store: {
-      read: async (): Promise<StoredState> => ({ conversations: {} }),
-      write: () => {},
-      flush: async () => {},
-      setAsideIds: () => [],
-      setAsideOwnedBy: () => [],
-      dropSetAside: () => {},
-    },
-  });
-  const modes = createConversationModes({
-    conversationStore,
-    settingsStore: settings,
-    defaultAssistant: "builder",
-    onChanged: () => {},
-  });
-  return { modes, settings };
-}
-
 describe("the conversation's modes on the wire", () => {
   it("reports the effective modes on an ACP agent and every consumer reads the same ones (fails a wire event that says Plan while the turn runs Ask first)", () => {
-    const { modes, settings } = build("opencode");
+    const { modes, settings } = buildConversationModes({
+      provider: "opencode",
+    });
     modes.update("c1", PLAN_AND_SAFE);
     const wire = modes.describe("c1");
     expect(wire).toEqual({
@@ -132,7 +101,9 @@ describe("the conversation's modes on the wire", () => {
   });
 
   it("gives the conversation its Plan and Safe back when the provider is native again, since the choice was kept (fails a store that overwrites the choice with the effective value)", () => {
-    const { modes, settings } = build("opencode");
+    const { modes, settings } = buildConversationModes({
+      provider: "opencode",
+    });
     modes.update("c1", PLAN_AND_SAFE);
     settings.set({ ...settings.get(), provider: "claude" });
     expect(modes.describe("c1")).toMatchObject(PLAN_AND_SAFE);

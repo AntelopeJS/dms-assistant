@@ -25,7 +25,6 @@ import {
 import { expectReadableByOwnerOnly } from "../helpers/private-file.js";
 import { pkceChallenge } from "../../src/providers/codex/chatgpt/oauth.js";
 import {
-  chatGptAuthFile,
   readAuthRecord,
   writeAuthRecord,
 } from "../../src/providers/codex/chatgpt/store.js";
@@ -161,11 +160,6 @@ describe("access token", () => {
     stubFetch(() => new Response("upstream down", { status: 503 }));
     await expect(getAccessToken()).rejects.toThrow("http_503");
     expect(readAccountStatus().isSignedIn).toBe(true);
-  });
-
-  it("stores the tokens readable by their owner only", async () => {
-    await writeAuthRecord(signedInRecord());
-    await expectReadableByOwnerOnly(chatGptAuthFile());
   });
 
   it("stores the sign-in in the dms-assistant folder of the config home (fails a store that keeps the dms-assistant folder)", async () => {

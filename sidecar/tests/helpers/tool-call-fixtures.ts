@@ -59,9 +59,13 @@ const ApprovalAnswerSchema = z.object({ decision: z.string() });
  */
 const ROOT_PLACEHOLDER = "<HOST_PROJECT_ROOT>/";
 
-function readCodexFrames(name: string, root: string): CodexFrame[] {
-  return readFileSync(join(CODEX_DUMPS, name), "utf8")
-    .replaceAll(ROOT_PLACEHOLDER, `${root.replaceAll("\\", "/")}/`)
+function readCodexFrames(name: string, root?: string): CodexFrame[] {
+  const raw = readFileSync(join(CODEX_DUMPS, name), "utf8");
+  const text =
+    root === undefined
+      ? raw
+      : raw.replaceAll(ROOT_PLACEHOLDER, `${root.replaceAll("\\", "/")}/`);
+  return text
     .split("\n")
     .filter((line) => line.trim() !== "")
     .map((line) => CodexFrameSchema.parse(JSON.parse(line)));
@@ -74,10 +78,10 @@ export interface CodexInboundFrame {
   params: unknown;
 }
 
-/** Every frame a recorded Codex session on `root` received from the app-server, in order. */
+/** Every frame a recorded Codex session received from the app-server, in order. */
 export function readCodexInbound(
   name: string,
-  root: string,
+  root?: string,
 ): CodexInboundFrame[] {
   return readCodexFrames(name, root).flatMap(
     ({ dir, msg }): CodexInboundFrame[] =>

@@ -34,7 +34,7 @@ export const DENIED: PermissionOutcome = {
 };
 export const PATCH_DIFF = "@@ -1 +1 @@\n-a\n+b\n";
 
-export function buildBus(outcome: PermissionOutcome) {
+function buildBus(outcome: PermissionOutcome) {
   const { bus } = createTestBus();
   const requestPermission = vi
     .spyOn(bus, "requestPermission")

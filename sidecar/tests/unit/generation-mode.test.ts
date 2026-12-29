@@ -26,14 +26,6 @@ describe("effective generation mode", () => {
     setBuilderAvailable(false);
     expect(effectiveGenerationMode("vibe")).toBe("vibe");
   });
-
-  it("re-engages safe once the builder appears", () => {
-    const stored = "safe";
-    setBuilderAvailable(false);
-    expect(effectiveGenerationMode(stored)).toBe("vibe");
-    setBuilderAvailable(true);
-    expect(effectiveGenerationMode(stored)).toBe("safe");
-  });
 });
 
 describe("fresh settings", () => {

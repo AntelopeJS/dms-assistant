@@ -1834,55 +1834,6 @@
 			]
 		},
 		{
-			"dump": "recette-5-safe-mode.jsonl",
-			"tools": [
-				{
-					"callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
-					"verb": "dms_assistant.tools.run_command",
-					"icon": "i-ph-terminal-window",
-					"target": "/usr/bin/zsh -lc \"printf \\\"x.txt\\\\n\\\" | tee x.txt && printf \\\"y.txt\\\\n\\…",
-					"isReadOnly": false,
-					"isSteps": false
-				}
-			],
-			"steps": [],
-			"plans": [],
-			"progress": [
-				"dms_assistant.panel.activity.thinking…",
-				"dms_assistant.panel.activity.tool · dms_assistant.tools.run_command…",
-				"dms_assistant.panel.activity.thinking…",
-				"dms_assistant.panel.activity.responding…"
-			],
-			"prompts": [
-				{
-					"callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
-					"verb": "dms_assistant.tools.run_command",
-					"icon": "i-ph-terminal-window",
-					"card": {
-						"title": "dms_assistant.panel.approvals.run",
-						"sub": "<root>",
-						"onceLabel": "dms_assistant.panel.approvals.once_command",
-						"allowLabel": "dms_assistant.panel.approvals.allow_command",
-						"why": ""
-					}
-				}
-			],
-			"approvals": [
-				{
-					"callId": "call_5ZVrzLrj1xTxHsA4gH71giCf",
-					"verb": "dms_assistant.tools.run_command",
-					"icon": "i-ph-terminal-window",
-					"card": {
-						"title": "dms_assistant.panel.approvals.run",
-						"sub": "<HOST_PROJECT_ROOT>",
-						"onceLabel": "dms_assistant.panel.approvals.once_command",
-						"allowLabel": "dms_assistant.panel.approvals.allow_command",
-						"why": ""
-					}
-				}
-			]
-		},
-		{
 			"dump": "recette-plan-todo.jsonl",
 			"tools": [
 				{

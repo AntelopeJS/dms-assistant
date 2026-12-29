@@ -30,8 +30,11 @@ export function buildDeps(): AiMcpServerDeps {
   };
 }
 
-/** The tools a server lists to an MCP client, as the model receives them. */
-export async function listTools(server: McpServer): Promise<Tool[]> {
+/** Runs `use` with an in-memory MCP client connected to `server`. */
+export async function withConnectedClient<T>(
+  server: McpServer,
+  use: (client: Client) => Promise<T>,
+): Promise<T> {
   const client = new Client({ name: "mcp-tools", version: "0.0.0" });
   const [clientTransport, serverTransport] =
     InMemoryTransport.createLinkedPair();
@@ -40,13 +43,20 @@ export async function listTools(server: McpServer): Promise<Tool[]> {
     client.connect(clientTransport),
   ]);
   try {
-    return (await client.listTools()).tools;
+    return await use(client);
   } finally {
     await client.close();
   }
 }
 
-function isMcpServer(
+/** The tools a server lists to an MCP client, as the model receives them. */
+export async function listTools(server: McpServer): Promise<Tool[]> {
+  return withConnectedClient(server, async (client) => {
+    return (await client.listTools()).tools;
+  });
+}
+
+export function isMcpServer(
   value: ReturnType<typeof createAiMcpServer>["instance"],
 ): value is McpServer {
   return (

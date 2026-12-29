@@ -1,44 +1,22 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { describe, expect, it } from "vitest";
-import { UNKNOWN_PAGE_PATH } from "../../src/constants/host-state.js";
 import {
   MCP_SERVER_NAME,
   MCP_SERVER_TYPE_SDK,
   MCP_SERVER_VERSION,
 } from "../../src/constants/mcp.js";
 import { createAiMcpServer } from "../../src/mcp/sdk-binding.js";
-import type { ImportsScanner } from "../../src/pages/imports-scanner.js";
-import type { RegistryClient } from "../../src/pages/registry-client.js";
-import { INERT_DMS_DATA } from "../helpers/dms-data.js";
+import {
+  buildDeps,
+  isMcpServer,
+  listTools,
+  withConnectedClient,
+} from "../helpers/mcp-tools.js";
 
-function buildStubRegistry(): RegistryClient {
-  return {
-    getRegistry: async () => [],
-    getStaleSinceMs: () => null,
-    invalidate: () => {},
-  };
-}
-
-function buildStubScanner(): ImportsScanner {
-  return {
-    scan: async () => ({ importersByFile: new Map() }),
-  };
-}
-
-function buildDeps() {
-  return {
-    getCurrentPage: () => ({ path: UNKNOWN_PAGE_PATH }),
-    registry: buildStubRegistry(),
-    scanner: buildStubScanner(),
-    hostProjectRoot: "/tmp/host",
-    dmsData: INERT_DMS_DATA,
-    sendToHost: () => {},
-    waitForLanding: async () => null,
-    conversationId: "conv-test",
-    requestQuestion: async () => null,
-  };
+function requireServer(server: ReturnType<typeof createAiMcpServer>) {
+  if (!isMcpServer(server.instance)) {
+    throw new Error("the SDK server is not an McpServer");
+  }
+  return server.instance;
 }
 
 describe("createAiMcpServer", () => {
@@ -50,7 +28,9 @@ describe("createAiMcpServer", () => {
   });
 
   it("serves only the chat's own tools (fails a server that still lists a tool the DMS MCP serves)", async () => {
-    const listed = await listRegisteredTools(createAiMcpServer(buildDeps()));
+    const listed = (
+      await listTools(requireServer(createAiMcpServer(buildDeps())))
+    ).map((tool) => tool.name);
     expect([...listed].sort()).toEqual([
       "ask_user",
       "find_pages_using",
@@ -61,51 +41,12 @@ describe("createAiMcpServer", () => {
 
   it("uses the configured server version metadata", async () => {
     const server = createAiMcpServer(buildDeps());
-    const version = await withConnectedClient(server, async (client) => {
-      return client.getServerVersion()?.version;
-    });
+    const version = await withConnectedClient(
+      requireServer(server),
+      async (client) => {
+        return client.getServerVersion()?.version;
+      },
+    );
     expect(version).toBe(MCP_SERVER_VERSION);
   });
 });
-
-function isMcpServer(
-  value: ReturnType<typeof createAiMcpServer>["instance"],
-): value is McpServer {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "connect" in value &&
-    typeof value.connect === "function"
-  );
-}
-
-async function withConnectedClient<T>(
-  server: ReturnType<typeof createAiMcpServer>,
-  use: (client: Client) => Promise<T>,
-): Promise<T> {
-  const { instance } = server;
-  if (!isMcpServer(instance)) {
-    throw new Error("the SDK server is not an McpServer");
-  }
-  const client = new Client({ name: "mcp-server-test", version: "0.0.0" });
-  const [clientTransport, serverTransport] =
-    InMemoryTransport.createLinkedPair();
-  await Promise.all([
-    instance.connect(serverTransport),
-    client.connect(clientTransport),
-  ]);
-  try {
-    return await use(client);
-  } finally {
-    await client.close();
-  }
-}
-
-async function listRegisteredTools(
-  server: ReturnType<typeof createAiMcpServer>,
-): Promise<string[]> {
-  return withConnectedClient(server, async (client) => {
-    const { tools } = await client.listTools();
-    return tools.map((tool) => tool.name);
-  });
-}

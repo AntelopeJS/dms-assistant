@@ -12,14 +12,16 @@ import {
   ACP_ALWAYS_OPTION,
   ACP_PROJECT_ROOT,
   ACP_REJECT_OPTION,
-  acpSettings,
   buildAcpHandler,
   commandCall,
-  DENIED,
   editCall,
   pickedOf,
   request,
 } from "../helpers/acp-permission-harness.js";
+import {
+  DENIED,
+  settings as acpSettings,
+} from "../helpers/codex-permission-harness.js";
 
 beforeAll(() => setBuilderAvailable(true));
 afterAll(() => setBuilderAvailable(false));

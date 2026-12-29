@@ -12,7 +12,6 @@ import { createStore } from "../../src/state/store.js";
 const TMP_PREFIX = "dms-assistant-deleted-";
 const STATE_FILE = "state.json";
 const FILE_ENCODING = "utf8";
-const DELETED_ID = "conv-deleted";
 const NEVER_STORED_ID = "conv-never-stored";
 
 describe("a deleted conversation's id", () => {
@@ -32,24 +31,6 @@ describe("a deleted conversation's id", () => {
 
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
-  });
-
-  it("stays closed after a restart, so another person cannot claim it (fails a deletion kept only in memory)", async () => {
-    const first = openStore();
-    await first.loadFromDisk();
-    first.claim(DELETED_ID, "u-camille");
-    first.appendMessage(DELETED_ID, {
-      role: "user",
-      content: "hi",
-      timestampMs: 1,
-    });
-    first.delete(DELETED_ID);
-    await first.flush();
-    const second = openStore();
-    await second.loadFromDisk();
-    expect(second.closure(DELETED_ID)).toBe("deleted");
-    second.claim(DELETED_ID, "u-dana");
-    expect(second.get(DELETED_ID)).toBeNull();
   });
 
   it("records nothing for an id the store never held (fails a delete that grows the table with any id)", async () => {

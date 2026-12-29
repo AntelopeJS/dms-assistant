@@ -4,12 +4,12 @@ import {
   attachedContentNote,
   attachedFileNote,
   joinTextSections,
-  uploadsDirFor as sharedUploadsDirFor,
+  uploadsDirFor,
   writeDiskAttachment,
 } from "../../agent/attachment-files.js";
 import {
-  INLINE_IMAGE_MEDIA_TYPES,
   type InlineImageMediaType,
+  isInlineImage,
   PDF_MEDIA_TYPE,
 } from "../../constants/attachments.js";
 import type { AttachmentType } from "../../protocol/messages.js";
@@ -26,10 +26,6 @@ export interface BuildTurnContentOptions {
   conversationId: string;
   /** False for Analyst, whose agent has no tool that opens a file. */
   canOpenFiles: boolean;
-}
-
-function isInlineImage(mimeType: string): mimeType is InlineImageMediaType {
-  return INLINE_IMAGE_MEDIA_TYPES.some((type) => type === mimeType);
 }
 
 function isInlinePdf(mimeType: string): boolean {
@@ -56,10 +52,6 @@ function buildDocumentBlock(att: AttachmentType): ContentBlock {
     source: { type: "base64", media_type: PDF_MEDIA_TYPE, data: att.data },
     title: att.name,
   };
-}
-
-function uploadsDirFor(opts: BuildTurnContentOptions): string {
-  return sharedUploadsDirFor(opts.hostProjectRoot, opts.conversationId);
 }
 
 /**
@@ -92,7 +84,7 @@ export async function buildTurnContent(
   if (!opts.canOpenFiles) {
     notes = diskAttachments.map(({ att }) => attachedContentNote(att));
   } else if (diskAttachments.length > 0) {
-    const dir = uploadsDirFor(opts);
+    const dir = uploadsDirFor(opts.hostProjectRoot, opts.conversationId);
     await fs.mkdir(dir, { recursive: true });
     notes = await Promise.all(
       diskAttachments.map(async ({ att, index }) =>

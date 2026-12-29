@@ -1,9 +1,10 @@
-import type {
-  RunnerEvent,
-  RunnerToolResult,
-} from "../../agent/runner-events.js";
-import type { JsonValue } from "../../protocol/json.js";
-import { toolItemOf } from "../tool-items.js";
+import type { RunnerEvent } from "../../agent/runner-events.js";
+import {
+  stoppedToolResult,
+  toolItemOf,
+  toolResultEvent,
+  toolUseEvent,
+} from "../tool-items.js";
 import {
   type CallRecord,
   type DescribedCall,
@@ -18,8 +19,6 @@ import type {
   ToolCallFields,
   ToolCallStatus,
 } from "./schemas.js";
-
-const INTERRUPTED_RESULT = "interrupted";
 
 /**
  * Where a tool call stands: `pending` while the agent composes it, `announced`
@@ -74,33 +73,16 @@ function rankOf(phase: CallPhase): number {
   return PHASE_ORDER.indexOf(phase);
 }
 
-function toolUse(call: DescribedCall & { callId: string }): RunnerEvent {
-  return {
-    type: "tool_use",
-    callId: call.callId,
-    toolName: call.toolName,
-    args: call.args,
-    item: toolItemOf(call.toolName, call.args),
-  };
-}
-
-function toolResult(
-  callId: string,
-  result: JsonValue,
-  isError: boolean,
-): RunnerToolResult {
-  return { type: "tool_result", callId, result, isError };
-}
-
 interface Step {
   next: TrackedCall;
   events: RunnerEvent[];
 }
 
 function announce(record: CallRecord): Step {
+  const { toolName, args } = describeCall(record);
   return {
     next: { phase: "announced", record },
-    events: [toolUse({ callId: record.id, ...describeCall(record) })],
+    events: [toolUseEvent(record.id, toolName, args)],
   };
 }
 
@@ -108,7 +90,7 @@ function end(record: CallRecord): Step {
   return {
     next: { phase: "ended", record },
     events: [
-      toolResult(record.id, resultOf(record), record.status === "failed"),
+      toolResultEvent(record.id, resultOf(record), record.status === "failed"),
     ],
   };
 }
@@ -135,13 +117,6 @@ function advance(
     events.push(...step.events);
   }
   return { next: current, events };
-}
-
-function stoppedResult(record: CallRecord): RunnerEvent {
-  return {
-    ...toolResult(record.id, INTERRUPTED_RESULT, true),
-    isStopped: true,
-  };
 }
 
 /** What a call being composed shows the chat: its name, with no arguments yet. */
@@ -228,7 +203,7 @@ export function createAcpAdapter(hasToolNameInTitle: boolean): AcpAdapter {
     },
     finishTurn() {
       const stopped = [...calls.values()].flatMap((call) =>
-        call.phase === "announced" ? [stoppedResult(call.record)] : [],
+        call.phase === "announced" ? [stoppedToolResult(call.record.id)] : [],
       );
       calls.clear();
       return [...takeAnswer(), ...stopped];

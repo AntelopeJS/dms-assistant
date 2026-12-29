@@ -1,17 +1,8 @@
 import { readFileSync } from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
-import {
-  APPDATA_ENV,
-  POSIX_CONFIG_DIR,
-  XDG_CONFIG_HOME_ENV,
-} from "../../constants/chatgpt.js";
-import { WINDOWS_PLATFORM } from "../../constants/codex.js";
-import {
-  ASSISTANT_CONFIG_DIR_NAME,
-  CLAUDE_AUTH_FILE_NAME,
-} from "../../constants/onboarding.js";
+import { CLAUDE_AUTH_FILE_NAME } from "../../constants/onboarding.js";
+import { machineConfigDir } from "../../state/machine-config-dir.js";
 import { writePrivateFile } from "../../state/private-file.js";
 
 /** The Claude token a developer pasted into the onboarding popup. */
@@ -22,22 +13,8 @@ export interface SavedClaudeToken {
   savedAt: string;
 }
 
-/** `%APPDATA%\dms-assistant` on Windows, `$XDG_CONFIG_HOME/dms-assistant` (or `~/.config/dms-assistant`) elsewhere. */
-function assistantConfigDir(): string {
-  const appData = process.env[APPDATA_ENV];
-  if (process.platform === WINDOWS_PLATFORM && appData !== undefined) {
-    return path.join(appData, ASSISTANT_CONFIG_DIR_NAME);
-  }
-  const xdg = process.env[XDG_CONFIG_HOME_ENV];
-  const base =
-    xdg !== undefined && xdg !== ""
-      ? xdg
-      : path.join(os.homedir(), POSIX_CONFIG_DIR);
-  return path.join(base, ASSISTANT_CONFIG_DIR_NAME);
-}
-
 export function claudeAuthFile(): string {
-  return path.join(assistantConfigDir(), CLAUDE_AUTH_FILE_NAME);
+  return path.join(machineConfigDir(), CLAUDE_AUTH_FILE_NAME);
 }
 
 const savedTokenSchema = z.looseObject({

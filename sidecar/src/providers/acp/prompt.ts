@@ -5,7 +5,7 @@ import {
   uploadsDirFor,
   writeDiskAttachment,
 } from "../../agent/attachment-files.js";
-import { INLINE_IMAGE_MEDIA_TYPES } from "../../constants/attachments.js";
+import { isInlineImage } from "../../constants/attachments.js";
 import type { AttachmentType } from "../../protocol/messages.js";
 
 /** A block of the prompt `session/prompt` takes: text, or an image the agent perceives. */
@@ -18,10 +18,6 @@ export interface PromptContext {
   conversationId: string;
   /** Whether the agent declared it takes image blocks. */
   acceptsImages: boolean;
-}
-
-function isPerceivableImage(mimeType: string): boolean {
-  return INLINE_IMAGE_MEDIA_TYPES.some((type) => type === mimeType);
 }
 
 /**
@@ -37,8 +33,7 @@ export async function buildPromptBlocks(
   context: PromptContext,
 ): Promise<PromptBlock[]> {
   const images = attachments.filter(
-    (attachment) =>
-      context.acceptsImages && isPerceivableImage(attachment.mimeType),
+    (attachment) => context.acceptsImages && isInlineImage(attachment.mimeType),
   );
   const others = attachments.filter(
     (attachment) => !images.includes(attachment),

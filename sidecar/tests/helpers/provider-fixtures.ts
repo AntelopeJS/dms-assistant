@@ -8,6 +8,7 @@ const CLAUDE_SCRIPTS = "../fixtures/mock-claude/scripts";
 const CODEX_DUMPS = "../fixtures/codex-dumps";
 const CODEX_SCRIPTS = "../fixtures/mock-codex/scripts";
 export const SCRIPT_SEPARATOR = "\n";
+export const MOCK_CODEX_VERSION_ENV = "MOCK_CODEX_VERSION";
 
 /**
  * What a turn should do, named by intent rather than by file: each provider

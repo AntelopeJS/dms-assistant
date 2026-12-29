@@ -1,8 +1,4 @@
 import type { ActivityKind } from "../agent/runner-events.js";
-import {
-  CHILD_EXITED_MESSAGE,
-  CHILD_SPAWN_FAILED_MESSAGE,
-} from "./child-process.js";
 
 /**
  * Skill the safe-mode prompt sends the agent to. Codex budgets its skill index
@@ -26,7 +22,6 @@ export const CODEX_VENDOR_DIR = "vendor";
 export const CODEX_BIN_DIR = "bin";
 export const CODEX_BINARY_NAME = "codex";
 export const CODEX_WINDOWS_BINARY_NAME = "codex.exe";
-export const WINDOWS_PLATFORM = "win32";
 
 /**
  * Platform packages are npm aliases (`npm:@openai/codex@<version>-<triple>`), so
@@ -92,8 +87,6 @@ export const CODEX_LOG_PREFIX = "[dms-assistant codex]";
 
 /** What a failure of the app-server's process calls it. */
 export const CODEX_APP_SERVER_LABEL = "codex app-server";
-export const CODEX_SPAWN_FAILED_MESSAGE = `${CODEX_APP_SERVER_LABEL} ${CHILD_SPAWN_FAILED_MESSAGE}`;
-export const CODEX_EXITED_MESSAGE = `${CODEX_APP_SERVER_LABEL} ${CHILD_EXITED_MESSAGE}`;
 export const CODEX_TRANSPORT_CLOSED_MESSAGE =
   "codex app-server closed its output stream";
 export const CODEX_CLIENT_ABORTED_MESSAGE = "codex app-server is gone";
@@ -299,7 +292,6 @@ export const CODEX_VERSION_WAIVER_ENABLED = "1";
  */
 export const MOCK_CODEX_FLAG_ENV = "MOCK_CODEX";
 export const MOCK_CODEX_FLAG_ENABLED = "1";
-export const MOCK_CODEX_VERSION_ENV = "MOCK_CODEX_VERSION";
 export const MOCK_CODEX_VERSION = "9999.0.0";
 /**
  * The node executable that runs the mock, the current one when unset. Windows

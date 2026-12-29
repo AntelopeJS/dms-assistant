@@ -15,6 +15,7 @@ import {
   TYPECHECK_TSCONFIG_FILENAME,
   TYPECHECK_UNAVAILABLE_MESSAGE,
 } from "../constants/typecheck.js";
+import { isWithinDirectory } from "./edit-targets.js";
 import {
   defaultExec,
   type ExecFn,
@@ -102,14 +103,6 @@ export async function runTypecheck(
   }
 }
 
-function normalize(root: string): string {
-  return path.resolve(root);
-}
-
-function isWithin(root: string, target: string): boolean {
-  return target === root || target.startsWith(`${root}${path.sep}`);
-}
-
 export function resolveModuleRootForFile(
   filePath: string,
   knownRoots: readonly string[],
@@ -117,8 +110,8 @@ export function resolveModuleRootForFile(
   const abs = path.resolve(filePath);
   let best: string | null = null;
   for (const root of knownRoots) {
-    const r = normalize(root);
-    if (!isWithin(r, abs)) continue;
+    const r = path.resolve(root);
+    if (!isWithinDirectory(r, abs)) continue;
     if (best === null || r.length > best.length) best = r;
   }
   return best;

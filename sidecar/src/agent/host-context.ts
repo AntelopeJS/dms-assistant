@@ -51,11 +51,6 @@ export function prependHostContext(
   return `${formatHostContext(page, mode, focusBlock)}\n\n${message}`;
 }
 
-const NO_PAGE_PATHS: ReadonlySet<string> = new Set([
-  HOST_CONTEXT_UNKNOWN_VALUE,
-  UNKNOWN_PAGE_PATH,
-]);
-
 /**
  * Analyst's host-context block: the page's path and, when known, its title.
  * Undefined for no page: the user removed the page chip, or the host never
@@ -64,7 +59,7 @@ const NO_PAGE_PATHS: ReadonlySet<string> = new Set([
 export function formatAnalystPageContext(
   page: CurrentPage,
 ): string | undefined {
-  if (NO_PAGE_PATHS.has(page.path)) return undefined;
+  if (page.path === UNKNOWN_PAGE_PATH) return undefined;
   const lines = [`${HOST_CONTEXT_PAGE_LABEL}${page.path}`];
   if (page.title !== undefined) {
     lines.push(`${HOST_CONTEXT_TITLE_LABEL}${page.title}`);

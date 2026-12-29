@@ -85,29 +85,6 @@ async function writesSecretFile(
   return reached.includes(true);
 }
 
-/**
- * Whether the subject asks the person in every mode, as on Claude's Accept
- * edits: a file that makes git run code, a project config file, a
- * file of the assistant's own state, and a
- * dependency file while that ask is on.
- */
-function asksInEveryMode(
-  item: ToolItem,
-  settings: Pick<
-    TurnSettings,
-    "alwaysAskDependencies" | "alwaysAskBlockRemoval"
-  >,
-  hostProjectRoot: string,
-): boolean {
-  const { alwaysAskDependencies, alwaysAskBlockRemoval } = settings;
-  return isAlwaysAsk({
-    item,
-    hostProjectRoot,
-    alwaysAskDependencies,
-    alwaysAskBlockRemoval,
-  });
-}
-
 /** The project and its local modules, where an edit is the agent's to make once approved. */
 export interface EditRoots {
   hostProjectRoot: string;
@@ -138,7 +115,7 @@ export type EscalationDecision = "block" | "approve" | "ask";
 /**
  * Decides an approval request for a file change or a command. It is blocked
  * when the mode declines it or it writes a secret file, approved when the mode
- * approves it, it stays in the project and touches nothing `asksInEveryMode`
+ * approves it, it stays in the project and touches nothing `isAlwaysAsk`
  * names, and left to the person otherwise.
  */
 export async function decideEscalation(
@@ -154,9 +131,15 @@ export async function decideEscalation(
   ) {
     return "block";
   }
+  const { alwaysAskDependencies, alwaysAskBlockRemoval } = settings;
   const isApproved =
     answer === "approve" &&
-    !asksInEveryMode(item, settings, roots.hostProjectRoot) &&
+    !isAlwaysAsk({
+      item,
+      hostProjectRoot: roots.hostProjectRoot,
+      alwaysAskDependencies,
+      alwaysAskBlockRemoval,
+    }) &&
     staysInRoots(item, roots);
   return isApproved ? "approve" : "ask";
 }

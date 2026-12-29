@@ -2,9 +2,6 @@
 // Pruned to the transitive closure of PROTOCOL_ROOTS and flattened by
 // sidecar/scripts/generate-codex-types.mjs. Run `pnpm generate:codex-types`.
 
-import type { JsonValue } from "./serde_json.generated.js";
-import type { WebSearchAction } from "./v2.generated.js";
-
 /**
  * A path that is guaranteed to be absolute and normalized (though it is not
  * guaranteed to be canonicalized or exist on the filesystem).
@@ -15,8 +12,6 @@ import type { WebSearchAction } from "./v2.generated.js";
  * absolute.
  */
 export type AbsolutePathBuf = string;
-
-export type AgentPath = string;
 
 /**
  * Collaboration mode for a Codex session.
@@ -32,27 +27,6 @@ export type FunctionCallOutputBody = string | Array<FunctionCallOutputContentIte
 export type FunctionCallOutputContentItem = { "type": "input_text", text: string, } | { "type": "input_image", detail?: ImageDetail, } & ({ image_url: string, } | { file_id: string, }) | { "type": "input_audio", } & ({ audio_url: string, } | { file_id: string, }) | { "type": "encrypted_content", encrypted_content: string, };
 
 export type ImageDetail = "auto" | "low" | "high" | "original";
-
-export type ImageGenerationFailure = { "type": "usageLimitExceeded", limitId: string, resetsAt: number | null, };
-
-/**
- * A local image file successfully read for this exact image-generation request.
- */
-export type ImageGenerationInputImage = { path: AbsolutePathBuf,
-/**
- * Lowercase SHA-256 of the file bytes read before image normalization.
- */
-sha256: string, };
-
-export type ImageGenerationItem = { id: string, status: string, revisedPrompt: string | null, transparentBackground?: boolean, failure: ImageGenerationFailure | null, savedPath?: AbsolutePathBuf,
-/**
- * Observed local inputs for a completed generation, absent on older items.
- */
-inputImages?: Array<ImageGenerationInputImage>,
-/**
- * Image generation identifier for the generated image, when provided by the image backend.
- */
-generationId: string | null, } & ({ fileId: string, } | { result: string, });
 
 /**
  * Canonical user-input modality tags advertised by a model.
@@ -82,14 +56,6 @@ export type InputModality = "text" | "image" | "audio";
  * requires an absolute path.
  */
 export type LegacyAppPathString = string;
-
-/**
- * Classifies assistant text as commentary, a partial answer, or a terminal answer.
- *
- * Providers do not emit this consistently, so callers must treat `None` as
- * "phase unknown" and keep compatibility behavior for legacy models.
- */
-export type MessagePhase = "commentary" | "partial_answer" | "final_answer";
 
 /**
  * Initial collaboration mode to use when the TUI starts.
@@ -123,26 +89,3 @@ export type ReasoningSummary = "auto" | "concise" | "detailed" | "none";
  * Settings for a collaboration mode.
  */
 export type Settings = { model: string, reasoning_effort: ReasoningEffort | null, developer_instructions: string | null, };
-
-/**
- * Display item emitted by the interruptible `clock.sleep` tool.
- */
-export type SleepItem = { id: string, durationMs: number, };
-
-export type SubAgentSource = "review" | "compact" | { "thread_spawn": { parent_thread_id: ThreadId, depth: number, agent_path: AgentPath | null, agent_nickname: string | null, agent_role: string | null, } } | "memory_consolidation" | { "other": string };
-
-/**
- * Identifier for a Codex thread.
- *
- * Codex-generated thread IDs are UUIDv7, and some use cases rely on that.
- */
-export type ThreadId = string;
-
-export type WebSearchItem = { id: string, query: string, action: WebSearchAction | null,
-/**
- * Structured search results returned out-of-band by standalone web search.
- *
- * These stay as opaque JSON at the extension/app-server boundary so new
- * result fields and result types can pass through without a Codex release.
- */
-results: Array<JsonValue> | null, };

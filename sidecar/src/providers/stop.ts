@@ -4,9 +4,9 @@ import {
   CODEX_KILL_GRACE_MS,
   CODEX_PID_TOKEN,
   CODEX_TERMINATE_GRACE_MS,
-  WINDOWS_PLATFORM,
   WINDOWS_TREE_KILL,
 } from "../constants/codex.js";
+import { PLATFORM_WINDOWS } from "../constants/platform.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -23,21 +23,14 @@ async function terminateWindows(pid: number): Promise<void> {
   ).catch(() => undefined);
 }
 
-function signalGroup(pid: number, signal: NodeJS.Signals): boolean {
-  try {
-    process.kill(-pid, signal);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Signals the child's process group, which takes whatever it started with
  * it.
  */
-function signalTree(pid: number, signal: NodeJS.Signals): void {
-  signalGroup(pid, signal);
+function signalGroup(pid: number, signal: NodeJS.Signals): void {
+  try {
+    process.kill(-pid, signal);
+  } catch {}
 }
 
 /** Kills what is left of a child's group once its leader is gone. */
@@ -73,11 +66,11 @@ function posixStopPlan(graces: StopGraces): StopPlan {
   return {
     steps: [
       {
-        send: (pid) => signalTree(pid, "SIGTERM"),
+        send: (pid) => signalGroup(pid, "SIGTERM"),
         waitMs: graces.terminateMs,
       },
       {
-        send: (pid) => signalTree(pid, "SIGKILL"),
+        send: (pid) => signalGroup(pid, "SIGKILL"),
         waitMs: graces.killMs,
       },
     ],
@@ -94,7 +87,7 @@ function windowsStopPlan(graces: StopGraces): StopPlan {
 
 /** Windows kills a process tree through taskkill, every other host by signal. */
 export function isWindowsHost(): boolean {
-  return process.platform === WINDOWS_PLATFORM;
+  return process.platform === PLATFORM_WINDOWS;
 }
 
 function platformStopPlan(graces: StopGraces): StopPlan {

@@ -9,6 +9,7 @@ import {
   MOCK_ACP_LIST_SEPARATOR,
   MOCK_ACP_MISSING_ENV,
 } from "../../constants/acp.js";
+import { PLATFORM_WINDOWS } from "../../constants/platform.js";
 
 /** How a process for an agent is started: the program and what it is given. */
 export interface AcpLaunch {
@@ -28,7 +29,6 @@ export interface CliLookup {
   isFile: (file: string) => boolean;
 }
 
-const WINDOWS_PLATFORM: NodeJS.Platform = "win32";
 const WINDOWS_EXECUTABLE_SUFFIXES = [".exe", ".cmd", ".bat"] as const;
 const WINDOWS_SCRIPT_SUFFIXES: readonly string[] = [".cmd", ".bat"];
 const PROJECT_BIN_SEGMENTS = ["node_modules", ".bin"] as const;
@@ -41,7 +41,7 @@ const POSIX_PATH_ENV = "PATH";
 function isRunnableFile(file: string): boolean {
   try {
     if (!statSync(file).isFile()) return false;
-    if (process.platform === WINDOWS_PLATFORM) return true;
+    if (process.platform === PLATFORM_WINDOWS) return true;
     accessSync(file, constants.X_OK);
     return true;
   } catch {
@@ -61,8 +61,8 @@ export function currentLookup(hostProjectRoot: string): CliLookup {
 
 function pathDirectories(lookup: CliLookup): string[] {
   const key =
-    lookup.platform === WINDOWS_PLATFORM ? WINDOWS_PATH_ENV : POSIX_PATH_ENV;
-  const delimiter = lookup.platform === WINDOWS_PLATFORM ? ";" : ":";
+    lookup.platform === PLATFORM_WINDOWS ? WINDOWS_PATH_ENV : POSIX_PATH_ENV;
+  const delimiter = lookup.platform === PLATFORM_WINDOWS ? ";" : ":";
   const value = lookup.env[key] ?? lookup.env[key.toUpperCase()] ?? "";
   return value.split(delimiter).filter((entry) => entry !== "");
 }
@@ -76,7 +76,7 @@ function searchDirectories(lookup: CliLookup): string[] {
 }
 
 function fileNames(command: string, platform: NodeJS.Platform): string[] {
-  if (platform !== WINDOWS_PLATFORM) return [command];
+  if (platform !== PLATFORM_WINDOWS) return [command];
   return WINDOWS_EXECUTABLE_SUFFIXES.map((suffix) => `${command}${suffix}`);
 }
 
@@ -93,7 +93,7 @@ function findCli(command: string, lookup: CliLookup): string | undefined {
 
 function isWindowsScript(file: string, platform: NodeJS.Platform): boolean {
   return (
-    platform === WINDOWS_PLATFORM &&
+    platform === PLATFORM_WINDOWS &&
     WINDOWS_SCRIPT_SUFFIXES.includes(path.extname(file).toLowerCase())
   );
 }

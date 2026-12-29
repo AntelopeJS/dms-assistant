@@ -19,8 +19,8 @@ import {
   ACP_SETTINGS_FILE_NAME,
 } from "../../constants/acp.js";
 import type { AcpSettingsObject } from "../../constants/acp-agents.js";
-import { WINDOWS_PLATFORM } from "../../constants/codex.js";
-import { mergeSwitch, parseSettingsFile } from "./settings-file.js";
+import { PLATFORM_WINDOWS } from "../../constants/platform.js";
+import { mergeSwitch, parseOwnerSettings } from "./settings-file.js";
 
 const NOT_FOUND = "ENOENT";
 const TEMP_SUFFIX_LENGTH = 8;
@@ -85,7 +85,7 @@ async function createLink(
   entry: string,
   platform: NodeJS.Platform,
 ): Promise<boolean> {
-  if (platform !== WINDOWS_PLATFORM) {
+  if (platform !== PLATFORM_WINDOWS) {
     await symlink(target, entry);
     return true;
   }
@@ -123,7 +123,7 @@ async function replaceWithLink(
     const found = await lstatOrUndefined(entry);
     if (
       found !== undefined &&
-      (!found.isSymbolicLink() || platform === WINDOWS_PLATFORM)
+      (!found.isSymbolicLink() || platform === PLATFORM_WINDOWS)
     ) {
       await rm(entry, { recursive: true, force: true });
     }
@@ -159,22 +159,11 @@ async function linkEntries(input: LinkedFolderInput): Promise<void> {
   }
 }
 
-async function readOwnerSettings(file: string): Promise<AcpSettingsObject> {
-  const text = await readFile(file, "utf8").catch(whenMissing(undefined));
-  if (text === undefined) return {};
-  try {
-    return parseSettingsFile(text);
-  } catch {
-    console.warn(
-      `${ACP_LOG_PREFIX} ${file} is not a JSON object, so the agent starts on the sidecar's settings alone`,
-    );
-    return {};
-  }
-}
-
 async function writeSettings(input: LinkedFolderInput): Promise<void> {
-  const owner = await readOwnerSettings(
-    path.join(input.ownerFolder, ACP_SETTINGS_FILE_NAME),
+  const ownerFile = path.join(input.ownerFolder, ACP_SETTINGS_FILE_NAME);
+  const owner = parseOwnerSettings(
+    await readFile(ownerFile, "utf8").catch(whenMissing(undefined)),
+    ownerFile,
   );
   const content = `${JSON.stringify(mergeSwitch(owner, input.settings), null, 2)}\n`;
   const file = path.join(input.linkedFolder, ACP_SETTINGS_FILE_NAME);

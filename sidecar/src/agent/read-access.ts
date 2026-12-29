@@ -1,7 +1,8 @@
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { PLATFORM_WINDOWS } from "../constants/platform.js";
 import type { ToolItem, ToolItemOf } from "../protocol/tool-items.js";
+import { isWithinDirectory } from "./edit-targets.js";
 import { writesUnder } from "./write-target.js";
 
 /**
@@ -69,10 +70,6 @@ export function sessionToolResultsRoot(
   return join(dirname(transcriptPath), sessionId, TOOL_RESULTS_DIRECTORY);
 }
 
-function isWithin(root: string, target: string): boolean {
-  return target === root || target.startsWith(`${root}${sep}`);
-}
-
 function segmentsOf(path: string): string[] {
   return path.split(SEGMENT_SEPARATOR);
 }
@@ -132,7 +129,7 @@ function isPathInsideRoots(
   if (hasPaddedSegment(read)) return false;
   const target = resolve(read.length === 0 ? cwd : resolve(cwd, read));
   return (
-    roots.some((root) => isWithin(root, target)) &&
+    roots.some((root) => isWithinDirectory(root, target)) &&
     writesUnder(target, cwd, roots)
   );
 }

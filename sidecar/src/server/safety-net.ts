@@ -209,12 +209,6 @@ export async function inspectBuild(
   };
 }
 
-export async function collectBuildIssues(
-  deps: CollectIssuesDeps,
-): Promise<string | null> {
-  return (await inspectBuild(deps)).healPrompt;
-}
-
 function buildHealPrompt({
   typeErrors,
   hostLog,

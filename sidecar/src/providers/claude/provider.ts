@@ -492,12 +492,6 @@ async function createProviderSession(
   };
 }
 
-function resolveTimeoutMs(options: AgentProviderOptions | undefined): number {
-  if (options === undefined) return TURN_IDLE_TIMEOUT_MS;
-  if (options.timeoutMs === undefined) return TURN_IDLE_TIMEOUT_MS;
-  return options.timeoutMs;
-}
-
 const SESSION_OPTIONS_BY_PROFILE: Record<AssistantMode, SessionOptionsBuilder> =
   {
     builder: buildSessionOptions,
@@ -510,7 +504,7 @@ export function createClaudeProvider(
 ): AgentProvider {
   const config: ProviderConfig = {
     stateDir,
-    timeoutMs: resolveTimeoutMs(options),
+    timeoutMs: options?.timeoutMs ?? TURN_IDLE_TIMEOUT_MS,
     moduleRoots: options?.moduleRoots ?? [],
     skillDirs: options?.skillDirs ?? [],
     buildOptions: SESSION_OPTIONS_BY_PROFILE[options?.profile ?? "builder"],

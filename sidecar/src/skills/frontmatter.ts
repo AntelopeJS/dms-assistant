@@ -1,6 +1,6 @@
 /**
- * The fields of a SKILL.md read for the catalog display only; the SDK parses
- * SKILL.md itself for the agent.
+ * Parsed SKILL.md frontmatter and body, used for catalog display, skill-index
+ * prompts, and serving the body to the agent.
  */
 export interface ParsedSkill {
   name: string;

@@ -6,7 +6,6 @@ import { z } from "zod";
 import {
   CODEX_CATALOG_RETRY_MS,
   CODEX_HOME_DIR_NAME,
-  MOCK_CODEX_VERSION_ENV,
 } from "../../src/constants/codex.js";
 import { forgetCodexModels } from "../../src/providers/codex/module.js";
 import { createHttpServer } from "../../src/server/http.js";
@@ -16,6 +15,7 @@ import { createStore } from "../../src/state/store.js";
 import {
   CODEX_FIXTURE,
   codexFailOn,
+  MOCK_CODEX_VERSION_ENV,
   readCodexTrace,
   traceCodexInto,
 } from "../helpers/provider-fixtures.js";

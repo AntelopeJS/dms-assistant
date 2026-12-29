@@ -12,7 +12,7 @@ import {
 } from "../../constants/claude.js";
 import { JsonValueSchema } from "../../protocol/json.js";
 import type { TokenUsage } from "../../state/types.js";
-import { toolItemOf } from "../tool-items.js";
+import { toolResultEvent, toolUseEvent } from "../tool-items.js";
 import {
   streamActivity,
   systemActivity,
@@ -26,20 +26,14 @@ function buildAssistantTextDelta(text: string): RunnerAssistantTextDelta {
   return { type: "assistant_text_delta", text };
 }
 
-function toolUseEvent(block: {
+function buildToolUse(block: {
   id?: string;
   name?: string;
   input?: unknown;
 }): RunnerEvent {
   const toolName = block.name ?? "";
   const args = JsonValueSchema.catch(null).parse(block.input ?? null);
-  return {
-    type: "tool_use",
-    callId: block.id ?? "",
-    toolName,
-    args,
-    item: toolItemOf(toolName, args),
-  };
+  return toolUseEvent(block.id ?? "", toolName, args);
 }
 
 function* yieldAssistantEvents(
@@ -52,7 +46,7 @@ function* yieldAssistantEvents(
     if (block.type === "text") {
       yield { type: "assistant_text", text: block.text ?? "" };
     } else if (block.type === "tool_use") {
-      yield toolUseEvent(block);
+      yield buildToolUse(block);
     }
   }
 }
@@ -63,12 +57,11 @@ function* yieldUserEvents(message: SDKMessage): Generator<RunnerEvent, void> {
   if (!Array.isArray(content)) return;
   for (const block of content) {
     if (block.type !== "tool_result") continue;
-    yield {
-      type: "tool_result",
-      callId: block.tool_use_id ?? "",
-      result: block.content ?? null,
-      isError: block.is_error === true,
-    };
+    yield toolResultEvent(
+      block.tool_use_id ?? "",
+      block.content ?? null,
+      block.is_error === true,
+    );
   }
 }
 

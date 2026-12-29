@@ -8,7 +8,6 @@ import type {
 } from "../../agent/provider.js";
 import { isSafeMode } from "../../agent/approval-decisions.js";
 import { buildProjectSystemPrompt } from "../../agent/system-prompt.js";
-import type { RunnerEvent } from "../../agent/runner-events.js";
 import { type AgentSession, createAgentSession } from "../../agent/session.js";
 import { TURN_IDLE_TIMEOUT_MS } from "../../constants/agent.js";
 import {
@@ -52,6 +51,12 @@ import {
 } from "./config.js";
 import { HANDSHAKE, initializeCodexClient } from "./handshake.js";
 import { createRunnerEventStream } from "../event-stream.js";
+import {
+  announceMcpCalls,
+  createLiveSessions,
+  type LiveSessions,
+  wrapProviderSession,
+} from "../live-sessions.js";
 import { type CodexModelOption, listCodexModels } from "./model-catalog.js";
 import { createCodexPermissionHandler } from "./permissions.js";
 import { type CodexProcess, spawnCodexProcess } from "./process.js";
@@ -263,19 +268,6 @@ function trackTurnStart(
   if (backend.isStopPending) interruptTurn(backend);
 }
 
-function announceToolCall(ctx: ProviderSessionContext, event: RunnerEvent) {
-  if (event.type !== "tool_use" || event.item.type !== "mcp_tool") return;
-  ctx.onToolAnnounced?.(event.callId, event.item);
-}
-
-/**
- * Same idle window as the Claude path, and the same meaning: the turn is cut
- * only after this long with no event at all, never as a cap on its duration.
- */
-function resolveTimeoutMs(options: CodexProviderOptions): number {
-  return options.timeoutMs ?? TURN_IDLE_TIMEOUT_MS;
-}
-
 function assertUsableInstallation() {
   const installation = resolveCodexInstallation();
   if (installation === undefined) {
@@ -430,7 +422,7 @@ async function openCodexProcess(
 async function createProviderSession(
   options: CodexProviderOptions,
   ctx: ProviderSessionContext,
-  live: Map<string, AgentSession>,
+  liveSessions: LiveSessions,
 ): Promise<ProviderSession> {
   const stream = createRunnerEventStream();
   const adapter = createCodexAdapter();
@@ -469,8 +461,9 @@ async function createProviderSession(
           isSubAgent,
         );
         if (guard?.intercepts(notification) === true) return;
-        for (const event of adapter.handle(notification, isSubAgent)) {
-          announceToolCall(ctx, event);
+        const events = adapter.handle(notification, isSubAgent);
+        announceMcpCalls(ctx, events);
+        for (const event of events) {
           stream.push(event);
         }
       },
@@ -521,48 +514,29 @@ async function createProviderSession(
     abortController,
     isWaitingForUser: ctx.isWaitingForUser,
     onDisposed: (disposal) => {
-      live.delete(ctx.conversationId);
+      liveSessions.forget(session);
       ctx.onDisposed(disposal);
     },
   });
 
   sessionRef.current = session;
-  live.set(ctx.conversationId, session);
+  liveSessions.track(session);
 
-  return {
-    runTurn: (input, settings) => {
-      backend.live.settings = settings;
-      return session.sendTurn(input, resolveTimeoutMs(options));
-    },
-    interrupt: () => session.interrupt(),
-    dispose: (reason) => session.dispose(reason),
-    applySettings: (settings) => {
-      backend.live.settings = settings;
-    },
-  };
-}
-
-/**
- * Oldest-first eviction: each live conversation holds its own app-server
- * process. A conversation whose turn runs keeps its own, whoever asks for one.
- */
-function evictOverflow(live: Map<string, AgentSession>): void {
-  for (const [conversationId, session] of live) {
-    if (live.size < CODEX_MAX_LIVE_SESSIONS) return;
-    if (!session.isIdle()) continue;
-    live.delete(conversationId);
-    void session.dispose();
-  }
+  return wrapProviderSession(
+    session,
+    backend.live,
+    options.timeoutMs ?? TURN_IDLE_TIMEOUT_MS,
+  );
 }
 
 export function createCodexProvider(
   options: CodexProviderOptions,
 ): AgentProvider {
-  const live = new Map<string, AgentSession>();
+  const liveSessions = createLiveSessions(CODEX_MAX_LIVE_SESSIONS);
   return {
     createSession: (ctx) => {
-      evictOverflow(live);
-      return createProviderSession(options, ctx, live);
+      liveSessions.makeRoom();
+      return createProviderSession(options, ctx, liveSessions);
     },
   };
 }

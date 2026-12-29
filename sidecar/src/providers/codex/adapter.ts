@@ -6,13 +6,16 @@ import {
   CODEX_TURN_FAILED_MESSAGE,
 } from "../../constants/codex.js";
 import { type JsonValue, JsonValueSchema } from "../../protocol/json.js";
-import { toolItemOf } from "../tool-items.js";
+import {
+  stoppedToolResult,
+  toolResultEvent,
+  toolUseEvent,
+} from "../tool-items.js";
 import type { JsonRpcNotification } from "../json-rpc.js";
 import { CODEX_TOOL_NAMES } from "./tool-items.js";
 
 const CALL_ID_INDEX_SEPARATOR = ":";
 const FAILED_ITEM_STATUSES = ["failed", "declined"];
-const INTERRUPTED_RESULT = "interrupted";
 const ITEM_METHODS = ["item/started", "item/completed"];
 
 const commandExecutionItemSchema = z.object({
@@ -153,28 +156,6 @@ export interface CodexAdapter {
   pendingMcpCalls(): CodexMcpCall[];
 }
 
-function toolUse(
-  callId: string,
-  toolName: string,
-  args: JsonValue,
-): RunnerEvent {
-  return {
-    type: "tool_use",
-    callId,
-    toolName,
-    args,
-    item: toolItemOf(toolName, args),
-  };
-}
-
-function toolResult(
-  callId: string,
-  result: JsonValue | undefined,
-  isError: boolean,
-): RunnerEvent {
-  return { type: "tool_result", callId, result, isError };
-}
-
 function isFailure(status: string): boolean {
   return FAILED_ITEM_STATUSES.includes(status);
 }
@@ -211,8 +192,8 @@ function planUpdatedEvents(
   }));
   const callId = `${CODEX_TOOL_NAMES.PLAN}${CALL_ID_INDEX_SEPARATOR}${seq}`;
   return [
-    toolUse(callId, CODEX_TOOL_NAMES.PLAN, { plan }),
-    toolResult(callId, null, false),
+    toolUseEvent(callId, CODEX_TOOL_NAMES.PLAN, { plan }),
+    toolResultEvent(callId, null, false),
   ];
 }
 
@@ -220,8 +201,8 @@ function planUpdatedEvents(
 function proposedPlanEvents(item: PlanItem | undefined): RunnerEvent[] {
   if (item === undefined || item.text === "") return [];
   return [
-    toolUse(item.id, CODEX_TOOL_NAMES.PROPOSED_PLAN, { plan: item.text }),
-    toolResult(item.id, null, false),
+    toolUseEvent(item.id, CODEX_TOOL_NAMES.PROPOSED_PLAN, { plan: item.text }),
+    toolResultEvent(item.id, null, false),
   ];
 }
 
@@ -280,7 +261,7 @@ function createCallTracker() {
     args: JsonValue,
   ): RunnerEvent {
     openCallIds.add(callId);
-    return toolUse(callId, toolName, args);
+    return toolUseEvent(callId, toolName, args);
   }
 
   function close(
@@ -289,7 +270,7 @@ function createCallTracker() {
     isError: boolean,
   ): RunnerEvent[] {
     if (!openCallIds.delete(callId)) return [];
-    return [toolResult(callId, result, isError)];
+    return [toolResultEvent(callId, result, isError)];
   }
 
   function closeMatching(
@@ -394,9 +375,8 @@ export function createCodexAdapter(): CodexAdapter {
     mcpCallsById.clear();
     const plan = proposedPlanEvents(proposedPlan);
     proposedPlan = undefined;
-    const orphans = [...openCallIds]
-      .flatMap((callId) => close(callId, INTERRUPTED_RESULT, true))
-      .map((event) => ({ ...event, isStopped: true }));
+    const orphans = [...openCallIds].map(stoppedToolResult);
+    openCallIds.clear();
     return [...orphans, ...plan, ...turnEndEvents(params)];
   }
 

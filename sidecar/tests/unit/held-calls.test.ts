@@ -55,6 +55,14 @@ function heldAfterRefusal(now: () => number = () => 0) {
   return { gate, held };
 }
 
+function isHeld(
+  held: HeldCalls,
+  conversationId: string,
+  call: McpToolItem,
+): boolean {
+  return held.holdOf(conversationId, call) !== undefined;
+}
+
 describe("held calls, from the DMS's answer", () => {
   it.each(Object.entries(AS_REPORTED_BY))(
     "holds the call the DMS's own gate refused, as %s reports it (fails a detector the DMS's wording or a provider's shape escapes)",
@@ -63,7 +71,8 @@ describe("held calls, from the DMS's answer", () => {
       const held = createHeldCalls(() => 0);
       endCall(held, HELD, { result: report(refusalOf(gate, ARGS)) });
       expect(
-        held.isHeld(
+        isHeld(
+          held,
           TURN_CONVERSATION_ID,
           mcpCall(DELETE, { keepData: false, ref: "orders" }),
         ),
@@ -83,7 +92,7 @@ describe("held calls, from the DMS's answer", () => {
         },
       ];
       endCall(held, HELD, { result: report({ content, isError: true }) });
-      expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(true);
+      expect(isHeld(held, TURN_CONVERSATION_ID, HELD)).toBe(true);
     },
   );
 
@@ -92,7 +101,7 @@ describe("held calls, from the DMS's answer", () => {
     const prose =
       "builder_delete_resource was not run: no one has confirmed it yet.";
     endCall(held, HELD, { result: [{ type: "text", text: prose }] });
-    expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(true);
+    expect(isHeld(held, TURN_CONVERSATION_ID, HELD)).toBe(true);
   });
 
   it("does not hold the DMS's refusal prose when the answer ends with another code (fails a prose fallback that fires beside a code)", () => {
@@ -105,7 +114,7 @@ describe("held calls, from the DMS's answer", () => {
         { type: "text", text: '{"code":"invalid_config"}' },
       ],
     });
-    expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(false);
+    expect(isHeld(held, TURN_CONVERSATION_ID, HELD)).toBe(false);
   });
 
   it.each(['{"ok":true}', '{"code":"not_found"}', "not json"])(
@@ -117,7 +126,7 @@ describe("held calls, from the DMS's answer", () => {
         { type: "text", text: last },
       ];
       endCall(held, HELD, { result: content });
-      expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(false);
+      expect(isHeld(held, TURN_CONVERSATION_ID, HELD)).toBe(false);
     },
   );
 });
@@ -126,13 +135,13 @@ describe("held calls, once held", () => {
   it("holds every call to the held tool, whatever its arguments, as the DMS drops the keys its tool does not know (fails a hold keyed on the raw arguments)", () => {
     const { held } = heldAfterRefusal();
     expect(
-      held.isHeld(TURN_CONVERSATION_ID, {
+      isHeld(held, TURN_CONVERSATION_ID, {
         ...HELD,
         args: { ...ARGS, force: true },
       }),
     ).toBe(true);
     expect(
-      held.isHeld(TURN_CONVERSATION_ID, {
+      isHeld(held, TURN_CONVERSATION_ID, {
         ...HELD,
         args: { ref: "customers" },
       }),
@@ -148,7 +157,7 @@ describe("held calls, once held", () => {
     expect(
       gate.hold(SESSION, "builder_delete_resource", otherArgs),
     ).toBeUndefined();
-    expect(held.isHeld(TURN_CONVERSATION_ID, other)).toBe(true);
+    expect(isHeld(held, TURN_CONVERSATION_ID, other)).toBe(true);
   });
 
   it("keeps the held call after a run with a key the DMS's tool knows, which the DMS ran on another hold (fails a release by argument subset, which skips the card of the call the DMS still holds)", () => {
@@ -190,22 +199,24 @@ describe("held calls, once held", () => {
   it("keeps a hold to its own conversation: another one neither sees it nor releases it (fails a hold the chat keeps for the whole sidecar)", () => {
     const { held } = heldAfterRefusal();
     const other = "conv-other";
-    expect(held.isHeld(other, HELD)).toBe(false);
+    expect(isHeld(held, other, HELD)).toBe(false);
     expect(held.holdOf(other, HELD)).toBeUndefined();
     held.observe(other, "call", HELD, { outcome: "done" });
-    expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(true);
+    expect(isHeld(held, TURN_CONVERSATION_ID, HELD)).toBe(true);
   });
 
   it("counts another tool or server as another call (fails a hold that asks before every DMS tool)", () => {
     const { held } = heldAfterRefusal();
     expect(
-      held.isHeld(
+      isHeld(
+        held,
         TURN_CONVERSATION_ID,
         mcpCall("mcp__dms__builder_delete_page", ARGS),
       ),
     ).toBe(false);
     expect(
-      held.isHeld(
+      isHeld(
+        held,
         TURN_CONVERSATION_ID,
         mcpCall("mcp__dms-assistant__builder_delete_resource", ARGS),
       ),
@@ -215,7 +226,7 @@ describe("held calls, once held", () => {
   it("releases the call once it ran and succeeded, as the DMS consumed its hold (fails a hold kept after a run that succeeded)", () => {
     const { held } = heldAfterRefusal();
     held.observe(TURN_CONVERSATION_ID, "call", HELD, { outcome: "done" });
-    expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(false);
+    expect(isHeld(held, TURN_CONVERSATION_ID, HELD)).toBe(false);
   });
 
   it.each([
@@ -228,7 +239,7 @@ describe("held calls, once held", () => {
     (end) => {
       const { held } = heldAfterRefusal();
       held.observe(TURN_CONVERSATION_ID, "call", HELD, end);
-      expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(true);
+      expect(isHeld(held, TURN_CONVERSATION_ID, HELD)).toBe(true);
     },
   );
 
@@ -236,7 +247,7 @@ describe("held calls, once held", () => {
     let nowMs = 0;
     const { gate, held } = heldAfterRefusal(() => nowMs);
     nowMs = coreConfirmationGate.REPEAT_CONFIRMATION_WINDOW_MS;
-    expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(true);
+    expect(isHeld(held, TURN_CONVERSATION_ID, HELD)).toBe(true);
     expect(gate.hold(SESSION, "builder_delete_resource", ARGS)).toBeUndefined();
   });
 });
@@ -301,14 +312,14 @@ describe("a call cut off by the end of its turn", () => {
     const held = createHeldCalls(() => 0);
     held.letsThrough(TURN_CONVERSATION_ID, "unreported", HELD);
     playTurn([{ type: "done" }], held);
-    expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(true);
+    expect(isHeld(held, TURN_CONVERSATION_ID, HELD)).toBe(true);
   });
 
   it("is not held when the DMS never holds its tool (fails a stop that asks before every tool)", () => {
     const held = createHeldCalls(() => 0);
     const add = "mcp__dms__builder_add_field";
     playTurn([toolUse("cut", add, {}), { type: "done" }], held);
-    expect(held.isHeld(TURN_CONVERSATION_ID, mcpCall(add, {}))).toBe(false);
+    expect(isHeld(held, TURN_CONVERSATION_ID, mcpCall(add, {}))).toBe(false);
   });
 });
 
@@ -322,7 +333,7 @@ describe("held calls, after a failed run", () => {
         { type: "text", text: '{"code":"confirmation_consumed"}' },
       ],
     });
-    expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(false);
+    expect(isHeld(held, TURN_CONVERSATION_ID, HELD)).toBe(false);
   });
 
   it("keeps the call held when its run failed with another code, as a failure before the DMS's gate carries none (fails a release on any failure)", () => {
@@ -333,6 +344,6 @@ describe("held calls, after a failed run", () => {
         { type: "text", text: '{"code":"unavailable"}' },
       ],
     });
-    expect(held.isHeld(TURN_CONVERSATION_ID, HELD)).toBe(true);
+    expect(isHeld(held, TURN_CONVERSATION_ID, HELD)).toBe(true);
   });
 });

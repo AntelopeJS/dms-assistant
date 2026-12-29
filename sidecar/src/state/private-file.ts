@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { chmod, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { WINDOWS_PLATFORM } from "../constants/codex.js";
+import { PLATFORM_WINDOWS } from "../constants/platform.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -67,7 +67,7 @@ async function runDaclScript(script: string, target: string): Promise<void> {
  */
 async function restrictToOwner(file: string): Promise<void> {
   await chmod(file, PRIVATE_FILE_MODE);
-  if (process.platform !== WINDOWS_PLATFORM) return;
+  if (process.platform !== PLATFORM_WINDOWS) return;
   await runDaclScript(SET_OWNER_ONLY_DACL, file);
 }
 
@@ -81,7 +81,7 @@ const privateDirectories = new Set<string>();
  * directory that holds only this sidecar's private state.
  */
 async function restrictDirectoryToOwner(directory: string): Promise<void> {
-  if (process.platform !== WINDOWS_PLATFORM) return;
+  if (process.platform !== PLATFORM_WINDOWS) return;
   if (privateDirectories.has(directory)) return;
   await runDaclScript(SET_OWNER_ONLY_DIRECTORY_DACL, directory);
   privateDirectories.add(directory);

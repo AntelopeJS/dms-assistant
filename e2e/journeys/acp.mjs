@@ -296,6 +296,7 @@ export const covers = [
   "sidecar/src/providers/json-rpc.ts",
   "sidecar/src/providers/child-process.ts",
   "sidecar/src/providers/event-stream.ts",
+  "sidecar/src/providers/live-sessions.ts",
   "sidecar/src/providers/stop.ts",
   "sidecar/src/state/keyed-record.ts",
   "sidecar/src/state/machine-config-dir.ts",

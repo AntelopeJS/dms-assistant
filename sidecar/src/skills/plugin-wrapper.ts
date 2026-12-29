@@ -1,5 +1,6 @@
 import { cp, mkdir, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { PLATFORM_WINDOWS } from "../constants/platform.js";
 import { skillsLinkedOutside } from "./outside-links.js";
 import type { SkillSource } from "./types.js";
 
@@ -8,7 +9,6 @@ const PLUGIN_MANIFEST_FILE = "plugin.json";
 const PLUGIN_SKILLS_DIR = "skills";
 const PLUGIN_VERSION = "0.0.1";
 const PLUGIN_DESCRIPTION = "dms-assistant skill bundle";
-const WINDOWS_PLATFORM = "win32";
 
 /** The last write of each plugin folder, settled or not. */
 const lastWrites = new Map<string, Promise<unknown>>();
@@ -36,7 +36,7 @@ function sanitizeFolder(module: string): string {
  * `<wrapper>/skills`.
  */
 async function link(target: string, linkPath: string): Promise<void> {
-  const type = process.platform === WINDOWS_PLATFORM ? "junction" : "dir";
+  const type = process.platform === PLATFORM_WINDOWS ? "junction" : "dir";
   try {
     await symlink(target, linkPath, type);
   } catch {

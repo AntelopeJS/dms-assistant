@@ -65,7 +65,6 @@ export interface TurnRegistry {
   get(conversationId: string): ActiveTurn | undefined;
   end(conversationId: string): void;
   isRunning(conversationId: string): boolean;
-  runningCount(): number;
   runningIds(): string[];
   /** What the conversation's latest request was sent with, for its retry. */
   lastGrounding(conversationId: string): TurnGroundingChoice;
@@ -119,7 +118,6 @@ export function createTurnRegistry(): TurnRegistry {
       if (turns.size === 0) settleClosing();
     },
     isRunning: (conversationId) => turns.has(conversationId),
-    runningCount: () => turns.size,
     runningIds: () => [...turns.keys()],
     lastGrounding: (conversationId) => groundings.get(conversationId) ?? {},
     stopAutoFix: (conversationId) => {

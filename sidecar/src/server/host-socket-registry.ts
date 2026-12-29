@@ -38,12 +38,12 @@ interface RegistryState {
   sockets: SocketSender[];
 }
 
-function trySend(socket: SocketSender, event: AnyServerEventType): void {
+export function trySend(socket: SocketSender, event: AnyServerEventType): void {
   try {
     socket.send(JSON.stringify(event));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.warn(`${WS_LOG_PREFIX} sendToHost failed: ${message}`);
+    console.warn(`${WS_LOG_PREFIX} socket send failed: ${message}`);
   }
 }
 

@@ -93,12 +93,8 @@ export const ACP_MCP_BEARER_PREFIX = "Bearer ";
  */
 export const MOCK_ACP_FLAG_ENV = "MOCK_ACP";
 export const MOCK_ACP_FLAG_ENABLED = "1";
-/** Comma-separated agents whose stub answers `session/new` with the sign-in error. */
-export const MOCK_ACP_SIGNED_OUT_ENV = "MOCK_ACP_SIGNED_OUT";
 /** Comma-separated agents counted as not installed. */
 export const MOCK_ACP_MISSING_ENV = "MOCK_ACP_MISSING";
-/** A file the stub appends every frame it receives to, one JSON line each. */
-export const MOCK_ACP_TRACE_ENV = "MOCK_ACP_TRACE";
 export const MOCK_ACP_LIST_SEPARATOR = ",";
 export const MOCK_ACP_BINARY_RELATIVE =
   "../../../tests/fixtures/mock-acp/bin/acp-agent.mjs";

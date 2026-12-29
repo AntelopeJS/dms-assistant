@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ACP_LOG_PREFIX } from "../../constants/acp.js";
 import type { AcpSettingsObject } from "../../constants/acp-agents.js";
 import { type JsonValue, JsonValueSchema } from "../../protocol/json.js";
 
@@ -52,9 +53,25 @@ function stripJsonComments(text: string): string {
 }
 
 /** Parses a settings file, which may hold comments, as an agent's own reader does. Throws when it is no JSON object. */
-export function parseSettingsFile(text: string): AcpSettingsObject {
+function parseSettingsFile(text: string): AcpSettingsObject {
   const bare = text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
   return ObjectSchema.parse(JSON.parse(stripJsonComments(bare)));
+}
+
+/** Parses the owner's settings text as an object, warning and falling back to `{}` when absent or invalid. */
+export function parseOwnerSettings(
+  text: string | undefined,
+  source: string,
+): AcpSettingsObject {
+  if (text === undefined) return {};
+  try {
+    return parseSettingsFile(text);
+  } catch {
+    console.warn(
+      `${ACP_LOG_PREFIX} ${source} is not a JSON object, so the agent starts on the sidecar's settings alone`,
+    );
+    return {};
+  }
 }
 
 function isObject(value: JsonValue | undefined): value is AcpSettingsObject {

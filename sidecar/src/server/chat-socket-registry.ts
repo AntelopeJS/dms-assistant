@@ -1,6 +1,9 @@
-import { WS_LOG_PREFIX } from "../constants/ws.js";
 import type { AnyServerEventType } from "../protocol/events.js";
-import type { EventForSocket, SocketSender } from "./host-socket-registry.js";
+import {
+  type EventForSocket,
+  type SocketSender,
+  trySend,
+} from "./host-socket-registry.js";
 
 export interface ChatSocketRegistry {
   set: (conversationId: string, socket: SocketSender) => void;
@@ -41,15 +44,6 @@ interface RegistryState {
   byConversation: Map<string, Set<SocketSender>>;
   followers: Map<string, Set<SocketSender>>;
   chats: Set<SocketSender>;
-}
-
-function trySend(socket: SocketSender, event: AnyServerEventType): void {
-  try {
-    socket.send(JSON.stringify(event));
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.warn(`${WS_LOG_PREFIX} sendToChat failed: ${message}`);
-  }
 }
 
 function removeFrom(

@@ -1,3 +1,7 @@
+import type {
+  RunnerToolResult,
+  RunnerToolUse,
+} from "../agent/runner-events.js";
 import {
   bareFirstPartyToolItem,
   genericToolItem,
@@ -37,4 +41,35 @@ const NO_ARGS: JsonValue = {};
  */
 export function toolItemOfInput(name: string, input: unknown): ToolItem {
   return toolItemOf(name, JsonValueSchema.catch(NO_ARGS).parse(input));
+}
+
+const INTERRUPTED_TOOL_RESULT = "interrupted";
+
+export function toolUseEvent(
+  callId: string,
+  toolName: string,
+  args: JsonValue,
+): RunnerToolUse {
+  return {
+    type: "tool_use",
+    callId,
+    toolName,
+    args,
+    item: toolItemOf(toolName, args),
+  };
+}
+
+export function toolResultEvent(
+  callId: string,
+  result: RunnerToolResult["result"],
+  isError: boolean,
+): RunnerToolResult {
+  return { type: "tool_result", callId, result, isError };
+}
+
+export function stoppedToolResult(callId: string): RunnerToolResult {
+  return {
+    ...toolResultEvent(callId, INTERRUPTED_TOOL_RESULT, true),
+    isStopped: true,
+  };
 }

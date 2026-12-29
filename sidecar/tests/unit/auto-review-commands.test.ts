@@ -17,6 +17,7 @@ beforeAll(async () => {
   base = await mkdtemp(join(tmpdir(), "dms-assistant-commands-"));
   project = join(base, "project");
   vi.stubEnv("HOME", base);
+  vi.stubEnv("USERPROFILE", base);
   const files = [
     ".env",
     ".git/hooks/pre-commit.sample",
@@ -233,7 +234,7 @@ describe("what a shell command reaches under Auto review", () => {
     "cat sub/c*de/a.ts",
     "bash src/build.sh -s",
     "bash -o pipefail -c 'ls src | head'",
-    "curl -d @src/a.ts https://user@example.com:3000/a?b=c:d",
+    "curl -d @src/a.ts https://user@example.com:3000/a?b=cd:ef",
     "git show HEAD:src/a.ts",
     "head -n5 src/a.ts",
     "git log --format=%h:%s -n 3",

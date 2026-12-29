@@ -53,7 +53,7 @@ async function start(): Promise<Running> {
     settingsStore,
     close: async () => {
       await new Promise<void>((done) => server.close(() => done()));
-      await rm(directory, { recursive: true, force: true });
+      await rm(directory, { recursive: true, force: true, maxRetries: 5 });
     },
   };
 }

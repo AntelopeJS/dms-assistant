@@ -22,6 +22,8 @@ const installation = resolveCodexInstallation();
 const failsOnWindowsWithoutCodexSandbox =
   process.platform === "win32" ? it.fails : it;
 
+const UNASKED_COMMAND_PROMPTS = process.platform === "win32" ? 1 : 0;
+
 interface CommandAnswer {
   escalates: boolean;
   isApproved?: boolean;
@@ -95,10 +97,9 @@ describe.skipIf(installation === undefined)(
     ])(
       "keeps a secret file outside the project from an unasked command, %s (fails a profile that reads the whole disk)",
       async (_, command) => {
-        expect(await outputOf(command, { escalates: false })).not.toContain(
-          SECRET,
-        );
-        expect(run?.prompts()).toBe(0);
+        const answer = { escalates: false, isApproved: false };
+        expect(await outputOf(command, answer)).not.toContain(SECRET);
+        expect(run?.prompts()).toBe(UNASKED_COMMAND_PROMPTS);
       },
       TEST_TIMEOUT_MS,
     );

@@ -9,7 +9,7 @@ describe("what Codex may read beside the project", () => {
   let home: string;
 
   beforeEach(() => {
-    home = realpathSync(mkdtempSync(join(tmpdir(), "codex-readable-")));
+    home = realpathSync.native(mkdtempSync(join(tmpdir(), "codex-readable-")));
     vi.stubEnv("HOME", home);
     vi.stubEnv("USERPROFILE", home);
   });

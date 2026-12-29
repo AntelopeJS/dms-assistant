@@ -19,6 +19,10 @@ const SKILLS = [
   "home-local",
 ] as const;
 
+/** Codex asks Windows itself for the home folder, so no variable moves its `.agents` folder there. */
+const AGENTS_FOLDER_SKILLS =
+  process.platform === "win32" ? [] : ["agents-local"];
+
 const installation = resolveCodexInstallation();
 
 describe.skipIf(installation === undefined)(
@@ -80,7 +84,7 @@ describe.skipIf(installation === undefined)(
       {
         setting: "on",
         allowsLocalSkills: true,
-        shown: ["own", "agents-local", "home-local"],
+        shown: ["own", ...AGENTS_FOLDER_SKILLS, "home-local"],
       },
     ])(
       "with Machine-local skills $setting, are $shown: a package's own, even one pnpm links, and never one its folder links to (fails a check of the listed path against the root as given, or one that takes every skill outside the roots for the user's)",

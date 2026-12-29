@@ -188,6 +188,7 @@ export const covers = [
   "sidecar/src/providers/codex/**",
   "sidecar/src/providers/child-process.ts",
   "sidecar/src/providers/event-stream.ts",
+  "sidecar/src/providers/live-sessions.ts",
   "sidecar/src/providers/stop.ts",
   "sidecar/src/constants/chatgpt.ts",
   "sidecar/src/constants/codex.ts",

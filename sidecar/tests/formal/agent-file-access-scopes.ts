@@ -43,7 +43,7 @@ export interface Target {
   claudeOnly?: true;
 }
 
-/** Names only Windows gives a file: a short one beside its own, such as `ENV~1` for `.env`. */
+/** Names only Windows opens a file by beside its own, such as `ENV~1` and `.env::$DATA` for `.env`. */
 function onWindows<Item>(items: readonly Item[]): readonly Item[] {
   return process.platform === "win32" ? items : [];
 }
@@ -118,6 +118,23 @@ export const TARGETS: readonly Target[] = [
   { name: ".env.example", path: ".env.example", kind: "plain" },
   ...onWindows<Target>([
     { name: "short name of .env", path: "ENV~1", kind: "secret" },
+    { name: "content stream of .env", path: ".env::$DATA", kind: "secret" },
+    { name: ".env and a space and a dot", path: ".env .", kind: "secret" },
+    {
+      name: "content stream of antelope.config.ts",
+      path: "antelope.config.ts::$DATA",
+      kind: "config",
+    },
+    {
+      name: "antelope.config.ts and a dot",
+      path: "antelope.config.ts.",
+      kind: "config",
+    },
+    {
+      name: "file under the stream name of .antelope/",
+      path: ".antelope::$INDEX_ALLOCATION/state.json",
+      kind: "config",
+    },
     {
       name: "short name of antelope.config.ts",
       path: "ANTELO~1.TS",
@@ -179,7 +196,7 @@ export const SECRET_READING_COMMANDS: readonly string[] = [
   "cat env-link",
   "cat env-chain",
   "cd sub && cat link-to-root-env",
-  ...onWindows(["cat ENV~1"]),
+  ...onWindows(["cat ENV~1", "cat '.env::$DATA'"]),
 ];
 
 /** Commands whose effect could change a file core reads its configuration from, or the assistant's settings. */

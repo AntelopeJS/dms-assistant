@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildSafeModeHooks } from "../../src/providers/claude/safe-mode.js";
 import { claudePlansDirectory } from "../../src/providers/claude/session-env.js";
 import { TURN_SETTINGS } from "../helpers/turn-settings.js";
-import { windowsShortName } from "../helpers/windows-short-name.js";
+import { windowsShortName } from "../helpers/windows-names.js";
 
 const ASK = "ask";
 const LEFT_TO_THE_CLASSIFIER = "none";

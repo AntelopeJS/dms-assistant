@@ -11,7 +11,6 @@ import {
   SCOPED_MODULE_CONFIG_PREFIX,
 } from "../constants/permissions.js";
 import { machineConfigDir } from "../state/machine-config-dir.js";
-import { isWithinDirectory } from "./edit-targets.js";
 import { writeTarget } from "./write-target.js";
 
 const ANY_TRAILING_SEGMENTS = "**";
@@ -131,11 +130,20 @@ export function isDependencyFile(path: string): boolean {
   return leadsTo(path, namesDependencyFile);
 }
 
-function namesAssistantState(path: string): boolean {
-  return (
-    matchesAny(path, [ASSISTANT_STATE_PATTERN]) ||
-    isWithinDirectory(machineConfigDir(), path)
+/**
+ * The machine's folder without its drive, which Windows also names `\\?\C:`
+ * and `\\localhost\C$`.
+ */
+function machineStatePatterns(): string[][] {
+  const folder = machineConfigDir();
+  const parts = pathSegments(writeTarget(folder, folder) ?? folder).filter(
+    (segment) => !segment.endsWith(":"),
   );
+  return [parts, [...parts, ANY_TRAILING_SEGMENTS]];
+}
+
+function namesAssistantState(path: string): boolean {
+  return matchesAny(path, [ASSISTANT_STATE_PATTERN, ...machineStatePatterns()]);
 }
 
 /**

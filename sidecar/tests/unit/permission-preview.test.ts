@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { machineConfigDir } from "../../src/state/machine-config-dir.js";
+import { pathsNaming } from "../helpers/windows-names.js";
 import { describeRequest } from "../../src/agent/permission-preview.js";
 import { createPermissionRuleStore } from "../../src/agent/permission-rules.js";
 import type { JsonValue } from "../../src/protocol/json.js";
@@ -486,7 +487,7 @@ describe("files that always ask reached through a link", () => {
       join(folder, "settings.json"),
       join(root, "docs", "a.json"),
       join(root, "docs", "cache", "state.json"),
-      join(machineConfigDir(), "acp-homes", "gemini", "settings.json"),
+      ...pathsNaming(join(machineConfigDir(), "acp-homes", "a.json")),
     ];
     const descriptions = await Promise.all(
       edits.map((file_path) =>

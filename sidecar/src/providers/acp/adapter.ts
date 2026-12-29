@@ -10,6 +10,7 @@ import {
   type DescribedCall,
   describeCall,
   mergeCall,
+  mustAskPerson,
   openCall,
   readTargetsOf,
   resultOf,
@@ -45,6 +46,8 @@ export interface AnnouncedCall extends DescribedCall {
   callId: string;
   /** Every path and file-name glob a read or a search names (see `readTargetsOf`). */
   readTargets: readonly string[];
+  /** Whether the person is asked in every mode (see `mustAskPerson`). */
+  mustAsk: boolean;
 }
 
 export interface AcpAdapter {
@@ -197,6 +200,7 @@ export function createAcpAdapter(hasToolNameInTitle: boolean): AcpAdapter {
         call: {
           callId: record.id,
           readTargets: readTargetsOf(record),
+          mustAsk: mustAskPerson(record),
           ...describeCall(record),
         },
       };

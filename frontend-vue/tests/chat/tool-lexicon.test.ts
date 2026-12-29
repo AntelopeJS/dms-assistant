@@ -469,8 +469,8 @@ describe("permission cards are titled from the preview, never the raw tool", () 
 		expiresAtMs: 0,
 	};
 
-	it("names a Builder deletion by what it deletes", () => {
-		const text = permissionCardText(
+	const deletionText = (target: string) =>
+		permissionCardText(
 			{
 				...base,
 				toolName: "mcp__dms-assistant__builder_delete_page",
@@ -479,18 +479,22 @@ describe("permission cards are titled from the preview, never the raw tool", () 
 				preview: {
 					type: "destructive",
 					operation: "builder_delete_page",
-					target: "/home",
+					target,
 					consequence: "removes_code",
 				},
 			},
 			t,
 		);
+
+	it("names a Builder deletion by what it deletes, or by its verb when the agent did not say what (fails a title that stops at `Delete the page`)", () => {
+		const text = deletionText("/home");
 		expect(text.title).toBe(
 			'dms_assistant.panel.approvals.destructive.delete_page{"target":"/home"}',
 		);
 		expect(text.sub).toBe(
 			"dms_assistant.panel.approvals.consequence_removes_code",
 		);
+		expect(deletionText("").title).toBe("dms_assistant.tools.delete_page");
 	});
 
 	it("titles a generic request with the lexicon, not the summary", () => {

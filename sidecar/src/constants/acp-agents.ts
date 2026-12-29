@@ -59,7 +59,7 @@ export interface AcpAgentConfig {
    * Whether the title of an MCP call names its server and tool, which is how
    * the chat knows its own tools, and runs them without asking. Copilot shows
    * the title the server chose for its tool, and Gemini CLI's titles name no
-   * server.
+   * server: it names both in `_meta` (see `MCP_CALL_META_KEY`).
    */
   hasToolNameInTitle: boolean;
   /**

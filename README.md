@@ -128,10 +128,10 @@ This package requires Node.js `>=24`.
 
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
-| `@antelopejs/agent-skills`                  | `~0.13.2` | `0.13.2`    |
+| `@antelopejs/agent-skills`                  | `~0.13.2` | `0.13.4`    |
 | `@antelopejs/dms`                           | `~0.34.0` | `0.34.0`    |
 | `@antelopejs/interface-api`                 | `~0.5.0`  | `0.5.0`     |
-| `@antelopejs/interface-core`                | `~0.5.6`  | `0.5.7`     |
+| `@antelopejs/interface-core`                | `~0.5.6`  | `0.5.8`     |
 | `@antelopejs/interface-database-decorators` | `~0.7.0`  | `0.7.1`     |
 | `@antelopejs/interface-dms`                 | `~0.24.0` | `0.24.0`    |
 | `@antelopejs/interface-dms-builder`         | `~0.10.0` | `0.10.0`    |

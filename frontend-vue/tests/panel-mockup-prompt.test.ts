@@ -296,7 +296,7 @@ describe("resolving the comments of a mockup", () => {
 });
 
 describe("resolving the comments of a mockup, in the chat", () => {
-	it("sends the request in a new chat without a click, naming the mockup and the tools (fails when it only fills the composer)", async () => {
+	it("sends the request in a new chat without a click, naming the mockup (fails when it only fills the composer)", async () => {
 		const harness = createHarness();
 		const panel = await openPanel(harness);
 		harness.session.intents.push({
@@ -306,15 +306,8 @@ describe("resolving the comments of a mockup, in the chat", () => {
 		await flushPromises();
 		const [request] = sentOfType(harness, "user_message");
 		expect(request.conversationId).not.toBe(CONVERSATION_ID);
-		expect(request.content).toBe(
-			[
-				"/dms-mockup",
-				"Resolve the open comments of the mockup “bikes”. Follow these steps:",
-				'1. List the open comments with mockup_annotations (status "open").',
-				"2. Each comment carries its block's JSON pointer (path) and node: patch the spec with mockup_patch_spec from those, without reading spec.json. A comment with a page and no path is about that whole page.",
-				"3. Resolve each comment you applied with mockup_resolve_annotation. Leave a comment open when you cannot apply it, and ask me your question.",
-				"4. Reply briefly: what changed, and what is still open with its question.",
-			].join("\n"),
+		expect(request.content).toMatch(
+			/^\/dms-mockup\nResolve the open comments of the mockup “bikes”, /,
 		);
 		expect(panel.find<HTMLTextAreaElement>("textarea").element.value).toBe("");
 	});
@@ -331,10 +324,10 @@ describe("resolving the comments of a mockup, in the chat", () => {
 		const requests = sentOfType(harness, "user_message");
 		expect(requests).toHaveLength(1);
 		expect(requests[0].content).toContain(
-			"Resolve the open comments of the mockup “bikes”.",
+			"Resolve the open comments of the mockup “bikes”, ",
 		);
 		expect(requests[0].content).toContain(
-			'mockup_annotations (status "open").',
+			"read every open comment of every page first",
 		);
 		expect(requests[0].content).not.toContain("home");
 	});

@@ -34,13 +34,13 @@ describe("how a mockup request names its mockup", () => {
 			/^\/dms-mockup-build\nBuild the mockup “Shop admin” \(shop-admin\) into real pages/,
 		);
 		expect(message("en", resolve)).toMatch(
-			/^\/dms-mockup\nResolve the open comments of the mockup “Shop admin” \(shop-admin\)\./,
+			/^\/dms-mockup\nResolve the open comments of the mockup “Shop admin” \(shop-admin\), /,
 		);
 		expect(message("fr", build)).toMatch(
 			/^\/dms-mockup-build\nConstruis la maquette « Shop admin » \(shop-admin\) en vraies pages/,
 		);
 		expect(message("fr", resolve)).toMatch(
-			/^\/dms-mockup\nRésous les commentaires ouverts de la maquette « Shop admin » \(shop-admin\)\./,
+			/^\/dms-mockup\nRésous les commentaires ouverts de la maquette « Shop admin » \(shop-admin\), /,
 		);
 	});
 
@@ -60,19 +60,41 @@ describe("how a mockup request names its mockup", () => {
 });
 
 describe("the request that resolves a mockup's comments", () => {
-	it("leads with the dms-mockup skill line and states the whole procedure, in every locale (fails when the skill line is dropped or a step is lost)", () => {
+	const RULE = {
+		en: [
+			"read every open comment of every page first",
+			"in one round",
+			"with your recommendation",
+			"Change nothing before I have answered",
+			"sum up what you will change",
+			"wait for my yes before you patch the spec and resolve the comments",
+		],
+		fr: [
+			"lis d’abord tous les commentaires ouverts de toutes les pages",
+			"en un seul tour",
+			"avec ta recommandation",
+			"Ne change rien avant que j’aie répondu",
+			"résume ce que tu vas changer",
+			"attends mon oui avant de modifier la spec et de résoudre les commentaires",
+		],
+	};
+
+	it("leads with the dms-mockup skill line, names the mockup and states the whole rule, in every locale (fails when the skill line or the mockup is dropped, or a part of the rule is lost or reordered)", () => {
 		for (const locale of ["en", "fr"] as const) {
 			const text = message(locale, RESOLVE_REQUEST);
 			expect(text.startsWith("/dms-mockup\n")).toBe(true);
-			expect(text).toContain("spec.json");
-			const steps = [
-				"mockup_annotations",
-				"mockup_patch_spec",
-				"mockup_resolve_annotation",
-			].map((tool) => text.indexOf(tool));
-			expect(steps.every((index) => index >= 0)).toBe(true);
-			expect([...steps].sort((a, b) => a - b)).toEqual(steps);
+			expect(text).toContain("shop-admin");
+			const parts = RULE[locale].map((part) => text.indexOf(part));
+			expect(parts.every((index) => index >= 0)).toBe(true);
+			expect([...parts].sort((a, b) => a - b)).toEqual(parts);
 		}
+	});
+
+	it("lists no patch-then-resolve steps, which would override the skill (fails when the tool steps come back)", () => {
+		for (const locale of ["en", "fr"] as const)
+			expect(message(locale, RESOLVE_REQUEST)).not.toMatch(
+				/mockup_(patch_spec|resolve_annotation)/,
+			);
 	});
 });
 

@@ -52,9 +52,9 @@ export interface BuildMockupIntent {
 }
 
 /**
- * Applies and resolves the open comments of every page of the mockup named
+ * Asks to resolve the open comments of every page of the mockup named
  * `mockup`, titled `title`, through a turn in a new conversation, sent without
- * waiting for the user.
+ * waiting for the user. The agent changes nothing before the user agreed.
  */
 export interface ResolveCommentsIntent {
 	kind: "resolve-comments";

@@ -62,7 +62,7 @@ describe("how a mockup request names its mockup", () => {
 describe("the request that resolves a mockup's comments", () => {
 	const RULE = {
 		en: [
-			"read every open comment first",
+			"read every open comment of every page first",
 			"in one round",
 			"with your recommendation",
 			"Change nothing before I have answered",
@@ -70,7 +70,7 @@ describe("the request that resolves a mockup's comments", () => {
 			"wait for my yes before you patch the spec and resolve the comments",
 		],
 		fr: [
-			"lis d’abord tous les commentaires ouverts",
+			"lis d’abord tous les commentaires ouverts de toutes les pages",
 			"en un seul tour",
 			"avec ta recommandation",
 			"Ne change rien avant que j’aie répondu",

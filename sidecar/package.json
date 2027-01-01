@@ -27,7 +27,7 @@
     "@antelopejs/interface-dms-builder": "~0.10.0",
     "@antelopejs/tooling-configs": "~0.14.0",
     "@openai/codex": "0.180.0",
-    "@types/node": "^22.20.8",
+    "@types/node": "^24.19.5",
     "@types/ws": "^8.5.12",
     "fast-check": "^4.10.2",
     "knip": "^6.34.0",

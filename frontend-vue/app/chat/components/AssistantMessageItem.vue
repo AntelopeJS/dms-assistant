@@ -25,6 +25,7 @@ const { t, locale } = useChatI18n();
 	<li class="cb-ai" data-role="assistant">
 		<MarkdownContent
 			class="message-bubble message-bubble-assistant cb-md"
+			copy-code
 			:content="message.content"
 			:is-streaming="isStreaming"
 		/>

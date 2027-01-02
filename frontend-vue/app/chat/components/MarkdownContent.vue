@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, shallowRef, watch } from "vue";
+import { nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { useCopyFeedback } from "../composables/useCopyFeedback";
 import { createIncrementalMarkdown, renderMarkdown } from "../utils/markdown";
 import MarkdownBlock from "./MarkdownBlock.vue";
 
 interface Props {
 	content: string;
+	copyCode?: boolean;
 	/** True while the answer is still arriving: the tail is re-rendered once a frame. */
 	isStreaming?: boolean;
 }
@@ -13,12 +15,29 @@ const props = defineProps<Props>();
 
 const STREAMED_RENDER_DELAY_MS = 50;
 
+const host = ref<HTMLDivElement | null>(null);
+const feedback = useCopyFeedback();
 const settled = shallowRef<readonly DocumentFragment[]>([]);
 const open = shallowRef<DocumentFragment | null>(null);
 let incremental = createIncrementalMarkdown();
 let pendingFrame: ReturnType<typeof setTimeout> | null = null;
 
+function keepCodeFocus(): void {
+	const root = host.value;
+	const focused = document.activeElement;
+	if (!root?.contains(focused)) return;
+	const buttons = () =>
+		root.querySelectorAll<HTMLButtonElement>(".chat-code-actions button");
+	const index = [...buttons()].findIndex((button) => button === focused);
+	if (index < 0) return;
+	void nextTick(() => {
+		if (document.activeElement === document.body)
+			buttons()[index]?.focus({ preventScroll: true });
+	});
+}
+
 function renderWhole(): void {
+	if (settled.value.length) keepCodeFocus();
 	incremental = createIncrementalMarkdown();
 	settled.value = [];
 	open.value = renderMarkdown(props.content);
@@ -58,14 +77,19 @@ onBeforeUnmount(cancelStreamed);
 </script>
 
 <template>
-	<div class="chat-markdown">
+	<div ref="host" class="chat-markdown">
 		<MarkdownBlock
 			v-for="(block, index) in settled"
 			:key="index"
 			class="chat-markdown-block"
 			:fragment="block"
+			:copy-code="copyCode ? feedback : undefined"
 		/>
-		<MarkdownBlock class="chat-markdown-block" :fragment="open" />
+		<MarkdownBlock
+			class="chat-markdown-block"
+			:fragment="open"
+			:copy-code="copyCode && !isStreaming ? feedback : undefined"
+		/>
 	</div>
 </template>
 
@@ -163,6 +187,16 @@ onBeforeUnmount(cancelStreamed);
 	background: none;
 	border: 0;
 	padding: 0;
+}
+
+.chat-markdown :deep(.chat-code-actions) {
+	position: sticky;
+	inset-inline-start: 0;
+	display: flex;
+	justify-content: flex-end;
+	margin-bottom: var(--spacing);
+	font-family: var(--font-sans);
+	user-select: none;
 }
 
 .chat-markdown :deep(blockquote) {
